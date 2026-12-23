@@ -54,12 +54,6 @@ export interface IAutoMovieRecoveryPendingChartObservation {
   diskConstruction: object | null;
 
   /**
-   * Whether the supplied external boundary coefficients passed the observation
-   * owner's authority checks.
-   */
-  externalBoundaryAuthorityQualified: boolean;
-
-  /**
    * Caller-owned mutable diagnostic ledger entries; these are metadata and
    * never interpreted as generated geometry.
    */

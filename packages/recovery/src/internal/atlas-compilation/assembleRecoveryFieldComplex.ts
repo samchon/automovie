@@ -17,7 +17,12 @@ import {
 } from "../event-curves/readRecoveryFullParentControls";
 import { compileRecoveryNativeNamedChart } from "./compileRecoveryNativeNamedChart";
 
-/** Assemble named native Coons charts into connected coefficient components. */
+/**
+ * Assemble named native Coons charts into connected coefficient components.
+ *
+ * The insides follow from the named curves alone, so the atlas carries no
+ * `sourceFit`.
+ */
 export function assembleRecoveryFieldComplex(
   input: IAutoMovieRecoveryFieldComplexInput,
   policy: IAutoMovieRecoveryFieldComplexPolicy,
@@ -415,7 +420,6 @@ export function assembleRecoveryFieldComplex(
     observationComplete: input.observationComplete,
     sourceFitQualified: false,
     embeddingQualified: false,
-    sourceTopologyPublic: false,
   };
 }
 

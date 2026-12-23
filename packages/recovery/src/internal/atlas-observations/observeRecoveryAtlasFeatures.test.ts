@@ -82,8 +82,8 @@ describe("observeRecoveryAtlasFeatures", (): void => {
     assert.equal(fitting.pending.length, 2);
     for (const entry of fitting.pending) {
       assert.deepEqual(
-        [entry.component, entry.interval, entry.sourceChart, entry.externalBoundaryAuthorityQualified],
-        [3, 0, "feature-cut-four-arc-collar", false],
+        [entry.component, entry.interval, entry.sourceChart],
+        [3, 0, "feature-cut-four-arc-collar"],
       );
       const construction: object | null = entry.diskConstruction;
       assert.ok(construction !== null);

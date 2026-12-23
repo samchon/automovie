@@ -106,7 +106,7 @@ describe("observeRecoveryAtlasChart", (): void => {
       [pending.interval, pending.beforeMm, pending.afterMm, pending.component, pending.sourceFaces, pending.sourceChart],
       [0, 0, 1, 3, [10, 11, 12, 13], "four-natural-side-disk"],
     );
-    assert.deepEqual([pending.diskConstruction, pending.externalBoundaryAuthorityQualified], [{ seam: null }, true]);
+    assert.deepEqual(pending.diskConstruction, { seam: null });
     assert.equal(pending.outcomes, fitting.outcomes);
     assert.notEqual(pending.sourceFaces, component.faces);
   });
@@ -129,7 +129,7 @@ describe("observeRecoveryAtlasChart", (): void => {
     assert(observeRecoveryAtlasChart(fitting).success);
     const [pending] = fitting.pending;
     assert.ok(pending !== undefined);
-    assert.deepEqual([pending.sourceChart, pending.externalBoundaryAuthorityQualified], ["physical-arclength-four-arc-disk", false]);
+    assert.equal(pending.sourceChart, "physical-arclength-four-arc-disk");
     const construction: object | null = pending.diskConstruction;
     assert.ok(construction !== null);
     // Six unit boundary edges; no cut graph is needed for one boundary.

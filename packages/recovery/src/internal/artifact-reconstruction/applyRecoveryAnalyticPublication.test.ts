@@ -29,7 +29,6 @@ describe("applyRecoveryAnalyticPublication", (): void => {
     assert.equal(applied.loft.sections[1].loops[0].curve, bundle.loft.sections[1].loops[0].curve);
     assert.deepEqual(applied.coefficientPublication, {
       sourceCommit: "c".repeat(40),
-      originalReportsRetained: true,
       overrides: [{ curveName: "square.0", dataUpperEstimateMm: 0.002 }],
     });
     assert.deepEqual(applied.analyticDomains, []);

@@ -7,9 +7,8 @@ import type {
 
 /**
  * Assembled coefficient authority with explicit coverage and qualification
- * limits.
+ * limits. It contains no topology of the original skin.
  */
-
 export interface IAutoMovieRecoveryFieldComplex {
   /** Final shared coefficient atlas in model metres. */
   recipe: IAutoMovieBicubicAtlasGeometry;
@@ -34,7 +33,4 @@ export interface IAutoMovieRecoveryFieldComplex {
 
   /** Assembly does not qualify geometric embedding. */
   embeddingQualified: false;
-
-  /** The result contains no original skin topology. */
-  sourceTopologyPublic: false;
 }

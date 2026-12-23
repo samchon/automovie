@@ -159,9 +159,6 @@ export function observeRecoverySlabs(
         axis: [...input.axis],
         reference: [...input.reference],
         frame: physicalFrame,
-        bindingAuthority: "raw-cut-addresses-and-closure-only",
-        callerBindingRequired: true,
-        curveCoefficientsRead: false,
         sections,
         slabs,
       };

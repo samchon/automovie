@@ -135,7 +135,6 @@ export function observeRecoveryAtlasFeatures(
         originalSourceContinuousDistanceBoundMm: null,
         diagnostics: prepared.diagnostics,
       },
-      externalBoundaryAuthorityQualified: false,
       outcomes,
     });
   if (prepared.unsupported.length || !prepared.charts.length) {

@@ -76,7 +76,7 @@ describe("resumeRecoveryContours", (): void => {
     assert.ok(target.outcome.success);
     assert.equal(target.outcome.patchCurveIndex, 0);
     assert.equal(result.value.fits.length, 1);
-    assert.deepEqual([result.value.preservedOriginals, result.value.originalCurveCoefficientsRead], [[], false]);
+    assert.deepEqual(result.value.preservedOriginals, []);
   });
 
   test("preserves an untargeted original publication", (): void => {

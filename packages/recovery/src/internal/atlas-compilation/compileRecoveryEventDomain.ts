@@ -28,6 +28,9 @@ import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 /**
  * Compile four named oriented cubic sides into a normalized bicubic Coons
  * domain.
+ *
+ * The inside follows from the sides alone. No observed point is compared with
+ * it, so the atlas carries no `sourceFit`.
  */
 export function compileRecoveryEventDomain(
   input: IAutoMovieRecoveryEventChartInput,
@@ -97,14 +100,6 @@ export function compileRecoveryEventDomain(
     maxCells: policy.maxCells,
     cellBudgetPolicy: "retain-coarse",
     maxVertices: policy.maxVertices,
-    sourceFit: {
-      qualified: false,
-      maximumResidual: null,
-      unqualifiedPatches: [],
-      diagnostics: [
-        "Boundary curves retain separate observation provenance. Coons interiors and abstract annular correspondence have no original-surface fidelity or embedding certificate.",
-      ],
-    },
   };
   const authorities: Map<string, [number, number, number, number]> = new Map();
   const curves: Map<string, readonly Readonly<AutoMovieVector3Tuple>[]> =
@@ -383,10 +378,6 @@ export function compileRecoveryEventDomain(
         boundaryCoefficientSources: [b.source, r.source, t.source, l.source],
       });
     }
-  recipe.sourceFit!.unqualifiedPatches = recipe.patches.map(
-    (patch: IAutoMovieBicubicAtlasGeometry["patches"][number]): string =>
-      patch.id,
-  );
   if (input.winding === -1) {
     for (const patch of recipe.patches)
       patch.controlIds = Array.from(

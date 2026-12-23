@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieRecoveryAtlasObservation,
   IAutoMovieRecoveryAtlasObservationInput,
@@ -22,6 +23,12 @@ import type { IRecoveryPreparedChartBatchItem } from "./IRecoveryPreparedChartBa
  * computation's pending chart owners and append destinations. The routine
  * transfers fitted charts and records unsupported components before
  * requesting realization.
+ *
+ * Every chart is judged by the same rule, whatever its shape was cut from: the
+ * fit is within its limits, all charts share one boundary network, no shared
+ * span is left unmatched and the greatest residual is within the tolerance.
+ * Residuals address the observed points, not the closest points of the original
+ * mesh. The covered face counts name faces with at least one fitted cell.
  */
 export function publishRecoveryAtlasObservation(
   context: IAutoMovieRecoveryAtlasObservationPublish.IContext,
@@ -128,6 +135,13 @@ export function publishRecoveryAtlasObservation(
     const { fit, chart, name, sharedBoundaryQualified } = result.value;
     if (fit === null || chart === null)
       throw new Error("A fitted chart result omitted its chart or fit");
+    // Every border lies on the shared network and within the curve tolerance.
+    const externalBoundaryAuthorityQualified: boolean =
+      sharedBoundaryQualified &&
+      fit.boundary.every(
+        (boundary: (typeof fit.boundary)[number]): boolean =>
+          boundary.toleranceMet,
+      );
     fittedCharts.push({
       name,
       controlsMm: fit.controlsMm,
@@ -195,9 +209,7 @@ export function publishRecoveryAtlasObservation(
         diagnostics: result.value.diagnostics,
       },
       physicalGradientLengthMm: input.physicalGradientLengthMm ?? 0,
-      externalBoundaryAuthorityQualified:
-        prepared.externalBoundaryAuthorityQualified &&
-        sharedBoundaryQualified,
+      externalBoundaryAuthorityQualified,
       boundary: fit.boundary.map(
         (boundary: (typeof fit.boundary)[number], side: number): object => ({
           authorityId: chart.boundaries[side]!.id,
@@ -209,15 +221,11 @@ export function publishRecoveryAtlasObservation(
           polylineUpperEstimateMm: boundary.polylineUpperEstimateMm,
         }),
       ),
-      externalJoins:
-        "all-selected-families-share-declared-physical-subarcs; physical-gradient-fit-is-not-exact-G1; global-neighbor-and-cut-bank-qualification-remains-explicit",
     });
     fitReports.push({
       id: name,
       qualified: fit.qualified,
-      externalBoundaryAuthorityQualified:
-        prepared.externalBoundaryAuthorityQualified &&
-        sharedBoundaryQualified,
+      externalBoundaryAuthorityQualified,
       patches: fit.patches.map(
         (patch: (typeof fit.patches)[number]): string => patch.id,
       ),
@@ -231,8 +239,6 @@ export function publishRecoveryAtlasObservation(
       sourceFaces: prepared.sourceFaces,
       qualified: fit.qualified,
       reason: null,
-      sourceFaceScope:
-        "At least one clipped feature/chart part; not complete original-face area",
     });
     observe?.({
       phase: "common-network-chart-fit",
@@ -340,7 +346,6 @@ export function publishRecoveryAtlasObservation(
             (report: (typeof fitReports)[number]): string[] => report.patches,
           ),
         diagnostics: [
-          "Reported residuals address current private PL correspondences; midpoint and quarter observations may have separately recorded binary64 displacement. They are not original-source closest distances or continuous bounds.",
           ...assembly.diagnostics,
           ...fitReports
             .filter(
@@ -349,7 +354,7 @@ export function publishRecoveryAtlasObservation(
             )
             .map(
               (report: (typeof fitReports)[number]): string =>
-                `${report.id}: general disk subarc and private cut-seam boundary authorities remain unqualified`,
+                `${report.id}: the borders do not follow the common boundary network within its tolerance`,
             ),
           ...fitReports.flatMap(
             (report: (typeof fitReports)[number]): string[] =>
@@ -362,7 +367,23 @@ export function publishRecoveryAtlasObservation(
     },
     charts,
     coverage: {
-      complete: false,
+      complete:
+        selection.excludedIntervals === 0 &&
+        visitedIntervals === selection.intervals.length &&
+        unsupportedCount() === 0 &&
+        charts.length === pending.length &&
+        representedFaces.size === input.triangles.length &&
+        input.verticesMm.every(
+          (point: Readonly<AutoMovieVector3Tuple>): boolean => {
+            const level: number =
+              point[0] * input.axis[0] +
+              point[1] * input.axis[1] +
+              point[2] * input.axis[2];
+            return (
+              level >= input.levelsMm[0]! && level <= input.levelsMm.at(-1)!
+            );
+          },
+        ),
       inventoryOnly: input.inventoryOnly === true,
       inventoryCandidates: inventory,
       inventoryCandidateCharts: inventory.length,
@@ -382,11 +403,7 @@ export function publishRecoveryAtlasObservation(
       encounteredSourceFaces: encounteredFaces.size,
       representedSourceFaces: representedFaces.size,
       sourceFaces: input.triangles.length,
-      faceCountMeaning:
-        "unique faces with at least one visited or fitted clipped cell; not complete original-face coverage",
       sourceAreaMm2,
-      sourceAreaScope:
-        "entire immutable input mesh, not the scalar-window or head denominator",
       sharedBoundaries: boundaryOwner.size(),
       boundaryAssembly: assembly,
       chartAreasMm2: fitReports.map(
@@ -396,16 +413,6 @@ export function publishRecoveryAtlasObservation(
       intervalWidthsMm: visitedIntervalIds.map(
         (id: number): number => input.levelsMm[id + 1]! - input.levelsMm[id]!,
       ),
-      unsupportedKinds: [
-        "nonorientable, nonmanifold or positive-genus components",
-        "private cut graphs or harmonic maps failing their incidence and signed-area checks",
-        "plane strata",
-        "feature-cut or quarter-network admissions failing their private incidence, arithmetic or UV checks",
-        "partial quarter-arc and duplicated cut-fan boundary authorities",
-        "external physical C1/G1 jets",
-        "unregistered external partial-arc or phase correspondence",
-        "closed/ruled seam coupling",
-      ],
       visitedIntervalIds,
       unvisitedIntervalIds: selection.intervals.slice(visitedIntervals),
     },
