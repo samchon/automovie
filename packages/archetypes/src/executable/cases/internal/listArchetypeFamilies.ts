@@ -123,6 +123,12 @@ const VARIANTS: Readonly<
     tableTennis: { kind: "tableTennis", ...SPORT_INPUTS.tableTennis },
     padel: { kind: "padel", ...SPORT_INPUTS.padel },
   },
+  AutoMovieArchetypeScarf: {
+    flat: { drape: "flat" },
+    drapedOpen: { drape: "drapedOpen" },
+    singleLoop: { drape: "singleLoop" },
+    parisKnot: { drape: "parisKnot" },
+  },
   AutoMovieArchetypeScenicContainer: {
     coilBasket: { kind: "coilBasket", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
     woodenFishBasket: { kind: "woodenFishBasket", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
@@ -458,7 +464,8 @@ const CONSUMERS: Readonly<Record<string, IArchetypeFamily["consumers"]>> = {
  *
  * A family's own `REFERENCE` stands for the dimensions it cannot draw, such as
  * a deck's length. A family that keys `BANDS` by kind keys `REFERENCE` by kind
- * too, so no kind receives another kind's dimension. A producer that needs a choice besides its kind, such as a
+ * too, and one without bands may key it by variant, so no kind receives another
+ * kind's dimension. A producer that needs a choice besides its kind, such as a
  * car's model, is checked by the cases that state that choice.
  */
 export function listArchetypeFamilies(): Readonly<
@@ -504,8 +511,9 @@ export function listArchetypeFamilies(): Readonly<
       continue;
     }
     for (const [key, choice] of Object.entries(choices)) {
+      const own: unknown = reference?.[key];
       const base: Record<string, unknown> = {
-        ...((nested ? reference?.[key] : reference) as Record<string, unknown> | undefined),
+        ...((nested || typeof own === "object" ? own : reference) as Record<string, unknown> | undefined),
         ...SPECIMENS[name],
       };
       listed[`${name}/${key}`] = {
