@@ -52,6 +52,10 @@ export function readInspectorFacts(
     height: instance.height,
     durationSeconds: instance.durationSeconds,
     fps: instance.fps,
+    sound:
+      instance.sound !== undefined ||
+      instance.soundEvents !== undefined ||
+      instance.prepareSoundEvents !== undefined,
   };
 }
 
@@ -70,6 +74,9 @@ interface IReadInspectorFactsProps {
     | "height"
     | "durationSeconds"
     | "fps"
+    | "sound"
+    | "soundEvents"
+    | "prepareSoundEvents"
   >;
 
   /**

@@ -27,11 +27,13 @@ import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMo
 import type { IInspectorBeauty } from "./IInspectorBeauty";
 import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
 import type { IInspectorLive } from "./IInspectorLive";
+import type { IInspectorSound } from "./IInspectorSound";
 import type { IInspectorTransition } from "./IInspectorTransition";
 import { assertInspectorRaster } from "./assertInspectorRaster";
 import { changesObservedScene } from "./changesObservedScene";
 import { createInspectorBeauty } from "./createInspectorBeauty";
 import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
+import { createInspectorSound } from "./createInspectorSound";
 import { createInspectorTransition } from "./createInspectorTransition";
 import { disposeInspectorBeauty } from "./disposeInspectorBeauty";
 import { disposeInspectorDiagnosticLog } from "./disposeInspectorDiagnosticLog";
@@ -45,6 +47,7 @@ import { inspectInspectorRequest } from "./inspectInspectorRequest";
 import { installInspectorRequest } from "./installInspectorRequest";
 import { isInspectorTransitionByShot } from "./isInspectorTransitionByShot";
 import { messageOfInspectorError } from "./messageOfInspectorError";
+import { mixInspectorSound } from "./mixInspectorSound";
 import { observeInspectorDiagnostics } from "./observeInspectorDiagnostics";
 import { overInspectorTransition } from "./overInspectorTransition";
 import { placeInspectorTransition } from "./placeInspectorTransition";
@@ -70,7 +73,8 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  * nothing and reports the refusal through `refused`.
  *
  * Each frame advances a playing playhead by the wall time since the last
- * frame, follows the host's size, and redraws when the playhead's snapshot or
+ * frame, or by what its sound has played while the sound is on, follows the
+ * host's size, and redraws when the playhead's snapshot or
  * the request changed. A redraw places the instance; once the instance is
  * ready, it runs the subject's `beforeDraw` on a WebGL renderer, as the draw
  * host does, so surface feeds show the drawn second with the scene's own
@@ -134,6 +138,8 @@ export function mountInspectorScene(
   > = AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
   let disposed: boolean = false;
   let witnesses: boolean = true;
+  let audible: boolean = false;
+  let sound: IInspectorSound | undefined;
   let wanted: IAutoMovieCapturePlanRequest = props.request;
   let live: IInspectorLive | undefined;
   let markFindings: readonly IAutoMovieConstraintError[] = [];
@@ -277,6 +283,18 @@ export function mountInspectorScene(
         error: null,
         labelled: false,
       };
+      if (facts.sound && host.openAudio !== undefined) {
+        const open: () => AudioContext = host.openAudio.bind(host);
+        sound = createInspectorSound({
+          playhead,
+          open,
+          mix: (): ReturnType<typeof mixInspectorSound> =>
+            mixInspectorSound({ instance, read: props.readSound }),
+          report: (state): void => report.sound?.(state),
+        });
+        held.push((): void => sound?.dispose());
+        sound.turn(audible);
+      }
       report.ready(facts);
       if (refusal !== null) report.refused(applied, refusal);
       report.legend([...inspection.legend]);
@@ -299,7 +317,8 @@ export function mountInspectorScene(
     const wall: number =
       now.lastMs === undefined ? 0 : (nowMs - now.lastMs) / 1000;
     now.lastMs = nowMs;
-    playhead.advance(wall);
+    if (sound === undefined) playhead.advance(wall);
+    else sound.advance(wall);
 
     const drawable: boolean = followInspectorSize(now, host.size());
 
@@ -741,6 +760,11 @@ export function mountInspectorScene(
       witnesses = show;
       if (live !== undefined) live.dirty = true;
     },
+    sound: (on: boolean): void => {
+      if (disposed) return;
+      audible = on;
+      sound?.turn(on);
+    },
     dispose: (): void => {
       if (disposed) return;
       disposed = true;
@@ -753,6 +777,7 @@ export function mountInspectorScene(
           if (now.frame !== undefined) host.cancelFrame(now.frame);
           now.frame = undefined;
         },
+        (): void => sound?.dispose(),
         (): void => now.inspection.restore(),
         (): void => disposeInspectorTransition(now.transition),
         (): void => disposeInspectorBeauty(now.beauty),

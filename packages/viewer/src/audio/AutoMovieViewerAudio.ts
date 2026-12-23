@@ -5,8 +5,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { createAudioSource } from "../internal/playback/createAudioSource";
 import { planAudioPlayback } from "../internal/playback/planAudioPlayback";
 import { playAudioCues } from "../internal/playback/playAudioCues";
+import type { AutoMovieViewerTransport } from "../transport/AutoMovieViewerTransport";
 import type { IAutoMovieViewerAudioCue } from "./IAutoMovieViewerAudioCue";
 
 /** Owns the Viewer audio planning and Web Audio playback operations. */
@@ -28,6 +30,21 @@ export namespace AutoMovieViewerAudio {
   export interface IPlayCuesRequest extends Omit<IPlanPlaybackRequest, "assets"> {
     readonly context: BaseAudioContext;
     readonly decoded: Readonly<Record<string, IDecoded>>;
+
+    /** Context second the clock's second sounds at, now by default. */
+    readonly at?: number;
+  }
+
+  /** Decoded cues that one transport plays, on one clock. */
+  export interface ISourceRequest extends Pick<
+    IPlayCuesRequest,
+    "cues" | "decoded"
+  > {
+    /** The playing device, resumed at each start. The caller closes it. */
+    readonly context: AudioContext;
+
+    /** Hear which cues a start could not play. */
+    readonly report?: ((findings: readonly IFinding[]) => void) | undefined;
   }
 
   /** Delay is in wall seconds. Offset and duration are in source seconds. */
@@ -69,5 +86,27 @@ export namespace AutoMovieViewerAudio {
     request: AutoMovieViewerAudio.IPlayCuesRequest,
   ): IAutoMovieResult<Stop, IFinding, Stop | null> {
     return playAudioCues(request);
+  }
+
+  /**
+   * Make decoded cues a transport's sound source.
+   *
+   * It plays at any speed and repeats an interval without a gap, and the
+   * transport's picture follows what it has sounded.
+   *
+   * ```ts
+   * const transport = new AutoMovieViewerTransport({
+   *   ...{ place, available, frameRate },
+   *   audio: AutoMovieViewerAudio.createSource({ context, decoded, cues }),
+   * });
+   * ```
+   *
+   * @param request Device, decoded buffers and cues.
+   * @returns The source to pass as the transport's `audio`.
+   */
+  export function createSource(
+    request: AutoMovieViewerAudio.ISourceRequest,
+  ): Required<AutoMovieViewerTransport.IAudio> {
+    return createAudioSource(request);
   }
 }

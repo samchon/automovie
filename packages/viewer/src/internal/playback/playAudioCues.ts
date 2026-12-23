@@ -22,7 +22,7 @@ export function playAudioCues(
   function startSources(
     starts: readonly AutoMovieViewerAudio.IStart[],
   ): AutoMovieViewerAudio.Stop {
-    const now: number = context.currentTime;
+    const now: number = request.at ?? context.currentTime;
     const sources: AudioBufferSourceNode[] = [];
     const nodes: AudioNode[] = [];
     let stopped: boolean = false;

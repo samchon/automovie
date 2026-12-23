@@ -38,9 +38,11 @@ import { formatInspectorAddress } from "../inspection/formatInspectorAddress";
 import { mountInspectorScene } from "../inspection/mountInspectorScene";
 import { reduceInspectorState } from "../inspection/reduceInspectorState";
 import { InspectorDiagnosticStatus } from "./InspectorDiagnosticStatus";
+import { InspectorSoundSwitch } from "./InspectorSoundSwitch";
 import { createInspectorCanvasHost } from "./createInspectorCanvasHost";
 import { PREVIEW_RATES } from "./PREVIEW_RATES";
-import { handleInspectorKey } from "./handleInspectorKey";
+import { describeInspectorCommand } from "./describeInspectorCommand";
+import { joinInspectorCommands } from "./joinInspectorCommands";
 import { InspectorDiagnosticsPanel } from "./panels/InspectorDiagnosticsPanel";
 import { InspectorMarksPanel } from "./panels/InspectorMarksPanel";
 import { InspectorMotionTrailPanel } from "./panels/InspectorMotionTrailPanel";
@@ -50,6 +52,7 @@ import { InspectorSelectionPanel } from "./panels/InspectorSelectionPanel";
 import { InspectorShadePanel } from "./panels/InspectorShadePanel";
 import { InspectorTimePanel } from "./panels/InspectorTimePanel";
 import { InspectorViewPanel } from "./panels/InspectorViewPanel";
+import { runInspectorKey } from "./runInspectorKey";
 
 /** Compose the inspector panels and keep them synchronized with one mounted scene. */
 export function InspectorPage(
@@ -83,6 +86,15 @@ export function InspectorPage(
     IAutoMovieViewerInspectorScene.IIncident[]
   >([]);
   const [witnesses, setWitnesses] = useState<boolean>(true);
+  // The wish outlives the subject; what the sound does belongs to the mount.
+  const [audible, setAudible] = useState<boolean>(false);
+  const [sound, setSound] =
+    useState<IAutoMovieViewerInspectorScene.ISoundState>(SILENT);
+  const { readSound } = props;
+  const [commands] = useState<AutoMovieViewerInspector.ICommand[]>(
+    (): AutoMovieViewerInspector.ICommand[] =>
+      joinInspectorCommands(props.commands),
+  );
   const canvas: RefObject<HTMLCanvasElement | null> =
     useRef<HTMLCanvasElement>(null);
   const scene: RefObject<IAutoMovieViewerInspectorScene | null> =
@@ -116,6 +128,7 @@ export function InspectorPage(
         request,
         playhead,
         host: createInspectorCanvasHost(canvas.current),
+        readSound,
         report: {
           ready: setFacts,
           legend: setLegend,
@@ -123,6 +136,13 @@ export function InspectorPage(
           motionTrails: (trails, seconds): void =>
             setMotionTrails(trails.length === 0 ? null : { trails, seconds }),
           picks: setPicks,
+          sound: (
+            next: IAutoMovieViewerInspectorScene.ISoundState,
+          ): void => {
+            setSound(next);
+            // A sound that failed is off, and turning it on tries again.
+            if (next.status === "off") setAudible(false);
+          },
           error: setFailure,
           diagnostics: diagnostics.publish,
           diagnosticIncident: (
@@ -165,13 +185,20 @@ export function InspectorPage(
       setFailure(null);
       diagnostics.publish(null);
       setIncidents([]);
+      setSound(SILENT);
     };
-  }, [subject, name, playhead, diagnostics]);
+  }, [subject, name, playhead, diagnostics, readSound]);
 
   // Witness visibility is a display choice the mount reads on its next frame.
   useEffect((): void => {
     scene.current?.overlay(witnesses);
   }, [witnesses, subject]);
+
+  // The first turn opens the audio device, which a browser allows once the
+  // person has used the page, as the switch does.
+  useEffect((): void => {
+    scene.current?.sound(audible);
+  }, [audible, subject, readSound]);
 
   // Every request reaches the scene and the page's address.
   useEffect((): void => {
@@ -196,26 +223,31 @@ export function InspectorPage(
     return (): void => observer.disconnect();
   }, []);
 
-  // The playback keys, while focus is in the inspector; the handler leaves a
-  // shortcut and a key a control answers itself to the page.
+  // The commands' keys, while focus is in the inspector; a press that a
+  // control or the page answers itself stays with it.
+  const context: AutoMovieViewerInspector.ICommandContext = {
+    playhead,
+    fps: facts?.fps ?? null,
+    dispatch,
+  };
   function keys(event: KeyboardEvent<HTMLDivElement>): void {
-    const result: AutoMovieViewerInspector.IHandleKeyResult =
-      handleInspectorKey(
-        {
-          key: event.key,
-          ctrlKey: event.ctrlKey,
-          metaKey: event.metaKey,
-          altKey: event.altKey,
-          // The key goes to the focused element, which is the event's target.
-          target: event.currentTarget.ownerDocument.activeElement,
-        },
-        playhead,
-        facts?.fps ?? null,
-      );
-    if (!result.handled) return;
-    event.preventDefault();
-    if (result.seconds !== null)
-      dispatch({ type: "time", seconds: result.seconds });
+    const ran: boolean = runInspectorKey(
+      {
+        key: event.key,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey,
+        defaultPrevented: event.defaultPrevented,
+        isComposing: event.nativeEvent.isComposing,
+        // The key goes to the focused element, which is the event's target.
+        target: event.currentTarget.ownerDocument.activeElement,
+        root: event.currentTarget,
+      },
+      commands,
+      context,
+    );
+    if (ran) event.preventDefault();
   }
 
   const inspection: IAutoMovieViewerInspectorState["request"]["inspection"] =
@@ -242,7 +274,10 @@ export function InspectorPage(
             ref={canvas}
             tabIndex={0}
             role="application"
-            aria-label="The inspected picture; Space or K plays or pauses, J and L seek a second, comma and full stop step a frame, Home and End go to the ends"
+            aria-label={`The inspected picture. ${commands
+              .filter(({ keys: own }): boolean => own.length !== 0)
+              .map(describeInspectorCommand)
+              .join(", ")}`}
             style={{
               display: "block",
               width: "100%",
@@ -329,12 +364,18 @@ export function InspectorPage(
         {witnesses ? <InspectorDiagnosticStatus feed={diagnostics} /> : null}
         <InspectorTimePanel
           playhead={playhead}
+          commands={commands}
+          context={context}
           rates={props.rates ?? PREVIEW_RATES}
           fps={facts?.fps ?? null}
           events={facts?.actionEvents ?? []}
           durationSeconds={facts?.durationSeconds ?? 0}
           dispatch={dispatch}
-        />
+        >
+          {facts?.sound === true ? (
+            <InspectorSoundSwitch state={sound} turn={setAudible} />
+          ) : null}
+        </InspectorTimePanel>
         {[unnamed, failure, state.error]
           .flatMap((message: string | null): string[] =>
             message === null ? [] : [message],
@@ -492,6 +533,12 @@ const UNLABELLED: IAutoMovieViewerInspectorScene.ILabels = {
   lineHeight: 0,
   dropped: 0,
   droppedLabels: [],
+};
+
+/** The sound before it is first turned on. */
+const SILENT: IAutoMovieViewerInspectorScene.ISoundState = {
+  status: "off",
+  message: null,
 };
 
 /**

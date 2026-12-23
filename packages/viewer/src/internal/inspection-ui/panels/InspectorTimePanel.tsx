@@ -4,11 +4,14 @@ import {
   useSyncExternalStore,
   type ChangeEvent,
   type JSX,
+  type ReactNode,
   type RefObject,
 } from "react";
 
+import type { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
 import type { AutoMovieViewerInspectorPlayhead } from "../../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
+import { InspectorCommandButton } from "../InspectorCommandButton";
 import { InspectorEventTicks } from "../InspectorEventTicks";
 import { InspectorNumberField } from "../InspectorNumberField";
 import { InspectorTimeReadout } from "../InspectorTimeReadout";
@@ -57,15 +60,20 @@ export function InspectorTimePanel(
         margin: "6px 0",
       }}
     >
-      <button
-        type="button"
-        style={{ minWidth: 64 }}
-        onClick={(): void =>
-          playing ? props.playhead.pause() : props.playhead.play()
-        }
-      >
-        {playing ? "Pause" : "Play"}
-      </button>
+      {props.commands
+        .filter(({ id, symbol }): boolean => id === TOGGLE || symbol !== undefined)
+        .map(
+          (command: AutoMovieViewerInspector.ICommand): JSX.Element => (
+            <InspectorCommandButton
+              key={command.id}
+              command={command}
+              context={props.context}
+              {...(command.id === TOGGLE
+                ? { text: playing ? "Pause" : "Play" }
+                : {})}
+            />
+          ),
+        )}
       <InspectorTimeReadout
         playhead={props.playhead}
         fps={props.fps}
@@ -144,15 +152,29 @@ export function InspectorTimePanel(
           between frames
         </label>
       )}
+      {props.children}
     </div>
   );
 }
+
+/** The command whose button says what pressing it does now. */
+const TOGGLE: string = "playback.toggle";
 
 interface IProps {
   /**
    * The playhead driven.
    */
   playhead: AutoMovieViewerInspectorPlayhead;
+
+  /**
+   * The inspector's commands; one with a symbol gets a button here.
+   */
+  commands: readonly AutoMovieViewerInspector.ICommand[];
+
+  /**
+   * What the commands run on.
+   */
+  context: AutoMovieViewerInspector.ICommandContext;
 
   /**
    * Speeds suggested, as multiples of real time.
@@ -173,6 +195,11 @@ interface IProps {
    * The subject's duration in seconds, zero before a subject is ready.
    */
   durationSeconds: number;
+
+  /**
+   * Further controls of how the subject plays, such as its sound.
+   */
+  children?: ReactNode;
 
   /**
    * Where a paused or sought second goes.

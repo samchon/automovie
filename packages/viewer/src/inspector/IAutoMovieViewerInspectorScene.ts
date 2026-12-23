@@ -29,6 +29,14 @@ export interface IAutoMovieViewerInspectorScene {
   overlay(show: boolean): void;
 
   /**
+   * Turn the subject's sound on or off, off at first.
+   *
+   * The soundtrack is mixed when it is first turned on, and playback then
+   * follows it. The report's `sound` tells when it is ready and why it failed.
+   */
+  sound(on: boolean): void;
+
+  /**
    * End the mount once.
    *
    * Cancel the pending frame, restore inspection and dispose the renderer.
@@ -110,6 +118,18 @@ export namespace IAutoMovieViewerInspectorScene {
 
     /** Frame rate of the time slider's grid. */
     fps: number;
+
+    /** Whether the subject has sound to play. */
+    sound: boolean;
+  }
+
+  /** What the sound of a mounted subject does. */
+  export interface ISoundState {
+    /** `preparing` while the soundtrack is mixed. */
+    readonly status: "off" | "preparing" | "on";
+
+    /** Why the sound failed or what it leaves out, or null. */
+    readonly message: string | null;
   }
 
   /** The labels of one paused picture, placed for the canvas as laid out. */
@@ -189,6 +209,9 @@ export namespace IAutoMovieViewerInspectorScene {
      * An empty list clears the picks on playback or when no point is requested.
      */
     picks?(picks: readonly IAutoMovieInspectionPick[], seconds: number): void;
+
+    /** Hear each change of the subject's sound. */
+    sound?(state: ISoundState): void;
 
     /**
      * Console evidence from the current mount's confirmed diagnostic

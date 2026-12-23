@@ -9,6 +9,7 @@ import { handleInspectorKey } from "../internal/inspection-ui/handleInspectorKey
 import { mountInspectorPage } from "../internal/inspection-ui/mountInspectorPage";
 import { buildInspectorPathTree } from "../internal/inspection/buildInspectorPathTree";
 import { createInspectorAddressWriter } from "../internal/inspection/createInspectorAddressWriter";
+import { createInspectorSoundReader } from "../internal/inspection/createInspectorSoundReader";
 import { createInspectorState } from "../internal/inspection/createInspectorState";
 import { formatInspectorAddress } from "../internal/inspection/formatInspectorAddress";
 import { formatInspectorCommand } from "../internal/inspection/formatInspectorCommand";
@@ -44,9 +45,10 @@ export namespace AutoMovieViewerInspector {
   }
 
   /**
-   * Host keyboard state for playback shortcuts.
+   * Host keyboard state for the inspector's commands.
    *
-   * Control, Meta and Alt leave the shortcut to the page.
+   * A key held with Meta, or with a modifier no command names, stays with the
+   * page.
    */
   export interface IHandleKeyEvent {
     /** Use `KeyboardEvent.key`. */
@@ -57,9 +59,23 @@ export namespace AutoMovieViewerInspector {
     metaKey: boolean;
     /** Whether Alt is held. */
     altKey: boolean;
+    /** Whether Shift is held; not by default. */
+    shiftKey?: boolean;
+    /** Whether something else answered the press; not by default. */
+    defaultPrevented?: boolean;
+    /** Whether an input method composes text; not by default. */
+    isComposing?: boolean;
     /** Use null for a non-element target. */
     target: IHandleKeyEventTarget | null;
+    /**
+     * The inspector's own element. A control around it takes none of its keys;
+     * without it, every control around the target does.
+     */
+    root?: IHandleKeyEventRoot | null;
   }
+
+  /** The inspector's element in {@link IHandleKeyEvent}. */
+  export type IHandleKeyEventRoot = Pick<Node, "contains">;
 
   /** The target object of {@link IHandleKeyEvent}. */
   export type IHandleKeyEventTarget = {
@@ -70,6 +86,49 @@ export namespace AutoMovieViewerInspector {
      */
     closest(selectors: string): unknown;
   };
+
+  /** A key and the modifiers held with it. */
+  export interface ICommandKey {
+    /** `KeyboardEvent.key`; a letter matches in either case. */
+    readonly key: string;
+    /** Whether Control is held; not by default. */
+    readonly ctrl?: boolean;
+    /** Whether Alt is held; not by default. */
+    readonly alt?: boolean;
+    /** Whether Shift is held; either way by default. */
+    readonly shift?: boolean;
+  }
+
+  /** What a command runs on. */
+  export interface ICommandContext {
+    /** The playhead of the inspected subject. */
+    readonly playhead: AutoMovieViewerInspectorPlayhead;
+    /** The subject's frames per second, or null before a subject is ready. */
+    readonly fps: number | null;
+    /** Edit the request. */
+    readonly dispatch: (action: IAutoMovieViewerInspectorAction) => void;
+  }
+
+  /**
+   * One thing the inspector does on a key or a button.
+   *
+   * Its own commands are `playback.toggle`, `playback.back`, `playback.on`,
+   * `playback.start`, `playback.end`, `frame.back` and `frame.on`.
+   */
+  export interface ICommand {
+    /** Names the command; a host's command with an own id replaces it. */
+    readonly id: string;
+    /** What it does, for a button's title and the keyboard help. */
+    readonly label: string;
+    /** Short text of its button; a command without one has no button. */
+    readonly symbol?: string;
+    /** The keys that run it. */
+    readonly keys: readonly ICommandKey[];
+    /** Why it is off now, or null; always on by default. */
+    readonly refusal?: (context: ICommandContext) => string | null;
+    /** Do it. */
+    readonly run: (context: ICommandContext) => void;
+  }
 
   /** Whether a key was consumed and the resulting seek second, if any. */
   export interface IHandleKeyResult {
@@ -117,6 +176,8 @@ export namespace AutoMovieViewerInspector {
     host: IAutoMovieViewerInspectorSceneHost;
     /** Receives facts, labels, errors, refusals and diagnostics. */
     report: IAutoMovieViewerInspectorScene.IReport;
+    /** Read one production-relative sound file. */
+    readSound?: ((path: string) => Promise<Uint8Array>) | undefined;
   }
 
   /** Shell and host arguments for formatting a capture command. */
@@ -162,6 +223,13 @@ export namespace AutoMovieViewerInspector {
     return createInspectorAddressWriter(props);
   }
 
+  /** Read sound files over HTTP, each path relative to the base address. */
+  export function createSoundReader(
+    base: string,
+  ): (path: string) => Promise<Uint8Array> {
+    return createInspectorSoundReader(base);
+  }
+
   /** Use the canvas owner window's frame clock. */
   export function createCanvasHost(
     canvas: HTMLCanvasElement,
@@ -192,13 +260,23 @@ export namespace AutoMovieViewerInspector {
     return createInspectorState(text);
   }
 
-  /** Handle playback shortcuts outside interactive controls and browser modifiers. */
+  /**
+   * Run the command of a key pressed outside the inspector's controls.
+   *
+   * @param event The press.
+   * @param playhead The playhead the commands move.
+   * @param fps The subject's frames per second, or null without a subject.
+   * @param commands A host's commands, joined to the inspector's own.
+   * @returns Whether a command ran and the second it asked to show.
+   * @throws {Error} When two commands answer the same key.
+   */
   export function handleKey(
     event: AutoMovieViewerInspector.IHandleKeyEvent,
     playhead: AutoMovieViewerInspectorPlayhead,
     fps: number | null,
+    commands?: readonly AutoMovieViewerInspector.ICommand[],
   ): AutoMovieViewerInspector.IHandleKeyResult {
-    return handleInspectorKey(event, playhead, fps);
+    return handleInspectorKey(event, playhead, fps, commands);
   }
   /** Format an inspection request as readable address query text. */
   export function formatAddress(

@@ -30,6 +30,12 @@ export interface IAutoMovieViewerInspectorSceneHost {
   cancelFrame(handle: number): void;
 
   /**
+   * Open an audio device; the mount closes it when it ends. A host without one
+   * gives a silent inspector.
+   */
+  openAudio?(): AudioContext;
+
+  /**
    * The size to draw at now: CSS pixels of the drawing area and the device
    * pixel ratio.
    */

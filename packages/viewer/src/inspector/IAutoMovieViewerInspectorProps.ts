@@ -1,5 +1,7 @@
 import type { IAutoMovieRenderDrawSubject } from "@automovie/render";
 
+import type { AutoMovieViewerInspector } from "./AutoMovieViewerInspector";
+
 /**
  * What a page gives `AutoMovieViewerInspectorPage`: subjects, the first request and optional address and capture command wiring.
  */
@@ -12,11 +14,25 @@ export interface IAutoMovieViewerInspectorProps {
   rates?: readonly number[];
 
   /**
+   * Commands joined to the inspector's own; one with an own id replaces it, so
+   * a host can move a key, and one with a `symbol` gets a button. Two commands
+   * on one key are refused. Read once, at mount.
+   */
+  commands?: readonly AutoMovieViewerInspector.ICommand[];
+
+  /**
    * The subjects offered by name, the record a draw page's subject module gives; the request's `subject` key chooses one, and with one subject it may be left out.
    *
    * Each subject must keep its object identity across renders: the canvas mount is keyed on the chosen subject object, so a new object for the same name disposes the scene and builds it again. Create the record once, outside the component.
    */
   subjects: Readonly<Record<string, IAutoMovieRenderDrawSubject>>;
+
+  /**
+   * Read one production-relative file a subject's sound names, so the
+   * inspector can play recorded sound. Without it only sound events are heard.
+   * `AutoMovieViewerInspector.createSoundReader` gives one over HTTP.
+   */
+  readSound?: (path: string) => Promise<Uint8Array>;
 
   /** Address query text the inspector opens with, such as `location.search`; read once, at mount, by `AutoMovieViewerInspector.readAddress`. A text the grammar refuses, such as one with an unknown key, opens the request that asks for nothing, with the refusal shown. */
   initialText: string;

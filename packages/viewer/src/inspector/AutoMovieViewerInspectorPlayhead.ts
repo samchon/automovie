@@ -49,6 +49,14 @@ export class AutoMovieViewerInspectorPlayhead {
     (): AutoMovieViewerInspectorPlayhead.ISnapshot => this.state.snapshot;
 
   /**
+   * The second the clock itself stands on. While a frame grid holds the shown
+   * second, playback has already moved past it.
+   */
+  public get cursor(): number {
+    return this.state.clock.transport.second;
+  }
+
+  /**
    * Set the subject's duration when an instance is ready, keeping the second
    * and the played interval within it.
    *
