@@ -6,21 +6,14 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewer } from "../../mount/AutoMovieViewer";
-import { controlDisplayFrame } from "./controlDisplayFrame";
-import { createDisplayClock } from "./createDisplayClock";
 import { createViewportFollower } from "./createViewportFollower";
-import { publishDisplayFrame } from "./publishDisplayFrame";
-import { redrawDisplayFrame } from "./redrawDisplayFrame";
 import { releaseViewer } from "./releaseViewer";
+import { runViewerMount } from "./runViewerMount";
 
 /**
- * Mount a WebGL viewer on a canvas: keep its viewport in step, run the frame
- * loop through the producer and publish completed frames. A failure while
- * mounting releases what was created. A canvas the page hides has nothing to
- * draw on, so the producer is not called, and the clock runs on until it is
- * shown again.
+ * Mount a WebGL viewer on a canvas and run its frame loop on the browser's
+ * animation frames. A failure while mounting releases what was created.
  *
  * @param canvas Canvas to draw into.
  * @param scene Scene to render.
@@ -41,195 +34,42 @@ export function mountViewer(
     antialias: options?.antialias ?? true,
     preserveDrawingBuffer: options?.preserveDrawingBuffer ?? false,
   });
-  let running: boolean = true;
-  let scheduled: number | undefined;
-  let frameControl: AutoMovieViewerDisplay.IFrameControl | undefined;
   try {
     const follow: ReturnType<typeof createViewportFollower> =
       createViewportFollower({ renderer, camera });
-    let told: AutoMovieViewerDisplay.IDrawingSize | null = null;
-    function synchronizeViewport(): ReturnType<typeof follow> {
-      const followed: ReturnType<typeof follow> = follow({
-        width: canvas.clientWidth,
-        height: canvas.clientHeight,
-        pixelRatio: options?.pixelRatio ?? window.devicePixelRatio,
-      });
-      if (followed.size !== null && followed.size !== told) {
-        told = followed.size;
-        options?.onSize?.(followed.size);
-      }
-      return followed;
-    }
-    synchronizeViewport();
-
-    let startMs: number | null = null;
-    const clock: AutoMovieViewerDisplay.IClock = createDisplayClock();
-    let timeOffset: number = 0;
-    let lastCompleted:
-      | Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">
-      | undefined;
-    let completions: number = 0;
-    function active(): void {
-      if (!running) throw new Error("The mounted viewer is closed.");
-    }
-    const ownedControl: AutoMovieViewerDisplay.IFrameControl =
-      controlDisplayFrame({
+    return {
+      renderer,
+      ...runViewerMount({
+        canvas,
+        scene,
         camera,
-        currentSeconds: (): number => clock.current(),
-        assertActive: active,
-        rebase: (seconds: number): void => {
-          timeOffset = seconds;
-          startMs = null;
-        },
-        redraw,
-        freezeCompleted: options?.freezeCompleted,
-      });
-    frameControl = ownedControl;
-    const control: NonNullable<
-      AutoMovieViewerDisplay.ICompletedFrame["control"]
-    > = ownedControl.control;
-    function draw(seconds: number, explicitDraw: boolean = false): void {
-      active();
-      clock.run(seconds, (): void => {
-        const handled: boolean = onFrame(seconds) === true;
-        if (!running) return;
-        if (!handled) {
+        onFrame,
+        options,
+        follow: (): ReturnType<typeof follow> =>
+          follow({
+            width: canvas.clientWidth,
+            height: canvas.clientHeight,
+            pixelRatio: options?.pixelRatio ?? window.devicePixelRatio,
+          }),
+        render: (): void => {
           AutoMovieRenderSceneRenderMode.guardRetirement(scene);
           AutoMovieRenderSceneShadow.guardRetirement(scene, renderer);
           AutoMovieRenderStrands.draw(scene, (): void =>
             renderer.render(scene, camera),
           );
-        }
-        // Explicit handled redraws are admitted by the enclosing freshness
-        // boundary, or by the original producer's own completeFrame call.
-        // Automatic completion here would relabel an unchanged untimed record.
-        if (handled && explicitDraw) return;
-        complete(
-          handled
-            ? undefined
-            : { scene, camera, pass: "beauty", elapsedSeconds: seconds },
-          explicitDraw ? seconds : undefined,
-          explicitDraw,
-        );
-      });
-    }
-    function complete(
-      ordinary?: Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">,
-      seconds?: number,
-      explicitDraw: boolean = false,
-    ): void {
-      active();
-      const completed:
-        | Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">
-        | undefined = options?.completedFrame?.() ?? ordinary;
-      if (completed !== undefined)
-        publishCompleted(completed, seconds, explicitDraw);
-    }
-    function publishCompleted(
-      completed: Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">,
-      seconds?: number,
-      explicitDraw: boolean = false,
-    ): void {
-      active();
-      if (!explicitDraw && completed === lastCompleted) return;
-      if (
-        seconds !== undefined &&
-        completed.elapsedSeconds !== undefined &&
-        seconds !== completed.elapsedSeconds
-      )
-        throw new Error(
-          "Requested completion time differs from the original producer's completed time.",
-        );
-
-      // An idle handled frame has not advanced the published viewport clock.
-      const elapsedSeconds: number = clock.complete(
-        seconds ?? completed.elapsedSeconds,
-      );
-      lastCompleted = completed;
-      ++completions;
-      publishDisplayFrame({
-        canvas,
-        frame: { ...completed, elapsedSeconds, control },
-        explicitDraw,
-      });
-    }
-    function redraw(seconds: number = clock.current()): void {
-      active();
-      clock.run(seconds, (): void => {
-        redrawDisplayFrame({
-          seconds,
-          options: {
-            completedCount: (): number => completions,
-            completedSeconds: (): number => clock.current(),
-            readFrame: ():
-              | Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">
-              | undefined => options?.completedFrame?.(),
-            produce: (time: number): void => {
-              if (options?.redrawCompleted !== undefined)
-                options.redrawCompleted(time);
-              else draw(time, true);
-            },
-            publish: (
-              frame: Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">,
-              time: number,
-            ): void => publishCompleted(frame, time, true),
-          },
-        });
-      });
-    }
-
-    const stop: () => void = AutoMovieRenderSceneRenderMode.restoreOnce(
-      (): void => {
-        releaseViewer(renderer, scene, (): void => {
-          running = false;
-          if (scheduled !== undefined) cancelAnimationFrame(scheduled);
-          scheduled = undefined;
-          ownedControl.dispose();
-        });
-      },
-    );
-    function loop(nowMs: number): void {
-      scheduled = undefined;
-      if (!running) return;
-      if (startMs === null) startMs = nowMs;
-      try {
-        const { size, changed }: ReturnType<typeof follow> =
-          synchronizeViewport();
-        if (size !== null) {
-          if (changed && completions > 0) redraw(clock.current());
-          ownedControl.frame((): void =>
-            draw(timeOffset + (nowMs - startMs!) / 1000),
-          );
-        }
-        if (running) scheduled = requestAnimationFrame(loop);
-      } catch (error) {
-        AutoMovieRenderSceneRenderMode.restoreState([stop], { error });
-      }
-    }
-    scheduled = requestAnimationFrame(loop);
-
-    return {
-      renderer,
-      completeFrame: (seconds: number | undefined): void => {
-        active();
-        function publish(): void {
-          complete({ scene, camera, pass: "beauty" }, seconds, true);
-        }
-        if (seconds === undefined) publish();
-        else clock.run(seconds, publish);
-      },
-      stop,
+        },
+        release: (stopLoop: () => void): void =>
+          releaseViewer(renderer, scene, stopLoop),
+        frames: {
+          request: (frame: (nowMs: number) => void): number =>
+            requestAnimationFrame(frame),
+          cancel: (id: number): void => cancelAnimationFrame(id),
+        },
+      }),
     };
   } catch (error) {
     AutoMovieRenderSceneRenderMode.restoreState(
       [
-        (): void => {
-          running = false;
-          if (scheduled !== undefined) cancelAnimationFrame(scheduled);
-        },
-        (): void => {
-          frameControl?.dispose();
-        },
         (): void => {
           AutoMovieRenderSceneResource.releaseRenderer(renderer);
         },

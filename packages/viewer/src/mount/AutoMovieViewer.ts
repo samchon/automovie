@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerFilm } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
@@ -31,6 +32,30 @@ export namespace AutoMovieViewer {
     stop: () => void;
   }
 
+  /** One finished drawing of a mount. */
+  export interface IDrawing {
+    /** The canvas that shows it. */
+    readonly canvas: HTMLCanvasElement;
+
+    /** Scene second drawn. */
+    readonly seconds: number;
+
+    /** How many drawings the mount finished before this one. */
+    readonly index: number;
+  }
+
+  /**
+   * The seconds a mount asks its producer for. An omitted field keeps the
+   * mount's own clock: film seconds from 0 in real time, without an end and
+   * between frames too.
+   */
+  export type IMountClock = Partial<
+    Pick<
+      IAutoMovieCompilerFilm.ITransport,
+      "clock" | "interval" | "grid" | "rate" | "mode"
+    >
+  >;
+
   /** Graphics context and frame producer settings for a mount. */
   export interface IMountOptions {
     /**
@@ -51,6 +76,17 @@ export namespace AutoMovieViewer {
      * gives fewer pixels than asked for; throw to refuse that.
      */
     onSize?: (size: AutoMovieViewerDisplay.IDrawingSize) => void;
+
+    /** What the mount plays; from 0 in real time and without an end by default. */
+    clock?: IMountClock;
+
+    /**
+     * Hear each finished drawing before the browser shows it.
+     *
+     * Copy the canvas inside this call to keep its pixels, since the browser
+     * may clear the drawing buffer afterwards. An error stops the mount.
+     */
+    onDrawn?: (drawing: IDrawing) => void;
 
     /**
      * Creation-time buffer preservation for readback, false by default.
