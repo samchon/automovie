@@ -1,6 +1,5 @@
 import type { IAutoMovieRecoveryError } from "../../errors/IAutoMovieRecoveryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { AutoMovieRecoveryOperator } from "./AutoMovieRecoveryOperator";
 
 /** A recovery operation's output, with null when no usable output was produced. */
 export type IAutoMovieRecoveryResult<T> =
@@ -22,8 +21,8 @@ export type IAutoMovieRecoveryResult<T> =
 export namespace IAutoMovieRecoveryResult {
   /** Operation identity and coverage reported with the result. */
   export interface IStatus<T extends Coverage | Termination> {
-    /** Operation that produced the result. */
-    readonly operator: AutoMovieRecoveryOperator;
+    /** The producing operation's own statement of its method and version. */
+    readonly operator: string;
 
     /** Reported coverage or the way the operation terminated. */
     readonly type: T;

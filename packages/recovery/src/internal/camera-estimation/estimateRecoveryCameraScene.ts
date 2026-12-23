@@ -1,6 +1,5 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
-  AutoMovieRecoveryOperator,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryCameraSceneInput,
@@ -40,7 +39,7 @@ export function estimateRecoveryCameraScene(
   input: IAutoMovieRecoveryCameraSceneInput,
   options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress" | "extractor"> = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraSceneEstimate> {
-  const operator: AutoMovieRecoveryOperator = "calibrated-camera-scene-v1";
+  const operator: string = "calibrated-camera-scene-v1";
   let admitted: boolean = false,
     callback: boolean = false;
   const polling: IRecoveryCancellation = {

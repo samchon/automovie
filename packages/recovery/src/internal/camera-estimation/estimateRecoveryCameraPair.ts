@@ -1,6 +1,5 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
-  AutoMovieRecoveryOperator,
   IAutoMovieRecoveryCameraPairAdmission,
   IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraPairInput,
@@ -43,7 +42,7 @@ export function estimateRecoveryCameraPair(
   input: IAutoMovieRecoveryCameraPairInput,
   options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress" | "extractor"> = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraPairEstimate> {
-  const operator: AutoMovieRecoveryOperator = "calibrated-image-pair-v1";
+  const operator: string = "calibrated-image-pair-v1";
   let admitted: boolean = false,
     callback: boolean = false;
   const polling: IRecoveryCancellation = {

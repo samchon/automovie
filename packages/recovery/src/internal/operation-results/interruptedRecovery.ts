@@ -1,5 +1,4 @@
 import type {
-  AutoMovieRecoveryOperator,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryResult,
   IAutoMovieResult,
@@ -7,7 +6,7 @@ import type {
 
 /** Publish an interrupted recovery with the last usable observation. */
 export function interruptedRecovery(
-  operator: AutoMovieRecoveryOperator,
+  operator: string,
   interruption: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError>,
 ): Extract<
   IAutoMovieRecoveryResult<never>,
@@ -15,7 +14,7 @@ export function interruptedRecovery(
 >;
 
 export function interruptedRecovery<T>(
-  operator: AutoMovieRecoveryOperator,
+  operator: string,
   interruption: IAutoMovieResult.IFailure<T | null, IAutoMovieRecoveryError>,
 ): Extract<
   IAutoMovieRecoveryResult<T>,
@@ -23,7 +22,7 @@ export function interruptedRecovery<T>(
 >;
 
 export function interruptedRecovery<T>(
-  operator: AutoMovieRecoveryOperator,
+  operator: string,
   interruption: IAutoMovieResult.IFailure<T | null, IAutoMovieRecoveryError>,
 ): Extract<
   IAutoMovieRecoveryResult<T>,

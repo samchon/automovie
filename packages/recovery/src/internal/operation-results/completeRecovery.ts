@@ -1,5 +1,4 @@
 import type {
-  AutoMovieRecoveryOperator,
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
@@ -9,7 +8,7 @@ import { recoveryFinding } from "./recoveryFinding";
 
 /** Report usable recovery output and retain the coverage diagnostics. */
 export function completeRecovery<T>(
-  operator: AutoMovieRecoveryOperator,
+  operator: string,
   type: IAutoMovieRecoveryResult.Coverage,
   value: T,
   diagnostics: readonly string[],
