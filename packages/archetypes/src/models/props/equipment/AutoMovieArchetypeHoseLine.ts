@@ -11,15 +11,16 @@ export namespace AutoMovieArchetypeHoseLine {
    * A straight run of charged hose ending in a nozzle.
    *
    * The line runs along `+Z` from its tail at the origin to the nozzle's tip at
-   * its length, at the hose's own height. `nozzle` is the nozzle operator's
-   * grip on the nozzle's body; `bail` is the shut-off bail on the nozzle, a
-   * hinge swung back toward the operator to open the flow, and `bailTip` its
-   * handle, riding it; `backup` is the backup member's grip, `spacing` behind
-   * the nozzle, riding `flex`, the line's bend at the operator's hold, which
-   * turns the run behind it about the vertical to either side; `tip` is the
-   * outlet, its `+Y` the stream's direction along `+Z`.
+   * its length, at the hose's own height, and is open from its bore to the
+   * nozzle's outlet but for the ball at its bend. `nozzle` is the nozzle
+   * operator's grip on the nozzle's body; `bail` is the shut-off bail straddling
+   * the nozzle, a hinge swung over the top toward the operator to open the flow,
+   * and `bailTip` its handle, riding it; `backup` is the backup member's grip,
+   * `spacing` behind the nozzle, riding `flex`, the line's bend behind the
+   * nozzle's coupling, which turns the run behind it about the vertical to
+   * either side; `tip` is the outlet, its `+Y` the stream's direction along `+Z`.
    *
-   * @param params Source location and optional scene id.
+   * @param params Source location, the author's own sizes and optional scene id.
    * @returns The hose line declaration and its contacts, metres.
    */
   export function create(
@@ -33,26 +34,26 @@ export namespace AutoMovieArchetypeHoseLine {
 
   /**
    * The affordance ids. The line runs along `+Z` from its tail at the origin to
-   * the nozzle's tip 3 m away:
+   * the nozzle's tip at `length`:
    *
-   * - `nozzle`: the nozzle operator's grip on the nozzle's body, 0.2 m behind the
-   *   tip, a 0.1 m handle held in a power grip round its 7 cm, with `+Y` up and
+   * - `nozzle`: the nozzle operator's grip on the rearmost `hold` of the nozzle's
+   *   body, held in a power grip round its `nozzleDiameter`, with `+Y` up and
    *   `+X` along `+Z`; any turn about it is the same grasp. The holding hand
-   *   ends clear behind the bail.
-   * - `bail`: the shut-off bail's hinge on top of the nozzle, 8 cm behind the
-   *   tip, its `+Y` axis along `X`. Swinging it back toward the operator by up
-   *   to 90 degrees opens the flow.
-   * - `bailTip`: the bail's handle, a 9 cm bar the operator's fingers hook in a
-   *   hook grip, riding `bail`; the grasp exists at one turn only.
-   * - `backup`: the backup member's grip on the hose, 1.25 m behind the tip, a
-   *   0.3 m handle held in a power grip round the hose's 55 mm, riding
-   *   `flexPitch`.
+   *   ends clear behind the bail's hinge.
+   * - `bail`: the shut-off bail's hinge through the nozzle, `bailSetback` behind
+   *   the tip, its `+Y` axis along `-X`. Swinging it back toward the operator by
+   *   up to `bail` degrees opens the flow.
+   * - `bailTip`: the bail's handle, a bar `bailWidth` long the operator's fingers
+   *   hook in a hook grip, riding `bail`; the grasp exists at one turn only.
+   * - `backup`: the backup member's grip on the hose, `spacing` behind the
+   *   nozzle, a handle `backup` long held in a power grip round the hose's
+   *   `outer` diameter, riding `flexPitch`.
    * - `tip`: the nozzle's outlet, a socket whose `+Y` is the stream's direction
    *   along `+Z`.
-   * - `flex`: the line's bend at the operator's hold, 0.2 m behind the tip, an
-   *   articulation that turns the run behind it about the vertical, up to 45
-   *   degrees either way.
-   * - `flexPitch`: the same bend's tilt about a level axis along `X`, up to 45
+   * - `flex`: the line's bend behind the nozzle's coupling, an articulation that
+   *   turns the run behind it about the vertical, up to `flex` degrees either
+   *   way.
+   * - `flexPitch`: the same bend's tilt about a level axis along `X`, up to `flex`
    *   degrees either way, riding `flex`; it carries the hose behind the bend.
    */
   export type Affordance =
@@ -64,16 +65,19 @@ export namespace AutoMovieArchetypeHoseLine {
     | "flex"
     | "flexPitch";
 
-  /** The bore, the length and the mass. */
-  export type Dimension = "bore" | "length" | "mass";
+  /** The dimensions, as `ISize` explains them. */
+  export type Dimension = keyof ISize;
 
-  /** Source location and scene id. */
+  /** Source location, the author's own sizes and scene id. */
   export interface IParams {
     /** Authoring source location. */
     location: IAutoMovieCompilerLocation;
 
     /** The model's id, unique in a scene; `hose` when absent. */
     id?: string;
+
+    /** Sizes in place of those of the authored attack line. */
+    fixed?: Readonly<Partial<ISize>>;
   }
 
   /** The line's size. */
@@ -90,10 +94,37 @@ export namespace AutoMovieArchetypeHoseLine {
     /** The nozzle's length, metres. */
     nozzle: number;
 
+    /** The nozzle's outer diameter, metres. */
+    nozzleDiameter: number;
+
+    /** The diameter the stream leaves by, metres. */
+    outlet: number;
+
+    /** The length of the coupling between the hose's bend and the nozzle, metres. */
+    coupling: number;
+
+    /** How much of the nozzle's rear the operator holds, metres. */
+    hold: number;
+
     /** The backup's grip behind the nozzle, metres. */
     spacing: number;
 
-    /** The line's bend at the operator's hold to either side, degrees. */
+    /** The run of hose the backup member holds, metres. */
+    backup: number;
+
+    /** The bail's bar from side to side, metres. */
+    bailWidth: number;
+
+    /** The bail's bar from its hinge, metres. */
+    bailReach: number;
+
+    /** The bail's hinge behind the tip, metres. */
+    bailSetback: number;
+
+    /** The thickness of the bail's bar and arms, metres. */
+    bailThickness: number;
+
+    /** The line's bend behind the nozzle to either side, degrees. */
     flex: number;
 
     /** The bail's swing, degrees. */

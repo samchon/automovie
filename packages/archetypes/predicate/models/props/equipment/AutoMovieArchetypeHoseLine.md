@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The charged line is one straight stiff run that bends only at the nozzle's hold, about two crossed axes under a ball. Only the bail's crossbar is drawn. Jet reaction and water are not part of the declaration.
+A hollow hose meets a hollow nozzle at a metal coupling, and a bail with two arms on an axle straddles the nozzle. Water and its reaction are not part of the declaration. The hose bends only at one ball behind the coupling and stays straight along its run. The compiler has no part that bends along its length, and the `@todo` on `createHoseLineArchetype` marks the place; with one, the run is declared as a single bending part.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Bore, outer width, length, nozzle, backup spacing, both travels and mass are one record. Hold, bail place and backup run are named constants, and each place is a sum of them.
+Seventeen sizes are one authored line's, and the author may state any of them. Three rows share the length among tail, backup and nozzle, and the nozzle between hand and bail. That the bail clears the nozzle, shut and open, is a relation between the two parts which the compiler checks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests run the line its length into the nozzle, end the operator's hand clear behind the swinging bail, and bend at the hold while the backup grips the hose behind.
+Tests run the hose to its bend behind the coupling, swing the bail back over the nozzle and end it ahead of the operator's hand, and let the backup keep the hose while the nozzle turns. Cases open the bail of a booster line of its own sizes and refuse six lines that nobody could couple or hold. They are written and not run.
 
 - satisfied: false

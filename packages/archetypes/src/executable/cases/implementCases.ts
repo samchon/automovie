@@ -45,6 +45,33 @@ function apart(
   };
 }
 
+/** A thin booster line with a small nozzle, of an author's own sizes. */
+function ownHoseLine(change: Partial<AutoMovieArchetypeHoseLine.ISize>) {
+  return AutoMovieArchetypeHoseLine.create({
+    location: { file: "src/executable/cases/implementCases.ts", line: 49, column: 10 },
+    fixed: {
+      bore: 0.025,
+      outer: 0.034,
+      length: 2,
+      nozzle: 0.2,
+      nozzleDiameter: 0.045,
+      outlet: 0.012,
+      coupling: 0.02,
+      hold: 0.09,
+      spacing: 0.7,
+      backup: 0.25,
+      bailWidth: 0.06,
+      bailReach: 0.05,
+      bailSetback: 0.06,
+      bailThickness: 0.008,
+      bail: 80,
+      flex: 30,
+      mass: 3,
+      ...change,
+    },
+  });
+}
+
 /** A period gun's trigger, sling and lock sit on the wood and to the right. */
 function periodGun(lock: string): IArchetypePromise[] {
   return [
@@ -261,6 +288,56 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       apart("tip", "backup", "z", { equals: -1.25 }),
     ],
   },
+  "implement-hose-line-flowing": {
+    create: () => ownHoseLine({}),
+    state: travelEndState("bail"),
+    promises: [
+      travelPromise("bail"),
+      apart("tip", "bail", "z", {
+        equals: { read: { type: "dimension", id: "bailSetback" }, times: -1 },
+      }),
+      // Swung back, the bar stands as far behind its hinge as it leaned ahead.
+      apart("bail", "bailTip", "z", { equals: -0.05 * Math.sin((40 * Math.PI) / 180) }),
+      apart("bail", "bailTip", "y", { equals: 0.05 * Math.cos((40 * Math.PI) / 180) }),
+      {
+        name: "the open bail's bar clears the nozzle",
+        read: { type: "gap", from: ["bailBar"], to: ["nozzle"] },
+        least: 0.005,
+      },
+      {
+        name: "the hose is as thick as stated",
+        read: { type: "extent", parts: ["hose"], along: "x" },
+        equals: { read: { type: "dimension", id: "outer" } },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownHoseLine, {
+    "implement-hose-line-without-a-wall": [
+      { bore: 0.034 },
+      "The hose has a wall round its bore.",
+    ],
+    "implement-hose-line-with-a-bail-inside-its-nozzle": [
+      { bailWidth: 0.045 },
+      "The bail straddles the nozzle.",
+    ],
+    "implement-hose-line-held-past-its-bail": [
+      { hold: 0.15 },
+      "The operator's hand ends behind the bail's hinge.",
+    ],
+    "implement-hose-line-backed-up-past-its-tail": [
+      { spacing: 1.7 },
+      "The backup's hands are on the hose.",
+    ],
+    "implement-hose-line-backed-up-on-its-coupling": [
+      { spacing: 0.14 },
+      "The backup's hands are behind the coupling.",
+    ],
+    "implement-hose-line-with-a-bail-through-its-nozzle": [
+      { bailReach: 0.02 },
+      "bailBar",
+    ],
+  }),
   "implement-transition-rack": {
     create: () => AutoMovieArchetypeTransitionRack.create({ location: { file: "src/executable/cases/implementCases.ts", line: 133, column: 19 },  ...SPORT_INPUTS.transitionRack,  }, 1),
     promises: [
