@@ -45,10 +45,28 @@ export const boxFlapsCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "box-flaps-taller-than-the-walls": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/boxFlapsCases.ts", line: 47, column: 19 }, ...CARTON, height: 0.015, flaps: FLAPS }, 1),
-    refused: "The walls stand taller than the flaps over them.",
+    refused: "The walls stand taller than the boards over and under them.",
   },
   "box-flaps-over-no-hollow": {
     create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/boxFlapsCases.ts", line: 51, column: 19 }, ...CARTON, depth: 0.015, flaps: FLAPS }, 1),
     refused: "The walls stand apart around the hollow.",
+  },
+  "box-taped-is-hollow": {
+    create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/boxFlapsCases.ts", line: 56, column: 19 }, ...CARTON }, 1),
+    promises: [
+      RESTING_PROMISE, spanPromise("x", "width"), spanPromise("y", "height"), spanPromise("z", "depth"),
+      { name: "the carton is empty from its floor to its top", read: { type: "crossings", from: { at: { y: 0.005 } }, to: { at: { y: 0.325 } } }, equals: 0 },
+      { name: "a board closes the top", read: { type: "crossings", from: { at: { y: 0.2 } }, to: { at: { y: 1 } } }, least: 1 },
+      { name: "the carton is empty between its sides", read: { type: "crossings", from: { at: { x: -0.21, y: 0.2 } }, to: { at: { x: 0.21, y: 0.2 } } }, equals: 0 },
+    ],
+  },
+  "box-taped-own-build": {
+    create: () => AutoMovieArchetypeBox.create({ location: { file: "src/executable/cases/boxFlapsCases.ts", line: 65, column: 19 }, width: 0.6, height: 0.4, depth: 0.5, mass: 1.4, sideHandles: true, build: { board: 0.007, bar: { radius: 0.012, length: 0.14, stand: 0.05, mount: 0.008 } } }, 1),
+    promises: [
+      RESTING_PROMISE, spanPromise("x", "width", ["box"]), spanPromise("y", "height"), spanPromise("z", "depth"),
+      { name: "the floor is the author's board", read: { type: "extent", parts: ["boxFloor"], along: "y" }, equals: 0.007 },
+      { name: "a hand closes round the author's bar", read: { type: "size", site: "left", of: "aperture" }, equals: 0.024 },
+      { name: "the bar stands off the wall as its author set it", read: { type: "distance", from: { parts: ["box"], align: { x: "max" } }, to: { site: "left" }, along: "x" }, equals: 0.05 },
+    ],
   },
 };

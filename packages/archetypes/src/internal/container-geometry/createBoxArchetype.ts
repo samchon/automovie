@@ -8,14 +8,10 @@ import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMov
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { BOX_BUILD } from "./BOX_BUILD";
 import { BOX_UNITS } from "./BOX_UNITS";
 import { declareBoxFlaps } from "./declareBoxFlaps";
 
-/** A side handle's bar radius, length and distance from the wall, metres. */
-const BAR_RADIUS: number = 0.018;
-const BAR_LENGTH: number = 0.22;
-const BAR_STAND: number = 0.065;
-const MOUNT_RADIUS: number = 0.012;
 const BAR: string = "#8e633c";
 
 const SIDES = [
@@ -24,7 +20,10 @@ const SIDES = [
 ] as const;
 const ENDS: readonly number[] = [-1, 1];
 
-/** A cardboard carton, plain or with a round handle on each side. */
+/**
+ * A hollow cardboard carton, taped shut or under flaps, plain or with a round
+ * handle on each side.
+ */
 export function createBoxArchetype(
   params: AutoMovieArchetypeBox.IParams,
   seed?: number,
@@ -32,7 +31,10 @@ export function createBoxArchetype(
   AutoMovieArchetypeBox.Affordance,
   AutoMovieArchetypeBox.Dimension
 > {
-  const { location, id, sideHandles, flaps, load, rating, ...fixed } = params;
+  const { location, id, sideHandles, flaps, load, rating, build, ...fixed } =
+    params;
+  const made = { ...BOX_BUILD, ...build };
+  const { bar } = made;
   const flapped = flaps === undefined ? undefined : declareBoxFlaps();
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -44,10 +46,13 @@ export function createBoxArchetype(
   } as const;
   const bars: boolean = sideHandles === true;
   const board = { dimension: "board" } as const;
-  // What the carton holds fills a solid one and lies on a hollow one's floor.
-  const held = flapped === undefined
-    ? ({ within: "box", shape: { type: "box", width, height, depth } } as const)
-    : ({ within: "boxFloor", shape: floorOf(width, depth, board) } as const);
+  const floor = floorOf(width, depth, board);
+  // What the carton holds fills one that is taped shut and lies on the floor of
+  // one that opens.
+  const held =
+    flapped === undefined
+      ? { ...floor, height: difference(height, scaled(2, board)) }
+      : floor;
   return {
     type: "model",
     location,
@@ -61,9 +66,8 @@ export function createBoxArchetype(
         ...fixed,
         load,
         rating,
-        ...(flaps !== undefined
-          ? { board: flaps.board, minorReach: flaps.minorReach }
-          : {}),
+        board: flaps?.board ?? made.board,
+        ...(flaps !== undefined ? { minorReach: flaps.minorReach } : {}),
       },
       constraints: [
         ...(rating !== undefined && load !== undefined
@@ -82,23 +86,23 @@ export function createBoxArchetype(
                 minimum: 0,
                 reason: "The inner flaps do not meet across the width.",
               },
-              {
-                terms: { height: 1, board: -4 },
-                minimum: 0,
-                reason: "The walls stand taller than the flaps over them.",
-              },
-              {
-                terms: { depth: 1, board: -4 },
-                minimum: 0,
-                reason: "The walls stand apart around the hollow.",
-              },
             ]
           : []),
+        {
+          terms: { height: 1, board: -4 },
+          minimum: 0,
+          reason: "The walls stand taller than the boards over and under them.",
+        },
+        ...(["width", "depth"] as const).map((side) => ({
+          terms: { [side]: 1, board: -4 },
+          minimum: 0,
+          reason: "The walls stand apart around the hollow.",
+        })),
       ],
       limits: {
+        board: { ...LENGTH, source: "Corrugated board thickness." },
         ...(flaps !== undefined
           ? {
-              board: { ...LENGTH, source: "Corrugated board thickness." },
               minorReach: {
                 ...LENGTH,
                 source: "Reach of the inner side flaps over the top.",
@@ -106,8 +110,8 @@ export function createBoxArchetype(
             }
           : {}),
         width: LENGTH,
-        height: bars ? { ...LENGTH, minimum: 2 * MOUNT_RADIUS } : LENGTH,
-        depth: bars ? { ...LENGTH, minimum: BAR_LENGTH + 2 * MOUNT_RADIUS } : LENGTH,
+        height: bars ? { ...LENGTH, minimum: 2 * bar.mount } : LENGTH,
+        depth: bars ? { ...LENGTH, minimum: bar.length + 2 * bar.mount } : LENGTH,
         mass: { ...LENGTH, unit: "kg", source: "Empty carton and installed hardware." },
         load: {
           minimum: 0, maximum: null, unit: "kg",
@@ -120,42 +124,45 @@ export function createBoxArchetype(
       },
     },
     parts: [
-      ...(flapped === undefined
-        ? [
-            {
-              id: "box",
-              shape: { type: "box" as const, width, height, depth },
-              color: "#b98d5b",
-            },
-          ]
-        : declareHollowCarton()),
+      ...declareHollowCarton(flapped !== undefined),
       ...(load === undefined
         ? []
         : [
             {
               id: "contents",
-              shape: held.shape,
+              shape: held,
               mass: { dimension: "load" as const },
               opacity: 0,
             },
           ]),
       ...(flapped === undefined ? [] : flapped.parts),
-      ...(bars ? SIDES.flatMap(declareBar) : []),
+      ...(bars ? SIDES.flatMap((side) => declareBar(side, bar)) : []),
     ],
     connections: [
       { parent: { part: null }, child: { part: "box", align: { y: "min" } } },
       ...(load === undefined
         ? []
-        : [{ parent: { part: held.within }, child: { part: "contents" } }]),
-      ...(flapped === undefined
-        ? []
         : [
             {
-              parent: { part: null },
-              child: { part: "boxFloor", align: { y: "min" as const } },
+              parent:
+                flapped === undefined
+                  ? { part: "boxFloor", align: { y: "max" as const } }
+                  : { part: "boxFloor", align: { y: "min" as const } },
+              child: { part: "contents", align: { y: "min" as const } },
             },
-            ...flapped.connections,
           ]),
+      {
+        parent: { part: null },
+        child: { part: "boxFloor", align: { y: "min" } },
+      },
+      ...(flapped === undefined
+        ? [
+            {
+              parent: { part: null, offset: { y: height } },
+              child: { part: "boxTop", align: { y: "max" as const } },
+            },
+          ]
+        : flapped.connections),
     ],
     ...(flapped === undefined ? {} : { joints: flapped.joints }),
     sites: [
@@ -178,56 +185,45 @@ export function createBoxArchetype(
                 symmetry: "round",
                 at: { part: `${side.id}-handle`, axes: "model", facing },
                 grip: "power",
-                aperture: 2 * BAR_RADIUS,
-                length: BAR_LENGTH,
+                aperture: 2 * bar.radius,
+                length: bar.length,
               }
             : {
                 id: side.id,
                 kind: "handle",
                 symmetry: "none",
-                at:
-                  flapped === undefined
-                    ? { part: "box", align: { x: side.edge }, facing }
-                    : {
-                        part: null,
-                        offset: {
-                          x: halfOf(width, side.out),
-                          y: halfOf(height, 1),
-                        },
-                        facing,
-                      },
+                at: {
+                  part: "box",
+                  align: { x: side.edge, y: "min" },
+                  offset: { y: halfOf(height, 1) },
+                  facing,
+                },
                 grip: "two-hand",
                 length: depth,
               };
         },
       ),
-      flapped === undefined
-        ? {
-            id: "top",
-            kind: "stack-top",
-            at: { part: "box", align: { y: "max" } },
-          }
-        : {
-            id: "top",
-            kind: "stack-top",
-            at: { part: null, offset: { y: height } },
-            extent: [
-              { x: halfOf(width, -1), y: 0, z: halfOf(depth, -1) },
-              { x: halfOf(width, 1), y: 0, z: halfOf(depth, -1) },
-              { x: halfOf(width, 1), y: 0, z: halfOf(depth, 1) },
-              { x: halfOf(width, -1), y: 0, z: halfOf(depth, 1) },
-            ],
-          },
+      {
+        id: "top",
+        kind: "stack-top",
+        at:
+          flapped === undefined
+            ? { part: "boxTop", align: { y: "max" } }
+            : { part: null, offset: { y: height } },
+        extent: [
+          { x: halfOf(width, -1), y: 0, z: halfOf(depth, -1) },
+          { x: halfOf(width, 1), y: 0, z: halfOf(depth, -1) },
+          { x: halfOf(width, 1), y: 0, z: halfOf(depth, 1) },
+          { x: halfOf(width, -1), y: 0, z: halfOf(depth, 1) },
+        ],
+      },
       {
         id: "front",
         kind: "surface",
         at: {
-          ...(flapped === undefined
-            ? { part: "box", align: { z: "max" as const } }
-            : {
-                part: null,
-                offset: { y: halfOf(height, 1), z: halfOf(depth, 1) },
-              }),
+          part: "box",
+          align: { y: "min", z: "max" },
+          offset: { y: halfOf(height, 1) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width,
@@ -241,7 +237,7 @@ export function createBoxArchetype(
   };
 }
 
-/** The board that closes a hollow carton's bottom inside its walls. */
+/** The board that closes a carton's bottom or top inside its walls. */
 function floorOf(
   width: IAutoMovieModelDeclaration.IQuantity<AutoMovieArchetypeBox.Dimension>,
   depth: IAutoMovieModelDeclaration.IQuantity<AutoMovieArchetypeBox.Dimension>,
@@ -264,10 +260,10 @@ function halfOf(
 }
 
 /**
- * The open carton under its flaps: four walls of one loft, their height short of
- * the flaps, and a floor inside them.
+ * The carton's four walls in one loft and a floor inside them. Under flaps the
+ * walls end short of them. Taped shut, a top lies between the walls.
  */
-function declareHollowCarton(): IAutoMovieModelDeclaration.INode<
+function declareHollowCarton(flapped: boolean): IAutoMovieModelDeclaration.INode<
   IAutoMovieModelElement,
   AutoMovieArchetypeBox.Dimension
 >[] {
@@ -275,10 +271,9 @@ function declareHollowCarton(): IAutoMovieModelDeclaration.INode<
   const width = quantity<AutoMovieArchetypeBox.Dimension>("width");
   const height = quantity<AutoMovieArchetypeBox.Dimension>("height");
   const depth = quantity<AutoMovieArchetypeBox.Dimension>("depth");
-  const walls = difference<AutoMovieArchetypeBox.Dimension>(
-    height,
-    scaled(2, board),
-  );
+  const walls = flapped
+    ? difference<AutoMovieArchetypeBox.Dimension>(height, scaled(2, board))
+    : height;
   const ring = (
     y: IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBox.Dimension>,
     inset: IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeBox.Dimension>,
@@ -304,26 +299,29 @@ function declareHollowCarton(): IAutoMovieModelDeclaration.INode<
       color: "#b98d5b",
       surface: "paper",
     },
-    {
-      id: "boxFloor",
+    ...["boxFloor", ...(flapped ? [] : ["boxTop"])].map((id) => ({
+      id,
       shape: floorOf(width, depth, board),
       color: "#b98d5b",
       surface: "paper",
-    },
+    })),
   ];
 }
 
 /** One side's round bar at half height and its two mounts to the wall. */
-function declareBar(side: (typeof SIDES)[number]): IAutoMovieModelElement[] {
+function declareBar(
+  side: (typeof SIDES)[number],
+  bar: AutoMovieArchetypeBox.IBar,
+): IAutoMovieModelElement[] {
   const wall = { part: "box", align: { x: side.edge, y: "center" } } as const;
-  const x: number = side.out * BAR_STAND;
-  const along = (end: number): number => end * BAR_LENGTH / 2;
+  const x: number = side.out * bar.stand;
+  const along = (end: number): number => (end * bar.length) / 2;
   return [
     {
       id: `${side.id}-handle`,
       shape: {
         type: "strut",
-        radius: BAR_RADIUS,
+        radius: bar.radius,
         round: true,
         from: { ...wall, offset: { x, z: along(-1) } },
         to: { ...wall, offset: { x, z: along(1) } },
@@ -336,7 +334,7 @@ function declareBar(side: (typeof SIDES)[number]): IAutoMovieModelElement[] {
         id: `${side.id}-handle-mount-${end}`,
         shape: {
           type: "strut",
-          radius: MOUNT_RADIUS,
+          radius: bar.mount,
           from: { ...wall, offset: { z } },
           to: { ...wall, offset: { x, z } },
         },
