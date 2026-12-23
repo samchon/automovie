@@ -1225,15 +1225,15 @@ describe("run order", (): void => {
     const record: Extract<IAutoMovieCaptureRecord, { state: "complete" }> =
       await capture("at=1,2&subject=duel");
     assert.deepEqual(drawn, [
-      "t001.000-film-beauty",
-      "t002.000-film-beauty",
+      "f10-film-beauty",
+      "f20-film-beauty",
     ]);
     assert.deepEqual(memory.log, [
       "mkdir out/duel",
       "readdir out/duel",
       "writeFile out/duel/record.json",
-      "writeFile out/duel/t001.000-film-beauty.png",
-      "writeFile out/duel/t002.000-film-beauty.png",
+      "writeFile out/duel/f10-film-beauty.png",
+      "writeFile out/duel/f20-film-beauty.png",
       "writeFile out/duel/sheet-001.png",
       "writeFile out/duel/record.json",
     ]);
@@ -1273,20 +1273,20 @@ describe("run order", (): void => {
         ],
         ["sheet-001.png"],
         [
-          "t001.000-film-beauty.png",
-          "t002.000-film-beauty.png",
+          "f10-film-beauty.png",
+          "f20-film-beauty.png",
           "sheet-001.png",
           "record.json",
         ],
         [
           [
-            "t001.000-film-beauty",
+            "f10-film-beauty",
             "drawn",
             "sheet-001.png",
             0,
             0,
             [
-              "t001.000-film-beauty.png",
+              "f10-film-beauty.png",
               "memory",
               "0,1,4:0,1,0",
               "0,1,4:0,1,0@ortho=0.01",
@@ -1294,13 +1294,13 @@ describe("run order", (): void => {
             ],
           ],
           [
-            "t002.000-film-beauty",
+            "f20-film-beauty",
             "drawn",
             "sheet-001.png",
             0,
             1,
             [
-              "t002.000-film-beauty.png",
+              "f20-film-beauty.png",
               "memory",
               "0,1,4:0,1,0",
               "0,1,4:0,1,0@ortho=0.01",
@@ -1340,9 +1340,9 @@ describe("run order", (): void => {
         a < b ? -1 : a > b ? 1 : 0,
       ),
       [
+        "out/duel/f5-film-beauty.png",
         "out/duel/record.json",
         "out/duel/sheet-001.png",
-        "out/duel/t000.500-film-beauty.png",
       ],
     );
 
@@ -1491,7 +1491,7 @@ describe("failed cells", (): void => {
     assert.deepEqual([...memory.files.keys()].sort((a: string, b: string): number =>
         a < b ? -1 : a > b ? 1 : 0,
       ),
-      ["out/record.json", "out/sheet-001.png", "out/t000.500-film-beauty.png"],
+      ["out/f5-film-beauty.png", "out/record.json", "out/sheet-001.png"],
     );
 
     // 2. Rows with causes.
@@ -1502,7 +1502,7 @@ describe("failed cells", (): void => {
         row.success ? row.backend : "no backend",
       ]),
       [
-        ["drawn", "t000.500-film-beauty.png", 0, null],
+        ["drawn", "f5-film-beauty.png", 0, null],
         ["failed", "the lamp is missing", 1, "no backend"],
         [
           "failed",
@@ -1532,7 +1532,7 @@ describe("failed cells", (): void => {
 
     // 4. The file list.
     assert.deepEqual(record.files, [
-      "t000.500-film-beauty.png",
+      "f5-film-beauty.png",
       "sheet-001.png",
       "record.json",
     ]);
@@ -1804,12 +1804,12 @@ describe("video pairing", (): void => {
             : `${entry.current} unmatched`,
       ),
       [
-        "t000.000-file-beauty side-by-side",
-        "t000.500-file-beauty side-by-side",
-        "t000.900-file-beauty unmatched",
-        "t001.000-file-beauty side-by-side",
-        "t001.100-file-beauty unmatched",
-        "t001.500-file-beauty side-by-side",
+        "f0-file-beauty side-by-side",
+        "f5-file-beauty side-by-side",
+        "f9-file-beauty unmatched",
+        "f10-file-beauty side-by-side",
+        "f11-file-beauty unmatched",
+        "f15-file-beauty side-by-side",
       ],
     );
 
@@ -1868,8 +1868,8 @@ describe("video pairing", (): void => {
         await video(`at=1&round=file-${round}&compare=${round}`, "", 20);
       assert.deepEqual(compared.comparison!.entries.map(pair),
         [
-          ["side-by-side", "t001.000-file-beauty", "t001.000-film-beauty"],
-          ["unmatched", null, "t001.000-film-depth"],
+          ["side-by-side", "f10-file-beauty", "f10-film-beauty"],
+          ["unmatched", null, "f10-film-depth"],
         ],
       );
     }
@@ -1878,8 +1878,8 @@ describe("video pairing", (): void => {
       await video("at=1&round=file-depth-only&compare=depth-only", "", 20);
     assert.deepEqual(incompatible.comparison!.entries.map(pair),
       [
-        ["unmatched", "t001.000-file-beauty", null],
-        ["unmatched", null, "t001.000-film-depth"],
+        ["unmatched", "f10-file-beauty", null],
+        ["unmatched", null, "f10-film-depth"],
       ],
     );
   });

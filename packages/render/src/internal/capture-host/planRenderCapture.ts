@@ -18,6 +18,8 @@ import { portableFileNames } from "../capture-layout/portableFileNames";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import { readInspectionView } from "../inspection-identity/readInspectionView";
 import type { ICaptureStage } from "./ICaptureStage";
+import { captureTimeDigits } from "./captureTimeDigits";
+import { nameCaptureTime } from "./nameCaptureTime";
 import { passDrawsColors } from "./passDrawsColors";
 import { planCaptureCaption } from "./planCaptureCaption";
 import { planCaptureStage } from "./planCaptureStage";
@@ -34,14 +36,15 @@ import { stageCaptureInspection } from "./stageCaptureInspection";
  * Cells are ordered by stage when stages are drawn, then selection, then
  * time, then view, then pass, so the views and passes of one instant sit
  * together and every pass of a view shares its camera. A cell's name is its
- * second written to the millisecond (`t002.000`), its view and pass, and for
- * a swept selection its kind and unit, in any script, as
- * `portableFileNames` writes them; a cell's caption names the frame,
- * when the second lies on one, and the second to the millisecond, as the name
- * writes it, then the label of the subject's named instant written the same
- * to the millisecond, which the cell also carries as label, then whichever of
- * view, pass and selection vary in the plan, so a caption fits its cell
- * whatever the second's digits. Times come from `planCaptureFrames` and the
+ * frame (`f48`), or its second when that lies between frames (`t2_0104`), its
+ * view and pass, and for a swept selection its kind and unit, in any script,
+ * as `portableFileNames` writes them; a cell's caption names the frame,
+ * when the second lies on one, and the second, with the digits that tell it
+ * from every other second of the plan, then the label of the subject's named
+ * instant there, which the cell also carries as label, then whichever of
+ * view, pass and selection vary in the plan. A named instant belongs to the
+ * planned second nearest to it, when both read the same at the frame
+ * rate's own digits. Times come from `planCaptureFrames` and the
  * sheet layout from `planCaptureLayout`, with a row's group being the views
  * times the passes.
  *
@@ -187,15 +190,17 @@ export function planRenderCapture(
   const cells: IAutoMovieCaptureCell[] = [];
   const planned: Set<string> = new Set();
 
-  // Named instants by their second to the millisecond, the resolution a cell is named at.
-  const labels: Map<string, string> = new Map(
-    (subject.instants ?? []).map(
-      (instant: IAutoMovieCaptureInstant): [string, string] => [
-        instant.seconds.toFixed(3),
-        instant.label,
-      ],
-    ),
-  );
+  const digits: number = captureTimeDigits(times, subject.fps);
+
+  // Each named instant labels the planned second nearest to it, when both read
+  // the same at the frame rate's own digits.
+  const labels: Map<number, string> = new Map();
+  const near: number = captureTimeDigits([], subject.fps);
+  for (const instant of subject.instants ?? []) {
+    const nearest: IAutoMovieCaptureTime | undefined = nearestTime(times, instant);
+    if (nearest?.seconds.toFixed(near) === instant.seconds.toFixed(near))
+      labels.set(nearest.seconds, instant.label);
+  }
   for (const staged of stages)
     for (const selection of selections)
       for (const time of times)
@@ -204,7 +209,7 @@ export function planRenderCapture(
             const atCue: boolean =
               playedCue !== undefined && playedCue.globalTime === time.seconds;
             const name: string = [
-              `t${time.seconds.toFixed(3).padStart(7, "0")}`,
+              nameCaptureTime(time),
               ...(atCue && time.frame === null ? ["pose"] : []),
               view,
               pass,
@@ -227,7 +232,7 @@ export function planRenderCapture(
             planned.add(name);
             const label: string | null = atCue
               ? playedCue!.id
-              : (labels.get(time.seconds.toFixed(3)) ?? null);
+              : (labels.get(time.seconds) ?? null);
             cells.push({
               index: cells.length,
               name,
@@ -247,6 +252,7 @@ export function planRenderCapture(
                 request,
                 selections.length,
                 time,
+                digits,
                 label,
                 view,
                 pass,
@@ -288,4 +294,20 @@ export function planRenderCapture(
     value,
     ...(warnings.length === 0 ? {} : { warnings }),
   };
+}
+
+/** The planned instant closest to a named one, the earlier of two as close. */
+function nearestTime(
+  times: readonly IAutoMovieCaptureTime[],
+  instant: IAutoMovieCaptureInstant,
+): IAutoMovieCaptureTime | undefined {
+  let nearest: IAutoMovieCaptureTime | undefined;
+  for (const time of times)
+    if (
+      nearest === undefined ||
+      Math.abs(time.seconds - instant.seconds) <
+        Math.abs(nearest.seconds - instant.seconds)
+    )
+      nearest = time;
+  return nearest;
 }

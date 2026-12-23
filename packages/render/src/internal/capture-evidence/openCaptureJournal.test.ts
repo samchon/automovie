@@ -117,8 +117,8 @@ describe("openCaptureJournal", (): void => {
   test("names one journal entry per planned cell", async (): Promise<void> => {
     const { folder } = await harness();
     assert.deepEqual(openCaptureJournal(props(folder), { source: "s", reuse: true })!.names, [
-      "t000.000-film-beauty.resume.json",
-      "t001.000-film-beauty.resume.json",
+      "f0-film-beauty.resume.json",
+      "f10-film-beauty.resume.json",
     ]);
   });
 
@@ -182,7 +182,7 @@ describe("openCaptureJournal", (): void => {
     const journal: ICaptureJournal = openCaptureJournal(props(folder), { source: "s", reuse: true })!;
     const row: CaptureJournalDrawnRow = await still(folder, first);
     await journal.record(first, row, undefined);
-    const entry: string = "out/t000.000-film-beauty.resume.json";
+    const entry: string = "out/f0-film-beauty.resume.json";
     const sealed: string = new TextDecoder().decode(memory.files.get(entry));
     await folder.write(`${first.name}.resume.json`, sealed.replace('"hash":"hash"', '"hash":"other"'));
     assert.equal(await journal.reuse(first), null);
@@ -202,7 +202,7 @@ describe("openCaptureJournal", (): void => {
     // The folder's own running record stays too.
     assert.deepEqual(
       [...memory.files.keys()].sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)),
-      ["out/record.json", "out/t000.000-film-beauty.png"],
+      ["out/f0-film-beauty.png", "out/record.json"],
     );
   });
 });

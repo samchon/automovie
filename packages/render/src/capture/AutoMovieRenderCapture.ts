@@ -125,8 +125,9 @@ export namespace AutoMovieRenderCapture {
   /**
    * Admit a capture request and assign its sheet cells before drawing.
    *
-   * Order cells by stage, selection, time, view and pass. Name times to the
-   * millisecond and refuse name collisions. Refuse unavailable views, unmatched
+   * Order cells by stage, selection, time, view and pass. Name a time
+   * by its frame, or by its exact second between frames, and refuse name
+   * collisions. Refuse unavailable views, unmatched
    * marks or sweeps, out-of-bounds times and invalid build-up stages.
    *
    * Hide absent parts at each stage. Stage colours affect beauty and clay.

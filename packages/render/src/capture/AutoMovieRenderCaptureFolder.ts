@@ -49,8 +49,8 @@ import { writeCaptureFolder } from "../internal/capture-evidence/writeCaptureFol
  *   round: null,
  *   compare: null,
  * });
- * await folder.claim(["t000.000-film-beauty.png"]);
- * await folder.write("t000.000-film-beauty.png", bytes);
+ * await folder.claim(["f0-film-beauty.png"]);
+ * await folder.write("f0-film-beauty.png", bytes);
  * await folder.close(record);
  * ```
  */

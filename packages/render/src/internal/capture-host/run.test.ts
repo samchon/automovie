@@ -88,14 +88,14 @@ const ROOT: string = "out";
 
 /** The cells of four stills at whole seconds, in plan order. */
 const CELLS: [string, string, string, string] = [
-  "t000.000-film-beauty",
-  "t001.000-film-beauty",
-  "t002.000-film-beauty",
-  "t003.000-film-beauty",
+  "f0-film-beauty",
+  "f10-film-beauty",
+  "f20-film-beauty",
+  "f30-film-beauty",
 ];
 
 /** The two cells on adjacent native frames, so their findings form one episode. */
-const PAIR: [string, string] = ["t000.000-film-beauty", "t000.100-film-beauty"];
+const PAIR: [string, string] = ["f0-film-beauty", "f1-film-beauty"];
 
 const COVERED: IAutoMovieInspectionDiagnostics.ICoverage[] = [
   { check: "collision", key: "hero/prop", required: true, success: true },
@@ -411,8 +411,8 @@ describe("run", (): void => {
     assert.deepEqual(
       record.rows.map((row: IAutoMovieCaptureCellRecord): [string, string | undefined] => [row.name, row.stage]),
       [
-        ["t001.000-film-beauty-stage-foundation", "foundation"],
-        ["t001.000-film-beauty-stage-frame", "frame"],
+        ["f10-film-beauty-stage-foundation", "foundation"],
+        ["f10-film-beauty-stage-frame", "frame"],
       ],
     );
   });
@@ -432,8 +432,8 @@ describe("run", (): void => {
         entry.earlier,
       ]),
       [
-        ["paired", "t001.000-film-beauty-stage-foundation", "t001.000-film-beauty-stage-foundation"],
-        ["paired", "t001.000-film-beauty-stage-frame", "t001.000-film-beauty-stage-frame"],
+        ["paired", "f10-film-beauty-stage-foundation", "f10-film-beauty-stage-foundation"],
+        ["paired", "f10-film-beauty-stage-frame", "f10-film-beauty-stage-frame"],
       ],
     );
   });

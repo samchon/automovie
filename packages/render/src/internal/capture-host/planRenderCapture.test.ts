@@ -129,12 +129,12 @@ describe("planRenderCapture", (): void => {
         cell.stage?.id,
       ]),
       [
-        ["t001.000-film-beauty-stage-foundation", `f30 1.000s beauty stage foundation - 1 foundation ${FIRST.name}`, "foundation"],
-        ["t001.000-film-clay-stage-foundation", `f30 1.000s clay stage foundation - 1 foundation ${FIRST.name}`, "foundation"],
-        ["t001.000-film-beauty-stage-frame", `f30 1.000s beauty stage frame - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name}`, "frame"],
-        ["t001.000-film-clay-stage-frame", `f30 1.000s clay stage frame - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name}`, "frame"],
-        ["t001.000-film-beauty-stage-roof", `f30 1.000s beauty stage roof - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name} / 3 roof ${THIRD.name}`, "roof"],
-        ["t001.000-film-clay-stage-roof", `f30 1.000s clay stage roof - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name} / 3 roof ${THIRD.name}`, "roof"],
+        ["f30-film-beauty-stage-foundation", `f30 1.000s beauty stage foundation - 1 foundation ${FIRST.name}`, "foundation"],
+        ["f30-film-clay-stage-foundation", `f30 1.000s clay stage foundation - 1 foundation ${FIRST.name}`, "foundation"],
+        ["f30-film-beauty-stage-frame", `f30 1.000s beauty stage frame - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name}`, "frame"],
+        ["f30-film-clay-stage-frame", `f30 1.000s clay stage frame - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name}`, "frame"],
+        ["f30-film-beauty-stage-roof", `f30 1.000s beauty stage roof - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name} / 3 roof ${THIRD.name}`, "roof"],
+        ["f30-film-clay-stage-roof", `f30 1.000s clay stage roof - 1 foundation ${FIRST.name} / 2 frame ${SECOND.name} / 3 roof ${THIRD.name}`, "roof"],
       ],
     );
   });
@@ -147,7 +147,7 @@ describe("planRenderCapture", (): void => {
     const names: string[] = plan("at=1&views=앞;뒤;Side;side", stage).cells.map(
       (cell: IAutoMovieCaptureCell): string => cell.name,
     );
-    assert.deepEqual(names.slice(0, 2), ["t001.000-앞-beauty", "t001.000-뒤-beauty"]);
+    assert.deepEqual(names.slice(0, 2), ["f30-앞-beauty", "f30-뒤-beauty"]);
     assert.equal(new Set(names.map((name: string): string => name.toLowerCase())).size, 4);
     assert.match(
       captureRefusalReason(requestPlan("at=1&views=caf\u00e9;cafe\u0301", stage)),
@@ -155,7 +155,7 @@ describe("planRenderCapture", (): void => {
     );
   });
 
-  test("labels and captions a cell at a named instant, matched to the millisecond", (): void => {
+  test("labels the planned second nearest to a named instant at the frame rate's digits", (): void => {
     const walk: IAutoMovieCaptureSubject = {
       name: "walk",
       durationSeconds: 3,
@@ -186,6 +186,17 @@ describe("planRenderCapture", (): void => {
     );
     const { instants: _, ...bare } = walk;
     assert.deepEqual(labelled("at=2", bare), [[null, "f60 2.000s"]]);
+  });
+
+  test("plans seconds less than a millisecond apart as different stills", (): void => {
+    assert.deepEqual(
+      plan("at=1,1.0001,1.0002").cells.map((cell: IAutoMovieCaptureCell): [string, string] => [cell.name, cell.caption]),
+      [
+        ["f30-film-beauty", "f30 1.0000s"],
+        ["t1_0001-film-beauty", "1.0001s"],
+        ["t1_0002-film-beauty", "1.0002s"],
+      ],
+    );
   });
 
   test("reads the build-up patterns once per plan however many times it samples", (): void => {
@@ -253,7 +264,7 @@ describe("planRenderCapture", (): void => {
         cell.stage !== undefined,
         cell.request.hide,
       ]),
-      [["t001.000-film-clay", false, ["site"]]],
+      [["f30-film-clay", false, ["site"]]],
     );
   });
 
