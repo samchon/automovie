@@ -14,6 +14,8 @@ export namespace AutoMovieArchetypeDressGlove {
    * Declare one glove standing on its open cuff, fingers up `+Y`, palm toward
    * `+Z`, the thumb toward `+X` on a left glove and `-X` on a right one.
    *
+   * Its fingers have no joints: they stay straight on a hand that bends.
+   *
    * @param params The required kind and side, source location, optional scene
    *   ID and the authored dimensions.
    * @param seed Optional seed recorded with the draw.
