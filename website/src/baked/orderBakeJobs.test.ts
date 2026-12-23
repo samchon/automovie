@@ -2,7 +2,7 @@ import type { IPlaygroundComposition } from "@automovie/gallery";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { orderBakeJobs } from "../../build/orderBakeJobs";
+import { orderBakeJobs } from "./orderBakeJobs";
 
 interface IStubJob {
   readonly id: string;

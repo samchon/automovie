@@ -3,7 +3,7 @@ import type { checkSceneTakes } from "@automovie/gallery/checks";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { bakeCache } from "../../build/bakeCache";
+import { bakeCache } from "./bakeCache";
 
 function makeComposition(
   extra: Record<string, unknown>,

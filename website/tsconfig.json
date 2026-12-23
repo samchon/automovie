@@ -23,5 +23,5 @@
     ]
   },
   "include": ["**/*.ts", "**/*.tsx", "next-env.d.ts", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "public", "build", "out"]
+  "exclude": ["node_modules", "public", "scripts", "out"]
 }

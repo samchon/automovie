@@ -108,7 +108,7 @@ Colour. Every colour is a token with a light and a dark value:
 | Dark band switch | `--am-room-switch-*`, and `--am-room-alarm-*` while pressed |
 | Shadows | `--am-shadow` |
 
-The ground is a warm off-white and the ink near black; the one accent is tungsten amber, the favicon's, used for what is selected, the one primary action and a motion's paths. The viewport ground is the same warm grey in both themes, because the packages' coarse colours are chosen for a light ground. `pnpm check` computes the contrast of every token pair in `build/contrast.ts` in both themes and stops the build when one is below its bound.
+The ground is a warm off-white and the ink near black; the one accent is tungsten amber, the favicon's, used for what is selected, the one primary action and a motion's paths. The viewport ground is the same warm grey in both themes, because the packages' coarse colours are chosen for a light ground. `pnpm check` computes the contrast of every token pair in `scripts/contrast.ts` in both themes and stops the build when one is below its bound.
 
 Shape and space. Steps on a 4 px grid; a radius of 6 px for controls and 12 px for panels and views; pill-shaped buttons and chips.
 
@@ -116,7 +116,7 @@ Motion. One ease-out curve and 180 ms for interface responses; a block rises 14 
 
 ## Rules a change keeps
 
-- Every colour is a token in `tokens.css` with its light and dark value, or one value for the viewport and the dark band, which keep theirs in both themes; a colour text sits on has its pair in `build/contrast.ts`.
+- Every colour is a token in `tokens.css` with its light and dark value, or one value for the viewport and the dark band, which keep theirs in both themes; a colour text sits on has its pair in `scripts/contrast.ts`.
 - The display serif sets headings, the typewriter face screenplay text, the mono face code, ids and values, and the sans face the rest.
 - The amber accent marks what is selected, the one primary action and a motion's paths, and nothing else.
 - A page has at most one dark band, and the landing page one engineered moment, the scene graph.

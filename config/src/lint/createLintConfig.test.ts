@@ -20,7 +20,7 @@ test("import restrictions distinguish private paths from public or similarly nam
     "../../../packages/human/src/internal/test/fixture",
     "../../packages/geometry/src",
     "../../packages/geometry/lib/index",
-    "../../website/build",
+    "../../website/scripts",
     "../test/fixtures",
     "../../gallery/src",
     "../geometry/lib/index",

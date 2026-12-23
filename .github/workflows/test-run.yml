@@ -5,14 +5,14 @@ on:
       - ".github/workflows/test-run.yml"
       - "config/**"
       - "packages/*/src/**"
-      - "packages/*/build/**"
       - "packages/*/tsconfig*.json"
       - "packages/*/vitest*.config.ts"
       - "packages/*/package.json"
       - "packages/cli/scaffold/**"
       - "gallery/**"
       - "test/**"
-      - "website/build/**"
+      - "website/scripts/profile*"
+      - "website/src/motions/profile/**"
       - "website/src/motions/**"
       - "website/src/scenes/internal/scene-take-key/**"
       - "website/package.json"
@@ -79,7 +79,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Reference hand grip check failed." }
       - name: Rank motion tests including passing cases
         if: ${{ !cancelled() && matrix.suite == 'motions' && steps.dependencies.outcome == 'success' }}
-        run: node --experimental-strip-types website/build/profileReport.mts --tests "${{ runner.temp }}/motion-tests.json"
+        run: node --experimental-strip-types website/scripts/profileReport.mts --tests "${{ runner.temp }}/motion-tests.json"
       - name: Save motion test timings and failures
         if: ${{ !cancelled() && matrix.suite == 'motions' && steps.dependencies.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

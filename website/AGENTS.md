@@ -26,11 +26,11 @@ The guide in `src/content/docs/` tells the filmmaker what to do, what happens an
 | --- | --- |
 | A guide page | `src/content/docs/`, listed in its folder's `_meta.ts` |
 | A scene study or an archetype producer | The [gallery catalogs](../gallery/AGENTS.md#catalogs-and-checks) |
-| Pre-export checks and baking | `build/` |
+| Pre-export checks and baking | The programs in `scripts/`, what they import in `src/` |
 
 ## Imports
 
-Import packages by their roots or by the `@automovie/gallery/compute`, `@automovie/gallery/checks` and `@automovie/recovery/photo` entries. `build/imports.ts` refuses every other subpath and any relative import into `packages/`.
+Import packages by their roots or by the `@automovie/gallery/compute`, `@automovie/gallery/checks` and `@automovie/recovery/photo` entries. A program in `scripts/` calls `@automovie/config` by its function's entry. `scripts/imports.ts` refuses every other subpath and any relative import into `packages/`.
 
 `check` fails while the gallery's [generated archetype exports](../gallery/AGENTS.md#catalogs-and-checks) are stale.
 
@@ -46,7 +46,7 @@ In a second PowerShell session in `website/`, run `pnpm run shots --full --scrol
 
 ## Motion profiles
 
-From the repository root, run `node --experimental-strip-types website/build/profile.mts --case scene:mop-the-floor:1` for one case. `--list` prints the case IDs and `--help` the other options.
+From the repository root, run `node --experimental-strip-types website/scripts/profile.mts --case scene:mop-the-floor:1` for one case. `--list` prints the case IDs and `--help` the other options.
 
 Compare timings only from runs without `--work`, which add observer cost and report no check. A completed gallery take reports the `digest` of its baked bytes, the output digest that [measurement](../.agents/skills/optimization/measurement.md#judge-the-change) compares. Build the two versions under [judging on HEAD](../.agents/skills/development/testing/running.md#judging-on-head). Compare runs under [scene profile cases](../gallery/.agents/skills/checks/SKILL.md#scenes-as-profile-cases).
 

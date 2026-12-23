@@ -16,7 +16,7 @@ import { readPerformance } from "./readPerformance";
 /**
  * The held chopsticks' pinch returns exactly to its rest.
  *
- * The human profile's `pinchChopsticks` (`website/build/profile-human/tools.ts`)
+ * The human profile's `pinchChopsticks` (`website/src/motions/profile/human/tools.ts`)
  * holds the stock pair in m1's right hand and drives its `pinch` hinge with
  * the index pad: closed over 0.25 s, held 0.25 s and opened over 0.375 s.
  * The hinge admits travel from 0 to its declared spread only, so an opening
