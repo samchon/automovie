@@ -11,7 +11,9 @@ import { createHumanHairRandom } from "./createHumanHairRandom";
  * and wide hairs show there as single stitches. Hair farther in covers its own
  * roots. A follicle is drawn with the chance that its place shows, or with a
  * common one that uses up the rest of the budget, and stands for the inverse of
- * that chance. So the cover of the scalp stays the same everywhere.
+ * that chance. So the cover of the scalp stays the same everywhere. Where more
+ * shows than the budget can draw one by one, every chance falls by the same
+ * share, and what is drawn still stands for all of the hair that shows.
  *
  * The chances order the follicles, a uniform draw over the chance. This is the
  * sequential Poisson sampling of order statistics: the leading ones make the
@@ -27,6 +29,8 @@ export function pickHumanHairRoots(
   shown: (root: number) => number,
 ): IHumanPickedHairRoots {
   const shares: Float64Array = Float64Array.from({ length: roots.count }, (_: unknown, i: number): number => shown(i));
+  const wanted: number = shares.reduce((sum: number, share: number): number => sum + share, 0);
+  if (wanted > count) for (let i: number = 0; i < shares.length; ++i) shares[i]! *= count / wanted;
   // The common chance grows until the chances add up to the budget.
   const sorted: Float64Array = shares.slice().sort().reverse();
   let common: number = 1;
@@ -38,9 +42,14 @@ export function pickHumanHairRoots(
   }
   const random: IHumanHairRandom = createHumanHairRandom(PICK);
   const chances: Float64Array = shares.map((share: number): number => Math.max(common, share));
-  const ranks: Float64Array = chances.map((chance: number): number => random.next() / chance);
+  const ranks: Float64Array = chances.map((chance: number): number => {
+    const draw: number = random.next();
+    return chance === 0 ? Infinity : draw / chance;
+  });
   const order: Uint32Array = Uint32Array.from({ length: roots.count }, (_: unknown, i: number): number => i)
-    .sort((a: number, b: number): number => ranks[a]! - ranks[b]!).subarray(0, count);
+    // A follicle without a chance stands behind all others, in its own order. The others
+    // outnumber the budget, since none of their shares is over one.
+    .sort((a: number, b: number): number => ranks[a]! === ranks[b]! ? a - b : ranks[a]! - ranks[b]!).subarray(0, count);
   const triple = (source: Float64Array): Float64Array =>
     Float64Array.from({ length: 3 * count }, (_: unknown, i: number): number => source[3 * order[Math.floor(i / 3)]! + i % 3]!);
   return {

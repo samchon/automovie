@@ -54,8 +54,8 @@ export const HUMAN_THIN_HAIR = {
   setCurls: {
     length: 120, curl: "IV", hairline: "round",
     style: designHumanHair({
-      loose: 0.08,
-      common: { rise: 70, hold: 0.5, width: 9, gather: 0.5, weight: 0.8 },
+      loose: 0.02,
+      common: { rise: 50, hold: 0.2, width: 14, gather: 0.85, stagger: 0.05 },
       locks: [
         ["front", [4, 38], [[48, 46, 20], [76, 16, 20], [82, -14, 20]], { length: 0.9 }],
         ["hairline", [34, 37], [[62, 34, 20], [80, 8, 20], [84, -14, 20]], { length: 0.9 }],

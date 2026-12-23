@@ -43,3 +43,23 @@ test("a budget for every follicle draws them all as they are", (): void => {
   assert.ok(picked.stands.every((stand: number): boolean => stand === 1));
   assert.equal(new Set(picked.keys).size, COUNT);
 });
+
+test("a budget under what shows still stands for all of the hair", (): void => {
+  // Every follicle asks for half a chance, 20,000 hairs in all, and 5,000 are drawn.
+  const picked: IHumanPickedHairRoots = pickHumanHairRoots(roots, 5_000, (): number => 0.5);
+  assert.equal(picked.count, 5_000);
+  assert.ok(picked.stands.every((stand: number): boolean => Math.abs(stand - 8) < 1e-9));
+  // Twice the share is drawn twice as often, each for half as many, so the cover stays even.
+  // A tenth holds 333 hairs or more, with a spread of a twentieth, and four spreads pass.
+  const uneven: IHumanPickedHairRoots = pickHumanHairRoots(roots, 5_000, (i: number): number => i < COUNT / 2 ? 1 : 0.5);
+  for (let tenth: number = 0; tenth < 10; ++tenth)
+    assert.ok(Math.abs(cover(uneven, tenth, 5_000) / (COUNT / 10) - 1) < 0.2, `${tenth}`);
+});
+
+test("a follicle that asks for nothing is never drawn over the budget", (): void => {
+  const picked: IHumanPickedHairRoots = pickHumanHairRoots(roots, 5_000, (i: number): number => i % 4 === 0 ? 0 : 1);
+  assert.equal(picked.count, 5_000);
+  assert.ok(picked.keys.every((key: number): boolean => key % 4 !== 0));
+  assert.ok(picked.stands.every((stand: number): boolean => Math.abs(stand - 6) < 1e-9));
+  assert.equal(new Set(picked.keys).size, 5_000);
+});

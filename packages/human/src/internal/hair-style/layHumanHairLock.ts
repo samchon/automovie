@@ -88,6 +88,14 @@ export function layHumanHairLock(
     k = 2;
   }
   const held: number = (k - 1) * step;
+  // One step is shorter than a cell of the skin's table, and a bump in it would turn all the rest.
+  const back: number = Math.min(k - 1, Math.floor(STRAIGHT / step));
+  if (back > 1) {
+    for (let axis: number = 0; axis < 3; ++axis)
+      heading[axis] = path[3 * (k - 1) + axis]! - path[3 * (k - 1 - back) + axis]!;
+    const size: number = Math.hypot(heading[0]!, heading[1]!, heading[2]!) || 1;
+    for (let axis: number = 0; axis < 3; ++axis) heading[axis]! /= size;
+  }
   // Hair led over an ear does not stand out behind it, unless it holds itself.
   const flat: number = Math.max(1e-6, Math.hypot(path[3 * k - 3]!, path[3 * k - 1]!));
   const out: number = (heading[0]! * path[3 * k - 3]! + heading[2]! * path[3 * k - 1]!) / flat;
@@ -104,6 +112,9 @@ export function layHumanHairLock(
 
 /** Thickest hair that a falling lock keeps under it, metres. */
 const THICK: number = 0.016;
+
+/** Last stretch of its way whose direction a lock keeps, about three cells of the skin's table, metres. */
+const STRAIGHT: number = 0.01;
 
 /** Least distance of a lock's middle off the skin, metres. */
 const LEAST: number = 0.0018;

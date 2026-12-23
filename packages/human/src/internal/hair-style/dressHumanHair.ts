@@ -53,7 +53,7 @@ export function dressHumanHair(
   const points: number = countHumanHairDesignPoints(design, length, helix);
   const count: number = Math.min(roots.count, Math.floor(vertices / (2 * points)));
   const grow = (picked: IHumanPickedHairRoots): IHumanHairStrands =>
-    growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, roots.count / share, points, length, helix);
+    growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, points, length, helix);
   const full: boolean = design.locks.every((lock: IAutoMovieHumanHairLock): boolean =>
     lock.weight === 1 && lock.rope === null && lock.length * length >= SHEET && lock.hold < STANDS);
   if (!full) return grow(pickHumanHairRoots(roots, count, (): number => 0));

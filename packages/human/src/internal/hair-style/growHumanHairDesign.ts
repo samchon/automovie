@@ -56,7 +56,6 @@ import { trimHumanHair } from "./trimHumanHair";
  * @param shell Skin of the head.
  * @param body Body under it.
  * @param roots Follicles to grow.
- * @param scalp Follicles of the whole scalp.
  * @param points Points of every hair.
  * @param length Length that the style's shares refer to, straightened, metres.
  * @param helix Curl of the hair, null when straight.
@@ -67,7 +66,6 @@ export function growHumanHairDesign(
   shell: IHumanHairShell,
   body: IHumanHairBody,
   roots: IHumanPickedHairRoots,
-  scalp: number,
   points: number,
   length: number,
   helix: IHumanHairHelix | null,
@@ -119,7 +117,7 @@ export function growHumanHairDesign(
   const of: Uint32Array = new Uint32Array(count);
   const sides: Int8Array = new Int8Array(count);
   const singles: Uint8Array = new Uint8Array(count);
-  // Strips draw hair that lies side by side, which coils, ropes and gathered hair do not.
+  // Strips draw hair that lies side by side, which coils, ropes, gathered and standing hair do not.
   const winds: boolean = helix !== null && helix.pitch <= STRIP;
   for (let i: number = 0; i < count; ++i) grow(i);
   return { count, points, positions, radii, tones, keys, locks: { of, sides, singles } };
@@ -196,11 +194,12 @@ export function growHumanHairDesign(
     const cut: number = 1 - 0.08 * own.next() * (rope === null ? 1 : 0.4) - (loose ? 0.15 * own.next() : 0);
     const free: boolean = lead.tie === -1 && rope === null;
     const baby: boolean = rope === null && roots.edges[i]! < 0.012 && own.next() < 0.28;
-    singles[i] = !free || loose || baby || winds || lead.length < SINGLE ? 1 : 0;
+    singles[i] = !free || loose || baby || winds || lead.hold >= STANDS || lead.length < SINGLE ? 1 : 0;
     const inside: number = ease(0, 0.01, roots.edges[i]!);
-    const wide: number = RADIUS * HAIRS / scalp * roots.stands[i]! * (1 + 0.16 * own.signed()) * (0.67 + 0.33 * inside);
+    const wide: number = RADIUS * roots.stands[i]! * (1 + 0.16 * own.signed()) * (0.67 + 0.33 * inside);
     // A hair that lies apart from the others is seen by itself.
-    const radius: number = (loose || baby) && !winds ? Math.min(STRAY, wide) : wide;
+    const radius: number = (loose || baby) && !winds ? Math.min(STRAY, wide)
+      : winds && helix!.pitch > WAVE ? Math.min(CURL, wide) : wide;
     if (own.next() < (free ? 0 : rope === null && bareOf(i, at) < RIM ? RIMMED : COAT)) return coat(i, lead, lock, joinOf(lead, lock, along), side, radius, own);
 
     // Weights of the locks beside the hair. The fourth sets their reach.
@@ -305,10 +304,59 @@ export function growHumanHairDesign(
         if (lock.down !== 0) body.clear(path, 3 * k, margin + 0.001, lock.down);
       }
       // One hair stands for many behind its tie, and on the head those that end there lie beside it.
-      const seen: number = tie !== null && t * whole < lock.held ? Math.min(FINE, thick) : thick;
+      const seen: number = tie !== null && t * whole < lock.held ? Math.min(FINE, radius, thick) : thick;
       radii[points * i + k] = seen * (k === 0 ? 0.4 + 0.6 * inside : 1) * (1 - (rope === null ? 0.95 : 0.6) * ease(0.69, 1, t));
     }
+    // The turn of a coil about the skin's normal would throw a long one off the head.
+    if (free && singles[i] === 1 && (whole < SINGLE || lead.hold >= STANDS)) split(i, whole, own);
     for (let at3: number = 0; at3 < path.length; ++at3) path[at3]! += centre[at3 % 3]!;
+  }
+
+  /**
+   * Lay a short hair as several thin ones around its follicle, joined by links
+   * without width. It has the points of the longest hair of the style, and one
+   * that stands for many would show as a thick stub on bare skin.
+   */
+  function split(i: number, whole: number, own: IHumanHairRandom): void {
+    const steps: number = 2 + Math.max(whole < 0.0085 ? 2 : whole < 0.018 ? 4 : 6, helix === null
+      ? whole / 0.014
+      : Math.ceil(7 * whole / Math.hypot(helix.pitch, 2 * Math.PI * helix.radius)));
+    const each: number = Math.floor(points / Math.ceil(steps));
+    if (each < 2) return;
+    const size: number = Math.ceil(steps);
+    const path: Float64Array = positions.subarray(3 * points * i, 3 * points * (i + 1));
+    const line: Float64Array = path.slice();
+    const widths: Float64Array = Float64Array.from(radii.subarray(points * i, points * (i + 1)));
+    const normal: Float64Array = roots.normals.subarray(3 * i, 3 * i + 3);
+    const apart: number = Math.sqrt(roots.stands[i]! / DENSE);
+    const point: Float64Array = new Float64Array(3);
+    for (let hair: number = 0; hair < each; ++hair) {
+      // A coil starts at any side, and combed hair keeps its way.
+      const turn: number = hair === 0 ? 0 : winds ? 2 * Math.PI * own.next() : 0.2 * own.signed();
+      const [c, s]: number[] = [Math.cos(turn), Math.sin(turn)];
+      const step: number[] = [0, 1, 2].map((): number => hair === 0 ? 0 : apart * own.signed());
+      const out: number = step[0]! * normal[0]! + step[1]! * normal[1]! + step[2]! * normal[2]!;
+      const end: number = 1 - 0.12 * own.next();
+      for (let k: number = 0; k < size; ++k) {
+        const t: number = k === 0 ? 0 : Math.max(ROOTED, (k - 1) / (size - 2)) * end;
+        const [x, y, z]: number[] = [0, 1, 2].map((axis: number): number => read(line, 3, t, axis) - line[axis]!);
+        const along: number = (1 - c!) * (x! * normal[0]! + y! * normal[1]! + z! * normal[2]!);
+        const moved: readonly number[] = [
+          c! * x! + s! * (normal[1]! * z! - normal[2]! * y!) + along * normal[0]!,
+          c! * y! + s! * (normal[2]! * x! - normal[0]! * z!) + along * normal[1]!,
+          c! * z! + s! * (normal[0]! * y! - normal[1]! * x!) + along * normal[2]!,
+        ];
+        for (let axis: number = 0; axis < 3; ++axis)
+          point[axis] = line[axis]! + step[axis]! - out * normal[axis]! + moved[axis]!;
+        if (hair > 0 || k > 0) shell.clear(point, 0, k < 2 ? 0 : 0.0005);
+        for (let axis: number = 0; axis < 3; ++axis) path[3 * (size * hair + k) + axis] = point[axis]!;
+        radii[points * i + size * hair + k] = k === size - 1 || hair > 0 && k === 0 ? 0 : read(widths, 1, t, 0) / each;
+      }
+    }
+    for (let k: number = size * each; k < points; ++k) {
+      for (let axis: number = 0; axis < 3; ++axis) path[3 * k + axis] = path[3 * (size * each - 1) + axis]!;
+      radii[points * i + k] = 0;
+    }
   }
 
   /** Way along a rope at which hair of a place joins it, metres. */
@@ -336,9 +384,12 @@ export function growHumanHairDesign(
     const each: number = Math.floor(points / steps);
     const root: Float64Array = new Float64Array(3);
     const point: Float64Array = new Float64Array(3);
-    // Half of the hairs of the scalp over the hairs that lay them. Toward a tie the
-    // hairs that go on lie over these, and beside a part both have to be seen.
-    const half: number = lead.tie === -1 ? Math.min(FINE, radius / COAT / each * 2) : FINE;
+    // The hairs together are as wide as those that the follicle stands for. Where it
+    // stands for one, at a hairline or a part, few are laid and the scalp shows.
+    const half: number = lead.tie === -1
+      ? Math.min(FINE, radius / COAT / each * 2)
+      : Math.min(FINE, Math.max(LEAST, radius / each));
+    const laid: number = lead.tie === -1 ? each : Math.min(each, Math.floor(radius / half + own.next()));
     let from: number = joined;
     let base: ILock = lock;
     let far: number = 0;
@@ -388,7 +439,7 @@ export function growHumanHairDesign(
       shell.clear(point, 0, 0.0006 + 0.0006 * t);
       for (let axis: number = 0; axis < 3; ++axis)
         positions[start + 3 * k + axis] = (k === 0 ? starts[3 * i + axis]! : point[axis]!) + centre[axis]!;
-      radii[points * i + k] = k >= steps * each || hair > 0 && step === 0 ? 0 : half * (step === steps - 1 ? 0 : 1);
+      radii[points * i + k] = k >= steps * laid || hair > 0 && step === 0 ? 0 : half * (step === steps - 1 ? 0 : 1);
     }
   }
 
@@ -502,6 +553,15 @@ const SHAVED: number = 0.0004;
 /** Hair shorter than this stands by itself and not in a strip, metres. */
 const SINGLE: number = 0.045;
 
+/** Share of a hair against its weight from which it stands and does not lie. */
+const STANDS: number = 0.7;
+
+/** Follicles of a full head on a square metre of scalp. */
+const DENSE: number = 2e6;
+
+/** Most half width of a hair of a wide curl, metres. */
+const CURL: number = 0.0008;
+
 /** Share of the hairs of a rope or a tail that only draw the skin's hair to it. */
 const COAT: number = 0.4;
 
@@ -526,6 +586,9 @@ const ROOTED: number = 0.01;
 /** Most half width of a hair that lies on the head by itself, metres. */
 const FINE: number = 0.0003;
 
+/** Least half width of such a hair toward a tie, two real ones side by side, metres. */
+const LEAST: number = 0.00006;
+
 /** Share of the hairs of a tail that are wound about its tie. */
 const WRAP: number = 0.025;
 
@@ -540,9 +603,6 @@ const WAVE: number = 0.03;
 
 /** Half of the thickness of the hair over a lock's middle, metres. */
 const DEPTH: number = 0.005;
-
-/** Hairs of a grown scalp whose cover the hairs of any scalp keep. */
-const HAIRS: number = 125_000;
 
 /** Half width of a hair, metres. */
 const RADIUS: number = 0.0000335;

@@ -29,7 +29,7 @@ const shell: IHumanHairShell = {
 const body: IHumanHairBody = { clear: (): boolean => false, side: (): 1 => 1, roof: -1 };
 
 /** Follicles over a cap, on a sunflower's spiral. */
-function plant(count: number, edge: number = 0.02): IHumanPickedHairRoots {
+function plant(count: number, edge: number = 0.02, stand: number = 1): IHumanPickedHairRoots {
   const normals: Float64Array = new Float64Array(3 * count);
   for (let i: number = 0; i < count; ++i) {
     // Neighbours of the count come early and late, so that a shorter list covers the cap as well.
@@ -45,15 +45,15 @@ function plant(count: number, edge: number = 0.02): IHumanPickedHairRoots {
     positions: normals.map((value: number, i: number): number => CENTRE[i % 3]! + RADIUS * value),
     edges: new Float64Array(count).fill(edge),
     keys: Uint32Array.from({ length: count }, (_: unknown, i: number): number => Math.imul(i + 1, 0x9e3779b1)),
-    stands: new Float64Array(count).fill(1),
+    stands: new Float64Array(count).fill(stand),
   };
 }
 
-function grow({ style, length, curl }: IHumanHairLook, count: number, edge?: number): IHumanHairStrands {
+function grow({ style, length, curl }: IHumanHairLook, count: number, edge?: number, stand?: number): IHumanHairStrands {
   const helix: IHumanHairHelix | null = HUMAN_HAIR_HELICES[curl];
   const points: number = countHumanHairDesignPoints(style, length / 1000, helix);
   return growHumanHairDesign(
-    style, { centre: CENTRE, height: RADIUS }, shell, body, plant(count, edge), count, points, length / 1000, helix,
+    style, { centre: CENTRE, height: RADIUS }, shell, body, plant(count, edge, stand), points, length / 1000, helix,
   );
 }
 
@@ -155,6 +155,45 @@ test("many hairs at the hairline of a tail end at its tie and lie on the head", 
     }
   }
   assert.ok(short > 100 && short < 180, `${short}`);
+});
+
+test("gathered hair at the hairline is as wide as the hairs that its follicles stand for", (): void => {
+  const { count, points, radii }: IHumanHairStrands = grow(AutoMovieHumanHairstyles.highPonytail, 4_000, 0.005);
+  let width: number = 0;
+  for (let hair: number = 0; hair < count; ++hair) {
+    // Hairs laid side by side from one follicle are parted by points without width.
+    let most: number = 0;
+    for (let k: number = 0; k < points / 2; ++k) {
+      const half: number = radii[points * hair + k]!;
+      if (half === 0) {
+        width += most;
+        most = 0;
+      } else most = Math.max(most, half);
+    }
+    width += most;
+  }
+  // One real hair is 67 micrometres wide, and at most a third thinner at the hairline.
+  const mean: number = 1e6 * width / count;
+  assert.ok(mean > 33.5 * 0.6 && mean < 33.5 * 1.1, `${mean}`);
+});
+
+test("a short hair that stands for many is laid as several thin ones", (): void => {
+  const look: IHumanHairLook = AutoMovieHumanHairstyles.coilyFade;
+  const { count, points, positions, radii }: IHumanHairStrands = grow(look, 600, 0.05, 12);
+  const roots: IHumanPickedHairRoots = plant(600);
+  let judged: number = 0;
+  for (let hair: number = 0; hair < count; ++hair) {
+    // The faded back of the head, where the style is 0.18 of its length.
+    if (roots.normals[3 * hair]! > -0.8 || Math.abs(roots.normals[3 * hair + 1]!) > 0.05) continue;
+    ++judged;
+    const own: Float32Array = radii.subarray(points * hair, points * (hair + 1));
+    assert.ok(own.filter((half: number): boolean => half === 0).length >= 3, `hair ${hair}`);
+    assert.ok(Math.max(...own) < 0.0000335 * 12 / 2, `hair ${hair}`);
+    for (let k: number = 0; k < points; ++k)
+      assert.ok(Math.hypot(...[0, 1, 2].map((axis: number): number =>
+        positions[3 * (points * hair + k) + axis]! - positions[3 * points * hair + axis]!)) < 0.03, `hair ${hair} point ${k}`);
+  }
+  assert.ok(judged > 5, `${judged}`);
 });
 
 test("hair gathered on two sides never crosses its part", (): void => {
