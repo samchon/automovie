@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanPigmentation } from "@automovie/interface";
 
 import type { IHumanSkinMarkLayer } from "../skin-marks/IHumanSkinMarkLayer";
+import { changeHumanSkinPigment } from "./changeHumanSkinPigment";
 import { humanSkinReflectance } from "./humanSkinReflectance";
 
 /**
@@ -18,14 +19,13 @@ export function tintHumanSkinMark(
   pigmentation: Pick<IAutoMovieHumanPigmentation, "melanin" | "eumelaninShare" | "haemoglobin"> = REFERENCE,
 ): readonly [number, number, number] {
   if (!("melanin" in ink)) return ink;
-  const { melanin, eumelaninShare, haemoglobin }: typeof pigmentation = pigmentation;
-  const own: readonly [number, number, number] =
-    humanSkinReflectance(melanin, eumelaninShare, haemoglobin).rgb;
-  const marked: readonly [number, number, number] = humanSkinReflectance(
-    Math.min(0.5, ink.melanin.scale * melanin + ink.melanin.add),
-    eumelaninShare,
-    Math.min(0.32, ink.haemoglobin.scale * haemoglobin + ink.haemoglobin.add),
-  ).rgb;
+  function reflect(
+    { melanin, eumelaninShare, haemoglobin }: typeof pigmentation,
+  ): readonly [number, number, number] {
+    return humanSkinReflectance(melanin, eumelaninShare, haemoglobin).rgb;
+  }
+  const own: readonly [number, number, number] = reflect(pigmentation);
+  const marked: readonly [number, number, number] = reflect(changeHumanSkinPigment(pigmentation, ink));
   return [marked[0] / own[0], marked[1] / own[1], marked[2] / own[2]];
 }
 

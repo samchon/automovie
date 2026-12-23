@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
+import { wetHumanLips } from "./wetHumanLips";
 
 /**
  * Read the vermilion of both lips at any point of one rest skin.
@@ -21,6 +22,10 @@ import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
  * the surface distance on the curved lip, and the taper replaces the actual
  * Cupid's bow.
  *
+ * Behind the rim the vermilion goes on as the wet lip, whose colour runs into the
+ * lining's over a few millimetres (`wetHumanLips`). Lips that stand a little apart
+ * then show no edge between the two.
+ *
  * @param skin The prepared rest generation.
  * @param positions Its flat rest positions, metres.
  * @param indices Its triangles.
@@ -36,10 +41,15 @@ export function prepareHumanLipWeight(
   if (skin.mouth.vermilion !== undefined)
     return {
       owners: Uint8Array.from(skin.owners, (name: string): number => Number(name === "lips")),
+      wet: wetHumanLips(skin.coordinates, positions, indices, inLining),
       weigh: weighBorder(skin.mouth.vermilion),
     };
   const weigh: IHumanLipWeight["weigh"] | null = weighRim(skin, positions, indices);
-  return weigh && { owners: inLining.map((lined: number): number => 1 - lined), weigh };
+  return weigh && {
+    owners: inLining.map((lined: number): number => 1 - lined),
+    wet: wetHumanLips(skin.coordinates, positions, indices, inLining),
+    weigh,
+  };
 }
 
 /** Own: half-width of the vermilion border's blend, metres. */

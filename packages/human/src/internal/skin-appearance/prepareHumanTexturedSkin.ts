@@ -24,6 +24,7 @@ import { splitHumanSkinMesh } from "../skin-charts/splitHumanSkinMesh";
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
 import type { IHumanSkinMarkLayer } from "../skin-marks/IHumanSkinMarkLayer";
 import type { IHumanSkinMarkTable } from "../skin-marks/IHumanSkinMarkTable";
+import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
 import { listHumanSkinMarkLayers } from "../skin-marks/listHumanSkinMarkLayers";
 import { prepareHumanSkinMarks } from "../skin-marks/prepareHumanSkinMarks";
@@ -37,6 +38,7 @@ import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
 import type { IHumanPoreTexels } from "./IHumanPoreTexels";
+import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
@@ -53,9 +55,9 @@ import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
 import { findHumanConjunctiva } from "./findHumanConjunctiva";
 import { liftHumanSkinTone } from "./liftHumanSkinTone";
 import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
+import { prepareHumanSkinMarkTints } from "./prepareHumanSkinMarkTints";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
-import { tintHumanSkinMark } from "./tintHumanSkinMark";
 import { unwrapHumanGlobe } from "./unwrapHumanGlobe";
 import { weighHumanFaceOil } from "./weighHumanFaceOil";
 import { weighHumanSkinPlaces } from "./weighHumanSkinPlaces";
@@ -95,8 +97,9 @@ export function prepareHumanTexturedSkin(
   size: number = 4096,
 ): IHumanTexturedSkin {
   const finish: IAutoMovieHumanSkinAppearance | undefined = author.appearance?.skin;
-  const paint: IHumanSkinPaint | undefined =
-    prepareHumanSkinAppearance(prepared, undefined, finish !== undefined)(author.pigmentation, finish);
+  const read: ReturnType<typeof prepareHumanSkinAppearance> =
+    prepareHumanSkinAppearance(prepared, undefined, finish !== undefined);
+  const paint: IHumanSkinPaint | undefined = read(author.pigmentation, finish);
   const { bodyMesh, model }: typeof prepared = prepared;
   // The conjunctiva goes on from the eyeball and takes the colour of its corners.
   const conjunctiva: number[] | null = finish === undefined || author.pigmentation === undefined
@@ -152,7 +155,9 @@ export function prepareHumanTexturedSkin(
         skin: {},
       }
     : drawSkin(
-        prepared, finish, author.pigmentation, conjunctiva, tone, paint?.roughness ?? material(model, "human.skin").roughness, size, carry,
+        prepared, finish, author.pigmentation, conjunctiva, tone, paint,
+        (change: IHumanSkinPigmentChange): IHumanSkinPaint => read(author.pigmentation, finish, change)!,
+        paint?.roughness ?? material(model, "human.skin").roughness, size, carry,
       );
   let iris: IAutoMovieTextureReference | null = null;
   let film: IAutoMovieTextureReference | null = null;
@@ -335,6 +340,8 @@ function drawSkin(
   pigmentation: IAutoMovieHumanPigmentation | undefined,
   conjunctiva: readonly number[] | null,
   tone: ITone,
+  paint: IHumanSkinPaint | undefined,
+  cover: (change: IHumanSkinPigmentChange) => IHumanSkinPaint,
   roughness: number,
   size: number,
   carry: (
@@ -513,13 +520,12 @@ function drawSkin(
 
   // Without an authored pigment the lips keep the prepared colour.
   const red: IHumanLipTexels | null = pigmentation === undefined ? null : lips;
-  const tints: (readonly [number, number, number])[] = layers.map((
-    layer: IHumanSkinMarkLayer,
-  ): readonly [number, number, number] => tintHumanSkinMark(layer.ink, pigmentation));
+  const { tints, most }: ReturnType<typeof prepareHumanSkinMarkTints> =
+    prepareHumanSkinMarkTints(layers, pigmentation, paint, cover, tone.factors, corners);
   const lift: [number, number, number] = [1, 1, 1];
-  tints.forEach((tint: readonly [number, number, number], f: number): void => {
+  most.forEach((ratio: readonly [number, number, number], f: number): void => {
     if (marks.tables[f]!.count > 0)
-      for (let c: number = 0; c < 3; ++c) lift[c] = lift[c]! * Math.max(1, tint[c]!);
+      for (let c: number = 0; c < 3; ++c) lift[c] = lift[c]! * Math.max(1, ratio[c]!);
   });
   const lifted: ReturnType<typeof liftHumanSkinTone> | null = Math.max(...lift) === 1
     ? null
@@ -544,9 +550,11 @@ function drawSkin(
           ? "none"
           : `a:${finish.acne.density}:${finish.acne.diameterMm}:${finish.acne.severity}`,
         ...(grown === 1 ? [] : [`p:${grown}`]),
-        ...(finish.marks === undefined ? [] : [JSON.stringify(finish.marks), JSON.stringify(tints)]),
-        // The room for lighter marks follows every colour of the skin.
-        ...(lifted === null ? [] : [JSON.stringify([pigmentation, finish.flush, finish.eyeShade])]),
+        ...(finish.marks === undefined ? [] : [JSON.stringify(finish.marks)]),
+        // The marks and the room for lighter ones follow every colour of the skin.
+        ...(lifted === null && tints.every((tint: IHumanSkinMarkTint): boolean => tint.local === null)
+          ? []
+          : [JSON.stringify([pigmentation, finish.flush, finish.eyeShade])]),
       ],
     );
   const split: IAutoMovieMesh = splitHumanSkinMesh(mesh, unwrap, lifted?.factors ?? tone.factors);

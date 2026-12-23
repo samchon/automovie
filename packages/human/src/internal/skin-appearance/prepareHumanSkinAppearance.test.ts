@@ -177,6 +177,43 @@ test("a changed base keeps the oral lining's drawn colour", (): void => {
   }
 });
 
+test("parted lips show their own colour behind the rim, on fair and on dark skin", (): void => {
+  const { skin, at }: IFixture = fixture();
+  // The band's middle comes within 2.3 mm of the rim, where lips at rest stand open.
+  const positions: number[] = [...skin.bodyMesh.positions];
+  positions[3 * at.band!] = 0.098;
+  const near: IHumanSkinAppearanceSkin = { ...skin, bodyMesh: { ...skin.bodyMesh, positions } };
+  for (const melanin of [0, 0.43]) {
+    const paint: IHumanSkinPaint = prepareHumanSkinAppearance(near)(pigment(melanin))!;
+    drawn(paint, at.band!)!.forEach((value: number, c: number): void =>
+      assert.ok(nclose(value, paint.base![c]! * [0.769, 0.67, 0.773][c]!, 1e-6), `${melanin} ${c}`));
+    // An image colours the lips there too, so the vertex keeps the skin under it.
+    const imaged: IHumanSkinPaint = prepareHumanSkinAppearance(near, undefined, true)(pigment(melanin))!;
+    drawn(imaged, at.band!)!.forEach((value: number, c: number): void =>
+      assert.ok(nclose(value, imaged.base![c]!, 1e-6)));
+    // The mouth behind keeps its colour.
+    drawn(paint, at.sac!)!.forEach((value: number, c: number): void => assert.ok(nclose(value, BASE[c]! * TINT[c]!, 2e-7)));
+  }
+});
+
+test("a mark over all of the skin changes each region's own pigments", (): void => {
+  const { skin, at }: IFixture = fixture();
+  const read: ReturnType<typeof prepareHumanSkinAppearance> = prepareHumanSkinAppearance(skin);
+  const own: IHumanSkinPaint = read(pigment(0.43))!;
+  const same = { scale: 1, add: 0 };
+  const bare: IHumanSkinPaint = read(pigment(0.43), undefined, { melanin: { scale: 0, add: 0 }, haemoglobin: same })!;
+  // A palm and an arm end at one colour, and the lining is no skin.
+  for (const name of ["palm", "sole"])
+    drawn(bare, at[name]!)!.forEach((value: number, c: number): void => assert.ok(nclose(value, bare.base![c]!, 1e-6), name));
+  assert.deepEqual(bare.base, prepareHumanSkinAppearance(skin)(pigment(0))!.base);
+  drawn(bare, at.sac!)!.forEach((value: number, c: number): void => assert.ok(nclose(value, BASE[c]! * TINT[c]!, 2e-7)));
+  assert.equal(bare.vertices, own.vertices);
+  assert.deepEqual(bare.eyes, []);
+  // It neither replaces nor needs the retained result.
+  assert.equal(read(pigment(0.43)), own);
+  assert.deepEqual(prepareHumanSkinAppearance(skin)(pigment(0.43), undefined, { melanin: { scale: 0, add: 0 }, haemoglobin: same }), bare);
+});
+
 test("vermilion and glabrous skin blend at their anatomical boundaries", (): void => {
   const { skin, at }: IFixture = fixture();
   const paint: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(pigment(0.43))!;

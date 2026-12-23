@@ -21,7 +21,8 @@ import type { IHumanSkinMarkLayer } from "./IHumanSkinMarkLayer";
  * The three older groups become sharp round fields without a fade, in units of
  * their own. Every kind of `marks` joins its row of `HUMAN_SKIN_MARK_KINDS` with
  * what the author asks of it. A group that asks for nothing gives no field, so a
- * zero amount or contrast costs nothing and leaves nothing.
+ * zero amount or contrast costs nothing and leaves nothing. A kind with an onset
+ * spreads with the amount.
  *
  * @param appearance The authored seed and groups.
  * @param sites Weights of the older groups.
@@ -72,9 +73,10 @@ export function listHumanSkinMarkLayers(
       if (share !== undefined) admitShare(share, name, place);
     const own: number = admitSeed(mark.seed ?? seed);
     if (mark.amount === 0 || contrast === 0) continue;
+    const onset: number = kind.onset ?? 1;
     layers.push({
       name, seed: own, stream: kind.stream, population: kind.population, amount: mark.amount, fade: FADE,
-      diameterMm, spread: kind.spread, contrast, variation: kind.variation, softness: kind.softness,
+      diameterMm: diameterMm * (onset + (1 - onset) * mark.amount), spread: kind.spread, contrast, variation: kind.variation, softness: kind.softness,
       irregularity: kind.irregularity, relief: kind.relief, ink: kind.pigment, weights: weigh(shares),
       ...(closed === undefined ? {} : { closed }),
     });

@@ -7,7 +7,8 @@ import type { IHumanSkinHeadroom } from "./IHumanSkinHeadroom";
  * skin.
  *
  * At every vertex the base rises by `clamp(1 / colour, 1, lift)`, since no colour
- * passes white, and the image divides by the same number. Where the whole rise
+ * passes white, and the image divides by the raised colour over the skin's own,
+ * both as the drawn surface interpolates them. Where the whole rise
  * fits, one byte of the image stands for untouched skin, and the rise is rounded
  * up to that byte's inverse so that such skin keeps its colour exactly.
  *
@@ -32,22 +33,23 @@ export function liftHumanSkinTone(
   readonly headroom: IHumanSkinHeadroom;
 } {
   const full: [number, number, number] = [snap(lift[0]), snap(lift[1]), snap(lift[2])];
-  const rise: Float32Array = new Float32Array(factors.length);
+  const own: Float32Array = new Float32Array(factors.length);
+  const risen: Float32Array = new Float32Array(factors.length);
   const raised: Float32Array = new Float32Array(factors.length);
   const most: [number, number, number] = [0, 0, 0];
   for (let i: number = 0; i < factors.length; ++i) {
     const c: number = i % 3;
     const color: number = base[c]! * factors[i]!;
-    rise[i] = room(color, full[c]!);
-    raised[i] = color * rise[i]!;
+    own[i] = color;
+    risen[i] = raised[i] = color * room(color, full[c]!);
     most[c] = Math.max(most[c]!, raised[i]!);
   }
-  const own: number[] | null = wall === null
+  const wallRise: number[] | null = wall === null
     ? null
     : wall.color.map((color: number, c: number): number => room(color, full[c]!));
-  const lifted: number[] | null = own === null
+  const lifted: number[] | null = wallRise === null
     ? null
-    : own.map((value: number, c: number): number => value * wall!.color[c]!);
+    : wallRise.map((value: number, c: number): number => value * wall!.color[c]!);
   for (let c: number = 0; c < 3; ++c) {
     most[c] = Math.min(1, Math.max(most[c]!, lifted?.[c] ?? 0));
     for (let i: number = c; i < raised.length; i += 3)
@@ -61,14 +63,20 @@ export function liftHumanSkinTone(
       full,
       read(triangle, weights, out): void {
         if (wall !== null && wall.triangles[triangle] === 1) {
-          for (let c: number = 0; c < 3; ++c) out[c] = own![c]!;
+          for (let c: number = 0; c < 3; ++c) out[c] = wallRise![c]!;
           return;
         }
         for (let c: number = 0; c < 3; ++c) {
-          let sum: number = 0;
-          for (let k: number = 0; k < 3; ++k)
-            sum += weights[k]! * rise[3 * corners[3 * triangle + k]! + c]!;
-          out[c] = Math.max(1, Math.min(full[c]!, sum));
+          let high: number = 0;
+          let low: number = 0;
+          for (let k: number = 0; k < 3; ++k) {
+            const at: number = 3 * corners[3 * triangle + k]! + c;
+            // A gutter texel repeats the edge.
+            const weight: number = Math.max(0, weights[k]!);
+            high += weight * risen[at]!;
+            low += weight * own[at]!;
+          }
+          out[c] = Math.max(1, Math.min(full[c]!, high / low));
         }
       },
     },

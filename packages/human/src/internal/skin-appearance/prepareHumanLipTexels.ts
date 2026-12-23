@@ -4,8 +4,9 @@ import type { IHumanLipWeight } from "./IHumanLipWeight";
 /**
  * Read the vermilion over the triangles of one rest skin for an image.
  *
- * Where a triangle reaches another owner, such as the oral lining, the share
- * fades with the weight of the corners that belong to the lips.
+ * Where a triangle reaches another owner, the share fades with the weight of the
+ * corners that belong to the lips. A corner of the wet lip behind the rim counts
+ * by its own share.
  *
  * @param reader The vermilion at a point.
  * @param positions Flat rest positions, metres.
@@ -18,10 +19,13 @@ export function prepareHumanLipTexels(
   corners: ArrayLike<number>,
   coordinates: ArrayLike<number>,
 ): IHumanLipTexels {
-  const owned = (corner: number): number => reader.owners[coordinates[3 * corners[corner]!]!]!;
+  const owned = (corner: number): number => {
+    const vertex: number = corners[corner]!;
+    return reader.owners[coordinates[3 * vertex]!] === 1 ? 1 : reader.wet[vertex]!;
+  };
   return {
     triangles: Uint8Array.from({ length: corners.length / 3 }, (_, t): number =>
-      Math.max(owned(3 * t), owned(3 * t + 1), owned(3 * t + 2))),
+      Number(Math.max(owned(3 * t), owned(3 * t + 1), owned(3 * t + 2)) > 0)),
     weigh(triangle, weights): number {
       const point: [number, number, number] = [0, 0, 0];
       let whole: number = 0;

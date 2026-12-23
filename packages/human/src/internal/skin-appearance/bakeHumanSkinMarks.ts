@@ -3,6 +3,7 @@ import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
 import type { IHumanPoreTexels } from "./IHumanPoreTexels";
 import type { IHumanSkinHeadroom } from "./IHumanSkinHeadroom";
+import type { IHumanSkinMarkTint } from "./IHumanSkinMarkTint";
 import { HUMAN_LIP_REFLECTANCE } from "./HUMAN_LIP_REFLECTANCE";
 import { HUMAN_SKIN_HOLLOW_EXTINCTION } from "./HUMAN_SKIN_HOLLOW_EXTINCTION";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
@@ -20,7 +21,7 @@ import { encodeHumanSrgb } from "./encodeHumanSrgb";
  * @param unwrap The image layout.
  * @param owners Triangle per texel.
  * @param marks Marks prepared on the same triangles.
- * @param tints Linear RGB a full mark of each field multiplies the skin by.
+ * @param tints Colour of a full mark of each field over the skin it lies on.
  * @param lip The vermilion on the same triangles, or null for none.
  * @param pores The hollows on the same triangles, or null for none.
  * @param headroom Rise of the base under the image, or null for none.
@@ -30,7 +31,7 @@ export function bakeHumanSkinMarks(
   unwrap: IHumanSkinUnwrap,
   owners: Int32Array,
   marks: Pick<IHumanSkinMarks, "sample"> & Partial<Pick<IHumanSkinMarks, "hasMarks">>,
-  tints: readonly (readonly [number, number, number])[],
+  tints: readonly IHumanSkinMarkTint[],
   lip: IHumanLipTexels | null = null,
   pores: IHumanPoreTexels | null = null,
   headroom: IHumanSkinHeadroom | null = null,
@@ -45,10 +46,11 @@ export function bakeHumanSkinMarks(
   const cover: Float64Array = new Float64Array(count);
   // What a full mark takes from each channel; below zero, what it adds.
   const taken: Float64Array = Float64Array.from(
-    tints.flat(), (ratio: number): number => 1 - ratio,
+    tints.flatMap(({ ratio }: IHumanSkinMarkTint): readonly number[] => ratio), (ratio: number): number => 1 - ratio,
   );
   const weights: [number, number, number] = [0, 0, 0];
   const rise: [number, number, number] = [1, 1, 1];
+  const local: [number, number, number] = [1, 1, 1];
   const [lip0, lip1, lip2]: number[] = HUMAN_LIP_REFLECTANCE.map((ratio: number): number => 1 - ratio);
   const hasMarks: ((triangle: number) => boolean) | undefined = marks.hasMarks;
   let lastT: number = -1;
@@ -97,20 +99,28 @@ export function bakeHumanSkinMarks(
       let green0: number = 1;
       let blue0: number = 1;
       let touched: boolean = headroom !== null;
+      weights[0] = w0;
+      weights[1] = w1;
+      weights[2] = w2;
       if (lastMarked) {
         marks.sample(t, w0, w1, w2, cover);
         for (let f: number = 0; f < count; ++f) {
           const share: number = cover[f]!;
           if (share === 0) continue;
           touched = true;
+          const region: IHumanSkinMarkTint["local"] = tints[f]!.local;
+          if (region !== null && region.triangles[t] === 1) {
+            region.read(t, weights, local);
+            red0 *= 1 - share * (1 - local[0]);
+            green0 *= 1 - share * (1 - local[1]);
+            blue0 *= 1 - share * (1 - local[2]);
+            continue;
+          }
           red0 *= 1 - share * taken[3 * f]!;
           green0 *= 1 - share * taken[3 * f + 1]!;
           blue0 *= 1 - share * taken[3 * f + 2]!;
         }
       }
-      weights[0] = w0;
-      weights[1] = w1;
-      weights[2] = w2;
       const red: number = lastLipped ? lip!.weigh(t, weights) : 0;
       const deep: number = lastPored ? pores!.depth(t, weights, red) : 0;
       if (!touched && red === 0 && deep <= 0) continue;

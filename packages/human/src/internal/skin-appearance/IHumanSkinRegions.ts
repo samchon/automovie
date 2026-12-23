@@ -3,7 +3,7 @@ import type { IHumanSkinMask } from "./IHumanSkinMask";
 
 /** Rest-surface regions of one generation, independent of pigmentation. */
 export interface IHumanSkinRegions {
-  /** Oral lining vertices, strictly increasing. Their drawn colour is preserved. */
+  /** Oral lining vertices, strictly increasing. Their drawn colour is preserved beyond the wet lip. */
   readonly lining: Uint32Array;
 
   /** Reader of the vermilion at any point, or null without lips. */
@@ -11,6 +11,9 @@ export interface IHumanSkinRegions {
 
   /** Vermilion of both lips at the vertices, excluding the lining. */
   readonly lip: IHumanSkinMask;
+
+  /** The wet lip: vermilion of the lining's vertices behind the rim. */
+  readonly wet: IHumanSkinMask;
 
   /** Glabrous palms, volar fingers and soles. */
   readonly palm: IHumanSkinMask;

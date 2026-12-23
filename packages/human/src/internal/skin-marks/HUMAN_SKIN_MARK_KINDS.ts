@@ -7,7 +7,7 @@ import type { IHumanSkinMarkKind } from "./IHumanSkinMarkKind";
  * own; no law reads a kind by name.
  *
  * Diameters and places follow the cited descriptions. ESTIMATE: every number per
- * area or body, softness, unevenness, variation and pigment change, since no
+ * area or body, onset, softness, unevenness, variation and pigment change, since no
  * measurement of them was found. They were judged by eye on one drawn face and
  * body at the full amount.
  *
@@ -19,7 +19,8 @@ import type { IHumanSkinMarkKind } from "./IHumanSkinMarkKind";
  *   percent.
  * - `scar`: 1.5 to 4 mm wide and 0.1 to 0.5 mm deep, on the cheeks.
  * - `cafeAuLait`: few and large, below the head.
- * - `portWine`: few and large, mostly on the face and neck.
+ * - `portWine`: few and large, mostly on the face and neck. How severe one is
+ *   lies in how far it spreads, so it grows with the amount.
  * - `vitiligo`: patches without melanin.
  *
  * @reference DermNet, "Brown spots and freckles",
@@ -98,7 +99,7 @@ export const HUMAN_SKIN_MARK_KINDS: Readonly<
   portWine: {
     stream: 11,
     population: { type: "ranked", count: 4 },
-    diameterMm: 90, spread: 2, variation: 0.3, softness: 0.08, irregularity: 0.5, relief: 0,
+    onset: 0.25, diameterMm: 90, spread: 2, variation: 0.3, softness: 0.08, irregularity: 0.5, relief: 0,
     pigment: { melanin: { scale: 1, add: 0 }, haemoglobin: { scale: 4, add: 0.1 } },
     sites: { forehead: 1, cheeks: 1, neck: 1, chest: 0.02, back: 0.02, arms: 0.02, legs: 0.02 },
   },

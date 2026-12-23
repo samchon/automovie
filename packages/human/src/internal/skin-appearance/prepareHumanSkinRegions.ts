@@ -66,7 +66,9 @@ export function prepareHumanSkinRegions(
   return {
     lining: Uint32Array.from(lining),
     vermilion,
-    lip: vermilion === null ? mask([], []) : weighLip(skin.coordinates, positions, vermilion),
+    lip: vermilion === null ? mask([], []) : weighLip(positions, vermilion, (v: number): number =>
+      vermilion.owners[skin.coordinates[3 * v]!]!),
+    wet: vermilion === null ? mask([], []) : weighLip(positions, vermilion, (v: number): number => vermilion.wet[v]!),
     palm: glabrous(skin, positions, normals, count),
     ...complexion(skin, positions, indices, normals, inLining, seed),
     ...nails(skin),
@@ -181,17 +183,18 @@ function mask(vertices: number[], weights: number[]): IHumanSkinMask {
   };
 }
 
-/** The vermilion's share at every vertex. */
+/** The vermilion's share at every vertex that holds a part of it. */
 function weighLip(
-  coordinates: ArrayLike<number>,
   positions: ArrayLike<number>,
-  { owners, weigh }: IHumanLipWeight,
+  { weigh }: IHumanLipWeight,
+  held: (vertex: number) => number,
 ): IHumanSkinMask {
   const vertices: number[] = [];
   const weights: number[] = [];
   for (let v3: number = 0; v3 < positions.length; v3 += 3) {
-    if (owners[coordinates[v3]!] !== 1) continue;
-    const weight: number = weigh(positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!);
+    const part: number = held(v3 / 3);
+    if (part === 0) continue;
+    const weight: number = part * weigh(positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!);
     if (weight === 0) continue;
     vertices.push(v3 / 3);
     weights.push(weight);

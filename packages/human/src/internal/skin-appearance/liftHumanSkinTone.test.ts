@@ -6,6 +6,7 @@ import { test } from "vitest";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
 import { humanSkinReflectance } from "./humanSkinReflectance";
 import { liftHumanSkinTone } from "./liftHumanSkinTone";
+import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 import { tintHumanSkinMark } from "./tintHumanSkinMark";
 
 type ITriple = [number, number, number];
@@ -33,6 +34,16 @@ test("untouched skin keeps its colour and a lighter mark reaches white at most",
           assert.ok(rise[c]! >= lift[c]! * (1 - 1e-6) || nclose(drawn, 1, 1e-6), `room ${rise[c]} of ${lift[c]}`);
         }
       }
+      // Between corners of unlike colour the image still leaves the skin as it was.
+      for (const weights of [[0.5, 0.3, 0.2], [0.1, 0.1, 0.8], [0, 0.5, 0.5]] as ITriple[]) {
+        lifted.headroom.read(0, weights, rise);
+        for (let c: number = 0; c < 3; ++c) {
+          const between = (values: ArrayLike<number>): number =>
+            weights.reduce((sum: number, weight: number, k: number): number => sum + weight * values[3 * k + c]!, 0);
+          const drawn: number = (lifted.base[c]! * between(lifted.factors)) / rise[c]!;
+          assert.ok(nclose(drawn, base[c]! * between(factors), 1e-6), `${weights} ${c}`);
+        }
+      }
       lifted.headroom.read(1, [1 / 3, 1 / 3, 1 / 3], rise);
       for (let c: number = 0; c < 3; ++c) {
         assert.ok(nclose(lifted.wall![c]! / rise[c]!, white[c]!, 1e-9));
@@ -43,6 +54,20 @@ test("untouched skin keeps its colour and a lighter mark reaches white at most",
       }
     }
   assert.equal(liftHumanSkinTone([0.5, 0.5, 0.5], factors, corners, [2, 2, 2], null).wall, null);
+});
+
+test("skin without its melanin has one colour in a palm and on an arm", (): void => {
+  const dark = { melanin: 0.35, eumelaninShare: 0.9, haemoglobin: 0.02 };
+  const same = { scale: 1, add: 0 };
+  const own: ReturnType<typeof prepareHumanSkinTone> = prepareHumanSkinTone(dark);
+  assert.ok(own.palm.rgb.every((value: number, c: number): boolean => value > own.skin.rgb[c]!));
+  assert.deepEqual(prepareHumanSkinTone(dark, { melanin: same, haemoglobin: same }), own);
+  const bare: ReturnType<typeof prepareHumanSkinTone> =
+    prepareHumanSkinTone(dark, { melanin: { scale: 0, add: 0 }, haemoglobin: same });
+  assert.deepEqual(bare.palm.rgb, bare.skin.rgb);
+  assert.deepEqual(bare.skin.rgb, humanSkinReflectance(0, 0.9, 0.02).rgb);
+  // The blood of a flushed cheek stays, 1.8 times the ordinary share.
+  assert.deepEqual(bare.flush.rgb, humanSkinReflectance(0, 0.9, 0.02 * 1.8).rgb);
 });
 
 test("a mark's ratio follows its pigments and the skin under it", (): void => {

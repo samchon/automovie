@@ -50,7 +50,8 @@ describe("the vermilion at a point", (): void => {
 });
 
 test("an image keeps the border straight across triangles larger than its blend", (): void => {
-  const lips: IHumanLipWeight = reader();
+  const dry: IHumanLipWeight = reader();
+  const lips: IHumanLipWeight = { ...dry, wet: new Float32Array(5) };
   // Two triangles of 8 mm over the upper border, and a third that no lip owns.
   const positions: number[] = [
     0.1, 0.002, -0.004, 0.1, 0.002, 0.004, 0.1, 0.01, -0.004, 0.1, 0.01, 0.004, 0.1, 0.02, 0,
@@ -74,6 +75,13 @@ test("an image keeps the border straight across triangles larger than its blend"
   // Half of the way to another owner's corner takes half of the share.
   const mixed = prepareHumanLipTexels(lips, positions, [0, 1, 2], [1, 0, 0, 2, 0, 0, 1, 0, 0]);
   assert.ok(Math.abs(mixed.weigh(0, [0.5, 0.5, 0]) - 0.5) < 1e-9);
+  // A corner of the wet lip behind the rim takes its own part of the share.
+  const parted = prepareHumanLipTexels(
+    { ...dry, wet: Float32Array.of(0, 0.75, 0, 0, 0) }, positions, [0, 1, 2], [1, 0, 0, 2, 0, 0, 1, 0, 0],
+  );
+  assert.ok(Math.abs(parted.weigh(0, [0.5, 0.5, 0]) - 0.875) < 1e-9);
+  const lining = prepareHumanLipTexels({ ...dry, wet: Float32Array.of(0, 0.25, 0, 0, 0) }, positions, [0, 1, 2], [2, 0, 0, 2, 0, 0, 2, 0, 0]);
+  assert.deepEqual([...lining.triangles], [1]);
   // A gutter texel beyond the edge reads the place that continues the triangle.
   assert.ok(Math.abs(weigh(0, [0.6, -0.1, 0.5]) - lips.weigh(0.1, 0.006, -0.0048)) < 1e-9);
 });

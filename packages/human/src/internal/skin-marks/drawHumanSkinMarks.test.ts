@@ -68,14 +68,13 @@ function read(on: ISheet, marks: IHumanSkinMarks, x: number, y: number): number[
   return out;
 }
 
-/** Identity and place of every mark with its share of the contrast. */
-function shares(table: IHumanSkinMarkTable): Map<string, number> {
+/** Identity and place of every mark with one of its numbers, by default its share of the contrast. */
+function shares(table: IHumanSkinMarkTable, values: ArrayLike<number> = table.share): Map<string, number> {
   return new Map(Array.from({ length: table.count }, (_: unknown, m: number): [string, number] => [
     [
       table.address[2 * m], table.address[2 * m + 1], table.ordinal[m], ...table.weights.subarray(3 * m, 3 * m + 3),
-      table.radiusMm[m],
     ].join(":"),
-    table.share[m]!,
+    values[m]!,
   ]));
 }
 
@@ -99,10 +98,19 @@ test("every kind grows from nothing by adding marks and never moves one", (): vo
     assert.deepEqual(lower(on, { [name]: { amount: 0 } }), [], name);
     assert.deepEqual(lower(on, { [name]: { amount: 1, contrast: 0 } }), [], name);
     let before: Map<string, number> = new Map();
+    let sizes: Map<string, number> = new Map();
     for (const amount of [0.05, 0.3, 0.31, 0.7, 1]) {
-      const now: Map<string, number> = shares(
-        prepare(on, lower(on, { [name]: { amount, sites: { cheeks: 1 } } })).tables[0]!,
-      );
+      const table: IHumanSkinMarkTable =
+        prepare(on, lower(on, { [name]: { amount, sites: { cheeks: 1 } } })).tables[0]!;
+      const now: Map<string, number> = shares(table);
+      const radii: Map<string, number> = shares(table, table.radiusMm);
+      // Only a kind with an onset spreads, by at most a few percent for a hundredth of the amount.
+      for (const [mark, radius] of sizes) {
+        const wider: number = radii.get(mark)! / radius;
+        if (HUMAN_SKIN_MARK_KINDS[name].onset === undefined) assert.equal(wider, 1, `${name} changes size`);
+        else assert.ok(wider > 1 && (amount !== 0.31 || wider < 1.05), `${name} spreads by ${wider}`);
+      }
+      sizes = radii;
       for (const [mark, share] of before) {
         const grown: number | undefined = now.get(mark);
         assert.ok(grown !== undefined && grown >= share, `${name} lost ${mark} at ${amount}`);
@@ -115,6 +123,22 @@ test("every kind grows from nothing by adding marks and never moves one", (): vo
       before = now;
     }
     assert.ok(before.size > 0, name);
+  }
+});
+
+test("a port-wine stain spreads to its whole size with the amount", (): void => {
+  const on: ISheet = sheet(600);
+  const kind: IHumanSkinMarkKind = HUMAN_SKIN_MARK_KINDS.portWine;
+  for (const sizeMm of [undefined, 40]) {
+    const widest = (amount: number): number =>
+      lower(on, { portWine: { amount, ...(sizeMm === undefined ? {} : { sizeMm }) } })[0]!.diameterMm;
+    const whole: number = sizeMm ?? kind.diameterMm;
+    assert.equal(widest(1), whole);
+    assert.ok(nclose(widest(1e-9), kind.onset! * whole, 1e-6));
+    // Half of the amount lies half way between both.
+    assert.ok(nclose(widest(0.5), (widest(1e-9) + whole) / 2, 1e-6));
+    // A mild stain covers less than a quarter of the skin that a severe one covers.
+    assert.ok((widest(0.25) / whole) ** 2 < 0.25);
   }
 });
 
@@ -259,6 +283,7 @@ test("the table of kinds is well formed", (): void => {
     assert.ok(kind.spread >= 1 && kind.variation >= 0 && kind.variation < 1, name);
     assert.ok(kind.softness >= 0 && kind.softness <= 1 && kind.irregularity >= 0 && kind.irregularity < 1, name);
     assert.ok(kind.diameterMm >= 0.5 && kind.diameterMm <= 200, name);
+    assert.ok(kind.onset === undefined || (kind.onset > 0 && kind.onset < 1), name);
     assert.ok(Object.values(kind.sites).some((share: number): boolean => share === 1), `${name} has a fullest place`);
     if (kind.population.type !== "density") assert.ok(Number.isInteger(kind.population.count));
   }

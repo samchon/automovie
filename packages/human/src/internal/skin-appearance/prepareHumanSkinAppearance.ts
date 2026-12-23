@@ -9,6 +9,7 @@ import type {
 
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
+import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import type { IHumanIrisPaint } from "./IHumanIrisPaint";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import type { IHumanSkinAppearanceProfile } from "./IHumanSkinAppearanceProfile";
@@ -35,7 +36,11 @@ import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
  * factors over it: the weights of each region blend toward its albedo times the
  * prepared factor. The oral lining keeps its prepared drawn colour, the
  * prepared base times its prepared tint, so a darker base cannot darken the
- * mouth twice. Both globes take one iris category.
+ * mouth twice. Next to the rim it blends from the lip's colour, so parted lips
+ * of any pigment show no pale line. Both globes take one iris category.
+ *
+ * A third argument gives the same skin as one mark would leave it that covered
+ * all of it. That result has no globes and is not retained.
  *
  * Oil follows Donner and Jensen (2006, "A Spectral BSSRDF for Shading Human
  * Skin", Eurographics Symposium on Rendering): oiliness scales the surface
@@ -60,6 +65,7 @@ export function prepareHumanSkinAppearance(
 ): (
   pigmentation?: IAutoMovieHumanPigmentation,
   appearance?: Pick<IAutoMovieHumanSkinAppearance, "oiliness" | "seed" | "flush" | "eyeShade">,
+  change?: IHumanSkinPigmentChange,
 ) => IHumanSkinPaint | undefined {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
@@ -76,6 +82,7 @@ export function prepareHumanSkinAppearance(
   return (
     pigmentation?: IAutoMovieHumanPigmentation,
     appearance?: Pick<IAutoMovieHumanSkinAppearance, "oiliness" | "seed" | "flush" | "eyeShade">,
+    change?: IHumanSkinPigmentChange,
   ): IHumanSkinPaint | undefined => {
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale skin appearance generation");
@@ -116,6 +123,16 @@ export function prepareHumanSkinAppearance(
       rows = undefined;
       tone = undefined;
     }
+    const scales: Parameters<typeof paintRows>[2] = { flush: redness / USUAL, shade: darkness / USUAL };
+    if (change !== undefined) {
+      rows ??= prepareRows(skin, profile, imaged, pattern);
+      seed = pattern;
+      const covered: IHumanSkinTone = prepareHumanSkinTone({ melanin, eumelaninShare, haemoglobin }, change);
+      return {
+        bodyMesh, base: covered.skin.rgb, ...finish(oil), vertices: rows.vertices,
+        factors: paintRows(rows, covered, scales), eyes: [], clipped: clip(covered),
+      };
+    }
     // The spectrum multiplies both melanin species by the total fraction.
     if (tone === undefined || pigment === undefined || pigment.melanin !== melanin ||
         (melanin !== 0 &&
@@ -128,7 +145,7 @@ export function prepareHumanSkinAppearance(
         haemoglobin,
       };
       const next: IHumanSkinTone = prepareHumanSkinTone(input);
-      factors = paintRows(rows, next, { flush: redness / USUAL, shade: darkness / USUAL });
+      factors = paintRows(rows, next, scales);
       seed = pattern;
       flush = redness;
       shade = darkness;
@@ -157,12 +174,15 @@ export function prepareHumanSkinAppearance(
       vertices: rows!.vertices,
       factors,
       eyes,
-      clipped: Math.max(tone.skin.clipped, ...TONES.map((
-        name: (typeof TONES)[number],
-      ): number => tone![name].clipped)),
+      clipped: clip(tone),
     };
     return last;
   };
+}
+
+/** Largest gamut clip of any region. */
+function clip(tone: IHumanSkinTone): number {
+  return Math.max(tone.skin.clipped, ...TONES.map((name: (typeof TONES)[number]): number => tone[name].clipped));
 }
 
 /** Flush and eye shade of an omitted share. */
@@ -183,6 +203,10 @@ interface IRows {
   readonly isLining: Uint8Array;
   /** Prepared drawn lining colour per row, three channels, valid when `isLining[row] === 1`. */
   readonly lining: Float32Array;
+  /** Share of the lip's colour per lining row. */
+  readonly wet: Float32Array;
+  /** Whether an image colours the lips, so that their vertices keep the skin under it. */
+  readonly imaged: boolean;
 }
 
 /** Perceptual roughness whose square is Donner and Jensen's microfacet width. */
@@ -238,6 +262,9 @@ function prepareRows(
     }
     return dense;
   });
+  const wet: Float32Array = new Float32Array(count);
+  for (let i: number = 0; i < regions.wet.vertices.length; ++i)
+    wet[regions.wet.vertices[i]!] = regions.wet.weights[i]!;
   for (let v: number = 0; v < count; ++v) {
     // The vermilion has its own colour, and a nail covers the skin under it.
     const skinned: number = 1 - lip![v]!;
@@ -260,6 +287,8 @@ function prepareRows(
     prepared: new Float32Array(3 * rowCount),
     isLining: new Uint8Array(rowCount),
     lining: new Float32Array(3 * rowCount),
+    wet: Float32Array.from(vertices, (v: number): number => wet[v]!),
+    imaged,
   };
   for (let row: number = 0; row < rowCount; ++row) {
     const v: number = vertices[row]!;
@@ -308,9 +337,12 @@ function paintRows(
   const factors: Float32Array = new Float32Array(prepared.length);
   for (let row: number = 0, dst: number = 0; row < rowCount; ++row, dst += 3) {
     if (isLining[row] === 1) {
-      factors[dst] = lining[dst]! * inv0;
-      factors[dst + 1] = lining[dst + 1]! * inv1;
-      factors[dst + 2] = lining[dst + 2]! * inv2;
+      // The lips are the first of `TONES`.
+      const share: number = rows.wet[row]!;
+      const dry: number = 1 - share;
+      factors[dst] = dry * lining[dst]! * inv0 + share * (rows.imaged ? 1 : 1 + deltas[0]!);
+      factors[dst + 1] = dry * lining[dst + 1]! * inv1 + share * (rows.imaged ? 1 : 1 + deltas[1]!);
+      factors[dst + 2] = dry * lining[dst + 2]! * inv2 + share * (rows.imaged ? 1 : 1 + deltas[2]!);
     } else {
       for (let c: number = 0; c < 3; ++c) {
         let factor: number = 1;

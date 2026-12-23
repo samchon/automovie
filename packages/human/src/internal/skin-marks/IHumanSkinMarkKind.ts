@@ -9,6 +9,12 @@ export interface IHumanSkinMarkKind
     IHumanSkinMarkField,
     "diameterMm" | "irregularity" | "population" | "relief" | "softness" | "spread" | "stream" | "variation"
   > {
+  /**
+   * Diameter as its first mark arrives over the diameter at the full amount. Between
+   * them the marks spread in proportion to the amount. Omitted, 1.
+   */
+  readonly onset?: number;
+
   /** Its full change of the skin's pigments. */
   readonly pigment: IHumanSkinPigmentChange;
 

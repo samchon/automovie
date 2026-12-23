@@ -123,7 +123,20 @@ test("marks multiply bare white by their ratio in linear light", (): void => {
       out[1] = triangle === 1 ? 0.5 : 0;
       out[2] = triangle === 2 ? 1 : 0;
     },
-  }, [HUMAN_SKIN_MARK_COLOR.pigment, HUMAN_SKIN_MARK_COLOR.pigment, HUMAN_SKIN_MARK_COLOR.inflamed]);
+  }, [
+    { ratio: HUMAN_SKIN_MARK_COLOR.pigment, local: null },
+    // On the second triangle the skin is another, whose ratio is written there.
+    {
+      ratio: [1, 1, 1],
+      local: {
+        triangles: Uint8Array.from({ length: unwrap.indices.length / 3 }, (_: unknown, t: number): number => Number(t === 1)),
+        read(_triangle, _weights, out): void {
+          HUMAN_SKIN_MARK_COLOR.pigment.forEach((value: number, c: number): void => { out[c] = value; });
+        },
+      },
+    },
+    { ratio: HUMAN_SKIN_MARK_COLOR.inflamed, local: null },
+  ]);
   function bytes(triangle: number): number[] {
     const at: number = owners.indexOf(triangle);
     assert.ok(at >= 0);

@@ -4,13 +4,13 @@ import type { IAutoMovieHumanSkinSites } from "./IAutoMovieHumanSkinSites";
  * How one kind of mark shows on the skin. Every kind takes this one form.
  *
  * A seed fixes the place, the outline and the strength of every mark. A larger
- * amount adds marks and never moves one. The other fields, the skin's colour and
+ * amount adds marks or spreads them and never moves one. The other fields, the skin's colour and
  * the other kinds leave the pattern alone.
  */
 export interface IAutoMovieHumanSkinMark {
   /**
    * How much of it there is, from none (0) to a severe case (1), dimensionless.
-   * Marks fade in one after another as it grows.
+   * Marks fade in one after another as it grows, and a port-wine stain spreads.
    *
    * @minimum 0
    * @maximum 1
@@ -25,7 +25,7 @@ export interface IAutoMovieHumanSkinMark {
   seed?: number;
 
   /**
-   * Diameter of the largest marks in rest-surface millimetres; omitted, the
+   * Diameter of the largest marks at the full amount in rest-surface millimetres; omitted, the
    * usual one of the kind. Smaller marks scale with it.
    *
    * @minimum 0.5
