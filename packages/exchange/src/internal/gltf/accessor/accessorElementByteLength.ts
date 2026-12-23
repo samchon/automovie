@@ -1,5 +1,7 @@
-import { COMPONENT_BYTES } from "./COMPONENT_BYTES";
-import { SHAPE_COMPONENTS } from "./SHAPE_COMPONENTS";
+import { ACCESSOR_COMPONENTS } from "./ACCESSOR_COMPONENTS";
+import { ACCESSOR_SHAPES } from "./ACCESSOR_SHAPES";
+import type { IAccessorShape } from "./IAccessorShape";
+import { accessorColumnByteLength } from "./accessorColumnByteLength";
 
 /**
  * Compute glTF accessor element storage including matrix-column padding.
@@ -8,9 +10,13 @@ export function accessorElementByteLength(
   componentType: number,
   shape: string,
 ): number {
-  const component: number = COMPONENT_BYTES.get(componentType)!;
-  if (shape === "MAT2" && component === 1) return 8;
-  if (shape === "MAT3" && component === 1) return 12;
-  if (shape === "MAT3" && component === 2) return 24;
-  return component * SHAPE_COMPONENTS[shape]!;
+  const { rows, columns }: IAccessorShape = ACCESSOR_SHAPES.get(shape)!;
+  return (
+    columns *
+    accessorColumnByteLength(
+      ACCESSOR_COMPONENTS.get(componentType)!.bytes,
+      rows,
+      columns,
+    )
+  );
 }
