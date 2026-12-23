@@ -1,0 +1,64 @@
+import type { IAutoMovieFilmDeliveryMeshes, IAutoMovieMaterial, IAutoMovieMesh, IAutoMovieModel } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { meshDelivery } from "./meshDelivery";
+import { modelMeshes } from "./modelMeshes";
+
+const mesh: IAutoMovieMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: [0, 1, 2], skin: null };
+const at = (x: number) => ({ translation: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } });
+const red: IAutoMovieMaterial = { id: "red", name: null, baseColor: { r: 1, g: 0, b: 0, a: 1 } as IAutoMovieMaterial["baseColor"],
+  metallic: 0, roughness: 1, emissive: null, opacity: 1, baseColorTexture: null };
+
+function deliver(input: Omit<IAutoMovieFilmDeliveryMeshes, "type">): Exclude<ReturnType<typeof meshDelivery>, string> {
+  const flat = meshDelivery(input);
+  assert.ok(typeof flat === "object", String(flat));
+  return flat;
+}
+
+test("a sail with a skin, a morph target, a material and a mast needs no kind of its own", (): void => {
+  const sail: IAutoMovieFilmDeliveryMeshes.IMesh = { id: "sail", parent: "boom", transform: at(2), material: red, mesh: { ...mesh,
+    partSkin: { joints: ["sail", "mast"], binds: [at(0), at(1)], boneIndices: [0, 1, 0, 1, 0, 1], weights: [1, 0, 0.5, 0.5, 0, 1] },
+    targets: [{ name: "gust", indices: [2], positions: [0, 0, 0.25], normals: null }] } };
+  const { resources, features } = deliver({ id: "boat", frames: [{ id: "hull", transform: at(0) }, { id: "boom", parent: "hull", transform: at(1) }],
+    meshes: [{ id: "mast", mesh, material: red }, sail] });
+  const read = (path: string, property: string) => resources.filter((item) => item.path.join("/") === path && item.property === property)
+    .map((item) => item.value);
+  assert.deepEqual(read("boat/meshes/boat/mesh/sail", "parent"), ["boom"]);
+  assert.deepEqual(read("boat/meshes/boat/frame/boom", "translation"), [[1, 0, 0]]);
+  assert.deepEqual(read("boat/meshes/boat/mesh/sail/part-skin", "influences"), ["2"]);
+  assert.deepEqual(read("boat/meshes/boat/mesh/sail/part-skin", "attributes/WEIGHTS"), [[1, 0, 0.5, 0.5, 0, 1]]);
+  assert.deepEqual(read("boat/meshes/boat/mesh/sail/target/gust", "attributes/POSITION"), [[0, 0, 0.25]]);
+  // Both meshes name the one material.
+  assert.equal(resources.filter((item) => item.type === "material").length, 1);
+  assert.deepEqual([...features].sort(), ["geometry", "hierarchy", "influences", "material", "morph", "skin"]);
+});
+
+test("a plain mesh keeps its three resources and no feature beyond its shape", (): void => {
+  const { resources, features } = deliver({ id: "stone", meshes: [{ id: "body", mesh }] });
+  assert.deepEqual(resources.map((item) => item.property), ["attributes/POSITION", "indices"]);
+  assert.deepEqual([...features], ["geometry", "hierarchy"]);
+});
+
+test("says which link of the meshes leads nowhere", (): void => {
+  const one = (part: Partial<IAutoMovieFilmDeliveryMeshes.IMesh>) => meshDelivery({ id: "a", meshes: [{ id: "b", mesh, ...part }] });
+  assert.match(String(one({ parent: "arm" })), /absent frame "arm"/u);
+  assert.match(String(one({ mesh: { ...mesh, partSkin: { joints: ["c"], binds: [at(0)], boneIndices: [0, 0, 0], weights: [1, 1, 1] } } })), /absent joint "c"/u);
+  assert.match(String(meshDelivery({ id: "a", meshes: [{ id: "b", mesh }, { id: "b", mesh }] })), /name of their own/u);
+  assert.match(String(meshDelivery({ id: "a", frames: [{ id: "x", parent: "y", transform: at(0) }, { id: "y", parent: "x", transform: at(0) }], meshes: [] })), /"x"/u);
+  // The order of the frames says nothing.
+  assert.equal(typeof meshDelivery({ id: "a", frames: [{ id: "x", parent: "y", transform: at(0) }, { id: "y", transform: at(0) }], meshes: [] }), "object");
+});
+
+test("a rigged model at rest hangs its parts on its joints", (): void => {
+  const model = { id: "robot", materials: [red], skeleton: { id: "rig", bones: [
+    { bone: "hips", parent: null, rest: at(1), constraint: null }, { bone: "spine", parent: "hips", rest: at(2), constraint: null },
+  ] }, parts: [{ id: "plate", name: null, geometry: { type: "mesh", mesh }, material: "red", attachedBone: "spine", transform: null }],
+  } as unknown as IAutoMovieModel;
+  const meshes = modelMeshes(model);
+  assert.ok(typeof meshes === "object");
+  assert.deepEqual(meshes.frames?.map(({ id, parent }) => [id, parent]), [["hips", null], ["spine", "hips"]]);
+  assert.equal(meshes.meshes[0]?.parent, "spine");
+  assert.equal(meshes.meshes[0]?.material, red);
+  assert.match(String(modelMeshes({ ...model, materials: [] })), /absent material "red"/u);
+});

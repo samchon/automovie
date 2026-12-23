@@ -115,8 +115,9 @@ export function measureDelivery(
     const metric: AutoMovieExportMetric | null = position ? "position-m" :
       source.property === "attributes/NORMAL" ? "normal-component" :
         source.property === "attributes/TEXCOORD_0" ? "uv-component" :
-          source.property === "attributes/COLOR_0" ? "linear-rgb" : null;
-    if (!metric || !record("geometry", metric, source.path, error, source.property, error))
+          source.property === "attributes/COLOR_0" ? "linear-rgb" :
+            source.property === "attributes/WEIGHTS" ? "weight" : null;
+    if (!metric || !record(source.type === "skin" ? "influences" : source.type === "morph" ? "morph" : "geometry", metric, source.path, error, source.property, error))
       return fail("A static conversion exceeds its authorized loss.", ["resources", i], "loss", error);
   }
   const losses: ReturnType<typeof deliveryFailure>["errors"][number][] = [];

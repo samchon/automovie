@@ -4,6 +4,7 @@ import type { IAutoMovieExportObservation, IAutoMovieExportOptions, IAutoMovieEx
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmDeliveryGarment } from "./IAutoMovieFilmDeliveryGarment";
 import type { IAutoMovieFilmDeliveryGeneration } from "./IAutoMovieFilmDeliveryGeneration";
+import type { IAutoMovieFilmDeliveryMeshes } from "./IAutoMovieFilmDeliveryMeshes";
 import type { IAutoMovieFilmDeliveryModel } from "./IAutoMovieFilmDeliveryModel";
 import type { IAutoMovieFilmDeliveryNode } from "./IAutoMovieFilmDeliveryNode";
 import type { IAutoMovieFilmDeliveryPerformance } from "./IAutoMovieFilmDeliveryPerformance";
@@ -48,6 +49,7 @@ export namespace IAutoMovieFilmDeliveryPlan {
     | (Omit<IAutoMovieExportOptions, "revision"> & (
         | IAutoMovieFilmDeliveryProduction
         | IAutoMovieFilmDeliveryScene
+        | IAutoMovieFilmDeliveryMeshes
         | IAutoMovieFilmDeliveryModel
         | IAutoMovieFilmDeliveryGarment
         | IAutoMovieFilmDeliveryPerformance
