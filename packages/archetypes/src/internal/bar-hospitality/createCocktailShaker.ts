@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 
 type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
@@ -13,9 +14,6 @@ type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 const STEEL: string = "#c9ccd0";
-
-/** Rows and columns of the strainer's holes, a share of its radius. */
-const HOLES = [-0.5, 0, 0.5] as const;
 
 /**
  * An uncapped shaker standing on its tin: the tin, and a shoulder with a strainer
@@ -25,7 +23,8 @@ export function createCocktailShaker(
   params: AutoMovieArchetypeBarHospitality.IShakerParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, build, ...fixed } = params;
+  const made = { ...BAR_HOSPITALITY_BUILD.cocktailShaker, ...build };
   const base = scaled(0.5, quantity<Dimension>("baseDiameter"));
   const tin = scaled(0.5, quantity<Dimension>("tinDiameter"));
   const height = quantity<Dimension>("tinHeight");
@@ -35,6 +34,11 @@ export function createCocktailShaker(
   const shoulder = quantity<Dimension>("shoulderHeight");
   const neckHeight = quantity<Dimension>("neckHeight");
   const top = sum<Dimension>(height, shoulder);
+  // The strainer half way up its shoulder.
+  const waist = sum<Dimension>(
+    scaled(1 - made.shoulderTurn, tin),
+    scaled(made.shoulderTurn, neck),
+  );
   const circle = (x: Bind, y: Bind, radius: Bind, segments: number) => [
     { center: { x, y }, radii: { x: radius, y: radius }, from: 0, to: 360, segments },
   ];
@@ -66,9 +70,12 @@ export function createCocktailShaker(
             },
             shakerCap: {},
             espressoMachine: {},
+            tamper: {},
           },
         },
       },
+      // @todo The compiler has no relation that keeps two parts apart by a
+      // stated distance; it takes the place of these sums of sizes.
       constraints: [
         {
           terms: { tinDiameter: 1, neckDiameter: -1 },
@@ -116,11 +123,8 @@ export function createCocktailShaker(
             { y: 0, outer: tin, inner: difference(tin, wall) },
             {
               y: scaled(0.5, shoulder),
-              outer: sum(scaled(0.75, tin), scaled(0.25, neck)),
-              inner: difference(
-                sum<Dimension>(scaled(0.75, tin), scaled(0.25, neck)),
-                wall,
-              ),
+              outer: waist,
+              inner: difference(waist, wall),
             },
             { y: shoulder, outer: neck, inner: mouth },
           ],
@@ -133,9 +137,9 @@ export function createCocktailShaker(
         shape: {
           type: "extrusion",
           outer: circle(0, 0, mouth, 32),
-          holes: HOLES.flatMap((x) =>
-            HOLES.map((y) =>
-              circle(scaled(x, mouth), scaled(y, mouth), scaled(0.13, mouth), 8),
+          holes: made.holeRows.flatMap((x) =>
+            made.holeRows.map((y) =>
+              circle(scaled(x, mouth), scaled(y, mouth), scaled(made.hole, mouth), 8),
             ),
           ),
           depth: wall,

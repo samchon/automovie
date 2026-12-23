@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A shaker, its cap and an espresso machine each have a producer, and the machine declares its hinges and its button. Its tamper lies loose on top, but `bar-hospitality/createEspressoMachine.ts` lifts it by the slider `tamperLift`, which cannot carry it to the basket. A part that leaves its model replaces the slider.
+A shaker, its cap, an espresso machine and a loose tamper each have a producer, and the machine declares its hinges and its button. A machine given a tamper's sizes carries one that `bar-hospitality/createEspressoMachine.ts` lifts by the slider `tamperLift`, which cannot take it to the basket. A part that leaves its model replaces the slider.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Every outer measure is the author's, and holes, slots and profiles are fixed shares of them. The `constraints` of the three producers restate by hand how parts fit, such as the wand beside the group and above the tray. A general check that refuses parts which meet replaces them.
+Every outer measure is the author's. Holes, slots, profiles, turns and the least room for a cup and a hand are inputs too, with an authored `BUILD` where the author states none. The `constraints` of the shaker, the cap and the machine restate by hand how parts fit, such as the wand beside the group and above the tray. A relation that keeps two parts apart by a stated distance replaces them.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The bar cases seat the cap at the foot of the shaker's neck, point the locked handle to the front and find it 135 degrees from `+X` once freed. They refuse a machine without room for a cup, a handle shorter than a hand, a cap that leaves the neck bare and a neck wider than its tin. One shaker, one cap and one machine are accepted in `barHospitalityCases.ts`; a second size of each closes the gap.
+The bar cases seat the cap at the foot of the shaker's neck, point the locked handle to the front and find it 135 degrees from `+X` once freed. They refuse a machine without room for a cup, a handle shorter than a hand, a cap that leaves the neck bare and a neck wider than its tin. Each kind has a second case of an author's own sizes and build: a tamper with a higher face, a wide machine whose handle turns 60 degrees, a shaker with sixteen holes and a cap with a narrow top. These tests have not run since the source changed.
 
 - satisfied: false
