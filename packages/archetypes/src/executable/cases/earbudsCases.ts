@@ -108,6 +108,57 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "earbuds-large": {
+    create: () =>
+      AutoMovieArchetypeEarbuds.create({
+        location: { file: FILE, line: 117, column: 7 },
+        kind: "earbud",
+        side: "left",
+        headDiameter: 0.02,
+        tipDiameter: 0.012,
+        stemDiameter: 0.007,
+        stemLength: 0.03,
+        mass: 0.008,
+        build: { tip: { depth: 1, seat: 0.5, density: 0.3 } },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("y", "stemLength", ["stem"]),
+      spanPromise("z", "headDiameter", ["head"]),
+      {
+        name: "the tip ends where its author drew it",
+        read: { type: "distance", from: { at: {} }, to: { site: "earWear" }, along: "x" },
+        equals: -0.019,
+      },
+    ],
+  },
+  "earbuds-chargingCase-large": {
+    create: () =>
+      AutoMovieArchetypeEarbuds.create({
+        location: { file: FILE, line: 142, column: 7 },
+        kind: "chargingCase",
+        caseWidth: 0.09,
+        caseHeight: 0.06,
+        caseDepth: 0.03,
+        lidHeight: 0.02,
+        slotDiameter: 0.02,
+        lidAngle: 90,
+        mass: 0.06,
+        build: { corner: 0.4 },
+      }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      spanPromise("x", "caseWidth"),
+      spanPromise("y", "caseHeight"),
+      {
+        name: "the lid's flat front ends at its corners",
+        read: { type: "size", site: "lidPad", of: "width" },
+        equals: 0.066,
+      },
+    ],
+  },
   "earbuds-chargingCase-lid-past-its-stop": {
     create: () => charging(),
     state: { lid: 120 },
