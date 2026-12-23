@@ -782,6 +782,8 @@ export namespace MotionInventory {
       taken: "taken",
       step: "step",
       guard: "strikeGuard",
+      fightingGuard: "fightingGuard",
+      fightingStep: "fightingStep",
       knee: "knee",
       punch: "punch",
       closeStrike: {
