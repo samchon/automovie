@@ -4,6 +4,7 @@ import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "@automovie/int
 import { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
 import { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
 import { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
+import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
 import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
 import { decode, digest, encode } from "./internal/content";
 import { AutoMovieCompilerModule } from "./internal/session";
@@ -19,6 +20,7 @@ interface IFamilies {
   model?: AutoMovieCompilerModel;
   environment?: AutoMovieCompilerEnvironment;
   motion?: AutoMovieCompilerMotion;
+  staging?: AutoMovieCompilerStaging;
   film?: AutoMovieCompilerFilm;
 }
 
@@ -98,6 +100,12 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
   public get motion(): AutoMovieCompilerMotion {
     this.families.motion ??= new AutoMovieCompilerMotion(this);
     return this.families.motion;
+  }
+
+  /** Compile stagings into the motion that is played. */
+  public get staging(): AutoMovieCompilerStaging {
+    this.families.staging ??= new AutoMovieCompilerStaging(this);
+    return this.families.staging;
   }
 
   /** Prepare shots, edits and delivery plans. */

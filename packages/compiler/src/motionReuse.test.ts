@@ -241,6 +241,7 @@ test("work-count guard covers motion solve across performer edits", () => {
           get model() { return bindModel(view); },
           get environment() { return bindEnvironment(view); },
           get motion() { return bindMotion(view); },
+          get staging(): never { throw new Error("Nothing here is staged."); },
           with: (local: IAutoMovieDeclaration) => wrap(run.extend(local)),
           observe: run.observe,
           run,

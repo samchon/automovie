@@ -4,7 +4,9 @@ import type { IAutoMovieDressing, IAutoMovieGarmentDeclaration } from "../garmen
 import type { IAutoMovieHumanConstructionInput, IAutoMovieHumanInput } from "../human";
 import type { IAutoMovieModelDeclaration, IAutoMovieSuppliedModel } from "../model";
 import type { IAutoMovieMotionDefinition, IAutoMovieMotionPerformance } from "../motion";
+import type { IAutoMovieRig } from "../rig";
 import type { IAutoMovieScene } from "../scene";
+import type { IAutoMovieStaging } from "../staging";
 
 /**
  * One independently editable root.
@@ -27,6 +29,8 @@ export type IAutoMovieDeclaration =
   | IAutoMovieEnvironmentDeclaration
   | IAutoMovieMotionDefinition
   | IAutoMovieMotionPerformance
+  | IAutoMovieRig
+  | IAutoMovieStaging
   | IAutoMovieScene
   | IAutoMovieShot
   | IAutoMovieSequence;

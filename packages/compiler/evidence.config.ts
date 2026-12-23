@@ -10,6 +10,7 @@ const config = {
         "services/AutoMovieCompilerMotionLoading.ts",
         "services/AutoMovieCompilerMotionStoring.ts",
         "services/AutoMovieCompilerRecording.ts",
+        "services/AutoMovieCompilerRigReading.ts",
         "services/AutoMovieCompilerStagingCompilation.ts",
       ],
       symbol: "function",

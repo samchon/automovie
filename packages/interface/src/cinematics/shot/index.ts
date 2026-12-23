@@ -16,6 +16,7 @@ export type * from "./IAutoMovieShotInstant";
 export type * from "./IAutoMovieShotJoint";
 export type * from "./IAutoMovieShotKeys";
 export type * from "./IAutoMovieShotLens";
+export type * from "./IAutoMovieShotMoment";
 export type * from "./IAutoMovieShotMove";
 export type * from "./IAutoMovieShotPair";
 export type * from "./IAutoMovieShotPath";

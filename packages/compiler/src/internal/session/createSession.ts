@@ -6,6 +6,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
+  IAutoMovieCompilerStaging,
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
@@ -25,6 +26,7 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
   let human: ReturnType<IServices["human"]> | undefined;
   let environment: ReturnType<IServices["environment"]> | undefined;
   let motion: ReturnType<IServices["motion"]> | undefined;
+  let staging: ReturnType<IServices["staging"]> | undefined;
   let film: ReturnType<IServices["film"]> | undefined;
   const anatomyViews: WeakMap<IAutoMovieCompilerRequest, ReturnType<typeof anatomy>> = new WeakMap();
   function anatomy(request: IAutoMovieCompilerRequest): ReturnType<ReturnType<IServices["human"]>> {
@@ -39,6 +41,7 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
     let modelView: IAutoMovieCompilerModel | undefined;
     let environmentView: IAutoMovieCompilerEnvironment | undefined;
     let motionView: IAutoMovieCompilerMotion | undefined;
+    let stagingView: IAutoMovieCompilerStaging | undefined;
     let filmView: IAutoMovieCompilerFilm | undefined;
     const view: IView = {
       get model(): IAutoMovieCompilerModel {
@@ -52,6 +55,10 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
       get motion(): IAutoMovieCompilerMotion {
         motionView ??= (motion ??= services.motion(registry))(view);
         return motionView;
+      },
+      get staging(): IAutoMovieCompilerStaging {
+        stagingView ??= (staging ??= services.staging(registry))(view);
+        return stagingView;
       },
       get film(): IAutoMovieCompilerFilm {
         filmView ??= (film ??= services.film(registry))(view);
@@ -74,6 +81,7 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
       get model(): IAutoMovieCompilerModel { return view.model; },
       get environment(): IAutoMovieCompilerEnvironment { return view.environment; },
       get motion(): IAutoMovieCompilerMotion { return view.motion; },
+      get staging(): IAutoMovieCompilerStaging { return view.staging; },
       get film(): IAutoMovieCompilerFilm { return view.film; },
       release: source.release,
     };

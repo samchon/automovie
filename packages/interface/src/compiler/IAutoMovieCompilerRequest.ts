@@ -7,6 +7,7 @@ import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryContext";
 import type { IAutoMovieCompilerRegistry } from "./IAutoMovieCompilerRegistry";
 import type { IAutoMovieCompilerSelection } from "./IAutoMovieCompilerSelection";
+import type { IAutoMovieCompilerStaging } from "./IAutoMovieCompilerStaging";
 import type { IAutoMovieDeclaration } from "./IAutoMovieDeclaration";
 
 /**
@@ -19,6 +20,7 @@ export interface IAutoMovieCompilerRequest {
   readonly model: IAutoMovieCompilerModel;
   readonly environment: IAutoMovieCompilerEnvironment;
   readonly motion: IAutoMovieCompilerMotion;
+  readonly staging: IAutoMovieCompilerStaging;
 
   /**
    * Keep an inline owner visible across nested family requests.

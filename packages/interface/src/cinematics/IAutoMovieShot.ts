@@ -18,7 +18,7 @@ import type {
 } from "./shot";
 
 /**
- * A camera setup over one performance.
+ * A camera setup over one scene.
  *
  * OpenTimelineIO 363d71e8a986 clip.cpp:161–189 and Blender a9adc6870907 DNA_camera_types.h:177–269.
  *
@@ -29,7 +29,7 @@ export interface IAutoMovieShot extends IAutoMovieCompilerNode {
   readonly type: "shot";
   /** Display label, null for an unnamed shot. */
   readonly name: string | null;
-  /** The scene selects exactly one performance and its physical environment. */
+  /** The scene selects exactly one performance or staging and the environment. */
   readonly scene: IAutoMovieCompilerUse<IAutoMovieScene>;
   /** Half-open film range. Its start is shot second zero. */
   readonly source: IAutoMovieShot.ISource;
@@ -62,7 +62,7 @@ export interface IAutoMovieShot extends IAutoMovieCompilerNode {
   readonly lightSet: string | null;
 }
 
-/** Both endpoints resolve against this shot's performance. */
+/** Both endpoints resolve against this shot's scene. */
 export namespace IAutoMovieShot {
   export interface IEvent extends IAutoMovieCompilerNode {
     readonly at: IAutoMovieShotBound;

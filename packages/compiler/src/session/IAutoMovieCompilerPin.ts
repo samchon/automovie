@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerMotion,
+  IAutoMovieCompilerStaging,
 } from "@automovie/interface";
 
 /**
@@ -16,6 +17,7 @@ export interface IAutoMovieCompilerPin {
   readonly model: IAutoMovieCompilerModel;
   readonly environment: IAutoMovieCompilerEnvironment;
   readonly motion: IAutoMovieCompilerMotion;
+  readonly staging: IAutoMovieCompilerStaging;
   readonly film: IAutoMovieCompilerFilm;
   release(): void;
 }

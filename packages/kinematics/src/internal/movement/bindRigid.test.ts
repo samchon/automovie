@@ -18,6 +18,7 @@ const request: IAutoMovieCompilerRequest = {
   get model(): never { return unexpected(); },
   get motion(): never { return unexpected(); },
   get environment(): never { return unexpected(); },
+  get staging(): never { return unexpected(); },
   with: unexpected, run: unexpected,
 };
 const occurrence: IAutoMovieMotionOccurrence = { root: "break", path: ["fall"], iterations: [] };

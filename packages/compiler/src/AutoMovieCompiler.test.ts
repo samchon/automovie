@@ -568,7 +568,7 @@ test("a film plays a performance that has a prop", async (): Promise<void> => {
     const [entry] = sequence.entries;
     assert.ok(entry?.type === "play" && entry.shot.type === "shot");
     const { shot } = entry;
-    assert.ok(shot.scene.type === "scene" && shot.scene.performance.type === "performance");
+    assert.ok(shot.scene.type === "scene" && "performance" in shot.scene && shot.scene.performance.type === "performance");
     const { location, performance } = shot.scene;
     const production = film.prepare({ ...sequence, entries: [{ ...entry, shot: { ...shot, scene: { ...shot.scene, performance: {
       ...performance,

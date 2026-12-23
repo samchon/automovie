@@ -54,7 +54,7 @@ describe("Compilation of a staging", (): void => {
       records: AutoMovieCompilerRecording.create({ registry: db }),
       rig: () => { throw new Error("Every body states its rig in place."); },
     });
-    const results = Array.from({ length: times }, () => read(db, (context) => run(context, staging)));
+    const results = Array.from({ length: times }, () => read(db, (context) => run(context, { staging })));
     db.close();
     return results.map((result) => {
       assert.ok(result.success);

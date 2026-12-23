@@ -6,6 +6,7 @@ import type {
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
+  IAutoMovieCompilerStaging,
 } from "@automovie/interface";
 
 export interface IServices {
@@ -15,6 +16,7 @@ export interface IServices {
   ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel;
   environment(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerEnvironment;
   motion(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerMotion;
+  staging(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging;
   film(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerFilm;
   readonly human: typeof AutoMovieHumanModel.install;
 }

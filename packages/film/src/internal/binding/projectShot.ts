@@ -2,6 +2,8 @@ import type {
   IAutoMovieCompilerRegistry, IAutoMovieCompilerQueryContext, IAutoMovieCompilerSelection, IAutoMovieMotionPerformance, IAutoMovieMotionSpawn, IAutoMovieScene, IAutoMovieShot,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
+
 import type { IBinding } from "./IBinding";
 import { eachOwner } from "./eachOwner";
 import { findScope } from "./findScope";
@@ -26,6 +28,12 @@ export function projectShot(
   const stage: IAutoMovieCompilerQueryContext.IMember<IAutoMovieScene> | undefined =
     context.member("scene", scene.id, scene.scope);
   if (!stage) return missing(scene, ["scene"]);
+  if (stage.field("staging")) {
+    // @todo Read the bodies, their models and the environment of a scene that
+    // names a staging. Every shot of a staged scene waits for it.
+    const [error] = AutoMovieGeometryRefusalOperations.unwritten("film.bind of a staged scene", { scene }).errors;
+    return { ...error!, kind: "edit", segments: ["scene", "staging"] };
+  }
   const performance: IAutoMovieCompilerSelection<"performance"> =
     findScope(context, "performance", stage.field("performance")!.value, eachOwner(scene));
   const source: IAutoMovieCompilerQueryContext.IMember<IAutoMovieMotionPerformance> | undefined =

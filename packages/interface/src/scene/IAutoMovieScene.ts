@@ -1,14 +1,12 @@
-import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
-import type { IAutoMovieMotionPerformance } from "../motion";
+import type { IAutoMovieScenePerformed } from "./IAutoMovieScenePerformed";
+import type { IAutoMovieSceneStaged } from "./IAutoMovieSceneStaged";
 
 /**
- * One named staging of a performance.
+ * One named scene that shots look at: a performance or a staging.
  *
- * The performance owns its physical environment. Film selects an occurrence without changing motion inputs.
+ * Film selects an occurrence without changing what moves in it.
+ *
+ * @todo Waits until every scene names a staging. Then the form with a
+ *   performance goes, and this type is the staged one.
  */
-export interface IAutoMovieScene extends IAutoMovieCompilerNode {
-  readonly type: "scene";
-  /** Display label, null for an unnamed scene. */
-  readonly name: string | null;
-  readonly performance: IAutoMovieCompilerUse<IAutoMovieMotionPerformance>;
-}
+export type IAutoMovieScene = IAutoMovieScenePerformed | IAutoMovieSceneStaged;

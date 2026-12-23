@@ -7,6 +7,7 @@ import type {
   IAutoMovieRig,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
+  IAutoMovieStagingContinuation,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -27,10 +28,23 @@ export namespace AutoMovieCompilerStagingCompilation {
     ) => IAutoMovieStagingResult<IAutoMovieRig>;
   }
 
+  /** One request. */
+  export interface IRequest {
+    /** What is compiled. */
+    readonly staging: IAutoMovieStaging;
+
+    /**
+     * The motion at whose state it begins. A body of the same id and the same rig
+     * that states no `start` takes its state over, speeds and loose parts
+     * included. Absent, nothing went before.
+     */
+    readonly continues?: IAutoMovieStagingContinuation;
+  }
+
   /** The installed compilation. */
   export type ICompile = (
     context: IAutoMovieCompilerQueryContext,
-    staging: IAutoMovieStaging,
+    request: IRequest,
   ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation>;
 
   /**
@@ -42,6 +56,13 @@ export namespace AutoMovieCompilerStagingCompilation {
    * played. What a later stage changes for an earlier one, such as a load that
    * asks for more time, runs a fixed number of rounds, and rounds that did not
    * settle are in the report.
+   *
+   * A staging that continues a motion is compiled like any other one: the motion
+   * before it is read at one second and is not changed. A continued body that is
+   * absent at that second, and one whose rig is another one, needs a `start`.
+   *
+   * Every stage is told to the observer of the session when it begins and ends,
+   * and a solve with the statement that it serves.
    *
    * It succeeds with a motion and a report. A wish that was missed is in the
    * report and is no failure. It fails when a name, a time or a value is
@@ -57,6 +78,6 @@ export namespace AutoMovieCompilerStagingCompilation {
   export function install(props: IProps): ICompile {
     // @todo Register the parts in the order above and hand each one the results
     // of the earlier ones. Every production compiles its stagings through it.
-    return (_context, staging) => AutoMovieGeometryRefusalOperations.unwritten("AutoMovieCompilerStagingCompilation.install", { ...props, staging });
+    return (_context, request) => AutoMovieGeometryRefusalOperations.unwritten("AutoMovieCompilerStagingCompilation.install", { ...props, ...request });
   }
 }

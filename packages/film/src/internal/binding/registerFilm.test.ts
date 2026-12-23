@@ -34,6 +34,7 @@ test("registerFilm turns a throwing service into a typed finding and supports ac
     model: {} as IAutoMovieCompilerModel,
     environment: {} as IAutoMovieCompilerEnvironment,
     motion: {} as IAutoMovieCompilerMotion,
+    staging: {} as IAutoMovieCompilerRequest["staging"],
     with: (): IAutoMovieCompilerRequest => request,
     run: (_site, evaluate) => evaluate(context) as never,
   };
