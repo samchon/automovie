@@ -29,6 +29,6 @@ describe("AutoMovieArchetypeDrumKit", (): void => {
   });
 
   test("refuses a floor tom that reaches the bass drum", (): void => {
-    assert.ok(!compiles({ floorTomDiameter: 0.52 }));
+    assert.ok(!compiles({ floorTomSide: 0.3, floorTomBack: 0.1 }));
   });
 });

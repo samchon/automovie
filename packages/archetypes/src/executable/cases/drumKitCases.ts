@@ -6,6 +6,7 @@ import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { partReaches } from "./internal/partReaches";
 import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 const K = AutoMovieArchetypeDrumKit.REFERENCE;
 
@@ -30,6 +31,12 @@ const TOE_HEIGHT =
   K.pedalHeight -
   K.pedalLength * (0.99 * Math.sin(PRESSED) + 0.025 * Math.cos(PRESSED));
 
+/** Pieces placed into one another. */
+const meeting = (changes: Changes): IArchetypeCase => ({
+  create: () => kit(changes),
+  refused: true,
+});
+
 /** The beater's rod turns back by three and a half pedal travels at rest. */
 const BEATER_BACK = 0.345 * K.bassDiameter * Math.sin(3.5 * PRESSED);
 
@@ -43,15 +50,15 @@ const pedal = (id: string): readonly string[] =>
 
 /** What stands on the floor as one piece. */
 const PIECES: Readonly<Record<string, readonly string[]>> = {
-  throne: ["throneSeat", ...legs("throneStand")],
-  snare: [...drum("snare"), ...legs("snareStand")],
+  throne: ["throneSeat", "throneStand", ...legs("throneStand")],
+  snare: [...drum("snare"), "snareStand", ...legs("snareStand")],
   "floor tom": [...drum("tomFloor"), ...legs("tomFloor")],
   "bass drum": [...drum("bassDrum"), "spurLeft", "spurRight"],
   "high tom": drum("tomHigh"),
   "kick pedal": pedal("kickPedal"),
-  "hi-hat": ["hiHat", "hiHatLower", ...legs("hiHatStand"), ...pedal("hiHatPedal")],
-  ride: ["rideCymbal", ...legs("rideCymbalStand")],
-  crash: ["crashCymbal", ...legs("crashCymbalStand")],
+  "hi-hat": ["hiHat", "hiHatLower", "hiHatStand", ...legs("hiHatStand"), ...pedal("hiHatPedal")],
+  ride: ["rideCymbal", "rideCymbalStand", ...legs("rideCymbalStand")],
+  crash: ["crashCymbal", "crashCymbalStand", ...legs("crashCymbalStand")],
 };
 
 /** The reference kit's pieces, each pair of them. */
@@ -111,6 +118,45 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "drumKit-ride-tipped": {
+    create: () => kit(),
+    state: travelEndState("rideTilt"),
+    promises: [
+      travelPromise("rideTilt"),
+      facingPromise("rideCymbal", "y", 5),
+      facingPromise("crashCymbal", "y", 0),
+    ],
+  },
+  "drumKit-crash-tipped-back": {
+    create: () => kit(),
+    state: travelEndState("crashTilt", "reverse"),
+    promises: [facingPromise("crashCymbal", "y", 5)],
+  },
+  "drumKit-small-kick": {
+    create: () =>
+      AutoMovieArchetypeDrumKit.create({
+        location: { file: "src/executable/cases/drumKitCases.ts", line: 157, column: 7 },
+        ...K,
+        bassDiameter: 0.46,
+        bassDepth: 0.36,
+        tomHeight: 0.75,
+        floorTomDiameter: 0.36,
+        floorTomDepth: 0.36,
+        cymbalDiameter: 0.45,
+        pedalLength: 0.26,
+        pedalHeight: 0.065,
+        pedalTravel: 10,
+        mass: 22,
+        build: { beater: { axle: 0.175, rod: 0.34, head: 0.2, gearing: 4 } },
+      }),
+    state: travelEndState("kickPedal"),
+    promises: [
+      RESTING_PROMISE,
+      partReaches("beaterHead", "z", "max", 0, 5e-4),
+      partReaches("tomHighHead", "y", "max", 0.75),
+      partReaches("bassDrumHoop", "x", "max", 0.2392, 1e-3),
+    ],
+  },
   "drumKit-low-throne": refusal(
     { throneHeight: 0.2 },
     "The throne's legs leave its column below the seat.",
@@ -123,30 +169,16 @@ export const drumKitCases: Readonly<Record<string, IArchetypeCase>> = {
     { floorTomDepth: 0.65 },
     "The floor tom stands above the floor.",
   ),
-  "drumKit-wide-snare": refusal(
-    { snareDiameter: 0.52 },
-    "The snare drum stands clear of the bass drum.",
-  ),
-  "drumKit-wide-floor-tom": refusal(
-    { floorTomDiameter: 0.52 },
-    "The floor tom stands clear of the bass drum.",
-  ),
-  "drumKit-floor-tom-on-pedal": refusal(
-    { floorTomSide: 0.28 },
-    "The floor tom stands clear of the kick pedal.",
-  ),
-  "drumKit-low-hi-hat": refusal(
-    { hiHatHeight: 0.7 },
-    "The hi-hat hangs above the snare drum.",
-  ),
-  "drumKit-low-crash": refusal(
-    { crashHeight: 0.8 },
-    "The crash cymbal hangs above the high tom.",
-  ),
-  "drumKit-throne-on-pedal": refusal(
-    { throneDiameter: 0.5 },
-    "The throne stands behind the kick pedal.",
-  ),
+  "drumKit-snare-in-bass-drum": meeting({ snareBack: 0.05 }),
+  "drumKit-floor-tom-in-bass-drum": meeting({
+    floorTomSide: 0.3,
+    floorTomBack: 0.1,
+  }),
+  "drumKit-floor-tom-on-pedal": meeting({ floorTomSide: 0.26 }),
+  "drumKit-low-hi-hat": meeting({ hiHatHeight: 0.7 }),
+  "drumKit-low-crash": meeting({ crashHeight: 0.8 }),
+  "drumKit-throne-on-pedal": meeting({ throneBack: 0.34, throneDiameter: 0.2 }),
+  "drumKit-snare-in-throne": meeting({ snareSide: 0.1, snareBack: 0.55 }),
   "drumKit-pedal-in-axle": refusal(
     { pedalHeight: 0.09 },
     "The beater's axle stands above the pedal.",

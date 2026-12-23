@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
@@ -18,13 +19,14 @@ const HOOP = "#b9bcc2";
 /**
  * A drum with a hollow shell, a skin over either end and a hoop round each:
  * the parts `<id>`, `<id>Head`, `<id>Resonant`, `<id>Hoop` and
- * `<id>ResonantHoop`. The hoops are 1.04 times as wide as the drum.
+ * `<id>ResonantHoop`.
  *
  * @param id The drum's name; its shell's part id.
  * @param size Its diameter and its depth from skin to skin.
  * @param at Middle of its lower end, or of its rear end when laid.
  * @param laid Whether its axis lies along `+Z`, struck from the rear, instead
  *   of standing up, struck from above.
+ * @param form Its shell and hoops.
  * @returns Its parts and their places.
  */
 export function declareDrum<D extends string>(
@@ -32,6 +34,7 @@ export function declareDrum<D extends string>(
   size: Readonly<{ diameter: Bind<D>; depth: Bind<D> }>,
   at: Readonly<Record<"x" | "y" | "z", Bind<D>>>,
   laid: boolean,
+  { shell, hoop }: AutoMovieArchetypeDrumKit.IDrum,
 ): {
   parts: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D>[];
   connections: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, D>[];
@@ -48,22 +51,28 @@ export function declareDrum<D extends string>(
   const far = laid ? `${id}Resonant` : `${id}Head`;
   const nearHoop = laid ? `${id}Hoop` : `${id}ResonantHoop`;
   const farHoop = laid ? `${id}ResonantHoop` : `${id}Hoop`;
-  const hoop = (part: string) =>
-    roundPart(part, scaled(0.52, size.diameter), share(0.08), HOOP, radius);
+  const hooped = (part: string) =>
+    roundPart(
+      part,
+      scaled(hoop.wide / 2, size.diameter),
+      share(hoop.height),
+      HOOP,
+      radius,
+    );
   return {
     parts: [
-      roundPart(id, radius, share(0.94), SHELL, scaled(0.48, size.diameter)),
+      roundPart(id, radius, share(0.94), SHELL, scaled(0.5 - shell, size.diameter)),
       roundPart(near, radius, share(0.03), SKIN),
       roundPart(far, radius, share(0.03), SKIN),
-      hoop(nearHoop),
-      hoop(farHoop),
+      hooped(nearHoop),
+      hooped(farHoop),
     ],
     connections: [
       place(id, 0.03),
       place(near, 0),
       place(far, 0.97),
-      place(nearHoop, -0.02),
-      place(farHoop, 0.94),
+      place(nearHoop, -hoop.proud),
+      place(farHoop, 1 + hoop.proud - hoop.height),
     ],
   };
 }

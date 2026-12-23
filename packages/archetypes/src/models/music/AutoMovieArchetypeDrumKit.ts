@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { createDrumKitArchetype } from "../../internal/drum-kit/createDrumKitArchetype";
+import { DRUM_KIT_BUILD } from "../../internal/drum-kit/DRUM_KIT_BUILD";
 import { DRUM_UNITS } from "../../internal/drum-kit/DRUM_UNITS";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
@@ -39,6 +40,8 @@ export namespace AutoMovieArchetypeDrumKit {
    *   `kickPedal`.
    * - `hiHatRod`: the upper hi-hat's way down onto the lower one; follows
    *   `hiHatPedal`.
+   * - `rideTilt`, `crashTilt`: a hung cymbal tipped on its felt, the edge toward
+   *   the drummer down, or up in reverse.
    */
   export type Affordance =
     | "seat"
@@ -52,7 +55,9 @@ export namespace AutoMovieArchetypeDrumKit {
     | "kickPedal"
     | "hiHatPedal"
     | "kickBeater"
-    | "hiHatRod";
+    | "hiHatRod"
+    | "rideTilt"
+    | "crashTilt";
 
   /**
    * Sizes in metres, `pedalTravel` in degrees and the mass in kilograms.
@@ -65,7 +70,7 @@ export namespace AutoMovieArchetypeDrumKit {
    * side it belongs to, `Back` behind the batter head and `Front` before it. The
    * snare, high tom, hi-hat and crash stand to the left, the floor tom and ride
    * to the right. The kick pedal stands under its beater and the hi-hat's under
-   * its column. Nothing moves a piece out of another's way.
+   * its column. A kit whose pieces would meet is refused.
    */
   export type Dimension =
     | "throneHeight"
@@ -110,7 +115,130 @@ export namespace AutoMovieArchetypeDrumKit {
   export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** What the kit is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
+
+  /** How a kit is made. */
+  export interface IBuild {
+    /** The kick pedal's beater. */
+    beater: IBeater;
+
+    /** Every cymbal, in its diameters. */
+    cymbal: ICymbal;
+
+    /** Every drum. */
+    drum: IDrum;
+
+    /** Both pedals, in pedal lengths. */
+    pedal: IPedal;
+
+    /** How far the feet stand from a column, in seat or drum diameters. */
+    legs: ILegs;
+
+    /** The two spurs of the bass drum. */
+    spurs: ISpurs;
+  }
+
+  /** The beater and its axle. */
+  export interface IBeater {
+    /** Height of the axle, of the bass drum's diameter. */
+    axle: number;
+
+    /** Length of the rod, of the bass drum's diameter. */
+    rod: number;
+
+    /** Diameter of the head, of the pedal's length. */
+    head: number;
+
+    /** Degrees the beater swings for each degree of the pedal. */
+    gearing: number;
+  }
+
+  /** A cymbal, in its diameters. */
+  export interface ICymbal {
+    /** Thickness of the bow. */
+    bow: number;
+
+    /** Rows of the bell from the bow up. */
+    bell: readonly IBellRow[];
+
+    /** How far a hung cymbal tips either way, degrees. */
+    tilt: number;
+  }
+
+  /** One row of a bell. */
+  export interface IBellRow {
+    /** Its height over the bow. */
+    up: number;
+
+    /** Its diameter. */
+    wide: number;
+  }
+
+  /** A drum. */
+  export interface IDrum {
+    /** Thickness of the shell, of the diameter. */
+    shell: number;
+
+    /** The hoops round both skins. */
+    hoop: IHoop;
+  }
+
+  /** A hoop. */
+  export interface IHoop {
+    /** Its diameter, of the drum's. */
+    wide: number;
+
+    /** Its height, of the drum's depth. */
+    height: number;
+
+    /** How far it stands over the skin, of the drum's depth. */
+    proud: number;
+  }
+
+  /** A pedal and its floor frame, in pedal lengths. */
+  export interface IPedal {
+    /** Width of the plate. */
+    plate: number;
+
+    /** Thickness of the plate. */
+    thickness: number;
+
+    /** Distance between the frame's two rails. */
+    frame: number;
+
+    /** Diameter of a rail. */
+    rail: number;
+
+    /** Length of the heel block. */
+    heel: number;
+  }
+
+  /** How far each piece's feet stand from its column. */
+  export interface ILegs {
+    /** Of the throne, in seat diameters. */
+    throne: number;
+
+    /** Of the snare drum's stand, in its diameters. */
+    snare: number;
+
+    /** Of the floor tom's legs, in its diameters. */
+    floorTom: number;
+  }
+
+  /** The bass drum's spurs. */
+  export interface ISpurs {
+    /** Their place behind the batter head, of the drum's depth. */
+    along: number;
+
+    /** How far each foot stands aside, of the drum's diameter. */
+    out: number;
+  }
+
+  /** The build of a kit whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = DRUM_KIT_BUILD;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
