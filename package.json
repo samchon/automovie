@@ -15,7 +15,6 @@
     "automovie": "ttsx --no-plugins -P packages/cli/tsconfig.json packages/cli/src/bin.ts",
     "build": "pnpm --filter-prod=./packages/** -r build",
     "evidence": "pnpm --filter=./packages/** -r --no-bail --no-sort --fail-if-no-match evidence",
-    "evidence:policy": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/policy.ts",
     "unused": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/unused.ts",
     "test": "pnpm --filter @automovie/test start",
     "test:unit": "pnpm --filter=./config --filter=./packages/** --filter=./gallery -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test",

@@ -1,6 +1,6 @@
 # Config
 
-`@automovie/config` is the private workspace package that owns shared TypeScript, lint, Vitest and ESM build configuration, shared pure test helpers, the SDK boundary check, the predicate checks and the unused-file sweep for this repository. It holds functions and configuration, never a program. Production-shipped configs belong to `packages/cli/scaffold`.
+`@automovie/config` is the private workspace package that owns shared TypeScript, lint, Vitest and ESM build configuration, shared pure test helpers, the SDK boundary check, the predicate check and the unused-file sweep for this repository. It holds functions and configuration, never a program. Production-shipped configs belong to `packages/cli/scaffold`.
 
 | Task | Skill |
 | --- | --- |

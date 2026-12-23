@@ -12,7 +12,6 @@
     "@ttsc/evidence": "catalog:samchon",
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
-    "@wrtnlabs/evidence": "catalog:samchon",
     "minimatch": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
@@ -21,7 +20,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./cases": "./src/vitest/playCases.ts",
-    "./policy": "./src/evidence/checkPolicy.ts",
     "./satisfied": "./src/evidence/checkSatisfiedLines.ts",
     "./sdk": "./src/sdk/checkSdk.ts",
     "./sdk-archive": "./src/sdk/sdkArchiveErrors.ts",
