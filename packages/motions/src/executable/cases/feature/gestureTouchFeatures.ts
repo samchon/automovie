@@ -12,7 +12,7 @@ import {
 
 /** The asked hand is on the asked place of the head, the neck or the wrist, and strokes it as often as asked. */
 export function gestureTouchFeatures(): readonly IMotionFeatureCase[] {
-  return [...hushing(), listening(), listeningTo(), watch(), dial(), kiss(), chin(), temples(), ...neck()];
+  return [...hushing(), listening(), listeningTo(), watch(), dial(), ...kisses(), chin(), temples(), ...neck()];
 }
 
 function hushing(): readonly IMotionFeatureCase[] {
@@ -44,24 +44,28 @@ function listening(): IMotionFeatureCase {
   ]);
 }
 
-/** With somebody to hear, the eyes stay on them while the head turns away. */
+/** With somebody to hear, the eyes stay on them while the head turns away over the author's own bow. */
 function listeningTo(): IMotionFeatureCase {
   const speaker = { x: 0, y: 1.6, z: 2 } as const;
   return actingCase("gesture-ear-cup-source", Touch.earCup({
     ...Touch.EAR_CUP, side: "left", approach: 0.5,
     source: { type: "world", transform: { position: speaker, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    body: { ...Touch.EAR_CUP.body, angles: { head: [8, 0, 0] } },
   }), [
+    actingBends("head", "flexion", "stroke", 8),
     actingBends("head", "twist", "stroke", -Touch.EAR_CUP.turnDegrees),
     { type: "aim", bone: "leftEye", at: { type: "world", point: speaker }, during: actingAt("stroke"), maximum: 3 },
     { type: "aim", bone: "rightEye", at: { type: "world", point: speaker }, during: actingAt("stroke"), maximum: 3 },
   ]);
 }
 
-/** The finger taps on the dial the author names instead of the back of the wrist. */
+/** The finger taps on the dial the author names instead of the back of the wrist, held up at the author's place. */
 function dial(): IMotionFeatureCase {
   return actingCase("gesture-watch-tap-dial", Touch.watchTap({
     ...Touch.WATCH_TAP, wrist: "right", approach: 0.5, dial: { type: "site", site: "handBackRight" },
+    at: { from: { side: "shoulder" }, out: -0.5, up: 0.2, ahead: 0.9 },
   }), [
+    actingPast("palmRight", "above", "shoulderRight", actingAt("tap1"), 0.03),
     actingMeets("indexTipLeft", "handBackRight", actingAt("tap1", "tap2")),
     actingApart("indexTipLeft", "handBackRight", actingAt("stroke"), { minimum: 0.02, maximum: 0.04 }),
   ]);
@@ -78,6 +82,17 @@ function watch(): IMotionFeatureCase {
     // The back of the wrist is turned up to be read.
     actingPast("handBackLeft", "above", "palmLeft", actingAt("tap1"), 0.005),
   ]);
+}
+
+function kisses(): readonly IMotionFeatureCase[] {
+  return [kiss(), actingCase("gesture-chefs-kiss-high", Touch.chefsKiss({
+    ...Touch.CHEFS_KISS, side: "left", approach: 0.4, to: { out: 0.6, up: 1 },
+  }), [
+    actingMeets("indexTipLeft", "mouth", actingDuring("open", "openLeave")),
+    // The author throws the hand open over the head.
+    actingPast("palmLeft", "above", "crown", actingAt("stroke"), 0.02),
+    actingPast("palmLeft", "ahead", "handBackLeft", actingAt("stroke"), 0.005),
+  ])];
 }
 
 function kiss(): IMotionFeatureCase {

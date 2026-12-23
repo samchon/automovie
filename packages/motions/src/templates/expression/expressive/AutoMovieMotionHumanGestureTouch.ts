@@ -7,6 +7,7 @@ import type {
 
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import type { IHandPhrase } from "../../../internal/gesture/IHandPhrase";
+import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
 import { besides } from "../../../internal/gesture/besides";
 import { digitBend } from "../../../internal/gesture/digitBend";
 import { faceFrame } from "../../../internal/gesture/faceFrame";
@@ -27,8 +28,9 @@ type Gesture = handGesture.IGesture;
  * Gestures of a hand on the performer's own head, neck or wrist.
  *
  * Each plays with free hands over whatever stand, walk or seat the performer
- * entered on. The hand is there at `stroke`. Named manners are exported values
- * spread into the parameters.
+ * entered on. The hand is there at `stroke`. A hand that touches nothing has a place
+ * of its own, which the author changes in part or as a whole. Named manners are
+ * exported values spread into the parameters.
  *
  * @example
  *   ```ts
@@ -94,7 +96,7 @@ export namespace AutoMovieMotionHumanGestureTouch {
       side, fingers: CUPPED,
       at: {
         from: { side: "ear" }, out: 0.15, up: -0.1, ahead: -0.12,
-        fingers: { x: 0.1, y: 1, z: 0.1 }, palm: { x: -0.35, y: 0, z: 1 },
+        fingers: { x: 0.1, y: 1, z: 0.1 }, palm: { x: -0.35, y: 0, z: 1 }, ...props.at,
       },
     }], undefined, besides({
       // Turning away from a side brings its ear to the front.
@@ -108,6 +110,9 @@ export namespace AutoMovieMotionHumanGestureTouch {
   export type IEarCup = IOneHand & {
     /** Degrees the head turns to bring the ear to the front, added to the head's angles in `body`. */
     readonly turnDegrees: number;
+
+    /** What differs from the hand's own place behind the ear; nothing when absent. */
+    readonly at?: Partial<IHandPlace>;
   } & (
     | {
         /** The eyes go with the head, or where the `gaze` of `body` sends them. */
@@ -140,7 +145,9 @@ export namespace AutoMovieMotionHumanGestureTouch {
     return handGesture("watchTap", props, [
       {
         side: wrist, fingers: "eased",
-        at: { out: -0.1, up: 0.1, ahead: 0.85, fingers: { x: -1, y: 0.1, z: 0.1 }, palm: { x: 0, y: -0.7, z: -1 } },
+        at: {
+          out: -0.1, up: 0.1, ahead: 0.85, fingers: { x: -1, y: 0.1, z: 0.1 }, palm: { x: 0, y: -0.7, z: -1 }, ...props.at,
+        },
       },
       {
         side: other(wrist), surface: "indexTip", fingers: "count1", to: dial, touchTo: true, events: "tap",
@@ -156,6 +163,9 @@ export namespace AutoMovieMotionHumanGestureTouch {
   export interface IWatchTap extends Gesture {
     /** The arm that wears the watch. */
     readonly wrist: AutoMovieHumanSide;
+
+    /** What differs from the place before the chest where that arm shows the watch; nothing when absent. */
+    readonly at?: Partial<IHandPlace>;
 
     /** The dial, +Y out of it, such as the `face` of a worn watch; the back of the wrist when absent. */
     readonly dial?: IAutoMovieMotionFrameTarget;
@@ -194,7 +204,7 @@ export namespace AutoMovieMotionHumanGestureTouch {
         side, fingers: "count5",
         at: {
           from: { region: "mouth" }, out: 1.2, up: 0.3, ahead: 1,
-          fingers: { x: 0.35, y: 1, z: 0.2 }, palm: { x: 0, y: 0.3, z: 1 },
+          fingers: { x: 0.35, y: 1, z: 0.2 }, palm: { x: 0, y: 0.3, z: 1 }, ...props.to,
         },
       }],
       [
@@ -217,6 +227,9 @@ export namespace AutoMovieMotionHumanGestureTouch {
     readonly side: AutoMovieHumanSide;
     readonly rest: number;
     readonly hold: number;
+
+    /** What differs from the place the hand is thrown open to; nothing when absent. */
+    readonly to?: Partial<IHandPlace>;
 
     /** The face over the fingertips. */
     readonly kissing: IAutoMovieExpressionRecipe;
@@ -344,7 +357,13 @@ export namespace AutoMovieMotionHumanGestureTouch {
     { type: "pose", digit: "little", flexion: [26, 26, 10] },
   ];
 
-  /** The index bent under the chin with the thumb beside it. */
+  /**
+   * The index bent under the chin with the thumb beside it.
+   *
+   * @todo Waits for a digit contact that slides over the skin with the stroke of its hand.
+   *   Then the pad of the thumb holds the other edge of the chin of every face, and its
+   *   three angles go.
+   */
   const CRADLING: handDigits.Fingers = [
     { type: "pose", digit: "thumb", flexion: [15, 15, 10] },
     { type: "pose", digit: "index", flexion: [35, 55, 25] },
