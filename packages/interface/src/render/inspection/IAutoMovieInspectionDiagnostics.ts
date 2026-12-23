@@ -361,6 +361,14 @@ export namespace IAutoMovieInspectionDiagnostics {
      */
     readonly type: "deferred" | "unsupported" | "excluded";
 
+    /**
+     * Stable name of the cause, such as `no-volume`, the same for every
+     * subject and value. Absent when the check gives only its sentence.
+     *
+     * @minLength 1
+     */
+    readonly code?: string;
+
     /** Why the obligation was not checked. */
     readonly reason: string;
   }

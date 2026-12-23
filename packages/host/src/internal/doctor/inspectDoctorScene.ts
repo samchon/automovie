@@ -8,12 +8,10 @@ import type { IDoctorTimes } from "./IDoctorTimes";
  * verdict scan.
  *
  * A finding is printed once with the first and the last second that has it.
- * Every check that did not run is printed, grouped by its reason.
+ * Every check that did not run is printed, grouped by the code of its cause
+ * with the first reason, or by the reason of a check that gives no code.
  *
  * @returns Whether no second has a blocking finding or lacks a required check.
- * @todo Waits for a `code` beside the `reason` of a coverage in `interface`.
- *   Then checks that did not run are grouped by that code and not by their
- *   sentence.
  */
 export async function inspectDoctorScene(
   scene: Render.IAutoMovieRenderDrawScene,
@@ -70,11 +68,20 @@ export async function inspectDoctorScene(
       const required: boolean =
         render.AutoMovieRenderDelivery.isUnresolvedRequiredCoverage(coverage);
       if (required) success = false;
-      const heading: string = `${coverage.check} ${coverage.type}: ${coverage.reason}`;
-      let group: IMissing | undefined = missing.get(heading);
+      const key: string = JSON.stringify([
+        coverage.check,
+        coverage.type,
+        coverage.code ?? null,
+        coverage.code === undefined ? coverage.reason : null,
+      ]);
+      let group: IMissing | undefined = missing.get(key);
       if (group === undefined) {
-        group = { heading, paths: new Set(), required };
-        missing.set(heading, group);
+        group = {
+          heading: `${coverage.check} ${coverage.type}: ${coverage.reason}`,
+          paths: new Set(),
+          required,
+        };
+        missing.set(key, group);
       }
       group.required ||= required;
       group.paths.add(coverage.paths?.join(", ") ?? coverage.key);

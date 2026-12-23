@@ -53,6 +53,41 @@ test("reports a fault that begins late once and every check that did not run", a
   ]);
 });
 
+test("groups checks that did not run by the code of their cause", async (): Promise<void> => {
+  const lines: string[] = [];
+  await inspectDoctorScene(
+    SCENE,
+    render((seconds: number): IAutoMovieInspectionDiagnostics => ({
+      scope: "film",
+      time: { filmTime: seconds },
+      findings: [],
+      coverage: [
+        { key: "a", code: "open-surface", reason: "a has 3 open edges" },
+        { key: "b", code: "open-surface", reason: "b has 5 open edges" },
+        { key: "c", reason: "c was left out" },
+        { key: "d", reason: "d was left out" },
+      ].map(
+        (cause): IAutoMovieInspectionDiagnostics.ICoverage => ({
+          check: "collision",
+          required: false,
+          success: false,
+          type: "unsupported",
+          ...cause,
+        }),
+      ),
+    })),
+    { seconds: [0], omitted: 0 },
+    (line: string): void => {
+      lines.push(line);
+    },
+  );
+  assert.deepEqual(lines.slice(1), [
+    "not checked: collision unsupported: a has 3 open edges 2 items: a; b",
+    "not checked: collision unsupported: c was left out 1 item: c",
+    "not checked: collision unsupported: d was left out 1 item: d",
+  ]);
+});
+
 test("refuses a scene that cannot be inspected", async (): Promise<void> => {
   const lines: string[] = [];
   assert.equal(
