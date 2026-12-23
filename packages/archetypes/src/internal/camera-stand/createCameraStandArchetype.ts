@@ -61,6 +61,7 @@ export function createCameraStandArchetype(
   const ringed = params.kind === "ringLightStand";
 
   const sleeveRadius = scaled(0.6, columnDiameter);
+  const bore = scaled(0.52, columnDiameter);
   const collarY = difference(columnHeight, overlap);
   const headTop = sum(columnHeight, scaled(0.5, columnDiameter));
   const ringMiddle = sum(
@@ -123,11 +124,11 @@ export function createCameraStandArchetype(
         sleeveRadius,
         difference(collarY, hubHeight),
         "#3a3d42",
-        scaled(0.5, columnDiameter),
+        bore,
       ),
       rodPart(
         "column",
-        scaled(0.45, columnDiameter),
+        scaled(0.5, columnDiameter),
         { y: difference(collarY, overlap) },
         { y: columnHeight },
         "#55595f",
