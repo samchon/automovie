@@ -3,12 +3,14 @@ import * as fs from "node:fs/promises";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { planCaptureChromiumLaunch } from "../capture/planCaptureChromiumLaunch";
+import { REVIEW_PREPARE_MS } from "./REVIEW_PREPARE_MS";
 
 /** Record an inspector playback through a browser context. */
 export async function recordReviewPlayback(
   props: AutoMovieHostReview.IPlaybackProps,
 ): Promise<AutoMovieHostReview.IPlaybackRecord> {
   const chromium: IRecordingChromium = props.chromium as IRecordingChromium;
+  const timeout: number = props.timeout ?? REVIEW_PREPARE_MS;
   const plan: AutoMovieHostCapture.IChromiumLaunchPlan =
     planCaptureChromiumLaunch("gpu", props.env);
   await fs.mkdir(props.out, { recursive: true });
@@ -56,10 +58,10 @@ export async function recordReviewPlayback(
       (async (): Promise<void> => {
         await page.goto(props.url, {
           waitUntil: "domcontentloaded",
-          timeout: PREPARE,
+          timeout,
         });
-        await play.waitFor({ timeout: PREPARE });
-        await readout.waitFor({ timeout: PREPARE });
+        await play.waitFor({ timeout });
+        await readout.waitFor({ timeout });
       })(),
       failed,
     ]);
@@ -89,12 +91,6 @@ export async function recordReviewPlayback(
     await browser.close();
   }
 }
-
-/**
- * Milliseconds the page may take to load and show its controls: ten minutes,
- * room for a film that prepares its performance before its first frame.
- */
-const PREPARE: number = 600_000;
 
 /**
  * Longest pause between two readings of the time readout, milliseconds.

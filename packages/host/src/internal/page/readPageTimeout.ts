@@ -15,7 +15,7 @@ import { PAGE_TIMEOUT_DEFAULT } from "./PAGE_TIMEOUT_DEFAULT";
  */
 export function readPageTimeout(
   value: string | number | undefined,
-  host: "Capture" | "Render",
+  host: "Capture" | "Render" | "Review",
 ): number {
   if (value === undefined) return PAGE_TIMEOUT_DEFAULT;
   if (typeof value === "number") return value;

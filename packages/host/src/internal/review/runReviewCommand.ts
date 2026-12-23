@@ -60,6 +60,7 @@ async function reviewInspector(
       }>(root, "playwright-core").chromium,
       url: options.url,
       seconds: options.seconds,
+      ...(options.timeout === undefined ? {} : { timeout: options.timeout }),
       out,
       env,
     });

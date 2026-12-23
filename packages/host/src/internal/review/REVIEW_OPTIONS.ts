@@ -3,6 +3,7 @@ import type { IReviewActivity } from "./IReviewActivity";
 import { REVIEW_ACTIVITIES } from "./REVIEW_ACTIVITIES";
 import { REVIEW_DECISIONS } from "./REVIEW_DECISIONS";
 import { REVIEW_MODES } from "./REVIEW_MODES";
+import { REVIEW_PREPARE_MS } from "./REVIEW_PREPARE_MS";
 
 /** The options `automovie review` takes. */
 export const REVIEW_OPTIONS: readonly IHostOption[] = [
@@ -17,6 +18,13 @@ export const REVIEW_OPTIONS: readonly IHostOption[] = [
     modes: [REVIEW_MODES.inspector],
     value: "<s>",
     text: "The wall-clock seconds of playback to record.",
+  },
+  {
+    name: "timeout-ms",
+    modes: [REVIEW_MODES.inspector],
+    value: "<ms>",
+    text: "Longest wait for the page to load, and for each of its controls to appear.",
+    default: String(REVIEW_PREPARE_MS),
   },
   {
     name: "file",

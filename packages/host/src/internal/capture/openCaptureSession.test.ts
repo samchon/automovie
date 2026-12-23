@@ -65,6 +65,36 @@ describe("openCaptureSession", () => {
     assert.equal(fixture.closed(), 1);
   });
 
+  test("tells the page's last report and the budget when the session fails", async () => {
+    const lines: string[] = [];
+    const original: typeof console.error = console.error;
+    console.error = (text: string): void => void lines.push(text);
+    try {
+      let tell: ((event: object) => void) | undefined;
+      const fixture: IFixture = createFixture(async (): Promise<never> => {
+        tell!({ type: "stage", subject: "s01", stage: "bake" });
+        throw new Error("draw timeout");
+      });
+      fixture.page.exposeFunction = async (
+        _name: string,
+        callback: (...args: never[]) => unknown,
+      ): Promise<void> => {
+        tell = callback as unknown as (event: object) => void;
+      };
+      await assert.rejects(
+        openCaptureSession(fixture.host, { subject: "s01", props: null }),
+        /draw timeout/u,
+      );
+    } finally {
+      console.error = original;
+    }
+    assert.equal(lines[0], "mount: s01 bake");
+    assert.match(
+      lines[1]!,
+      /last reported "mount: s01 bake", \d+\.\d s before it failed.*120 s; --timeout-ms/u,
+    );
+  });
+
   test("forwards the page's own initialization error instead of waiting out the budget", async () => {
     const fixture: IFixture = createFixture(
       (): Promise<never> => new Promise<never>((): void => undefined),

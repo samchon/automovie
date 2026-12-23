@@ -2,6 +2,7 @@ import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import type { IHostOption } from "../command/IHostOption";
 import { assertHostMode } from "../command/assertHostMode";
 import { isTableKey } from "../command/isTableKey";
+import { readPageTimeout } from "../page/readPageTimeout";
 import { REVIEW_ACTIVITIES } from "./REVIEW_ACTIVITIES";
 import { REVIEW_DECISIONS } from "./REVIEW_DECISIONS";
 import { REVIEW_MODES } from "./REVIEW_MODES";
@@ -63,11 +64,15 @@ function inspectorOptions(
     throw new Error(
       `Review --seconds "${text}" is not a number of seconds above 0`,
     );
+  const timeout: string | undefined = values.get("timeout-ms");
   return {
     type: "inspector",
     url: address.href,
     seconds,
     out: values.get("out") ?? null,
+    ...(timeout === undefined
+      ? {}
+      : { timeout: readPageTimeout(timeout, "Review") }),
   };
 }
 

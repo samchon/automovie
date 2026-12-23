@@ -13,6 +13,8 @@ export namespace AutoMovieHostReview {
     seconds: number;
     /** The output directory, or null to use the default. */
     out: string | null;
+    /** Milliseconds to wait for the page and its controls, when given. */
+    timeout?: number;
   }
 
   /** File-bound mark, rebind or replay options. */
@@ -179,6 +181,13 @@ export namespace AutoMovieHostReview {
 
     /** Wall-clock seconds observed after Play is pressed. */
     seconds: number;
+
+    /**
+     * Milliseconds to wait for the page to load, and then for each control.
+     *
+     * @default 600_000
+     */
+    timeout?: number;
 
     /** Folder the video is written into. */
     out: string;

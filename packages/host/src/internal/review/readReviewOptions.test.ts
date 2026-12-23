@@ -40,6 +40,27 @@ describe("readReviewOptions", () => {
     }
   });
 
+  test("keeps the budget the user gives for the page's preparation, and none otherwise", () => {
+    const base: [string, string][] = [
+      ["url", "http://127.0.0.1:5173/"],
+      ["seconds", "3"],
+    ];
+    const given: AutoMovieHostReview.IOptions = readReviewOptions(
+      new Map([...base, ["timeout-ms", "1800000"]]),
+    );
+    assert.ok(given.type === "inspector");
+    assert.equal(given.timeout, 1_800_000);
+    const absent: AutoMovieHostReview.IOptions = readReviewOptions(
+      new Map(base),
+    );
+    assert.ok(absent.type === "inspector");
+    assert.equal(absent.timeout, undefined);
+    assert.throws(
+      () => readReviewOptions(new Map([...base, ["timeout-ms", "0"]])),
+      /Review --timeout-ms "0" is not a whole number/u,
+    );
+  });
+
   test("refuses incomplete, nonlocal and out-of-budget inspector requests", () => {
     const cases: readonly [ReadonlyArray<readonly [string, string]>, RegExp][] =
       [

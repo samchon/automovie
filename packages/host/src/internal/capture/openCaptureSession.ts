@@ -29,6 +29,16 @@ export async function openCaptureSession(
   const observe: IAutoMovieHostCaptureSessionInput["observe"] =
     props.observe ?? host.observe;
 
+  // The page's latest report, so that a failure tells how far the page came.
+  let reported: { text: string; at: number } = {
+    text: "nothing",
+    at: performance.now(),
+  };
+  const report = (text: string): void => {
+    reported = { text: `"${text}"`, at: performance.now() };
+    console.error(text);
+  };
+
   // A module can fail before installing the draw port, leaving only a timeout.
   // Forward its original browser error while the failed page is still alive.
   const failed: Promise<never> = new Promise((_resolve, reject): void => {
@@ -57,7 +67,7 @@ export async function openCaptureSession(
       // @todo Waits for a progress event in `interface` with a producer, a
       // subject, a stage and a count. Then producers send that event through the
       // function below, and the host reads no console text.
-      else if (message.type() === "info") console.error(message.text());
+      else if (message.type() === "info") report(message.text());
     },
   );
   try {
@@ -67,9 +77,9 @@ export async function openCaptureSession(
         "__automovieMotionProgress",
         (event: IAutoMoviePreparationHost.IEvent): void => {
           if (event.type === "stage")
-            console.error(`mount: ${event.subject} ${event.stage}`);
+            report(`mount: ${event.subject} ${event.stage}`);
           else if (event.type === "action" && event.milliseconds === undefined)
-            console.error(`mount: ${event.performer} ${event.act}`);
+            report(`mount: ${event.performer} ${event.act}`);
           else if (event.type === "findings")
             reportMotionFindings(event.errors, console.error);
         },
@@ -93,6 +103,9 @@ export async function openCaptureSession(
       failed,
     ]);
   } catch (error) {
+    console.error(
+      `The draw page at ${host.page.url} last reported ${reported.text}, ${((performance.now() - reported.at) / 1000).toFixed(1)} s before it failed. One call to it may take ${host.timeout / 1000} s; --timeout-ms sets another budget.`,
+    );
     await page.close();
     throw error;
   }
