@@ -1,6 +1,7 @@
 export * from "./AutoMovieFilmContactFoleyOperations";
 export * from "./AutoMovieFilmFrameClock";
 export * from "./AutoMovieFilmGarmentDetailOperations";
+export * from "./AutoMovieFilmMorphLayoutOperations";
 export * from "./AutoMovieFilmObservation";
 export * from "./AutoMovieFilmOperations";
 export * from "./AutoMovieFilmSoundPlanningOperations";

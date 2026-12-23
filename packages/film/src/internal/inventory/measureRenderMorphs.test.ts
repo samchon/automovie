@@ -331,7 +331,7 @@ describe("measureRenderMorphs", (): void => {
     // Vertex 0 used 2 times + vertex 2 used 1 time = 3 posEntries -> 2x2 = 4 texels * 16 B = 64 B.
     assert.deepEqual(result, { textures: 2, bytes: 100 });
 
-    // Exceeding 256 targets on one region is refused in lockstep with buildSparseMorphLayout.
+    // Exceeding 256 targets on one region is refused by the shared plan.
     const overCapMesh: IAutoMovieMesh = {
       positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
       normals: null,
