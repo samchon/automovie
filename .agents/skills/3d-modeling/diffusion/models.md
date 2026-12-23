@@ -38,7 +38,7 @@ Refinement of the given mesh, together with an image, comes from [UltraShape](ht
 
 Views rendered from the shape use [LooseControl](https://github.com/shariqfarooq123/LooseControl) for depth control from boxes, and [StableGen](https://github.com/sakalond/StableGen) for projection onto the shape.
 
-For a body, match the technique to its skeleton. [Hunyuan3D-Omni](https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni) takes a pose condition for a human skeleton. [Rodin rigging](https://docs.hyper3d.ai/en/api-specification/rigging.md) takes a custom bone hierarchy, and [UniRig](https://github.com/VAST-AI-Research/UniRig) predicts a skeleton and weights.
+For a body, match the technique to its skeleton. [Hunyuan3D-Omni](https://github.com/Tencent-Hunyuan/Hunyuan3D-Omni) takes a pose condition for a human skeleton. [Rodin rigging](https://docs.hyper3d.ai/en/api-specification/rigging.md) takes a custom bone hierarchy. For a body without a skeleton, use a [rigging model](#rigging-models).
 
 ## Rigging models
 

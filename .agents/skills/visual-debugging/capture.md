@@ -42,7 +42,9 @@ Frame a close-up from outside the subject. Reuse its resolved camera in later [c
 
 ### Times
 
-Choose the cadence from the fastest movement in question. Frames show a repeating movement only at more than twice its frequency ([Shannon 1949](https://doi.org/10.1109/JRPROC.1949.232969)), and a single event only when a frame falls within it.
+<!-- @reference [Shannon 1949](https://doi.org/10.1109/JRPROC.1949.232969) gives the sampling theorem. -->
+
+Choose the cadence from the fastest movement in question. Frames show a repeating movement only at more than twice its frequency, and a single event only when a frame falls within it.
 
 Diagnose on chronological sheets across the scene. Start at 5 frames per second and raise the rate until consecutive frames show each phase of the fastest movement.
 
