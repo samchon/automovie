@@ -32,6 +32,8 @@ function door(): IAutoMovieMotionPerformance.IProp {
 
 function key(): IMotionFeatureCase {
   const [gap, depth, turn] = [0.05, 0.025, 90] as const;
+  // The bolt is out as the scene opens.
+  const locked: IAutoMovieMotionPerformance.IProp = { ...door(), travels: { deadboltThumbturn: turn } };
   const tip = siteAt("key", "bladeTip");
   const hole = siteAt("door", "keyhole");
   /** On the axis of the lock, beside which nothing is allowed. */
@@ -40,9 +42,10 @@ function key(): IMotionFeatureCase {
   }));
   return workCase({
     name: "access-key",
-    props: [door(), inHand("key", create({ location: LOCATION, id: "key", kind: "key", ...REFERENCE.key }), "right", "bowGrip")],
+    props: [locked, inHand("key", create({ location: LOCATION, id: "key", kind: "key", ...REFERENCE.key }), "right", "bowGrip")],
     play: Access.unlockKnockAndRing({
       mode: "key", hand: "right", key: "key", lock: siteOf("door", "keyhole"), gap, depth, turn,
+      bolt: { prop: "door", articulation: "deadboltThumbturn", travel: -turn },
       body: { gaze: { target: siteOf("door", "keyhole"), recruit: "head" } },
       pace: { approach: 0.9, push: 0.4, turn: 0.5, hold: 0.2, withdraw: 0.7 },
     }),

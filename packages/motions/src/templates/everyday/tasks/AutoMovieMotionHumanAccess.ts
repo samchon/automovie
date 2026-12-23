@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanTemplateParams,
   IAutoMoviePropRef,
@@ -12,6 +13,7 @@ import { handledBeat } from "../../../internal/work/handledBeat";
 import { handWay } from "../../../internal/work/handWay";
 import { pressedBeat } from "../../../internal/work/pressedBeat";
 import { workPlay } from "../../../internal/work/workPlay";
+import { AutoMovieMotionHumanMechanism } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 
 /** Getting through a door: a key, a card, a code, a knock or a bell. */
@@ -52,6 +54,18 @@ export namespace AutoMovieMotionHumanAccess {
 
     /** Degrees the key is turned, positive clockwise for the one who holds it. */
     readonly turn: number;
+
+    /** What the turned key moves in the lock; nothing moves when absent. */
+    readonly bolt?: {
+      /** The prop that has the lock, such as the door. */
+      readonly prop: string;
+
+      /** Its joint that turns or slides with the key, such as `deadboltThumbturn`. */
+      readonly articulation: string;
+
+      /** Degrees or metres the joint travels as the key turns; it stays there as the key turns back. */
+      readonly travel: number;
+    };
 
     /** Seconds to the lock, of the push in and again out, of the turn and again back, on the turned key and back. Each is longer than 0. */
     readonly pace: Readonly<Record<"approach" | "push" | "turn" | "hold" | "withdraw", number>>;
@@ -139,7 +153,7 @@ export namespace AutoMovieMotionHumanAccess {
    * at `knocking`, strike it at `rap1` and on, and leave at `knocked`.
    *
    * @param props The mode, the things and the paces.
-   * @returns The play. A key and a card stay in the hand, and the bolt does not move.
+   * @returns The play. A key and a card stay in the hand, and the turned key moves the `bolt` that is named.
    */
   export function unlockKnockAndRing(props: IAccess): IAutoMovieMotionHumanPlay {
     switch (props.mode) {
@@ -170,7 +184,7 @@ export namespace AutoMovieMotionHumanAccess {
   const NAME = "unlockKnockAndRing";
 
   function keyed(props: IKeyTurn): IAutoMovieMotionHumanPlay {
-    const { key, lock, gap, depth, turn, pace } = props;
+    const { key, lock, gap, depth, turn, bolt, pace } = props;
     /** The tip on the axis of the lock, looking into it. */
     const tip = (name: string, seconds: number, out: number, yaw: number, hold?: number): handledBeat.IStop => ({
       name, seconds, ...(hold === undefined ? {} : { hold }),
@@ -185,7 +199,10 @@ export namespace AutoMovieMotionHumanAccess {
       tip("turned", pace.turn, -depth, turn, pace.hold),
       tip("returned", pace.turn, -depth, 0),
       tip("drawn", pace.push, gap, 0),
-    ], "aligned", "drawn");
+    ], "aligned", "drawn", bolt === undefined ? [] : [AutoMovieMotionHumanMechanism.drive<string>({
+      prop: bolt.prop, articulation: bolt.articulation,
+      keys: [{ time: "inserted", travel: 0, stop: true }, { time: "turned", travel: bolt.travel, stop: true }],
+    })]);
   }
 
   function tapped(props: ICardTap): IAutoMovieMotionHumanPlay {
@@ -199,10 +216,11 @@ export namespace AutoMovieMotionHumanAccess {
     ], "lined", "lifted");
   }
 
-  /** One thing through its stops, still in the hand at the end. */
+  /** One thing through its stops, still in the hand at the end, and what it works meanwhile. */
   function carried(
     { hand, taken, body, pace, manner }: IKeyTurn | ICardTap, name: string, prop: string, decisive: string,
     stops: readonly handledBeat.IStop[], reached: string, leave: string,
+    works: readonly IAutoMovieMotionHumanOperand<string>[] = [],
   ): IAutoMovieMotionHumanPlay {
     return workPlay({
       name: NAME, decisive, ...(manner === undefined ? {} : { manner }),
@@ -210,7 +228,7 @@ export namespace AutoMovieMotionHumanAccess {
         handledBeat({
           name, prop, hand, start: taken === undefined ? { type: "held" } : { type: "taken", ...taken }, stops, back: pace.withdraw,
         }, "start", "end"),
-        { phases: [], operations: besides({ ...body, reached, leave }) },
+        { phases: [], operations: [...works, ...besides({ ...body, reached, leave })] },
       ],
     });
   }
