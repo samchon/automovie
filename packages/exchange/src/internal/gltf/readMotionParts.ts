@@ -7,13 +7,16 @@ import { readGltfTakes } from "./animation/readGltfTakes";
 import { readGltfNodes } from "./scene/readGltfNodes";
 
 /**
- * Reads the nodes and animations of a file for a result without findings.
+ * Reads the nodes and animations of a file. Meshes and skins are not read.
  *
- * Meshes and skins are not read. The first finding is refused with its place,
- * because the result could not report it.
+ * @param reported Receives the findings. Without it the first one is refused with
+ *   its place, because the result could not report it.
  */
-export function readMotionParts(structure: IGltfStructure): IMotionParts {
-  const findings: IAutoMovieGltfInspection.IFinding[] = [];
+export function readMotionParts(
+  structure: IGltfStructure,
+  reported?: IAutoMovieGltfInspection.IFinding[],
+): IMotionParts {
+  const findings: IAutoMovieGltfInspection.IFinding[] = reported ?? [];
   const nodes: IAutoMovieGltfInspection.INode[] = readGltfNodes(
     structure.nodes,
     structure.parentByIndex,
@@ -21,7 +24,7 @@ export function readMotionParts(structure: IGltfStructure): IMotionParts {
   );
   const takes: IMotionParts["takes"] = readGltfTakes(structure, findings);
   const [finding]: IAutoMovieGltfInspection.IFinding[] = findings;
-  if (finding !== undefined)
+  if (reported === undefined && finding !== undefined)
     throw new Error(`${finding.path}: ${finding.reason}`);
   return {
     nodes: nodes.map(

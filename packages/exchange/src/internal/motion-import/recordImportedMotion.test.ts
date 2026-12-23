@@ -52,7 +52,7 @@ function converted(): IAutoMovieExternalMotionSource {
 describe("imported motion receipts", (): void => {
   test("identify the bytes and the declared options", (): void => {
     assert.deepEqual(AutoMovieIngestMotion.readGltf(BYTES).reading, {
-      format: "gltf", version: 2, digest: sha256(BYTES), byteLength: BYTES.byteLength, resources: [], options: null,
+      format: "gltf", digest: sha256(BYTES), byteLength: BYTES.byteLength, resources: [], options: null, findings: [],
     });
     const text: Uint8Array = new TextEncoder().encode(
       "HIERARCHY ROOT Hips { OFFSET 0 0 0 CHANNELS 1 Xrotation } MOTION Frames: 2 Frame Time: 0.1 1 2",
@@ -60,7 +60,7 @@ describe("imported motion receipts", (): void => {
     const basis = { x: 0, y: 0, z: 0, w: 1 };
     const { reading }: IAutoMovieMotionImport = AutoMovieIngestMotion.readBvh(text, { metersPerUnit: 0.01, basis, maxValues: 100 });
     assert.deepEqual(reading, {
-      format: "bvh", version: 2, digest: sha256(text), byteLength: text.byteLength, resources: [], options: { metersPerUnit: 0.01, basis },
+      format: "bvh", digest: sha256(text), byteLength: text.byteLength, resources: [], options: { metersPerUnit: 0.01, basis }, findings: [],
     });
   });
 

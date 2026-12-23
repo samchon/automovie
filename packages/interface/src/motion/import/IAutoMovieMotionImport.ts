@@ -69,15 +69,6 @@ export namespace IAutoMovieMotionImport {
     format: "gltf" | "vrma" | "bvh";
 
     /**
-     * Version of that reader's interpretation. It rises whenever the same bytes
-     * and options would give other nodes, takes or values.
-     *
-     * @type uint
-     * @minimum 1
-     */
-    version: number;
-
-    /**
      * `sha256:` plus 64 lowercase hex digits of the bytes.
      *
      * @pattern ^sha256:[0-9a-f]{64}$
@@ -97,6 +88,18 @@ export namespace IAutoMovieMotionImport {
 
     /** What the caller declared because the file could not. `null` when nothing. */
     options: Pick<IBvh, "metersPerUnit" | "basis"> | null;
+
+    /** What was read otherwise than written, in file order. Empty for none. */
+    findings: IFinding[];
+  }
+
+  /** One observation about a legal file. */
+  export interface IFinding {
+    /** Place in the file. */
+    path: string;
+
+    /** What was found and how it was read. */
+    reason: string;
   }
 
   /** One file a source refers to. */
@@ -181,10 +184,10 @@ export namespace IAutoMovieMotionImport {
   /** The inputs that decide a converted motion. */
   export interface IReceipt {
     /**
-     * `sha256:` digest of everything that decides the result: the reading with
-     * its bytes and options, the conversion version, the take, the mapping, the
-     * identities and the tolerance. Equal keys give equal motion, so a stored
-     * conversion is looked up by it.
+     * `sha256:` digest of what was read, what was chosen and what came out: the
+     * nodes, the take, the expressions and gaze, the mapping, the tolerance, the
+     * sample rate, and the converted skeleton and motion. Equal keys give equal
+     * motion. The bytes and the path are not in it.
      *
      * @pattern ^sha256:[0-9a-f]{64}$
      */

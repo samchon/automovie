@@ -13,7 +13,8 @@ import { recordMotionReading } from "../recordMotionReading";
 /**
  * Reads the nodes and every animation of a glTF or GLB source.
  *
- * A source without a mesh or skin is accepted.
+ * A source without a mesh or skin is accepted. What the reader had to change or leave
+ * out is listed in the findings of the reading.
  *
  * @param format The container the caller interprets the source as.
  */
@@ -42,9 +43,16 @@ export function readGltfMotion(
   );
   if (structure.animations.length === 0)
     throw new Error("A glTF motion source needs at least one animation.");
-  const { nodes, takes }: IMotionParts = readMotionParts(structure);
+  const findings: IAutoMovieMotionImport.IFinding[] = [];
+  const { nodes, takes }: IMotionParts = readMotionParts(structure, findings);
   return {
-    reading: recordMotionReading(format, bytes, null, [...resources.values()]),
+    reading: recordMotionReading(
+      format,
+      bytes,
+      null,
+      [...resources.values()],
+      findings,
+    ),
     nodes,
     takes,
     mapping: motionNameMap(nodes),

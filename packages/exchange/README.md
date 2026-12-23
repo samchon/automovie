@@ -52,7 +52,7 @@ export function readTake(
 }
 ```
 
-`confirm` receives the proposed bones and returns the ones to use. The source's rest must hold a T-pose, with any local axes. Create an `AutoMovieCompiler` from `@automovie/compiler`. Pass the returned `source` and `motion` to `compiler.motion.author.retarget` with each target figure. Call `compiler.close()` when finished. Declare the soles and palms that must stay put in `contacts.sites`, and the result reports how far each one slips on that figure. `omitted` lists every track the motion leaves out.
+`confirm` receives the proposed bones and returns the ones to use. The source's rest must hold a T-pose, with any local axes. Create an `AutoMovieCompiler` from `@automovie/compiler`. Pass the returned `source` and `motion` to `compiler.motion.author.retarget` with each target figure. Call `compiler.close()` when finished. Declare the soles and palms that must stay put in `contacts.sites`, and the result reports how far each one slips on that figure. `omitted` lists every track the motion leaves out. `source.reading.findings` lists what the reader had to change or leave out, such as a rotation that was not a unit quaternion.
 
 Keep the result under `receipt.key`. The key is a digest of what was read, your choices and the converted motion, so it changes only when one of them does. Pass `file` to pin the path, digest and size of the source. Other bytes are then refused.
 

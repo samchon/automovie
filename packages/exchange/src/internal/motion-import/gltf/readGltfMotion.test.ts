@@ -26,13 +26,20 @@ describe("readGltfMotion", (): void => {
     assert.equal(readGltfMotion(bytes, {}).takes.length, 1);
   });
 
-  test("refuses a file without an animation and one with a finding", (): void => {
+  test("refuses a file without an animation", (): void => {
     assert.throws(
       (): unknown => readGltfMotion(new TextEncoder().encode('{"asset":{"version":"2.0"}}'), {}),
       /needs at least one animation/u,
     );
+  });
+
+  test("reports a rotation that it brought to unit length and none for a clean file", (): void => {
     const fixture: IMotionFixture = createMotionFixture();
+    assert.deepEqual(readGltfMotion(encodeMotionFixture(fixture), {}).reading.findings, []);
     fixture.nodes[0]!.rotation = [0, 0, 0, 0.5];
-    assert.throws((): unknown => readGltfMotion(encodeMotionFixture(fixture), {}), /^Error: nodes\[0\]\.rotation: The quaternion has the length 0\.5/u);
+    const { nodes, reading } = readGltfMotion(encodeMotionFixture(fixture), {});
+    assert.deepEqual(nodes[0]!.transform.rotation, { x: 0, y: 0, z: 0, w: 1 });
+    assert.deepEqual(reading.findings.map(({ path }): string => path), ["nodes[0].rotation"]);
+    assert.match(reading.findings[0]!.reason, /length 0\.5/u);
   });
 });
