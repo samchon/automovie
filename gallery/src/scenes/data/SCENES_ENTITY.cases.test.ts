@@ -12,6 +12,7 @@ import * as motions from "@automovie/motions";
 import { sceneTrajectoryBuilder } from "../sceneTrajectoryBuilder";
 import { BakedTake } from "../../baked/BakedTake";
 import { checkEntityTake } from "../../checks/checkEntityTake";
+import { compareBakedTake } from "../../checks/compareBakedTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import { TakeCompute } from "../../takes/package/TakeCompute";
@@ -275,7 +276,9 @@ test("a recorded wake follows the same path in either prop order", (): void => {
   const reversed = TakeCompute.take({ ...composition, objects: [...composition.objects].reverse() }, 4);
   assert("track" in forward && "track" in reversed);
   assert.notEqual(forward.props.indexOf("dinghy"), reversed.props.indexOf("dinghy"));
-  checkEntityTake(composition.entityMotion, forward, BakedTake.decode(BakedTake.encode(forward)));
+  const baked: ITake = BakedTake.decode(BakedTake.encode(forward));
+  assert.equal(compareBakedTake(forward, baked), null);
+  checkEntityTake(composition.entityMotion, baked);
   assert.equal(reversed.water?.[0]?.surfaces.length, reversed.track.frames);
   assert.equal(JSON.stringify(reversed.water), JSON.stringify(forward.water));
 });
@@ -424,7 +427,8 @@ test("the stock entity studies produce moving prop tracks", (): void => {
       assert.equal(take.track.fps, 12);
       const baked = BakedTake.decode(BakedTake.encode(take));
       assert.deepEqual(baked.figures, [], "an entity take has no human figure group");
-      checkEntityTake(motion, take, baked);
+      assert.equal(compareBakedTake(take, baked), null);
+      checkEntityTake(motion, baked);
       const parts: readonly string[] | undefined = ARTICULATIONS[scene.id];
       if (parts !== undefined) checkArticulation(baked, "model", parts);
       if (scene.id === "entity-ox-cart" || scene.id === "entity-horse-cart") {

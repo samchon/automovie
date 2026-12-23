@@ -17,13 +17,14 @@ import { TakeCompute } from "../takes/package/TakeCompute";
 import type { ITake } from "../takes/structures/ITake";
 import { checkEntityTake } from "./checkEntityTake";
 import { checkEntityTakeSurfaces } from "./checkEntityTakeSurfaces";
+import { compareBakedTake } from "./compareBakedTake";
 
 /**
  * Play every published take at the scene rate through the exact endpoint.
  *
  * The bake computes only a scene's first take, so a seed, body or skill take a
  * page computes on demand is otherwise first played by a visitor. Each take
- * must preserve its duration and authored entity motion in the baked form.
+ * must come back from its baked form exactly as it was computed.
  * Each take is its own job so one refusal leaves the other results visible.
  * The bake and named checks reuse the prepared performance.
  */
@@ -175,8 +176,8 @@ export namespace checkSceneTakes {
 
   /**
    * Admit a computed take for every scene that uses its composition. Decode
-   * and check the baked motion once, then attach the scene and take to each
-   * verdict.
+   * the baked take and compare it with the computed one once, then attach the
+   * scene and take to each verdict.
    *
    * @param composition The composition it performed, as `compose` gives it.
    * @param result What `TakeCompute.take` returned for it at `SCENE_FPS`.
@@ -194,13 +195,13 @@ export namespace checkSceneTakes {
     if (!("track" in result))
       return refuse(result.stack ?? result.message, result);
     const baked: ITake = BakedTake.decode(encoded ?? BakedTake.encode(result));
-    if (baked.duration !== result.duration)
-      return refuse("the baked duration changed");
+    const lost: string | null = compareBakedTake(result, baked);
+    if (lost !== null) return refuse(lost);
     try {
       if (composition.entityMotion !== undefined)
-        checkEntityTake(composition.entityMotion, result, baked);
+        checkEntityTake(composition.entityMotion, baked);
       else if (composition.water !== undefined)
-        checkEntityTakeSurfaces(composition, result, baked);
+        checkEntityTakeSurfaces(composition, baked);
     } catch (error: unknown) {
       return refuse(TakeCompute.describeThrown(error, "checking the baked take"));
     }

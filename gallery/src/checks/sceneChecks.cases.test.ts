@@ -442,7 +442,7 @@ test("the scene verdict rejects a missing baked water or cloth surface", (): voi
     const verdict = checkVerdict(job, composition, missing, bytes);
     assert.match(verdict ?? "", reason, id);
     const lostInBake = checkVerdict(job, composition, take, bytes);
-    assert.match(lostInBake ?? "", new RegExp(`the baked ${surface} differs`), id);
+    assert.match(lostInBake ?? "", new RegExp(`the baked take differs from the computed take: ${surface} is absent`), id);
   }
 });
 

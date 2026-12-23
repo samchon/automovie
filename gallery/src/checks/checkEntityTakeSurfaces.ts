@@ -5,21 +5,11 @@ import type { IPlaygroundComposition } from "../playground/structures/IPlaygroun
 import type { IPlaygroundWaterLaw } from "../playground/structures/IPlaygroundWaterLaw";
 import type { ITake } from "../takes/structures/ITake";
 
-/** Check that the displayed surface laws animate and survive the baked value. */
+/** Check that the take shows every declared water and cloth surface and that each one moves. */
 export function checkEntityTakeSurfaces(
   motion: Pick<IPlaygroundComposition.IEntityMotion, "water" | "cloth">,
-  take: ITake,
   baked: ITake,
 ): void {
-  // Keep failure messages independent of the size of the sampled meshes.
-  assert.ok(
-    isDeepStrictEqual(baked.water, take.water),
-    "the baked water differs from the sampled water",
-  );
-  assert.ok(
-    isDeepStrictEqual(baked.cloth, take.cloth),
-    "the baked cloth differs from the sampled cloth",
-  );
   assert.deepEqual(
     baked.water?.map(({ subject }) => subject) ?? [],
     motion.water?.map(({ subject }) => subject) ?? [],

@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 import { BakedTake, SCENES, SCENE_FPS, SceneTake, type IScene, type ITake } from "@automovie/gallery";
-import { checkEntityTakeSurfaces } from "@automovie/gallery/checks";
+import { checkEntityTakeSurfaces, compareBakedTake } from "@automovie/gallery/checks";
 import {
   PlaygroundBodies,
   SceneStatus,
@@ -252,9 +252,7 @@ function qualify(id: string): void {
     const bakeMs: number = performance.now() - start;
     const decoded: ITake = BakedTake.decode(gunzipSync(compressed));
     assert(poster.startsWith("<svg"), "the take has no SVG poster");
-    assert.equal(decoded.duration, made.duration);
-    assert.equal(decoded.track.frames, made.track.frames);
-    assert.deepEqual(decoded.track.values, made.track.values);
+    assert.equal(compareBakedTake(made, decoded), null);
     const endToEndMs: number = preparationMs + samplingMs + packingMs;
     const timing = {
       id,
@@ -269,7 +267,7 @@ function qualify(id: string): void {
     };
     if (built === undefined) {
       assert(item.composition.entityMotion !== undefined);
-      checkEntityTakeSurfaces(item.composition.entityMotion, made, decoded);
+      checkEntityTakeSurfaces(item.composition.entityMotion, decoded);
       console.log(JSON.stringify({
         ...timing,
         encodedBytes: encoded.byteLength,

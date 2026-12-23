@@ -1,38 +1,17 @@
 import assert from "node:assert/strict";
-import { isDeepStrictEqual } from "node:util";
 
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SceneTrack } from "../scenes/SceneTrack";
 import type { ITake } from "../takes/structures/ITake";
 import { checkEntityTakeSurfaces } from "./checkEntityTakeSurfaces";
 
-/** Check that the baked take preserves every staged entity's sampled motion. */
+/** Check that the take shows every staged entity's declared replacement, surface and motion. */
 export function checkEntityTake(
   motion: IPlaygroundComposition.IEntityMotion,
-  take: ITake,
   baked: ITake,
 ): void {
-  assert.equal(baked.track.fps, take.track.fps, "the baked sample rate changed");
-  assert.equal(
-    baked.track.frames,
-    take.track.frames,
-    "the baked frame count changed",
-  );
-  assert.ok(
-    isDeepStrictEqual(baked.props, take.props) &&
-      isDeepStrictEqual(baked.track.orders, take.track.orders),
-    "the baked prop and part order differs from the sampled poses",
-  );
-  assert.ok(
-    isDeepStrictEqual(baked.track.values, take.track.values),
-    "the baked poses differ from the sampled poses",
-  );
   assert.ok(baked.track.frames > 1, "the entity take needs multiple frames");
-  checkEntityTakeSurfaces(motion, take, baked);
-  assert.ok(
-    isDeepStrictEqual(baked.fractures, take.fractures),
-    "the baked replacement meshes and cues differ from the prepared fracture",
-  );
+  checkEntityTakeSurfaces(motion, baked);
   assert.deepEqual(
     baked.fractures?.map(({ subject }) => subject) ?? [],
     motion.laws.filter(({ name }) => name === "AutoMovieMotionProp.fracture")

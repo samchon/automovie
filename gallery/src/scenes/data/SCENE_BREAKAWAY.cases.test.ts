@@ -7,6 +7,7 @@ import { test } from "vitest";
 
 import { BakedTake } from "../../baked/BakedTake";
 import { checkEntityTake } from "../../checks/checkEntityTake";
+import { compareBakedTake } from "../../checks/compareBakedTake";
 import { PlaygroundAddress } from "../../playground/PlaygroundAddress";
 import { TakeCompute } from "../../takes/package/TakeCompute";
 import { SceneTake } from "../SceneTake";
@@ -30,7 +31,8 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
   assert("track" in repeated);
   assert.deepEqual(BakedTake.encode(repeated), bytes);
   const baked = BakedTake.decode(bytes);
-  checkEntityTake(motion, take, baked);
+  assert.equal(compareBakedTake(take, baked), null);
+  checkEntityTake(motion, baked);
   const alternate = TakeCompute.take(SceneTake.apply(composition, SCENE_BREAKAWAY.takes[1]!), 24);
   assert("track" in alternate);
   assert.deepEqual(alternate.fractures, take.fractures);
