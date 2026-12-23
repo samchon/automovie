@@ -19,7 +19,6 @@ export const THROWING_CIRCLE_BANDS: Readonly<
       2.14,
       THROWING_CIRCLE_RULES_SOURCE,
     ),
-
   },
   hammer: {
     diameter: AutoMovieArchetypeBand.metres(
@@ -27,7 +26,6 @@ export const THROWING_CIRCLE_BANDS: Readonly<
       2.14,
       THROWING_CIRCLE_RULES_SOURCE,
     ),
-
   },
   discus: {
     diameter: AutoMovieArchetypeBand.metres(
@@ -35,11 +33,12 @@ export const THROWING_CIRCLE_BANDS: Readonly<
       2.505,
       THROWING_CIRCLE_RULES_SOURCE,
     ),
-
   },
   javelin: {
-    width: AutoMovieArchetypeBand.metres(4, 4, THROWING_CIRCLE_RULES_SOURCE),
-    radius: AutoMovieArchetypeBand.metres(8, 8, THROWING_CIRCLE_RULES_SOURCE),
-
+    length: AutoMovieArchetypeBand.metres(
+      30,
+      36.5,
+      THROWING_CIRCLE_RULES_SOURCE,
+    ),
   },
 };

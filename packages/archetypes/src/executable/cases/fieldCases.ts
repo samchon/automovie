@@ -10,9 +10,60 @@ import { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMo
 import { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
 import { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { liesOn } from "./internal/liesOn";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
+
+const DEGREE: number = Math.PI / 180;
+
+/** A practice circle for the shot with a wider sector and a deeper board. */
+const shotCircle = (
+  changes: Partial<AutoMovieArchetypeThrowingCircle.IParams> = {},
+) =>
+  AutoMovieArchetypeThrowingCircle.create({
+    location: { file: "src/executable/cases/fieldCases.ts", line: 32, column: 3 },
+    event: "shot",
+    mass: 90,
+    lineHeight: 0.01,
+    diameter: 2.14,
+    sunk: 0.015,
+    rim: 0.01,
+    line: 0.06,
+    lineLength: 0.9,
+    tape: 0.003,
+    sector: 40,
+    sectorNear: 1.5,
+    sectorLength: 8,
+    stopSpan: 60,
+    stopWidth: 0.2,
+    stopHeight: 0.11,
+    ...changes,
+  });
+
+/** A narrower runway with a tighter arc. */
+const javelinRunway = (
+  changes: Partial<AutoMovieArchetypeThrowingCircle.IParams> = {},
+) =>
+  AutoMovieArchetypeThrowingCircle.create({
+    location: { file: "src/executable/cases/fieldCases.ts", line: 55, column: 3 },
+    event: "javelin",
+    mass: 600,
+    lineHeight: 0.01,
+    length: 32,
+    width: 3,
+    radius: 6,
+    arcWidth: 0.08,
+    line: 0.04,
+    lineLength: 0.8,
+    sectorLength: 10,
+    ...changes,
+  });
 
 /** The goals, nets, pool edges and greens the games are played at. */
 export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -343,6 +394,86 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "field-throwing-circle-practice": {
+    create: () => shotCircle(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      ...placedAt("circle", { x: 0, y: 0.01, z: 0 }),
+      partReaches("rim", "y", "max", 0.025),
+      partReaches("rim", "x", "max", 1.08),
+      partReaches("leftLine", "x", "max", 1.98),
+      partReaches("rightLine", "x", "min", -1.98),
+      partReaches("leftLine", "y", "max", 0.025),
+      partReaches("leftLine", "z", "min", 0),
+      partReaches("leftLine", "z", "max", 0.06),
+      partReaches("stopBoard", "x", "max", 0.535),
+      partReaches("stopBoard", "y", "min", 0.025),
+      partReaches("stopBoard", "y", "max", 0.12),
+      partReaches("stopBoard", "z", "min", 1.07 * Math.cos(30 * DEGREE)),
+      partReaches("stopBoard", "z", "max", 1.27),
+      partReaches("stopFoot", "z", "min", 1.08),
+      liesOn("stopBoard", "stopFoot"),
+      liesOn("stopBoard", "rim"),
+      partReaches("leftSectorLine", "y", "max", 0.003),
+      partReaches("leftSectorLine", "x", "min", 1.5 * Math.sin(20 * DEGREE)),
+      partReaches("leftSectorLine", "z", "max", 9.5 * Math.cos(20 * DEGREE)),
+      partReaches("rightSectorLine", "x", "max", -1.5 * Math.sin(20 * DEGREE)),
+    ],
+  },
+  ...refusalCases(shotCircle, {
+    "field-throwing-circle-too-wide": [
+      { diameter: 2.2 },
+      `Value outside ${AutoMovieArchetypeThrowingCircle.BANDS.shot.diameter!.source}`,
+    ],
+    "field-throwing-circle-board-in-the-rim": [
+      { stopHeight: 0.014 },
+      "The stop board stands on the rim.",
+    ],
+    "field-throwing-circle-board-thinner-than-the-rim": [
+      { stopWidth: 0.009 },
+      "The stop board reaches the ground outside the rim.",
+    ],
+    "field-throwing-circle-sector-through-the-board": [
+      { sectorNear: 1.3 },
+      "The sector's lines begin beyond the stop board.",
+    ],
+  }),
+  "field-throwing-runway-narrow": {
+    create: () => javelinRunway(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      ...placedAt("arc", { x: 0, y: 0.01, z: 0 }),
+      partReaches("runway", "z", "min", -32),
+      partReaches("runway", "z", "max", 0),
+      partReaches("arc", "z", "max", 0.08),
+      partReaches("arc", "y", "max", 0.01),
+      partReaches("leftEdgeLine", "x", "min", 1.5),
+      partReaches("leftEdgeLine", "x", "max", 1.54),
+      partReaches("leftEdgeLine", "z", "min", -32),
+      partReaches("leftEndLine", "x", "max", 2.3),
+      partReaches("leftEndLine", "z", "min", 6 * Math.cos(14.48 * DEGREE) - 6),
+      partReaches("rightEndLine", "x", "min", -2.3),
+      partReaches("leftSectorLine", "x", "min", 6.08 * Math.sin(14.48 * DEGREE)),
+      partReaches(
+        "rightSectorLine",
+        "z",
+        "max",
+        16.08 * Math.cos(14.48 * DEGREE) - 6,
+      ),
+    ],
+  },
+  ...refusalCases(javelinRunway, {
+    "field-throwing-runway-sector-off-the-arc": [
+      { sector: 40 },
+      "The sector's lines pass from the arc's centre through its ends.",
+    ],
+    "field-throwing-runway-too-short": [
+      { length: 20 },
+      `Value outside ${AutoMovieArchetypeThrowingCircle.BANDS.javelin.length!.source}`,
+    ],
+  }),
   "field-throwing-circle-javelin": {
     create: () => AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, location: { file: "src/executable/cases/fieldCases.ts", line: 331, column: 93 },  event: "javelin" }, 1),
     promises: [
