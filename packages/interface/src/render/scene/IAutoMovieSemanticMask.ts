@@ -43,7 +43,8 @@ export interface IAutoMovieSemanticMask {
    * A mask is bounded evidence: it cannot carry one entry per slot for an
    * arbitrarily large instanced set. A set listed here is still addressable as
    * a whole through its `instance-set` entry; only per-slot identity is absent,
-   * and it is reported rather than quietly approximated.
+   * and it is reported rather than quietly approximated. The present derivation
+   * gives every slot a colour or refuses the subject, so it leaves this empty.
    */
   unaddressed: IAutoMovieSemanticMaskGap[];
 

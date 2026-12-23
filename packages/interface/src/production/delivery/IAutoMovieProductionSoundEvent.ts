@@ -150,17 +150,20 @@ export namespace IAutoMovieProductionSoundEvent {
     /** Selected production propagation profile id. */
     profile: string;
 
-    /** Exact film-global listener-arrival frame. */
+    /** Film frame nearest to `arrivalTimeSeconds`, which addresses the edit. */
     arrivalFrame: number;
 
-    /** Exact frame-derived listener-arrival time. */
+    /**
+     * Exact film time at which the sound reaches the listener: the time of the
+     * emission plus distance over speed. The mix starts here.
+     */
     arrivalTimeSeconds: number;
 
     /** Distance gain derived by the declared law. */
     distanceGain: number;
 
     /**
-     * Linear gain of the high tones under the law
+     * Linear gain at 8 kHz, with lower tones losing less, under the law
      * `broadband-high-frequency-v1`, or null under every other.
      */
     highFrequencyGain: number | null;

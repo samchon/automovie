@@ -1,14 +1,14 @@
 import type { IAutoMovieSoundPlace } from "./IAutoMovieSoundPlace";
 
-/** One adopted film cue lowered into the deterministic procedural score. */
+/** One cue of the film, placed on its clock for the mix. */
 export interface IAutoMovieProductionSoundCue {
   /** Exact authored cue id. */
   id: string;
 
   /**
-   * Asset whose decoded mono samples the caller supplies at the mix clock. The
-   * mixer currently uses a procedural bus stand-in when this buffer is absent,
-   * so callers requiring exact asset playback must provide it.
+   * Asset whose decoded mono samples the caller supplies at the mix clock.
+   * Without them the mixer reports the asset as missing and plays a generated
+   * stand-in of the cue's bus.
    */
   asset: string;
 

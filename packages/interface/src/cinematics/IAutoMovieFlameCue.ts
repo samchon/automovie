@@ -6,8 +6,9 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * lantern's, a torch's or a lighter's flame, a campfire, or a cigarette's
  * glowing end.
  *
- * The flame stands on the emitter affordance's frame with `+Y` up the flame, so
- * it follows the prop's placement, object motion and carriage. `engine`
+ * The flame stands at the origin of the emitter affordance's frame, so it
+ * follows the prop's placement, object motion and carriage, and rises against
+ * gravity however the prop is turned. An ember lies in the frame itself. `film`
  * computes its shape and flicker as closed forms of shot time with no state
  * between samples, seeded by `seed`, so a seek, a split render and a sequential
  * run give the same flame at every time; `render` draws it.
@@ -17,7 +18,7 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * follow from that light's on-state intensity and colour. Without it,
  * `emission` gives them.
  *
- * `engine` admission refuses a duplicate id within the shot, a node that is not
+ * Admission refuses a duplicate id within the shot, a node that is not
  * staged or an emitter that is not a fixed affordance of its model, a
  * nonpositive size, an open fire whose Heskestad flame height is not positive
  * or whose puffing frequency exceeds 7.5 Hz (a diameter below 0.04 m), a
@@ -37,8 +38,8 @@ export interface IAutoMovieFlameCue {
   node: string;
 
   /**
-   * Id of a fixed affordance on the prop's model whose frame is the flame's
-   * base, `+Y` up the flame.
+   * Id of a fixed affordance on the prop's model whose origin is the flame's
+   * base. The glowing disc of an ember faces the frame's `+Y`.
    */
   emitter: string;
 

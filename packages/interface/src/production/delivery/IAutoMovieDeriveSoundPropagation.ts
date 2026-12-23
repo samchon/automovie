@@ -9,8 +9,9 @@ export namespace IAutoMovieDeriveSoundPropagation {
    * Distance is finite and nonnegative; fps and sound speed are finite and
    * positive. Emission, segment end and film end are safe integer frame
    * addresses, with emission before segment end and segment end no later than
-   * film end. Delay is distance divided by speed, rounded once to the nearest
-   * film frame. An arrival at or beyond the film end throws. Crossing a cut
+   * film end. Delay is distance divided by speed. The arrival time keeps it
+   * exact, and only the arrival frame is rounded to the nearest film frame. An
+   * arrival at or beyond the film end throws. Crossing a cut
    * follows the profile's carry or trim policy; the emission clock itself is
    * unchanged.
    *

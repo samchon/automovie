@@ -72,10 +72,12 @@ import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUn
  */
 export interface IAutoMovieCompilerFilm {
   /**
-   * Locate rigid attention poses outside intentional holds on the film clock.
+   * Find the spans in which a body of any kind stays still outside its declared
+   * holds, on the film clock.
    *
-   * These spans inform editing. Refuse unavailable keypoints rather than
-   * reporting a clean observation for a performer who could not be sampled.
+   * A body is still while its joints move slower than a share of its own size
+   * per second. Whether a still span looks wrong is left to the editor. A body
+   * whose joints were not sampled is refused and never reported as moving.
    */
   attention(
     input: IAutoMovieCompilerFilm.IAttention,
