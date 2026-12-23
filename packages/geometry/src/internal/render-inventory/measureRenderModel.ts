@@ -40,7 +40,7 @@ const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
  */
 export function measureRenderModel(
   model: IAutoMovieModel,
-  tier: "hero" | "near" | "far" | null,
+  tier: string | null,
 ): IAutoMovieRenderModelCost {
   let vertices: number = 0;
   let triangles: number = 0;

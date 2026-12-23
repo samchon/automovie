@@ -151,7 +151,7 @@ describe("buildInstancedInstanceSet", (): void => {
         assert.deepEqual(mesh!.getColorAt(index, new THREE.Color()).toArray(), [1, 0, 0]);
         assert.equal(traits.getX(index), Math.fround(slot.traits.sway!));
       }
-      assert.deepEqual(set.stats, { visible: { hero: 0, near: 0, far: 0 }, culled: 0, hidden: 0 });
+      assert.deepEqual(set.stats, { visible: { near: 0 }, culled: 0, hidden: 0 });
     } finally {
       set.dispose();
     }
@@ -162,9 +162,9 @@ describe("buildInstancedInstanceSet", (): void => {
     try {
       const mesh: THREE.Object3D = set.object.children[0]!;
       set.update(camera(0), 720);
-      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ hero: 0, near: 3, far: 0 }, 0, true]);
+      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ near: 3 }, 0, true]);
       set.update(camera(Math.PI), 720);
-      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ hero: 0, near: 0, far: 0 }, 3, false]);
+      assert.deepEqual([set.stats.visible, set.stats.culled, mesh.visible], [{ near: 0 }, 3, false]);
     } finally {
       set.dispose();
     }
@@ -269,7 +269,7 @@ describe("buildInstancedInstanceSet", (): void => {
       assert.equal(matrix.elements[0], -4);
       assert.equal(matrix.elements[5], -2);
       result.value.update(camera(0), 720);
-      assert.equal(result.value.stats.visible.near, 2);
+      assert.equal(result.value.stats.visible["near"], 2);
       assert.equal(result.value.stats.hidden, 3);
     } finally {
       result.value?.dispose();
@@ -465,8 +465,8 @@ describe("buildInstancedInstanceSet", (): void => {
       prototypes: [{
         ...base!,
         lod: [
-          { ...base!.lod[0]!, tier: "near", maxDistance: 10 },
-          { ...base!.lod[0]!, tier: "far", maxDistance: null },
+          { ...base!.lod[0]!, tier: "near", minimumPixels: 24, deadband: 0.1 },
+          { ...base!.lod[0]!, tier: "far", minimumPixels: 0, deadband: 0 },
         ],
       }],
     };

@@ -13,7 +13,7 @@ export interface IAutoMovieImportedModel {
   /** Normalization profile proved from resident model bytes. */
   profile: AutoMovieImportedModelProfile;
 
-  /** Exact manifest-owned detail members in near-to-far order. */
+  /** Exact manifest-owned detail members, finest first. */
   lod: IAutoMovieImportedModelLod[];
 
   /** Every model, sidecar and proxy byte identity this binding may request. */

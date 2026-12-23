@@ -7,7 +7,6 @@ import type {
   IAutoMovieExportError,
   IAutoMovieExportResource,
   IAutoMovieImage,
-  IAutoMovieImportedModelLod,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -53,9 +52,7 @@ export function collectExportResources(
     const selectedParts: IAutoMovieModelPart[] | undefined =
       selection && selection.size < parts.size ? [] : undefined;
     const externalAsset: string | undefined = model.asset ?? props.get(model.id)?.modelRef
-      ?? model.imported?.lod.find((
-        entry: IAutoMovieImportedModelLod,
-      ): boolean => entry.level === "hero")?.asset
+      ?? model.imported?.lod[0]?.asset
       ?? (model.origin === "imported" || model.imported ? model.id : undefined);
     catalog.appearances.set(model, {
       materials,

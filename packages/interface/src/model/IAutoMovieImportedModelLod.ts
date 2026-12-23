@@ -9,7 +9,7 @@ import type { IAutoMovieImportedHumanoidBone } from "./IAutoMovieImportedHumanoi
  *   joint tree, and that mapping, replace this type.
  */
 export interface IAutoMovieImportedModelLod {
-  /** Closed detail identity. */
+  /** Name of the level; the model's list orders the levels. */
   level: AutoMovieImportedModelLodLevel;
 
   /** Manifest-owned model path. */

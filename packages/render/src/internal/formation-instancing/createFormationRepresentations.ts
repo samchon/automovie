@@ -24,7 +24,7 @@ export function createFormationRepresentations(
   input: IAutoMovieRenderBuildInstancedFormationProps,
 ): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IFormationTierRepresentation>, IAutoMovieConstraintError, null> {
   const representations: Map<
-    "hero" | "near" | "far",
+    IAutoMovieCompiledFormationLod["tier"],
     IFormationTierRepresentation
   > = new Map<
     IAutoMovieCompiledFormationLod["tier"],

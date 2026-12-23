@@ -306,8 +306,8 @@ function formation(
     capabilities: ["advance", "hold"],
     heroOverrides: [],
     lod: [
-      { tier: "near", maxDistance: 34, model: body },
-      { tier: "far", maxDistance: null, model: `${body}-far` },
+      { tier: "near", minimumPixels: 33, deadband: 0.1, model: body },
+      { tier: "far", minimumPixels: 0, deadband: 0, model: `${body}-far` },
     ],
   };
   const from: IAutoMovieFormationMotionState = {

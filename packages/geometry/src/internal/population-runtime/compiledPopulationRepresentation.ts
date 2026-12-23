@@ -16,8 +16,9 @@ export function compiledPopulationRepresentation(
     props.tiers.length === 0
       ? [
           {
-            tier: "near" as const,
-            maxDistance: null,
+            tier: "full",
+            minimumPixels: 0,
+            deadband: 0,
             model: props.model,
           },
         ]

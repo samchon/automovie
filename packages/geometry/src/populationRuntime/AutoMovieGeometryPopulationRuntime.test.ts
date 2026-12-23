@@ -226,9 +226,9 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
    * group nobody supplied.
    */
   const TIERS: IAutoMovieModelLod[] = [
-    { tier: "hero", maxDistance: 2, model: "member-hero" },
-    { tier: "near", maxDistance: 20, model: "member" },
-    { tier: "far", maxDistance: null, model: "member-far" },
+    { tier: "hero", minimumPixels: 200, deadband: 0.1, model: "member-hero" },
+    { tier: "near", minimumPixels: 20, deadband: 0.1, model: "member" },
+    { tier: "far", minimumPixels: 0, deadband: 0, model: "member-far" },
   ];
 
   /** The supplied model groups: the base and its hero group, but no far group. */
@@ -279,11 +279,10 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
    * 2. Heroes compile in slot order at their authored unturned positions, with a
    *    heading quaternion; a quarter heading turns that quaternion a quarter
    *    about +Y.
-   * 3. Anonymous tiers drop the design's declared hero tier and keep the rest in
-   *    order; a tier whose model group is supplied carries the Node digest of
-   *    that group, and every tier carries its runtime model id. A formation
-   *    declaring no tiers draws through one unbounded near tier of its base
-   *    group.
+   * 3. Anonymous members keep every declared tier in order, whatever its name; a
+   *    tier whose model group is supplied carries the Node digest of that group,
+   *    and every tier carries its runtime model id. A formation declaring no
+   *    tiers draws through one unbounded tier of its base group.
    * 4. The member radius is the largest tier radius, a tier without one borrowing
    *    the base group's, then half a metre, and never below a centimetre.
    * 5. Only terrain reaching the rank's own footprint is snapshotted, in declared
@@ -441,15 +440,17 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
           (): boolean =>
             withTiers.lod
               .map(
-                (item: IAutoMovieCompiledFormationLod): "hero" | "near" | "far" =>
+                (item: IAutoMovieCompiledFormationLod): string =>
                   item.tier,
               )
-              .join(",") === "near,far",
+              .join(",") === "hero,near,far",
         ],
         [
-          "nearDigest",
+          "digests",
           (): boolean =>
-            withTiers.lod[0]!.modelDigest === nodeDigest(models.get("member")),
+            withTiers.lod[0]!.modelDigest ===
+              nodeDigest(models.get("member-hero")) &&
+            withTiers.lod[1]!.modelDigest === nodeDigest(models.get("member")),
         ],
         [
           "models",
@@ -459,25 +460,26 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledFormation", (): 
                 (item: IAutoMovieCompiledFormationLod): string =>
                   item.runtimeModel,
               )
-              .join() === "automovie:model:member,automovie:model:member-far" &&
+              .join() ===
+              "automovie:model:member-hero,automovie:model:member,automovie:model:member-far" &&
             withTiers.lod
               .map((item: IAutoMovieCompiledFormationLod): string => item.model)
-              .join() === "member,member-far",
+              .join() === "member-hero,member,member-far",
         ],
         [
           "defaultTier",
           (): boolean =>
             compiled.lod.length === 1 &&
-            compiled.lod[0]!.tier === "near" &&
-            compiled.lod[0]!.maxDistance === null &&
+            compiled.lod[0]!.tier === "full" &&
+            compiled.lod[0]!.minimumPixels === 0 &&
             compiled.lod[0]!.model === "member",
         ],
       ]), {
         tiers: true,
-        nearDigest: true,
+        digests: true,
         models: true,
         defaultTier: true,
-      }, "anonymous tiers drop the hero tier and bind each model group digest");
+      }, "anonymous members keep every tier and bind each model group digest");
 
     // 4. Radius.
     function radius(
@@ -819,14 +821,14 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
 
   /** The base tree's declared tiers: a hero tier and a near tier of itself. */
   const TREE_TIERS: IAutoMovieModelLod[] = [
-    { tier: "hero", maxDistance: 5, model: "tree-hero" },
-    { tier: "near", maxDistance: 20, model: "tree" },
+    { tier: "hero", minimumPixels: 100, deadband: 0.1, model: "tree-hero" },
+    { tier: "near", minimumPixels: 0, deadband: 0, model: "tree" },
   ];
 
   /** The shrub prototype's declared tiers: a near tier of itself and a far tier. */
   const SHRUB_TIERS: IAutoMovieModelLod[] = [
-    { tier: "near", maxDistance: 10, model: "shrub" },
-    { tier: "far", maxDistance: null, model: "shrub-far" },
+    { tier: "near", minimumPixels: 50, deadband: 0.1, model: "shrub" },
+    { tier: "far", minimumPixels: 0, deadband: 0, model: "shrub-far" },
   ];
 
   /** The supplied tree model group, hashed into every tier that names it. */
@@ -934,7 +936,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
           (): boolean =>
             compiled.lod
               .map(
-                (item: IAutoMovieCompiledFormationLod): "hero" | "near" | "far" =>
+                (item: IAutoMovieCompiledFormationLod): string =>
                   item.tier,
               )
               .join(",") === "hero,near",
@@ -991,7 +993,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
           "undeclaredDrawsNear",
           (): boolean =>
             tall!.lod.length === 1 &&
-            tall!.lod[0]!.tier === "near" &&
+            tall!.lod[0]!.tier === "full" &&
             tall!.lod[0]!.model === "tall-tree",
         ],
         [
@@ -1156,7 +1158,7 @@ describe("AutoMovieGeometryPopulationRuntime.materializeCompiledInstanceSet", ()
           "bareTier",
           (): boolean =>
             bare.lod.length === 1 &&
-            bare.lod[0]!.tier === "near" &&
+            bare.lod[0]!.tier === "full" &&
             bare.lod[0]!.model === "tree",
         ],
         ["bareRadius", (): boolean => nclose(bare.projectionRadius, 0.5, 0)],

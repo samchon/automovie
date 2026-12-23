@@ -215,8 +215,8 @@ async function play(options: IOptions) {
             submissions.push(submitted - placed);
             drawCalls.push(handle.renderer.info.render.calls);
             triangles.push(handle.renderer.info.render.triangles);
-            const nearby = formations.reduce((sum, { stats }) => sum + stats.visible.near, 0);
-            const distant = formations.reduce((sum, { stats }) => sum + stats.visible.far, 0);
+            const nearby = formations.reduce((sum, { stats }) => sum + stats.visible["near"]!, 0);
+            const distant = formations.reduce((sum, { stats }) => sum + stats.visible["far"]!, 0);
             near.push(nearby);
             far.push(distant);
             culled.push(formations.reduce((sum, { stats }) => sum + stats.culled, 0));

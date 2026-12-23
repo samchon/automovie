@@ -517,15 +517,15 @@ export namespace AutoMovieGeometryPopulationFormation {
   }
 
   /**
-   * Select automatic formation LOD from distance and projected contribution.
+   * Select a population's level of detail from the size a member projects to.
    *
-   * Twenty-four projected pixels are neutral. A prior tier retains a 10%
-   * boundary deadband so camera jitter cannot thrash instance buffers. The
-   * caller supplies an ordered admitted tier list, distance/pixel values and an
-   * optional fractional hysteresis. Returned lod aliases that list.
+   * The first level whose `minimumPixels` the member reaches is taken, the last
+   * when it reaches none. The previous level stays inside the deadband of the
+   * boundary, so camera jitter cannot thrash instance buffers. The returned
+   * level aliases the caller's list.
    */
   export function selectFormationLod<
-    Lod extends Pick<IAutoMovieCompiledFormationLod, "tier" | "maxDistance">,
+    Lod extends Pick<IAutoMovieCompiledFormationLod, "tier" | "minimumPixels" | "deadband">,
   >(
     input: IAutoMovieFormationLodInput<Lod>,
   ): IAutoMovieFormationLodSelection<Lod> {

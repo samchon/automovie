@@ -1,47 +1,32 @@
 import type { IAutoMovieCompiledFormationLod } from "./IAutoMovieCompiledFormationLod";
 
 /**
- * Inputs to the deterministic automatic formation LOD selector.
+ * Inputs to the deterministic selector of a population's level of detail.
  *
- * `selectFormationLod` scales `distance` by `24 / max(1, projectedPixels)` and
- * takes the first tier whose `maxDistance` is null or covers that value, the
- * last tier when none does. Production design validation guarantees tiers in
- * strictly ascending `maxDistance` with only the final tier unbounded; the
- * selector relies on that order without rechecking it and throws on an empty
- * list.
+ * `selectFormationLod` takes the first level whose `minimumPixels` the member
+ * reaches, the last when it reaches none. It keeps the previous level while the
+ * size is inside the deadband of the boundary between the two. The levels'
+ * order is a premise that the selector does not recheck; an empty list throws.
  */
 export interface IAutoMovieFormationLodInput<
   Lod extends Pick<
     IAutoMovieCompiledFormationLod,
-    "tier" | "maxDistance"
+    "tier" | "minimumPixels" | "deadband"
   > = IAutoMovieCompiledFormationLod,
 > {
   /**
-   * Representations in strictly ascending `maxDistance`, the unbounded (null)
-   * tier last; at least one.
+   * Levels, finest first, in strictly descending `minimumPixels`; at least one.
    *
    * @minItems 1
    */
   lod: readonly Lod[];
 
-  /** Camera-to-chunk-centroid distance in meters. */
-  distance: number;
-
-  /**
-   * Projected representative-member diameter in physical pixels; values below
-   * one count as one, and 24 leaves the distance unscaled.
-   */
+  /** Projected diameter of a representative member, pixels of the picture. */
   projectedPixels: number;
 
   /**
-   * Tier retained from the previous frame, or null on first selection; a tier
-   * missing from `lod` is treated as null.
+   * Level of the previous frame, or null on first selection; a level missing
+   * from `lod` is treated as null.
    */
   previous: IAutoMovieCompiledFormationLod["tier"] | null;
-
-  /**
-   * Fractional deadband around the boundary between the previous and the
-   * desired tier; 0.1 when omitted.
-   */
-  hysteresis?: number;
 }

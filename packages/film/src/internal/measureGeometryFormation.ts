@@ -39,6 +39,9 @@ import { prepareGeometryGround } from "./prepareGeometryGround";
  * metres and `largestGroundGapSlot` its member, for a caller with its own
  * tolerance; both are left out when no member stands over any ground.
  *
+ * `visible:<name>` counts the anonymous members in view at each declared level
+ * of detail.
+ *
  * `routeClearance` is what the narrowest route leaves beside the members,
  * measured across their heading from member origin to member origin. Without a
  * route there is nothing to clear and it is left out; `routeCount` tells which.
@@ -349,14 +352,9 @@ export function measureGeometryFormation(
       },
     );
 
-  // @todo The levels carry one of three names. Once
-  // `IAutoMovieCompiledFormationLod` declares any number of levels, answer one
-  // count for each in their order.
-  const tierCounts: IMeasureGeometryFormationTierCounts = {
-    hero: 0,
-    near: 0,
-    far: 0,
-  };
+  const visible: Map<string, number> = new Map(
+    runtime.lod.map(({ tier }): [string, number] => [tier, 0]),
+  );
   let nearestDistance: number = Number.POSITIVE_INFINITY;
   let farthestDistance: number = Number.NEGATIVE_INFINITY;
   let minimumProjectedPixels: number = Number.POSITIVE_INFINITY;
@@ -384,11 +382,10 @@ export function measureGeometryFormation(
       const lod: IAutoMovieFormationLodSelection["lod"] =
         AutoMovieGeometryPopulationFormation.selectFormationLod({
           lod: runtime.lod,
-          distance: measurement.distance,
           projectedPixels: measurement.projectedPixels,
           previous: null,
         }).lod;
-      tierCounts[lod.tier] += chunk.anonymousCount;
+      visible.set(lod.tier, visible.get(lod.tier)! + chunk.anonymousCount);
     },
   );
 
@@ -465,9 +462,9 @@ export function measureGeometryFormation(
         minimumProjectedPixels,
         maximumProjectedPixels,
         heroVisible,
-        heroLevelVisible: tierCounts.hero,
-        nearVisible: tierCounts.near,
-        farVisible: tierCounts.far,
+        ...Object.fromEntries(
+          [...visible].map(([tier, count]): [string, number] => [`visible:${tier}`, count]),
+        ),
         culled,
         compiledDigest: runtime.digest,
         state: "compiled",
@@ -480,10 +477,4 @@ interface IMeasureGeometryFormationChunkMeasurement {
   distance: number;
   projectedPixels: number;
   visible: boolean;
-}
-
-interface IMeasureGeometryFormationTierCounts {
-  hero: number;
-  near: number;
-  far: number;
 }

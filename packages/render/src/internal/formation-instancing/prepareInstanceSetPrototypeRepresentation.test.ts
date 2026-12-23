@@ -124,8 +124,8 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
     const prototype: IAutoMovieCompiledInstancePrototype = {
       ...base,
       lod: [
-        { ...base.lod[0]!, tier: "near", maxDistance: 10 },
-        { ...base.lod[0]!, tier: "far", maxDistance: null },
+        { ...base.lod[0]!, tier: "near", minimumPixels: 24, deadband: 0.1 },
+        { ...base.lod[0]!, tier: "far", minimumPixels: 0, deadband: 0 },
       ],
     };
     const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
@@ -152,8 +152,8 @@ describe("prepareInstanceSetPrototypeRepresentation", (): void => {
     const prototype: IAutoMovieCompiledInstancePrototype = {
       ...base,
       lod: [
-        { ...base.lod[0]!, tier: "near", maxDistance: 10 },
-        { ...base.lod[0]!, tier: "far", maxDistance: null, runtimeModel: "missing" },
+        { ...base.lod[0]!, tier: "near", minimumPixels: 24, deadband: 0.1 },
+        { ...base.lod[0]!, tier: "far", minimumPixels: 0, deadband: 0, runtimeModel: "missing" },
       ],
     };
     const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =

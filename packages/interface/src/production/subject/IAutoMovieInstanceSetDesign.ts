@@ -16,9 +16,9 @@ export interface IAutoMovieInstanceSetDesign {
   model: string;
 
   /**
-   * Ordered distance tiers for the base group, ordered `hero`, `near`, `far`
-   * with increasing positive distances and an unbounded tier only at the end;
-   * omitted or empty draws `model` as one unbounded `near` tier.
+   * Levels of detail of the base group, finest first, in strictly descending
+   * `minimumPixels` with 0 on the last. The order is not checked. Omitted or
+   * empty draws `model` at every size.
    */
   lod?: IAutoMovieModelLod[];
 

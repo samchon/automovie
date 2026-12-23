@@ -53,8 +53,9 @@ function buildPlanting(domain: IAutoMoviePlantingDomain): IAutoMovieRenderDrawSc
     },
     levels: [
       {
-        tier: "hero",
-        maxDistance: null,
+        tier: "full",
+        minimumPixels: 0,
+        deadband: 0,
         detail: {
           tolerance: STEM_TOLERANCE,
           minRadius: 0,

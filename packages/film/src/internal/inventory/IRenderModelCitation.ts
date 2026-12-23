@@ -9,5 +9,5 @@ export interface IRenderModelCitation {
    * The level-of-detail tier all citations share, or null for a direct
    * placement or for citations that disagree.
    */
-  tier: "hero" | "near" | "far" | null;
+  tier: string | null;
 }

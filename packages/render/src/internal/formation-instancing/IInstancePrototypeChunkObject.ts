@@ -30,7 +30,7 @@ export interface IInstancePrototypeChunkObject {
   tiers: Map<IAutoMovieCompiledFormationLod["tier"], THREE.InstancedMesh>;
 
   /**
-   * Previous selected tier for hysteresis; null before the first update.
+   * Previous selected tier for its deadband; null before the first update.
    */
   selected: IAutoMovieCompiledFormationLod["tier"] | null;
 }

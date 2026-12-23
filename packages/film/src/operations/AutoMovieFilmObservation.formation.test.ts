@@ -286,8 +286,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
         [
           "drawnNear",
           (): boolean =>
-            onGround.nearVisible === 5 &&
-            onGround.farVisible === 0 &&
+            onGround["visible:full"] === 5 &&
             onGround.culled === 0,
         ],
         ["bannerVisible", (): boolean => onGround.heroVisible === 1],
@@ -295,7 +294,7 @@ describe("AutoMovieGeometryPopulationRuntime formation geometry queries", (): vo
           "culledFromBehind",
           (): boolean =>
             fromBehind.culled === 5 &&
-            fromBehind.nearVisible === 0 &&
+            fromBehind["visible:full"] === 0 &&
             fromBehind.heroVisible === 0,
         ],
       ]), {

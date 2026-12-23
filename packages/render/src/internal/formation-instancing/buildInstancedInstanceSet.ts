@@ -30,6 +30,7 @@ import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
 import { boundsRadius } from "./boundsRadius";
 import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
+import { noneVisible } from "./noneVisible";
 import { preparePopulationView } from "./preparePopulationView";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
 
@@ -190,7 +191,7 @@ export function buildInstancedInstanceSet(
                 }
                 let first: THREE.InstancedMesh | undefined;
                 const tiers: Map<
-                  "hero" | "near" | "far",
+                  IAutoMovieCompiledFormationLod["tier"],
                   THREE.InstancedMesh<
                     THREE.BufferGeometry<
                       THREE.NormalBufferAttributes,
@@ -205,7 +206,7 @@ export function buildInstancedInstanceSet(
                   THREE.InstancedMesh
                 >();
                 const tierRepresentations: Map<
-                  "hero" | "near" | "far",
+                  IAutoMovieCompiledFormationLod["tier"],
                   IInstanceRepresentation
                 > = representations.get(prototype.id)!;
                 for (const lod of prototype.lod) {
@@ -354,7 +355,7 @@ export function buildInstancedInstanceSet(
         0,
       );
       const stats: IAutoMovieRenderInstanceSetViewerStats = {
-        visible: { hero: 0, near: 0, far: 0 },
+        visible: noneVisible(chunks.flatMap(({ prototypes }) => prototypes.flatMap(({ lod }) => lod))),
         culled: 0,
         hidden: input.instanceSet.count - drawn,
       };
@@ -430,9 +431,7 @@ export function buildInstancedInstanceSet(
             throw new Error(
               `Instance set "${input.instanceSet.id}" is disposed.`,
             );
-          stats.visible.hero = 0;
-          stats.visible.near = 0;
-          stats.visible.far = 0;
+          for (const tier of Object.keys(stats.visible)) stats.visible[tier] = 0;
           stats.culled = 0;
           root.updateWorldMatrix(true, true);
           const view: ReturnType<typeof preparePopulationView> =
@@ -460,7 +459,7 @@ export function buildInstancedInstanceSet(
               prototype.selected = selected.tier;
               for (const [tier, mesh] of prototype.tiers)
                 mesh.visible = tier === selected.tier;
-              stats.visible[selected.tier] += prototype.count;
+              stats.visible[selected.tier]! += prototype.count;
             }
           }
         },

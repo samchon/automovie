@@ -19,7 +19,8 @@ export function instanceSetFixture(props: {
   const lod: IAutoMovieCompiledInstanceSet["lod"] = [
     {
       tier: "near",
-      maxDistance: null,
+      minimumPixels: 0,
+      deadband: 0,
       model: "window",
       modelDigest: `sha256:${"0".repeat(64)}`,
       runtimeModel: props.model ?? "window-model",

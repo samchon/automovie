@@ -13,7 +13,6 @@ import type {
   IAutoMovieFormationDesign,
   IAutoMovieMaterializeCompiledFormation,
   IAutoMovieModel,
-  IAutoMovieModelLod,
   IAutoMoviePlacementSummary,
   IAutoMovieSummarizeCompiledSlotChunks,
 } from "@automovie/interface";
@@ -61,9 +60,7 @@ export function materializeCompiledFormation(
   const representation: IAutoMovieCompiledPopulationRepresentation.IResult =
     compiledPopulationRepresentation({
       model: formation.model,
-      tiers: (formation.lod ?? []).filter(
-        (item: IAutoMovieModelLod): boolean => item.tier !== "hero",
-      ),
+      tiers: formation.lod ?? [],
       models: props.models ?? new Map<string, IAutoMovieModel>(),
       projectionRadii: props.projectionRadii ?? new Map<string, number>(),
     });
