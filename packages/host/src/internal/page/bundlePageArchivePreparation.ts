@@ -44,8 +44,9 @@ export async function bundlePageArchivePreparation(
       {
         name: "automovie-stages",
         setup(build): void {
-          build.onResolve({ filter: new RegExp(`^${STAGE}`, "u") }, ({ path: name }) => ({ path: name, namespace: "automovie-stage" }));
-          build.onLoad({ filter: /./u, namespace: "automovie-stage" }, ({ path: name }) => ({
+          // esbuild reads a filter as a Go expression, and Go has no flag `u`.
+          build.onResolve({ filter: new RegExp(`^${STAGE}`) }, ({ path: name }) => ({ path: name, namespace: "automovie-stage" }));
+          build.onLoad({ filter: /./, namespace: "automovie-stage" }, ({ path: name }) => ({
             contents: `export { ${name.slice(STAGE.length)} } from ${specify(listed)};`,
             resolveDir: root,
           }));
