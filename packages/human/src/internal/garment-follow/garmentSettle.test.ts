@@ -1,8 +1,12 @@
+import type { IAutoMovieVector2 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import type { IGarmentSheet } from "./IGarmentSheet";
 import type { IGarmentTouch } from "./IGarmentTouch";
+import { limitGarmentFace } from "./limitGarmentFace";
+import { measureGarmentStretch } from "./measureGarmentStretch";
+import { prepareGarmentFaceLimit } from "./prepareGarmentFaceLimit";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
 import { prepareGarmentSheet } from "./prepareGarmentSheet";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
@@ -29,6 +33,11 @@ const cloth = grid(8, 0.02, () => 0.003);
 
 function touchOf({ positions, indices }: { positions: Float64Array; indices: number[] }): IGarmentTouch {
   return prepareGarmentTouch(prepareGarmentSheet(indices, positions.length / 3), positions);
+}
+
+/** The pattern of a grid whose cloth is worn at `worn` times its flat size. */
+function patternOf({ positions, indices }: { positions: Float64Array; indices: number[] }, worn: number = 1): IAutoMovieVector2[] {
+  return indices.map((row) => ({ x: positions[3 * row]! / worn, y: positions[3 * row + 1]! / worn }));
 }
 
 function longest(from: Float64Array, to: Float64Array, indices: readonly number[]): number {
@@ -87,9 +96,50 @@ describe("garment touch", () => {
   });
 });
 
+describe("garment face limit", () => {
+  const flat = [{ x: 0, y: 0 }, { x: 0.02, y: 0 }, { x: 0.005, y: 0.015 }] as const;
+  // The pattern drawn out by 1.8 along (0.6, 0.8) and pressed to 0.9 across it, in a plane of space.
+  const draw = (most: number, least: number): Float64Array => Float64Array.from(flat.flatMap(({ x, y }) => {
+    const [along, across] = [most * (0.6 * x + 0.8 * y), least * (0.6 * y - 0.8 * x)];
+    return [0.6 * along - 0.8 * across, 0.3, 0.8 * along + 0.6 * across];
+  }));
+  const face = prepareGarmentFaceLimit(draw(1, 1), [0, 1, 2], flat, 0.5)!;
+
+  it("reads the greatest and the least stretch in any direction of the pattern", () => {
+    const { most, least } = measureGarmentStretch(draw(1.8, 0.9), face);
+    assert.ok(Math.abs(most - 1.8) < 1e-12 && Math.abs(least - 0.9) < 1e-12);
+  });
+
+  it("shortens only the direction that is too long, and keeps the middle of the face", () => {
+    const positions = draw(1.8, 0.9);
+    limitGarmentFace(positions, face);
+    const { most, least } = measureGarmentStretch(positions, face);
+    assert.ok(most <= 1.5 && most > 1.45, `${most}`);
+    assert.ok(Math.abs(least - 0.9) < 1e-12);
+    const before = draw(1.8, 0.9);
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const middle = (p: Float64Array): number => p[axis]! + p[axis + 3]! + p[axis + 6]!;
+      assert.ok(Math.abs(middle(positions) - middle(before)) < 1e-12);
+    }
+  });
+
+  it("leaves a face within its limit, and one that was worn beyond it", () => {
+    const within = draw(1.4, 1.2);
+    limitGarmentFace(within, face);
+    assert.deepEqual(within, draw(1.4, 1.2));
+    const worn = draw(1.7, 1);
+    limitGarmentFace(worn, prepareGarmentFaceLimit(draw(1.7, 1), [0, 1, 2], flat, 0.5)!);
+    assert.deepEqual(worn, draw(1.7, 1));
+  });
+
+  it("has no limit for a face without area on its pattern", () => {
+    assert.equal(prepareGarmentFaceLimit(draw(1, 1), [0, 1, 2], [flat[0], flat[1], flat[1]], 0.5), null);
+  });
+});
+
 describe("garment settle", () => {
   const settle = prepareGarmentSettle({
-    chart: cloth.positions, indices: cloth.indices, ties: [],
+    chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth), stretch: 0.5, held: [], ties: [],
     under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
   });
 
@@ -97,7 +147,9 @@ describe("garment settle", () => {
     for (const height of [0.003, 0.0004]) {
       const { positions: chart, indices } = grid(8, 0.02, () => height);
       const positions = chart.slice();
-      prepareGarmentSettle({ chart, indices, ties: [], under: [{ touch: touchOf(skin), gap: 0.001, solid: true }] })(positions);
+      prepareGarmentSettle({
+        chart, indices, flat: patternOf({ positions: chart, indices }), stretch: 0.5, held: [], ties: [], under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
+      })(positions);
       for (const [i, value] of positions.entries()) assert.ok(Math.abs(value - chart[i]!) < 1e-12);
     }
   });
@@ -106,6 +158,38 @@ describe("garment settle", () => {
     const positions = cloth.positions.map((value, i) => i % 3 === 2 ? value : 1.3 * value);
     settle(positions);
     assert.ok(longest(cloth.positions, positions, cloth.indices) < 1.01);
+  });
+
+  it("lets cloth that was worn stretched draw together without a fold where the skin shortens", () => {
+    const settleTight = (worn: number): Float64Array => {
+      const positions = cloth.positions.map((value, i) => i % 3 === 0 ? 0.85 * value : value);
+      // A ripple that pressed cloth grows into a fold.
+      for (let i: number = 0; i < positions.length; i += 3) positions[i + 2]! += 0.0005 * (1 + Math.cos(positions[i]! / 0.85 * Math.PI / 0.02));
+      prepareGarmentSettle({
+        chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth, worn), stretch: 0.5, held: [], ties: [],
+        under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
+      })(positions);
+      return positions;
+    };
+    const height = (p: Float64Array): number => Math.max(...p.filter((_, i) => i % 3 === 2));
+    const [loose, tight] = [height(settleTight(1)), height(settleTight(1.3))];
+    // The ripple starts 0.001 above the cloth, which was worn at 0.003.
+    assert.ok(tight < 0.0041, `${tight}`);
+    assert.ok(loose > tight + 0.001, `${loose} ${tight}`);
+  });
+
+  it("keeps a held opening where the skin carries it", () => {
+    const held: number[] = Array.from({ length: 9 }, (_, i) => i);
+    const run = (rows: readonly number[]): number => {
+      const positions = cloth.positions.map((value, i) => i % 3 === 1 ? 1.2 * value : value);
+      const carried = positions.slice();
+      prepareGarmentSettle({
+        chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth), stretch: 0.5, held: rows, ties: [],
+        under: [{ touch: touchOf(skin), gap: 0.001, solid: true }],
+      })(positions);
+      return Math.max(...held.map((i) => Math.abs(positions[3 * i + 1]! - carried[3 * i + 1]!)));
+    };
+    assert.ok(run(held) < 0.5 * run([]), `${run(held)} ${run([])}`);
   });
 
   it("depends on no pose before it", () => {
@@ -121,7 +205,7 @@ describe("garment settle", () => {
     const touch = touchOf(skin);
     const close = grid(8, 0.02, () => 0.0004);
     const run = prepareGarmentSettle({
-      chart: close.positions, indices: close.indices, ties: [], under: [{ touch, gap: 0.001, solid: true }],
+      chart: close.positions, indices: close.indices, flat: patternOf(close), stretch: 0.5, held: [], ties: [], under: [{ touch, gap: 0.001, solid: true }],
     });
     const hump = (x: number, y: number): number => 0.02 * Math.exp(-(x * x + y * y) / 0.001);
     const posed = grid(40, 0.01, hump);
@@ -142,7 +226,7 @@ describe("garment settle", () => {
     const [body, layer] = [touchOf(skin), touchOf(lower)];
     const last: number = cloth.positions.length / 3 - 1;
     const run = prepareGarmentSettle({
-      chart: cloth.positions, indices: cloth.indices, ties: [[0, last]],
+      chart: cloth.positions, indices: cloth.indices, flat: patternOf(cloth), stretch: 0.5, held: [], ties: [[0, last]],
       under: [{ touch: body, gap: 0.0005, solid: true }, { touch: layer, gap: 0.0005, solid: false }],
     });
     layer.pose(grid(10, 0.02, () => 0.01).positions);
@@ -166,7 +250,7 @@ describe("garment settle", () => {
     const touch = touchOf(pair);
     const high = grid(8, 0.02, () => 0.01);
     const run = prepareGarmentSettle({
-      chart: high.positions, indices: high.indices, ties: [], under: [{ touch, gap: 0.001, solid: true }],
+      chart: high.positions, indices: high.indices, flat: patternOf(high), stretch: 0.5, held: [], ties: [], under: [{ touch, gap: 0.001, solid: true }],
     });
     touch.pose(pair.positions.map((value, i) => i >= 3 * count && i % 3 === 2 ? 0.009 : value));
     const positions = high.positions.slice();

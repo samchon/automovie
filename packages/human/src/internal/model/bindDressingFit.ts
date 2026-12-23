@@ -77,6 +77,7 @@ export function bindDressingFit(
     sewn: placed[i]!.cut.holds.length > 0 || placed[i]!.cut.topology!.seams.length > 0 ||
       placed[i]!.cut.pattern.panels.length > 1,
     flat: structuredClone(placed[i]!.cut.topology!),
+    held: placed[i]!.cut.holds.map(({ opening }) => opening),
     fastened: new Set(layer.fastened),
   }));
   const indices = limits.map(({ flat }) => flat.indices.map((row) => flat.particles[row]!));
@@ -106,9 +107,11 @@ export function bindDressingFit(
       bindingErrors[index] = bound.errors.map(({ reason }) => reason);
       return undefined;
     }
-    const { clearance, thickness, flat: { particles, closures = [], overlays = [] }, fastened } = limits[index]!;
+    const { clearance, thickness, stretch, flat: { flat, particles, closures = [], overlays = [], rims }, fastened, held } = limits[index]!;
     const settle = prepareGarmentSettle({
       chart: gather(chart, index), indices: indices[index]!,
+      flat: limits[index]!.flat.indices.map((row) => flat[row]!), stretch,
+      held: rims.flatMap((rim) => rim.particles.filter((_, i) => held.includes(rim.names[i]!))),
       ties: [
         ...closures.filter(({ id }) => fastened.has(id)).map(({ left, right }) => [particles[left]!, particles[right]!] as const),
         ...overlays.flatMap(({ above, below }) => above.map((row, i) => [particles[row]!, particles[below[i]!]!] as const)),
