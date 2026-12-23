@@ -23,6 +23,7 @@
     "inlineSources": true
   },
   "include": [
+    "evidence.config.ts",
     "lint.config.ts",
     "src",
     "test"

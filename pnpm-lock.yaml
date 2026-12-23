@@ -501,6 +501,9 @@ importers:
       '@types/validate-npm-package-name':
         specifier: ^4.0.2
         version: 4.0.2
+      '@wrtnlabs/evidence':
+        specifier: catalog:samchon
+        version: 0.12.1(ttsc@0.41.2(typescript@7.1.2))
       github-slugger:
         specifier: 2.0.0
         version: 2.0.0

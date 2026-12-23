@@ -85,6 +85,7 @@
     "@types/mdast": "4.0.4",
     "@types/node": "catalog:utils",
     "@types/validate-npm-package-name": "^4.0.2",
+    "@wrtnlabs/evidence": "catalog:samchon",
     "github-slugger": "2.0.0",
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-to-string": "4.0.0",

@@ -17,6 +17,7 @@
     "capture": "automovie capture --module src/subjects.ts",
     "check": "automovie check",
     "review": "automovie review",
+    "evidence": "evidence check",
     "physics": "automovie physics",
     "motion:take": "automovie motion-take",
     "candidate": "automovie candidate"
@@ -33,6 +34,7 @@
     "@automovie/host": "catalog:automovie",
     "@ttsc/lint": "catalog:",
     "@types/node": "catalog:",
+    "@wrtnlabs/evidence": "catalog:",
     "ttsc": "catalog:",
     "typescript": "catalog:",
     "@types/three": "catalog:",

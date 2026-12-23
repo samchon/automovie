@@ -22,6 +22,7 @@ Where each part of the film is kept.
 | What you commissioned and decided | `PROJECT.md` |
 | The screenplay, one file per scene | `docs/body/screenplay/` |
 | The 3D film | The page `pnpm run dev` serves |
+| Which file must cite which | `evidence.config.ts` |
 | Rendered videos | `media/automovie/<film>/videos/` |
 
 AutoMovie owns `AGENTS.md` and `.agents/`, which a workspace keeps at its root. Every other file is yours.
