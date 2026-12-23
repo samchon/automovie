@@ -36,6 +36,7 @@ describe("applyShadowParticipation", (): void => {
           { x: 2, y: 0, z: 2 },
           { x: 2, y: 0, z: 0 },
         ],
+        height: { kind: "constant", value: 0 },
       }],
       walkable: ["floor"],
     });

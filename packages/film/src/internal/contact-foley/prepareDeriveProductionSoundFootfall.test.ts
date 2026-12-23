@@ -32,8 +32,8 @@ const actor: IAutoMovieModel = {
 const space: IAutoMovieSpace = {
   id: "set",
   surfaces: [
-    { id: "floor", kind: "floor", polygon: [v(0, 0), v(10, 0), v(10, 10), v(0, 10)], anchor: v(0, 0), rampTo: null, acoustic: "stone" },
-    { id: "stage", kind: "platform", polygon: [v(2, 2), v(4, 2), v(4, 4), v(2, 4)], anchor: { x: 2, y: 1, z: 2 }, rampTo: null, acoustic: "wood" },
+    { id: "floor", kind: "floor", polygon: [v(0, 0), v(10, 0), v(10, 10), v(0, 10)], height: { kind: "constant", value: 0 }, acoustic: "stone" },
+    { id: "stage", kind: "platform", polygon: [v(2, 2), v(4, 2), v(4, 4), v(2, 4)], height: { kind: "constant", value: 1 }, acoustic: "wood" },
   ],
   walkable: ["floor", "stage"],
 };

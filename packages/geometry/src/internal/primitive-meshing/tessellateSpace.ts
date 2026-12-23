@@ -28,7 +28,7 @@ export function tessellateSpace(
   const drawings: Map<string, IGroundDrawing> = new Map();
   return space.surfaces.map(
     (surface: IAutoMovieSurface): IAutoMovieTessellation | null => {
-      if (surface.height?.kind !== "graded") return tessellateSurface(surface);
+      if (surface.height.kind !== "graded") return tessellateSurface(surface);
       const rule: IAutoMovieHeightRule.IGraded = surface.height;
       const key: string = canonicalize(rule);
       let drawing: IGroundDrawing | undefined = drawings.get(key);

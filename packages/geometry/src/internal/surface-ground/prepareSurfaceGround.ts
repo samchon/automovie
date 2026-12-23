@@ -1,9 +1,5 @@
-import type {
-  IAutoMovieHeightRule,
-  IAutoMovieHeightSurface,
-} from "@automovie/interface";
+import type { IAutoMovieHeightSurface } from "@automovie/interface";
 
-import { prepareAnchoredHeight } from "./prepareAnchoredHeight";
 import { prepareGroundRule } from "./prepareGroundRule";
 
 /**
@@ -13,8 +9,5 @@ import { prepareGroundRule } from "./prepareGroundRule";
 export function prepareSurfaceGround(
   surface: IAutoMovieHeightSurface,
 ): (x: number, z: number) => number {
-  const rule: IAutoMovieHeightRule | undefined = surface.height;
-  return rule === undefined
-    ? prepareAnchoredHeight(surface)
-    : prepareGroundRule(rule).height;
+  return prepareGroundRule(surface.height).height;
 }

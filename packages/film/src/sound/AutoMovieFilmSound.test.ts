@@ -873,7 +873,7 @@ describe("AutoMovieFilmSound contact footsteps", (): void => {
         { x: to, y: 0, z: -1 },
         { x: from, y: 0, z: -1 },
       ],
-      anchor: { x: 0, y: 0, z: 0 },
+      height: { kind: "constant", value: 0 },
       acoustic,
     };
   }

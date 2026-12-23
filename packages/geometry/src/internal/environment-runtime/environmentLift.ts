@@ -133,11 +133,10 @@ export function environmentLift(
       }));
       builder.built(path, world(environmentFrame({ x: 0, y: y - thickness, z: 0 })), scene, shapes, finish.material);
       builder.space(spaceId, key, scene.affordances.map((site) => {
-        const anchor = { x: 0, y: 0, z: site.frame.translation.z };
-        const ring = environmentOutline({ type: "rectangle", x: -site.width! / 2, z: anchor.z - site.depth! / 2,
+        const ring = environmentOutline({ type: "rectangle", x: -site.width! / 2, z: site.frame.translation.z - site.depth! / 2,
           width: site.width!, depth: site.depth! }, environmentFrame()).boundary;
         return { ...environmentPatch(spaceId, spaceId, { id: site.id, kind: "floor", polygon: ring,
-          anchor, material: finish.material }, sill, true), ...(site.id === "sill" ? { headroom: height } : {}) };
+          height: { kind: "constant", value: 0 }, material: finish.material }, sill, true), ...(site.id === "sill" ? { headroom: height } : {}) };
       }));
     });
     return { name, y, sill, portal };

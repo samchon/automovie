@@ -6,6 +6,7 @@ import {
   type IAutoMovieFootprint,
   type IAutoMovieFootprintInteriorPoint,
   type IAutoMovieFootprintRing,
+  type IAutoMovieHeightRule,
   type IAutoMovieHeightSurface,
   type IAutoMoviePlanarPoint,
   type IAutoMoviePreparedSpace,
@@ -19,6 +20,7 @@ import { planarCross } from "../internal/planar-intersection/planarCross";
 import { planarRegionFailure } from "../internal/planar-region/planarRegionFailure";
 import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
 import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
+import { slopeBetween as internalSlopeBetween } from "../internal/surface-ground/slopeBetween";
 import { AutoMovieGeometryMath } from "../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryQuaternion } from "../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../math/algebra/AutoMovieGeometryVector3";
@@ -372,8 +374,7 @@ export namespace AutoMovieGeometrySpace {
   /**
    * Prepare a surface's height in metres at finite world XZ points.
    *
-   * Supply an admitted height rule or the legacy anchor and ramp inputs. A
-   * height rule takes precedence when present. The lattice reader interpolates
+   * Supply an admitted height rule. The lattice reader interpolates
    * between stored knots and clamps coordinates outside its extent. If a
    * lattice sample is missing, it contributes zero to the interpolation.
    * Use `prepareSurfaceContains` separately when the query must lie in a
@@ -383,6 +384,18 @@ export namespace AutoMovieGeometrySpace {
     surface: IAutoMovieHeightSurface,
   ): (x: number, z: number) => number {
     return prepareSurfaceGround(surface);
+  }
+
+  /**
+   * The height rule of a ramp: the plane that climbs from one point to another
+   * and stays level across that direction. Refuses two points at one place on
+   * the ground plan.
+   */
+  export function slopeBetween(
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ): IAutoMovieHeightRule.IPlane {
+    return internalSlopeBetween(from, to);
   }
 }
 

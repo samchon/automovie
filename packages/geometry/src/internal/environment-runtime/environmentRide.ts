@@ -112,7 +112,7 @@ export function environmentRide(
       const pose = prepareCompose(held)(environmentFrame({ x: 0, y: site.frame.translation.y - thickness, z: 0 }));
       builder.built(key, pose, scene, shapes, finish.material);
       builder.space(spaceId, key, [environmentPatch(spaceId, spaceId, { id: "platform", kind: "floor",
-        anchor: ring[0]!, polygon: ring, material: finish.material }, environmentFrame(), true)]);
+        height: { kind: "constant", value: ring[0]!.y }, polygon: ring, material: finish.material }, environmentFrame(), true)]);
     });
   }
   pathNode(state.tracks, [entry]).value = { id: owner, frame, path, length,

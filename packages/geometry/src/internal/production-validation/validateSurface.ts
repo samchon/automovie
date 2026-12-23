@@ -5,7 +5,7 @@ import {
 
 import { validateColor } from "../validation-diagnostics/validateColor";
 import { validateSurfaceFootprint } from "./validateSurfaceFootprint";
-import { validateSurfaceGround } from "./validateSurfaceGround";
+import { validateSurfaceHeightRule } from "./validateSurfaceHeightRule";
 
 /**
  * Delegate footprint and ground admission, then check color and availability.
@@ -27,7 +27,7 @@ export function validateSurface(
   collector: IAutoMovieViolationCollector,
 ): void {
   validateSurfaceFootprint(surface, path, collector);
-  validateSurfaceGround(surface, path, collector);
+  validateSurfaceHeightRule(surface.height, `${path}.height`, collector);
   if (surface.color !== undefined) {
     validateColor(surface.color, `${path}.color`, collector);
     const alpha: number | null = surface.color.a;

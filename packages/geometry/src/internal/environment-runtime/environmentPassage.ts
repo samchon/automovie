@@ -5,6 +5,7 @@ import type {
 import { pathValue } from "../path-tree/pathValue";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
+import { slopeBetween } from "../surface-ground/slopeBetween";
 import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
@@ -71,8 +72,8 @@ export function environmentPassage(
     const left = { x: -width / 2, y, z: a };
     const right = { x: width / 2, y, z: a };
     const patch = environmentPatch(owner, owner, {
-      id: name, kind: top === y ? "floor" : "ramp", anchor: { x: 0, y, z: a },
-      ...(top === y ? {} : { rampTo: { x: 0, y: top, z: b } }),
+      id: name, kind: top === y ? "floor" : "ramp",
+      height: slopeBetween({ x: 0, y, z: a }, { x: 0, y: top, z: b }),
       polygon: [left, right, { ...right, y: top, z: b }, { ...left, y: top, z: b }],
       ...(finish.material ? { material: finish.material } : {}),
     }, frame, true);

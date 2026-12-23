@@ -34,9 +34,8 @@ export interface IAutoMoviePropSupportFace {
 
   /**
    * How high the face stands over each point of {@link polygon}, in world
-   * metres, in the spelling `AutoMovieCoreSpace.prepareSurfaceHeightAt`
-   * reads: the patch's own surface record, a plane rule for a prop top, or a
-   * constant for a built part's top.
+   * metres: the patch's own rule, a plane rule for a prop top, or a constant
+   * for a built part's top.
    */
   height: IAutoMovieHeightSurface;
 }

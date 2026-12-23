@@ -16,7 +16,6 @@ describe("tessellateSurface", (): void => {
         { x: 2, y: 0, z: 2 },
         { x: 0, y: 0, z: 2 },
       ],
-      anchor: { x: 0, y: 0, z: 0 },
       height: {
         kind: "heightfield",
         originX: 0,
@@ -47,7 +46,7 @@ describe("tessellateSurface", (): void => {
         { x: 2, y: 0, z: 1 },
         { x: 0, y: 0, z: 1 },
       ],
-      anchor: { x: 0, y: 3, z: 0 },
+      height: { kind: "constant", value: 3 },
     };
     const flatMesh = tessellateSurface(flat)!;
     assert.equal(flatMesh.positions.length, 4 * 3);
@@ -61,7 +60,7 @@ describe("tessellateSurface", (): void => {
         { x: 1, y: 0, z: 0 },
         { x: 2, y: 0, z: 0 },
       ],
-      anchor: { x: 0, y: 0, z: 0 },
+      height: { kind: "constant", value: 0 },
     };
     assert.equal(tessellateSurface(degenerate), null);
   });

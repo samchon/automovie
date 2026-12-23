@@ -82,7 +82,7 @@ export function environmentBuilding(
         ({ x: p.x - center.x, y: 0, z: p.z - center.z }))));
       builder.landings.set(roomId, roomId);
       const floor = body.floor ?? body.finish;
-      const support = environmentPatch(owner, roomId, { id: local + "/floor", kind: "floor", anchor: center,
+      const support = environmentPatch(owner, roomId, { id: local + "/floor", kind: "floor", height: { kind: "constant", value: center.y },
         polygon: inside[0]!, holes, material: floor.material }, frame, true);
       const rows: IEnvironmentState.IPatch[] = [{ ...support, headroom: level.height }];
       patches.set(room, rows);
@@ -91,7 +91,7 @@ export function environmentBuilding(
         builder.space(roomId, key, rows);
         for (const row of rows) {
           const s = row.support;
-          const surface: IAutoMovieSurface = { id: s.surfaceId, kind: "floor", anchor: s.boundary[0]!,
+          const surface: IAutoMovieSurface = { id: s.surfaceId, kind: "floor", height: { kind: "constant", value: s.boundary[0]!.y },
             polygon: [...s.boundary], holes: s.holes.map((h) => [...h]), ...(s.material ? { material: s.material } : {}) };
           record.surfaces.push({ space: local, surface });
           if (row.walkable) record.walkable.push(surface.id);
@@ -210,7 +210,7 @@ export function environmentBuilding(
         const ring = rect(clear.z - clear.x / 2, clear.z + clear.x / 2, -half, half)
           .map((p) => ({ x: p.x, y: 0, z: p.y }));
         patches.get(opening.wall.from)!.push({ ...environmentPatch(owner, spaceId, { id: name + "/threshold",
-          kind: "floor", polygon: ring, anchor: ring[0]!, material: floor.material }, base, true), headroom: clear.y });
+          kind: "floor", polygon: ring, height: { kind: "constant", value: 0 }, material: floor.material }, base, true), headroom: clear.y });
       }
       const other = opening.wall.to;
       if (!other) {
