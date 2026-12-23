@@ -47,7 +47,6 @@ import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 import type { IRenderReport } from "./IRenderReport";
 import { RENDER_REPORT_FORMAT } from "./RENDER_REPORT_FORMAT";
 import { auditAlphaSamples } from "./auditAlphaSamples";
-import { listDrawnContent } from "./listDrawnContent";
 import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
 import { publishRenderAttempt } from "./publishRenderAttempt";
@@ -630,9 +629,7 @@ export async function renderVideoImplementation(
         frameCount: result.frames.length,
         frameRate: auditRate,
         audioRequired: transparent ? false : (intent?.audio?.required ?? false),
-        // Only what the encode added is a fault of the delivery. What the film
-        // itself shows is warned of below.
-        contentRequired: false,
+        contentRequired: intent !== undefined,
         ...(intent?.allowances === undefined
           ? {}
           : { allowances: intent.allowances }),
@@ -703,12 +700,6 @@ export async function renderVideoImplementation(
           reference,
         },
       );
-
-      if (intent !== undefined)
-        drawWarnings = [
-          ...(drawWarnings ?? []),
-          ...listDrawnContent(attempt.delivery.findings, delivery.checks),
-        ];
 
       // The file must carry the picture and sound profiles its types declare.
       // A transparent layer instead holds each drawn PNG frame as one sample.
@@ -812,7 +803,6 @@ export async function renderVideoImplementation(
       });
       return {
         ...drawnResult,
-        warnings: drawWarnings,
         value: {
           video,
           report,

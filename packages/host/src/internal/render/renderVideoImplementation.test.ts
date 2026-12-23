@@ -652,7 +652,7 @@ describe("render delivery", () => {
     });
   });
 
-  test("keeps a scene blocker's frame with the refused cut, which the next publish removes", async () => {
+  test("keeps scene and decoded blockers at one frame with the refused cut, which the next publish removes", async () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
       const refusedCut: string = path.join(
@@ -664,8 +664,7 @@ describe("render delivery", () => {
       host.state.encoded = host.silent(true, [1, 1]);
       const failure: string = await host.rejected();
       assert.match(failure, /SCENE_FIXTURE at frame 1 \(0\.25 s\)/u);
-      // The drawn frames show the same black, so the encode is not at fault.
-      assert.doesNotMatch(failure, /black/u);
+      assert.match(failure, /black at frame 1 \(0\.25 s\)/u);
       const blocked = await host.readReport();
       assert.deepEqual(
         [
@@ -703,17 +702,27 @@ describe("render delivery", () => {
     });
   });
 
-  test("publishes a film whose own frames are black and warns when it declares delivery intent", async () => {
+  test("refuses a film whose own frames are black until its delivery intent declares the interval", async () => {
     await withHost(async (host: Host): Promise<void> => {
       const silent = await host.render();
       assert.deepEqual([silent.success, silent.warnings], [true, undefined]);
       host.state.intent = {};
-      const warned = await host.render();
-      assert.equal(warned.success, true);
-      assert.deepEqual(
-        warned.warnings?.map(({ severity, reason }) => [severity, reason]),
-        [["warning", "The film itself is black from 0.25 s to 1 s."]],
+      assert.match(
+        await host.rejected(),
+        /drawn black at frame 1 \(0\.25 s\) to 1 s; declare the interval in delivery\.allowances/u,
       );
+      assert.equal((await host.readReport()).status, "blocked");
+      host.state.intent = {
+        allowances: [
+          {
+            detector: "black",
+            start: { ticks: 1, timeBase: [1, 4] },
+            end: { ticks: 1, timeBase: [1, 1] },
+          },
+        ],
+      };
+      const declared = await host.render();
+      assert.deepEqual([declared.success, declared.warnings], [true, undefined]);
       assert.equal((await host.readReport()).status, "published");
     });
   });

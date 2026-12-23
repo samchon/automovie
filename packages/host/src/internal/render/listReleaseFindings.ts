@@ -11,7 +11,8 @@ import type { IBlockingGroup } from "./IBlockingGroup";
  * Rank every blocking inspection code by episode count. Each cursor
  * identifies the earliest recorded blocking observation for that code.
  *
- * A content finding whose detector `checks` leaves out does not block.
+ * A content finding whose detector `checks` leaves out does not block. One
+ * that the drawn film itself has names its end and where to declare it.
  */
 export function listReleaseFindings(
   gate: AutoMovieHostRender.IRenderVideoReleasePolicy,
@@ -72,18 +73,24 @@ export function listReleaseFindings(
       continue;
     }
     if (checks?.includes(finding.detector) === false) continue;
-    const {
-      ticks,
-      timeBase: [numerator, denominator],
-    }: IAutoMovieDeliveryContentAudit.ITimestamp = finding.start;
     details.push(
       finding.outcome +
         " " +
         finding.detector +
-        cursor((ticks * numerator) / denominator, finding.firstOutputFrame),
+        cursor(toSeconds(finding.start), finding.firstOutputFrame) +
+        (finding.outcome === "drawn"
+          ? ` to ${toSeconds(finding.end)} s; declare the interval in delivery.allowances when it is meant`
+          : ""),
     );
   }
   return details;
+}
+
+function toSeconds({
+  ticks,
+  timeBase,
+}: IAutoMovieDeliveryContentAudit.ITimestamp): number {
+  return (ticks * timeBase[0]) / timeBase[1];
 }
 
 /**
