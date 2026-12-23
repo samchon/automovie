@@ -1,3 +1,4 @@
+import { AutoMovieRenderCapture } from "@automovie/render";
 import {
   useState,
   type ChangeEvent,
@@ -6,7 +7,7 @@ import {
   type SetStateAction,
 } from "react";
 
-import { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
+import type { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import { formatInspectorOptions } from "../../inspection/formatInspectorOptions";
 
@@ -57,7 +58,7 @@ export function InspectorRequestPanel(
     }
   }
   const address: string =
-    typed ?? AutoMovieViewerInspector.formatAddress(request);
+    typed ?? AutoMovieRenderCapture.formatPlanAddress(request);
   const offer: AutoMovieViewerInspector.ICaptureCommandOffer | undefined =
     captureOffers.find(
       ({ id }: AutoMovieViewerInspector.ICaptureCommandOffer): boolean =>

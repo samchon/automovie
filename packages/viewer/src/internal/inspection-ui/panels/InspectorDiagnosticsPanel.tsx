@@ -1,7 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import { useMemo, type ChangeEvent, type JSX } from "react";
 
-import { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
@@ -9,6 +8,7 @@ import { describeFindingSubjects } from "../../inspection/describeFindingSubject
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
 import type { IInspectorIncidentGroup } from "../../inspection/IInspectorIncidentGroup";
 import { groupInspectorIncidents } from "../../inspection/groupInspectorIncidents";
+import { showInspectorFinding } from "../../inspection/showInspectorFinding";
 import { InspectorRows } from "../InspectorRows";
 import { useInspectorReport } from "../useInspectorReport";
 import { InspectorCoveragePanel } from "./InspectorCoveragePanel";
@@ -16,7 +16,7 @@ import { InspectorCoveragePanel } from "./InspectorCoveragePanel";
 /**
  * Diagnostics: every confirmed error this mount has reported, by finding, the one reported last first, each time it was seen with buttons that show its evidence.
  *
- * A first visit offers its witness; a span offers its first and its worst witness and says whether consecutive frames or uninterrupted playback joined it. A button stops the playhead at the witness and locates the request there through `AutoMovieViewerInspector.showFinding`, so the picture, the address and the capture command name that second with the finding's drawn entities labelled. The checkbox shows or hides the witness cubes and the status line; checks and reports continue either way.
+ * A first visit offers its witness; a span offers its first and its worst witness and says whether consecutive frames or uninterrupted playback joined it. A button stops the playhead at the witness and locates the request there through `showInspectorFinding`, so the picture, the address and the capture command name that second with the finding's drawn entities labelled. The checkbox shows or hides the witness cubes and the status line; checks and reports continue either way.
  */
 export function InspectorDiagnosticsPanel(
   props: IInspectorDiagnosticsPanelProps,
@@ -24,7 +24,7 @@ export function InspectorDiagnosticsPanel(
   function show(
     observation: IAutoMovieInspectionDiagnostics.IObservation,
   ): void {
-    return AutoMovieViewerInspector.showFinding({
+    return showInspectorFinding({
       observation,
       paths: facts?.paths ?? [],
       playhead,

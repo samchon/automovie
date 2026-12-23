@@ -8,11 +8,11 @@ import {
   type SetStateAction,
 } from "react";
 
-import { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInspector";
 import type { IAutoMovieViewerInspectorAction } from "../../../inspector/IAutoMovieViewerInspectorAction";
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorPathNode } from "../../../inspector/IAutoMovieViewerInspectorPathNode";
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
+import { buildInspectorPathTree } from "../../inspection/buildInspectorPathTree";
 import type { IInspectorPathOperation } from "../IInspectorPathOperation";
 import { INSPECTOR_PATH_OPERATIONS } from "../INSPECTOR_PATH_OPERATIONS";
 import { styleInspectorValues } from "../styleInspectorValues";
@@ -34,7 +34,7 @@ export function InspectorSelectionPanel(
     props.context;
   const tree: IAutoMovieViewerInspectorPathNode[] = useMemo(
     (): IAutoMovieViewerInspectorPathNode[] =>
-      AutoMovieViewerInspector.buildPathTree(facts?.paths ?? []),
+      buildInspectorPathTree(facts?.paths ?? []),
     [facts],
   );
   const [filter, setFilter]: [string, Dispatch<SetStateAction<string>>] =
