@@ -2,6 +2,10 @@
 
 Follow [model choice](../../production/model-choice.md) for the role below.
 
+<!-- @reference Every linked page was opened on 2026-12-23 except the Seedream page, whose text needs a browser. -->
+
+The model facts below were checked on 2026-12-23, except those on Seedream.
+
 ## Reference generation and instruction edits
 
 | Need | Look for |
@@ -22,7 +26,7 @@ Check whether a mask confines the edit or only guides it.
 
 [Seedream](https://docs.byteplus.com/en/docs/modelark/image-generation-api) supports reference generation and instruction edits. Where supported, request a related-image set through its sequential generation mode.
 
-[Midjourney](https://docs.midjourney.com/hc/en-us/articles/36285124473997-Omni-Reference) uses Omni Reference to bind a subject where the selected version supports it. Use its separate [style references](https://docs.midjourney.com/hc/en-us/articles/32180011136653-Style-Reference) for medium, color or texture.
+[Midjourney](https://docs.midjourney.com/hc/en-us/articles/36285124473997-Omni-Reference) uses Omni Reference to bind a subject in version 7 and its Edit Model in versions 8 and 9. Use its separate [style references](https://docs.midjourney.com/hc/en-us/articles/32180011136653-Style-Reference) for medium, color or texture.
 
 [Qwen-Image-Edit-2511](https://huggingface.co/Qwen/Qwen-Image-Edit-2511) edits and combines reference subjects with Apache-2.0 weights. [Qwen-Image-2.1](https://huggingface.co/Qwen/Qwen-Image-2.1) adds native RGBA generation and editing under a research license. The family's licenses are not interchangeable.
 

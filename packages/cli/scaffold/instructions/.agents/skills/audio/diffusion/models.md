@@ -2,6 +2,10 @@
 
 Follow [model choice](../../production/model-choice.md) for the role below. Check rights under [source choice](../acquisition.md#source-choice).
 
+<!-- @reference Every linked page was opened on 2026-12-23. -->
+
+The model facts below were checked on 2026-12-23.
+
 ## Speech
 
 | Need | Look for |
@@ -40,13 +44,13 @@ A model that recognizes speech, or offers only its own speakers, cannot clone a 
 
 [Fish Drama 3](https://huggingface.co/fishaudio/drama-3) generates multiple characters and long content with reference voices and local revisions. Its [direction guide](https://docs.fish.audio/features/text-to-speech/drama-3) distinguishes line delivery, momentary sounds and word-scoped changes. [S2-Pro](https://github.com/fishaudio/fish-speech) is a smaller previous generation.
 
-Drama 3's license file uses Fish Audio Community terms while model metadata still labels research terms. Inspect the downloaded revision. S2-Pro retains research terms.
+Drama 3 uses the Fish Audio Community License. S2-Pro retains the Fish Audio Research License.
 
 [Higgs TTS 3](https://huggingface.co/bosonai/higgs-tts-3-4b) offers conversational reference cloning and inline performance controls. Its custom license has a creator-use grant with attribution conditions, separate from hosted or product use.
 
 ### Emotion and continuation
 
-[IndexTTS-2.5](https://github.com/index-tts/index-tts) separates speaker and emotion references, with speed and pronunciation controls. Read its Bilibili Model Use License and check which duration controls the chosen release implements.
+[IndexTTS-2.5](https://github.com/index-tts/index-tts) separates speaker and emotion references, with speed and pronunciation controls. Its speed control scales the duration by a factor. The exact duration control described for IndexTTS-2 is not enabled in that release. Read its Bilibili Model Use License.
 
 [F5-TTS](https://github.com/SWivid/F5-TTS) uses flow matching for reference-and-transcript continuation. Its [inference guide](https://github.com/SWivid/F5-TTS/blob/main/src/f5_tts/infer/README.md) covers reference trimming, punctuation and number readings. Code is MIT, while official [weights](https://huggingface.co/SWivid/F5-TTS) use CC-BY-NC-4.0. Verify community checkpoints separately.
 

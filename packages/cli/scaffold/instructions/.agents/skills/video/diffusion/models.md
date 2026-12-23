@@ -6,6 +6,10 @@ Follow [model choice](../../production/model-choice.md) for the role below. Veri
 
 Verify audio input and sound generation separately.
 
+<!-- @reference Every linked page was opened on 2026-12-23 except the ModelArk and Kling 4.0 pages, whose text needs a browser. -->
+
+The model facts below were checked on 2026-12-23, except those on Seedance and Kling 4.0 Omni.
+
 ## Hint video and channels
 
 ### Video editing and reference generation
@@ -65,4 +69,4 @@ A frame anchor fixes the picture at its instant. An asset reference supplies ide
 
 [Kling Motion Control](https://kling.ai/quickstart/motion-control-user-guide) transfers motion to one person. Choose the documented orientation mode based on whether the motion video or image supplies orientation. Use an isolated subject when a scene has several people.
 
-[Wan2.2](https://github.com/Wan-Video/Wan2.2) has separate speech-to-video and character animation workflows. [InfiniteTalk](https://github.com/MeiGen-AI/InfiniteTalk) takes one speaker. [MultiTalk](https://github.com/MeiGen-AI/MultiTalk) can bind separate audio tracks to different speakers.
+[Wan2.2](https://github.com/Wan-Video/Wan2.2) has separate speech-to-video and character animation workflows. [InfiniteTalk](https://github.com/MeiGen-AI/InfiniteTalk) takes one speaker or several. [MultiTalk](https://github.com/MeiGen-AI/MultiTalk) can bind separate audio tracks to different speakers.
