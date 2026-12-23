@@ -67,6 +67,18 @@ export const computerMouseCases: Readonly<Record<string, IArchetypeCase>> = {
         0.73 * M.height + M.clickTravel + M.wheelRadius / 4,
         1e-4,
       ),
+      ...(["left", "right"] as const).map((side) => ({
+        name: `the ${side} button's place lies on its plate`,
+        read: {
+          type: "distance" as const,
+          from: { parts: [`${side}ButtonPlate`], align: { y: "max" as const } },
+          to: { site: `${side}Button` },
+          along: "y" as const,
+        },
+        // The plate falls a quarter of the height from its back to the finger.
+        equals: -0.25 * M.height,
+        within: 1e-6,
+      })),
       {
         name: "the wheel turns clear of both buttons",
         read: {

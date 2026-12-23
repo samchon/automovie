@@ -12,11 +12,4 @@ export const FACE_MASK_UNITS: Readonly<
   thickness: "m",
   loopReach: "m",
   mass: "kg",
-  wireTurn: "degrees",
-  wireRest: "degrees",
-  cheekWidth: "m",
-  wireHeight: "m",
-  wireDepth: "m",
-  wingWidth: "m",
-  wingHeight: "m",
 };

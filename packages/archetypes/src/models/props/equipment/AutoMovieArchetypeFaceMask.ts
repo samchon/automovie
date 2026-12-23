@@ -59,27 +59,8 @@ export namespace AutoMovieArchetypeFaceMask {
     | "loopReach"
     | "mass";
 
-  /**
-   * The authored dimensions and what the compiler measures on a respirator's
-   * cup.
-   *
-   * - `wireTurn`, `wireRest`: how far up from the rim and to each side of the
-   *   middle the nose wire lies, and what that leaves of a right angle, degrees.
-   * - `cheekWidth`: width between the roots of the ear loops, metres.
-   * - `wireHeight`, `wireDepth`: twice the wire's height above the cup's middle
-   *   and its distance from the face, metres.
-   * - `wingWidth`, `wingHeight`: width between the wire's ends and twice their
-   *   height above the cup's middle, metres.
-   */
-  export type Dimension =
-    | AuthoredDimension
-    | "wireTurn"
-    | "wireRest"
-    | "cheekWidth"
-    | "wireHeight"
-    | "wireDepth"
-    | "wingWidth"
-    | "wingHeight";
+  /** The dimensions of a model, all authored. */
+  export type Dimension = AuthoredDimension;
 
   /** Kind, source location, optional scene ID and the authored dimensions. */
   export interface IParams extends Record<AuthoredDimension, number> {

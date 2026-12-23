@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
-import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -24,6 +23,29 @@ const PLATE = [
   { z: 0.11, height: 0.75 },
   { z: 0.49, height: 0.37 },
 ] as const;
+
+/** The plates' thickness, a share of the mouse's height. */
+const PLATE_THICKNESS: number = 0.12;
+
+/** The wheel's axle and a finger's place on a button, shares of the length. */
+const WHEEL_AT: number = 0.25;
+const FINGER_AT: number = 0.36;
+
+/** The middle of a button across the mouse, a share of its width. */
+const BUTTON_AT: number = 0.24;
+
+/**
+ * The top of the plates over the wheel's axle, a share of the height.
+ *
+ * @todo Only the refusal "The wheel turns above the desk." needs it. The
+ * compiler has no refusal of parts that reach below what carries the model; one
+ * replaces that constraint and this line.
+ */
+const WHEEL_TOP: number =
+  PLATE[0].height +
+  PLATE_THICKNESS +
+  ((PLATE[1].height - PLATE[0].height) * (WHEEL_AT - PLATE[0].z)) /
+    (PLATE[1].z - PLATE[0].z);
 
 /**
  * Cross sections of the shell from the heel to the nose, as shares of the
@@ -80,7 +102,7 @@ export function createMouseArchetype(
     seed,
     [
       {
-        terms: { height: 0.12, clickTravel: -1 },
+        terms: { height: PLATE_THICKNESS, clickTravel: -1 },
         minimum: 0,
         reason: "A click is shorter than the button plate is thick.",
       },
@@ -90,7 +112,7 @@ export function createMouseArchetype(
         reason: "The wheel leaves a button on each side of it.",
       },
       {
-        terms: { height: 0.73, clickTravel: 1, wheelRadius: -1.75 },
+        terms: { height: WHEEL_TOP, clickTravel: 1, wheelRadius: -1.75 },
         minimum: 0,
         reason: "The wheel turns above the desk.",
       },
@@ -145,8 +167,8 @@ export function createMouseArchetype(
     { z, height: share }: (typeof PLATE)[number],
   ): readonly Point[] => {
     const low = sum(scaled(share, height), clickTravel);
-    const middle = sum(scaled(share + 0.06, height), clickTravel);
-    const high = sum(scaled(share + 0.12, height), clickTravel);
+    const middle = sum(scaled(share + 0.5 * PLATE_THICKNESS, height), clickTravel);
+    const high = sum(scaled(share + PLATE_THICKNESS, height), clickTravel);
     const point = (x: Bind, y: Bind): Point => ({
       x: scaled(side, x),
       y,
@@ -160,10 +182,18 @@ export function createMouseArchetype(
       point(plateInner, high),
     ];
   };
-  const wheelHeight = difference(
-    sum(scaled(0.73, height), clickTravel),
-    scaled(0.75, wheelRadius),
-  );
+  /** The place on a part's top straight below a point over the mouse. */
+  const onTop = (part: string, x: number, z: number) => ({
+    part,
+    axes: "model" as const,
+    cast: {
+      from: {
+        part: null,
+        offset: { x: across(x), y: scaled(2, height), z: scaled(z, length) },
+      },
+      toward: { x: 0, y: -1, z: 0 },
+    },
+  });
   return {
     type: "model",
     location: params.location,
@@ -209,24 +239,26 @@ export function createMouseArchetype(
       roundPart("wheelRim", wheelRadius, wheelWidth, "#8a8f96"),
     ],
     connections: [
-      placeAt(
-        "wheelRim",
-        { y: wheelHeight, z: scaled(0.25, length) },
-        { y: "center" },
-        { z: 90 },
-      ),
+      {
+        // A quarter of the wheel's radius stands out over the buttons.
+        parent: {
+          ...onTop("leftButtonPlate", BUTTON_AT, WHEEL_AT),
+          offset: { x: across(-BUTTON_AT), y: scaled(-0.75, wheelRadius) },
+          turn: { z: 90 },
+        },
+        child: { part: "wheelRim", align: { y: "center" } },
+      },
     ],
     joints: [
       ...(["left", "right"] as const).map((side) => ({
         id: `${side}Button` as const,
         kind: "button" as const,
         at: {
-          part: `${side}ButtonPlate`,
-          offset: {
-            x: across(side === "left" ? 0.24 : -0.24),
-            y: sum(scaled(0.62, height), clickTravel),
-            z: scaled(0.36, length),
-          },
+          ...onTop(
+            `${side}ButtonPlate`,
+            side === "left" ? BUTTON_AT : -BUTTON_AT,
+            FINGER_AT,
+          ),
           facing: up,
         },
         travel: clickTravel,
@@ -253,8 +285,7 @@ export function createMouseArchetype(
         kind: "handle",
         symmetry: "none",
         at: {
-          part: "body",
-          offset: { y: height, z: scaled(-0.1, length) },
+          ...onTop("body", 0, -0.1),
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
@@ -266,8 +297,7 @@ export function createMouseArchetype(
         kind: "surface",
         direction: "normal",
         at: {
-          part: "body",
-          offset: { y: height, z: scaled(-0.15, length) },
+          ...onTop("body", 0, -0.15),
           facing: up,
         },
         width: across(0.44),

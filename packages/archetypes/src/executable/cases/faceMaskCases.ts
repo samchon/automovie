@@ -31,26 +31,47 @@ const WORN: readonly IArchetypePromise[] = [
     },
     most: 0,
   },
+  {
+    name: "the nose wire lies on the shell",
+    each: "noseWire",
+    read: { type: "gap", from: ["$"], to: ["shell"] },
+    most: 1e-4,
+  },
+  ...["loopLeft-1", "loopLeft-3", "loopRight-1", "loopRight-3"].map((cord) => ({
+    name: `${cord} is fast to the shell`,
+    read: { type: "gap" as const, from: [cord], to: ["shell"] },
+    most: 1e-4,
+  })),
+  facingPromise("noseBridge", "z", 0),
   facingPromise("wear", "z", 180),
   facingPromise("earLoopLeft", "x", 0),
   facingPromise("earLoopRight", "x", 180),
-  {
-    name: "both ear loops reach back from the mask",
+  ...(["earLoopLeft", "earLoopRight"] as const).map((site) => ({
+    name: `the ${site} reaches back from the mask`,
     read: {
-      type: "distance",
+      type: "distance" as const,
       from: { at: {} },
-      to: { site: "earLoopLeft" },
-      along: "z",
+      to: { site },
+      along: "z" as const,
     },
-    equals: { read: { type: "dimension", id: "loopReach" }, times: -1 },
-  },
+    equals: { read: { type: "dimension" as const, id: "loopReach" }, times: -1 },
+  })),
 ];
 
 /** What the face masks promise. */
 export const faceMaskCases: Readonly<Record<string, IArchetypeCase>> = {
   "faceMask-pleatedSurgical": {
     create: () => mask("pleatedSurgical"),
-    promises: [...WORN, spanPromise("x", "width", ["shell"])],
+    promises: [
+      ...WORN,
+      spanPromise("x", "width", ["shell"]),
+      {
+        name: "every pleat lies on the shell",
+        each: "pleat",
+        read: { type: "gap", from: ["$"], to: ["shell"] },
+        most: 1e-4,
+      },
+    ],
   },
   "faceMask-cloth": {
     create: () => mask("cloth"),
@@ -58,6 +79,18 @@ export const faceMaskCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "faceMask-respirator": {
     create: () => mask("respirator"),
+    promises: [...WORN, spanPromise("z", "depth", ["shell"])],
+  },
+  "faceMask-pleatedSurgical-small": {
+    create: () => mask("pleatedSurgical", { width: 0.14, height: 0.08, depth: 0.02 }),
+    promises: [...WORN, spanPromise("x", "width", ["shell"])],
+  },
+  "faceMask-cloth-small": {
+    create: () => mask("cloth", { width: 0.15, height: 0.1, depth: 0.03 }),
+    promises: [...WORN, spanPromise("y", "height", ["shell"])],
+  },
+  "faceMask-respirator-small": {
+    create: () => mask("respirator", { width: 0.11, height: 0.12, depth: 0.04 }),
     promises: [...WORN, spanPromise("z", "depth", ["shell"])],
   },
   ...refusalCases((change: Partial<Record<AutoMovieArchetypeFaceMask.AuthoredDimension, number>>) => mask("cloth", change), {
