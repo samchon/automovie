@@ -24,6 +24,9 @@ export namespace AutoMovieMotionHumanWeapon {
    * `feint` shows part of the way and `extend` strikes at nobody.
    *
    * @param props The striking point, its target, speed, outcome and instants.
+   * @todo Waits for a limb solve that finds an elbow or a knee within the joints'
+   *   ranges whenever one exists. A fist sent without `bend` can fail at its wrist
+   *   today, although another elbow would keep it.
    */
   export function strike<Instant extends string>(
     props: IAutoMovieMotionHumanWeapon.IStrike<Instant>,
@@ -36,6 +39,9 @@ export namespace AutoMovieMotionHumanWeapon {
    * forearm or a checking shin does.
    *
    * @param props The limb and the interval.
+   * @todo Waits for a limb whose whole surface, thumb and fingers included, stops
+   *   at the skin it first meets. The compiler stops the limb's own bones alone,
+   *   and the goal of the arm carries the hand on into the partner.
    */
   export function offer<Instant extends string>(
     props: IAutoMovieMotionHumanWeapon.IOffer<Instant>,

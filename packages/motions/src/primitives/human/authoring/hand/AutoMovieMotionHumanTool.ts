@@ -179,7 +179,18 @@ export namespace AutoMovieMotionHumanTool {
     strokes: readonly [readonly [IKey, ...IKey[]], ...(readonly [IKey, ...IKey[]])[]];
   }
 
-  /** Coordinate the tool face and the guiding hand on one stroke clock. */
+  /**
+   * Coordinate the tool face and the guiding hand on one stroke clock.
+   *
+   * The hand at `side` holds the tool by its grip and keeps it. The other hand
+   * lies on the shaft and slides along it by each key's `slide`.
+   *
+   * @todo Waits for a hand that closes round a shaft while its place on the shaft
+   *   slides. A stored fist stands for that closing at the leading hand. Waits also
+   *   for a stoop that both arms share: a mark below the arms' reach, such as the
+   *   ground, is refused by the compiler. Waits last for one round of keys that a
+   *   count repeats, in place of the rounds written out here.
+   */
   export function twoHanded(
     props: ITwoHanded,
   ): IAutoMovieMotionHumanTimedOperation<LongPhase, IAutoMovieMotionHumanPartReachBoth<LongPhase | "end">> {
@@ -230,7 +241,8 @@ export namespace AutoMovieMotionHumanTool {
       return {
         side: which,
         stages: which === side ? trailing : leading,
-        shape: "fist",
+        // The hold on the tool shapes the trailing hand.
+        ...(which === side ? {} : { shape: "fist" as const }),
         recourse: ["lower", "lean"],
         ...(relax === 0 ? {} : { back: "end" }),
       };

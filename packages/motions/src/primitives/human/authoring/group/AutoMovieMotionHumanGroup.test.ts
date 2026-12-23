@@ -23,6 +23,7 @@ import { socialActCase } from "../../../../executable/cases/internal/socialActCa
 import { here } from "../../../../internal/test/here";
 import { playPlacedMovement } from "../../../../internal/test/motions/entity/playMovement";
 import { heldPose, humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { lasts } from "../../../../internal/test/motions/lasts";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
 
@@ -387,7 +388,7 @@ function watching(
       }),
     }),
     promises: [
-      { type: "last", from: own("a", "start"), to: own("a", "reaction"), minimum: latency, maximum: latency },
+      lasts(own("a", "start"), own("a", "reaction"), latency),
       { type: "aim", bone: "leftEye", at: point, during, maximum: 5 },
       ...off.map((range, i): IMotionFeaturePromise => ({
         type: "aim", bone: (["head", "upperChest"] as const)[i]!, at: point, during, ...range,
@@ -472,7 +473,7 @@ function transferred(body: string, lead: AutoMovieHumanSide): IMotionFeatureCase
       seat("chair", true, "start"), seat("chair", false, "standingTogether"), seat("next", true, "destinationSupported"),
       moves(lead, "standingTogether", "leadingFoot", { minimum: 0.3 }), moves(trail, "standingTogether", "leadingFoot", { maximum: 0.01 }),
       moves(trail, "leadingFoot", "destinationFeet", { minimum: 0.3 }), moves(lead, "leadingFoot", "destinationFeet", { maximum: 0.01 }),
-      { type: "last", from: own("a", "destinationFeet"), to: own("a", "destinationSupported"), minimum: SECONDS.sit, maximum: SECONDS.sit },
+      lasts(own("a", "destinationFeet"), own("a", "destinationSupported"), SECONDS.sit),
       {
         type: "meet", during: { type: "between", from: own("a", "clasped"), to: own("a", "destinationSupported") },
         a: { type: "socket", subject: "a", socket: "palmRight" }, b: { type: "socket", subject: "ada", socket: "palmRight" },

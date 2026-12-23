@@ -9,13 +9,11 @@ import type { IMotionFeaturePromise } from "../../../../executable/cases/feature
 import { here } from "../../../../internal/test/here";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
-import { AutoMovieMotionHumanHandling } from "../../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-
 
 const location = here();
 
 describe("AutoMovieMotionHumanTool", () => {
-  test("cycles brings a hammer taken up from the bench onto the work, lands its face there at every contact it publishes, as many as authored, keeping the grip, for any body", (): void => {
+  test("cycles brings a hammer from the hand's side onto the work, lands its face there at every contact it publishes, as many as authored, keeping the grip, for any body", (): void => {
     playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body) => [2, 4].map((count): IMotionFeatureCase => {
       const contacts = Array.from({ length: count }, (_, i) => own(`contact${i + 1}`));
       return {
@@ -38,14 +36,6 @@ describe("AutoMovieMotionHumanTool", () => {
           return playHumanOperand.compose({
             phases: clock,
             declare: () => [...wielded("hammer", "right"), operation],
-            before: (chain) => chain.play({
-              id: "pickUp", location,
-              ...AutoMovieMotionHumanHandling.pickUp({
-                lift: 0.1, prop: "hammer", handle: "grip", hand: "right",
-                reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.3,
-                use: { tip: "face", line: "square" },
-              }),
-            }),
           });
         })(),
         promises: [
@@ -57,7 +47,7 @@ describe("AutoMovieMotionHumanTool", () => {
     })));
   });
 
-  test("twoHanded chops an axe taken up in the trailing hand down onto the block at every contact, the leading hand on the shaft as it lands, for either trailing hand and any body", (): void => {
+  test("twoHanded chops an axe held in the trailing hand down onto the block at every contact, the leading hand on the shaft as it lands, for either trailing hand and any body", (): void => {
     playHumanOperand.keeps(UNLIKE_PEOPLE.flatMap((body) => (["right", "left"] as const).map((side): IMotionFeatureCase => {
       const lead = side === "right" ? "leftHand" : "rightHand";
       const contacts = [own("contact1"), own("contact2")];
@@ -79,13 +69,6 @@ describe("AutoMovieMotionHumanTool", () => {
         composition: playHumanOperand.compose({
           phases: clock,
           declare: () => [...wielded("axe", side), operation],
-          before: (chain) => chain.play({
-            id: "pickUp", location,
-            ...AutoMovieMotionHumanHandling.pickUp({
-              lift: 0.1, prop: "axe", handle: "grip", hand: side,
-              reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.3,
-            }),
-          }),
         }),
         promises,
       };
@@ -96,6 +79,7 @@ describe("AutoMovieMotionHumanTool", () => {
     const FACE = { type: "site", prop: "axe", site: "face" } as const;
     const struck = (
       name: string,
+      body: typeof UNLIKE_PEOPLE[number],
       props: Work,
       promises: readonly IMotionFeaturePromise[],
     ): IMotionFeatureCase => {
@@ -106,18 +90,11 @@ describe("AutoMovieMotionHumanTool", () => {
       return {
         name,
         location,
-        performers: [{ subject: "a", body: "m-average" }],
+        performers: [{ subject: "a", body }],
         props: [laid("axe", AutoMovieArchetypeForestAxe.create({ location: here(), id: "tool", pollInset: 0.02 }, 1))],
         composition: playHumanOperand.compose({
           phases: clock,
           declare: () => [...wielded("axe", "right"), operation],
-          before: (chain) => chain.play({
-            id: "pickUp", location,
-            ...AutoMovieMotionHumanHandling.pickUp({
-              lift: 0.1, prop: "axe", handle: "grip", hand: "right",
-              reach: 0.4, gripClosed: 0.12, liftOff: 0.2, lifted: 0.3,
-            }),
-          }),
         }),
         promises: [{ type: "contact", part: "rightHand", kind: "grip", with: "axe", open: true, during: { type: "at", instants: [own("contact1")] } }, ...promises],
       };
@@ -128,9 +105,9 @@ describe("AutoMovieMotionHumanTool", () => {
     const GROUND: IAutoMovieVector3 = { x: 0, y: 0, z: 0.8 };
     const HEAP: IAutoMovieVector3 = { x: 1, y: 0, z: 0.5 };
     playHumanOperand.keeps([
-      struck("tool-two-handed-side", { stroke: "side", at: TRUNK }, [landed(TRUNK)]),
-      struck("tool-two-handed-swing", { stroke: "swing", at: GROUND }, [landed(GROUND)]),
-      struck("tool-two-handed-dig", { stroke: "dig", at: GROUND, to: HEAP }, [
+      struck("tool-two-handed-side", UNLIKE_PEOPLE[0], { stroke: "side", at: TRUNK }, [landed(TRUNK)]),
+      struck("tool-two-handed-swing", UNLIKE_PEOPLE[1], { stroke: "swing", at: GROUND }, [landed(GROUND)]),
+      struck("tool-two-handed-dig", UNLIKE_PEOPLE[0], { stroke: "dig", at: GROUND, to: HEAP }, [
         landed(GROUND),
         // The thrown load leaves the blade nearer its mark than the hole is.
         {
@@ -142,14 +119,14 @@ describe("AutoMovieMotionHumanTool", () => {
           maximum: Math.hypot(HEAP.x - GROUND.x, HEAP.z - GROUND.z) - 0.005,
         },
       ]),
-      struck("tool-two-handed-rake", { stroke: "rake", at: GROUND }, [
+      struck("tool-two-handed-rake", UNLIKE_PEOPLE[1], { stroke: "rake", at: GROUND }, [
         { type: "travel", point: FACE, from: own("contact1"), to: own("pull1"), measure: "floor", minimum: 0.005 },
       ]),
-      struck("tool-two-handed-relax", { stroke: "chop", at: BLOCK, relax: 0.3 }, [
+      struck("tool-two-handed-relax", UNLIKE_PEOPLE[0], { stroke: "chop", at: BLOCK, relax: 0.3 }, [
         landed(BLOCK),
         { type: "travel", point: FACE, from: own("recover"), to: { type: "film", bound: "end" }, minimum: 0.005 },
       ]),
-      struck("tool-two-handed-hold", { stroke: "chop", at: BLOCK, relax: 0 }, [
+      struck("tool-two-handed-hold", UNLIKE_PEOPLE[1], { stroke: "chop", at: BLOCK, relax: 0 }, [
         landed(BLOCK),
         { type: "meet", a: FACE, b: { type: "world", point: BLOCK }, during: { type: "at", instants: [{ type: "film", bound: "end" }] } },
       ]),
@@ -163,21 +140,22 @@ const WORK: IAutoMovieVector3 = { x: -0.2, y: 0.85, z: 0.5 };
 /** The top of the chopping block ahead, world metres. */
 const BLOCK: IAutoMovieVector3 = { x: 0, y: 0.45, z: 0.8 };
 
-/** A tool lying level on a bench beside the taking hand, its working end ahead. */
+/** A tool held by its grip at the entry. */
 function laid(
   subject: string,
   model: AutoMovieMotionHumanObject.IPlacement["subject"],
   side: "left" | "right" = "right",
 ): IAutoMovieMotionPerformance.IProp {
-  return AutoMovieMotionHumanObject.prop({ id: subject, location, subject: model, frame: {
-    position: { x: side === "right" ? -0.25 : 0.25, y: 0.9, z: 0.3 },
-    // A quarter turn about +X lays the tool's +Y handle along +Z.
-    rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
-  } });
+  return {
+    ...AutoMovieMotionHumanObject.prop({ id: subject, location, subject: model, frame: {
+      position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    } }),
+    held: { subject: "a", side, site: "grip" },
+  };
 }
 
 /**
- * The act wields the tool its hand took up, its face the working point along
+ * The act wields the tool its hand holds, its face the working point along
  * the line from its grip, and carries it in that hand throughout.
  */
 function wielded(

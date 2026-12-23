@@ -78,6 +78,9 @@ export namespace AutoMovieMotionHumanHand {
    * @param props The hand, the emblem, the instants the shape is formed and
    *   released at, and the instants the fingers leave and return to rest.
    * @returns One hand sequence.
+   * @todo Waits for digits that close until they touch what the declaration
+   *   names. A folded finger then names the palm, and the folded angles of
+   *   `EMBLEM_POSES` go. A straight or a parted finger stays an angle.
    */
   export function emblem<Instant extends string>(props: {
     side: AutoMovieHumanSide;
@@ -208,6 +211,8 @@ export namespace AutoMovieMotionHumanHand {
    * back at `end`.
    *
    * @param props The prop, the hand, the digit on its site and the instants.
+   * @todo Waits for digits that keep clear of one another while one of them works.
+   *   The thumb can pass through the index finger of the holding hand today.
    */
   export function driveHeld<Instant extends string>(
     props: IAutoMovieMotionHumanPartHandDriveHeld<Instant>["props"],
@@ -224,6 +229,9 @@ export namespace AutoMovieMotionHumanHand {
    * and `fastened`.
    *
    * @param props The hand, the fastener, its direction and the instants.
+   * @todo Waits for an arm solve that finds the elbow within the joints' ranges
+   *   and clear of the own body whenever one exists. The forearm can pass through
+   *   the hips while the hand keeps the pull.
    */
   export function fasten<Instant extends string>(
     props: IAutoMovieMotionHumanPartHandFasten<Instant>["props"],
@@ -238,6 +246,7 @@ export namespace AutoMovieMotionHumanHand {
    * pin leaves.
    *
    * @param props The two sliders, the retainer's sites and the instants.
+   * @todo Waits for the same arm solve as `fasten`, for both arms at once.
    */
   export function separatingZip<Instant extends string>(
     props: IAutoMovieMotionHumanPartHandSeparatingZip<Instant>["props"],

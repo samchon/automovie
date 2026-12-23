@@ -19,6 +19,7 @@ import type { IMotionFeatureCase } from "../../../../executable/cases/feature/IM
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
 import { THROW_CASE_BALL } from "../../../../executable/cases/THROW_CASE_BALL";
 import { here } from "../../../../internal/test/here";
+import { lasts } from "../../../../internal/test/motions/lasts";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { motionSession } from "../../../../internal/test/motions/humanPerformance";
 import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
@@ -153,7 +154,7 @@ describe("AutoMovieMotionHumanIntercept", () => {
     keeps([FLIGHT, FLIGHT + 0.1].map((after) => ({
       ...caught(`intercept-solve-${after}`, (flight) => AutoMovieMotionHumanIntercept.takePaired(flight), ["left", "right"], true, after),
       // The approach ends at the catch, neither before it nor after.
-      promises: [{ type: "last", from: received("contact"), to: received("caught"), minimum: 0, maximum: 0 }],
+      promises: [lasts(received("contact"), received("caught"), 0)],
     })));
   });
 });

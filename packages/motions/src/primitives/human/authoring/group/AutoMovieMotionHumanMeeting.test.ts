@@ -21,6 +21,7 @@ import { playMotionFeatureCase } from "../../../../executable/cases/feature/play
 import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
 import { here } from "../../../../internal/test/here";
 import { heldPose, humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { lasts } from "../../../../internal/test/motions/lasts";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
 
@@ -159,7 +160,7 @@ describe("AutoMovieMotionHumanMeeting", () => {
           declare: () => [],
           alongside: [signal],
         }),
-        promises: [{ type: "last", from: cueEvent, to: goEvent, minimum: delay, maximum: delay }],
+        promises: [lasts(cueEvent, goEvent, delay)],
       }))),
     );
   });
@@ -380,8 +381,8 @@ function together(name: string, first: string, second: string, props: {
     ],
     composition: [track("a", "initiator"), track("b", "responder")],
     promises: [
-      { type: "last", from: own("a", "meet", "contact"), to: own("b", "meet", "contact"), minimum: 0, maximum: 0 },
-      { type: "last", from: own("a", "meet", "contact"), to: own("a", "meet", "part"), minimum: props.dwell, maximum: props.dwell },
+      lasts(own("a", "meet", "contact"), own("b", "meet", "contact"), 0),
+      lasts(own("a", "meet", "contact"), own("a", "meet", "part"), props.dwell),
       {
         type: "meet",
         a: { type: "socket", subject: "a", socket: "palmRight" },
