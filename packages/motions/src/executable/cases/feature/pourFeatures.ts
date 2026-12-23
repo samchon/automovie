@@ -63,7 +63,7 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
           hand: "right",
           source: "pitcher",
           target: "cup",
-          tilt: 70,
+          tilt: TILT,
           gap: GAP,
           timing: {
             approach: 0.8,
@@ -91,6 +91,15 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
           // The lip stands the asked gap above the mouth, a centimetre slack.
           within: GAP + 0.01,
         },
+        // The pitcher is tipped by the asked angle while it flows and stands upright again.
+        {
+          type: "faces", point: lip, toward: { x: 0, y: 1, z: 0 }, minimum: TILT - 2, maximum: TILT + 2,
+          during: { type: "between", from: event("flowStart"), to: event("flowEnd") },
+        },
+        {
+          type: "faces", point: lip, toward: { x: 0, y: 1, z: 0 }, maximum: 2,
+          during: { type: "at", instants: [event("retreatStart")] },
+        },
         {
           type: "travel",
           point: lip,
@@ -117,6 +126,9 @@ export function pourFeatures(stage: IPourStage = {}): readonly IMotionFeatureCas
 }
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/** Degrees the pitcher is tipped. */
+const TILT = 70;
 
 /** Metres the source's lip stands above the recipient's mouth. */
 const GAP: number = 0.06;

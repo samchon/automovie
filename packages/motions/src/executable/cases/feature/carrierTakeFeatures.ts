@@ -8,6 +8,9 @@ import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/han
 import { needleBench } from "./needleBench";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 
+/** Metres the needle is lifted. */
+const LIFT = 0.1;
+
 /**
  * A displayed object taken from where it is held up leaves its place in the
  * hand by the stated lift.
@@ -39,7 +42,7 @@ export function carrierTakeFeatures(model?: IAutoMovieModelDeclaration): readonl
         prop: "needle",
         handle: "grip",
         hand: "right",
-        lift: 0.1,
+        lift: LIFT,
         reach: 0.45,
         gripClosed: 0.12,
         liftOff: 0.2,
@@ -55,13 +58,23 @@ export function carrierTakeFeatures(model?: IAutoMovieModelDeclaration): readonl
         measure: "distance",
         maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
+      // It rises straight by the lift it was given.
       {
         type: "travel",
         point: { type: "site", prop: "needle", site: "grip" },
         from: at("gripClosed"),
-        to: { type: "film", bound: "end" },
+        to: at("lifted"),
         measure: "height",
-        minimum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        minimum: LIFT - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        maximum: LIFT + AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+      },
+      {
+        type: "travel",
+        point: { type: "site", prop: "needle", site: "grip" },
+        from: at("gripClosed"),
+        to: at("lifted"),
+        measure: "floor",
+        maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       },
     ],
   }];

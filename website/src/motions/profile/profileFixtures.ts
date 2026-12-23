@@ -702,9 +702,9 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     mutuals: [],
   });
 
-  fixtures.set("putDownPlaying", {
+  fixtures.set("putDown", {
     version: 3,
-    seed: "putDownPlaying",
+    seed: "putDown",
     performers: [person("a", "m1", 0, 0, 0, [
       act("pickUp", {
         prop: "mug",
@@ -717,7 +717,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
         lifted: 0.35,
         carry: SceneBuild.carryTarget("right"),
       }),
-      act("putDownPlaying", {
+      act("putDown", {
         prop: "mug",
         hand: "right",
         to: { x: -0.22, y: SceneBuild.COUNTER_TOP, z: 0.38 },
@@ -736,9 +736,9 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
     mutuals: [],
   });
 
-  fixtures.set("useToolPlaying", {
+  fixtures.set("useTool", {
     version: 3,
-    seed: "useToolPlaying",
+    seed: "useTool",
     performers: [person("a", "f1", 0, 0, 0, [
       act("pickUp", {
         prop: "spoon",
@@ -752,7 +752,7 @@ export function profileFixtures(): Map<string, IPlaygroundComposition> {
         carry: SceneBuild.carryTarget("right"),
         use: { tip: "face", line: "square" },
       }),
-      act("useToolPlaying", {
+      act("useTool", {
         prop: "spoon",
         side: "right",
         on: {

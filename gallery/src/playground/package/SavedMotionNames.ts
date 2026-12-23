@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanHandShape,
 } from "@automovie/interface";
+import type { AutoMovieMotionHumanHandling as Handling, AutoMovieMotionHumanTool as Tool } from "@automovie/motions";
 import { AutoMovieMotionHumanSocial } from "@automovie/motions";
 
 import type { MotionInventory } from "../../motions/package/MotionInventory";
@@ -145,10 +146,18 @@ export namespace SavedMotionNames {
 
   /** An earlier gesture, work or game in its present form, or null for a name that is no earlier one. */
   function present(name: string, params: object): SavedWorkMotions.IResolved | null {
+    const renamed = RENAMED.get(name);
+    if (renamed !== undefined) return { action: renamed(params) };
     const gesture: Resolve | undefined = GESTURES.get(name);
     if (gesture === undefined) return SavedWorkMotions.resolve(name, params);
     return { action: gesture(params as ISavedGesture), instants: instantsOf(name, params as ISavedGesture) };
   }
+
+  /** The earlier names of motions whose inputs and instants stayed. */
+  const RENAMED: ReadonlyMap<string, (saved: object) => MotionInventory.IActionEntry> = new Map([
+    ["putDownPlaying", (saved: object): MotionInventory.IActionEntry => ({ name: "putDown", params: saved as Handling.IPutDown })],
+    ["useToolPlaying", (saved: object): MotionInventory.IActionEntry => ({ name: "useTool", params: saved as Tool.ICycles })],
+  ]);
 
   /** Give a record under a present name what its template did not ask for as it was saved. */
   function owed(

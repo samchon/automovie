@@ -1,3 +1,4 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieBody,
@@ -25,6 +26,9 @@ import {
 } from "../internal/toolCaseHeld";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+
+const { FILM_SITE: SITE } = AutoMovieGeometryFilmToleranceOperations;
 
 interface IToolStage {
   tools?: Partial<Record<IAutoMovieMotionHumanToolWork.Kind, IAutoMovieBody>>;
@@ -39,11 +43,13 @@ interface IToolWorkCase {
   readonly line: IAutoMovieMotionHumanGraspUse.IUse["line"];
   readonly spec: IToolCaseSpec;
   readonly vessel?: true;
+  /** What the tool does between two of its contacts. */
+  readonly stroke: readonly IMotionFeaturePromise[];
 }
 
 /**
  * A tool taken up from a bench is brought to its work: the tool's working face
- * meets the work at each stroke's contact.
+ * is on its work at each stroke's contact and makes its stroke in between.
  */
 export function toolFeatures(stage: IToolStage = {}): readonly IMotionFeatureCase[] {
   return WORKS.map((row) => work(row, stage));
@@ -54,10 +60,7 @@ function work(
   row: IToolWorkCase,
   stage: IToolStage,
 ): IMotionFeatureCase {
-  const { tool, point, line, spec, vessel } = row;
-  const worked: IMotionFeaturePoint = vessel
-    ? { type: "site", prop: "pot", site: "inside" }
-    : { type: "world", point };
+  const { tool, point, line, spec, vessel, stroke } = row;
   return {
     name: `tool-${tool}`,
     location: here(),
@@ -96,28 +99,33 @@ function work(
         .play({
           id: "useTool",
           location: here(),
-          ...AutoMovieMotionHumanToolUse.useToolPlaying(params),
+          ...AutoMovieMotionHumanToolUse.useTool(params),
         });
     },
     promises: [
-      {
-        type: "meet",
-        a: { type: "site", prop: "tool", site: "face" },
-        b: worked,
-        during: {
-          type: "at",
-          instants: ["contact1", "contact2", "contact3", "contact4"],
-        },
-      },
+      ...stroke,
       {
         type: "contact",
         part: "rightHand",
         kind: "grip",
         with: "tool",
         open: true,
-        during: { type: "at", instants: ["contact1"] },
+        during: STROKES,
       },
     ],
+  };
+}
+
+/** From the first contact through the last, three whole cycles. */
+const STROKES: IMotionFeatureCase.IBetween = { type: "between", from: "contact1", to: "contact4" };
+
+const FACE: IMotionFeaturePoint = { type: "site", prop: "tool", site: "face" };
+
+/** The tool's face is on a point of the world at every contact. */
+function lands(point: IAutoMovieVector3): IMotionFeaturePromise {
+  return {
+    type: "meet", a: FACE, b: { type: "world", point },
+    during: { type: "at", instants: ["contact1", "contact2", "contact3", "contact4"] },
   };
 }
 
@@ -164,12 +172,67 @@ function pot(at: IAutoMovieVector3): IAutoMovieMotionPerformance.IProp {
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
+/** The far end of the cut, metres. */
+const CUT_END: IAutoMovieVector3 = { x: -0.2, y: 0.85, z: 0.58 };
+
+/** Metres of the cut from its near end to its far one. */
+const CUT = 0.16;
+
+/** Metres of the circle the spoon goes round in the pot. */
+const STIR_RADIUS = 0.055;
+
+/** Metres a palm on a handle of 15 mm radius moves in a quarter turn about its middle, at the least. */
+const PALM_TURN = 0.02;
+
 /** The work of each tool: explicit fixture spec, pickup grasp line and work point in world metres. */
 const WORKS: readonly IToolWorkCase[] = [
-  { tool: "hammer", point: { x: -0.2, y: 0.85, z: 0.5 }, line: "square", spec: HAMMER_CASE_SPEC },
-  { tool: "saw", point: { x: -0.2, y: 0.85, z: 0.5 }, line: "forearm", spec: SAW_CASE_SPEC },
-  { tool: "stir", point: { x: -0.15, y: 0.95, z: 0.4 }, line: "square", spec: SPOON_CASE_SPEC, vessel: true },
-  { tool: "screwdriver", point: { x: -0.2, y: 1.15, z: 0.55 }, line: "forearm", spec: SCREWDRIVER_CASE_SPEC },
+  {
+    tool: "hammer", point: { x: -0.2, y: 0.85, z: 0.5 }, line: "square", spec: HAMMER_CASE_SPEC,
+    // The head is raised before each further blow.
+    stroke: [
+      lands({ x: -0.2, y: 0.85, z: 0.5 }),
+      { type: "swings", point: FACE, along: { x: 0, y: 1, z: 0 }, count: 3, least: 0.1, during: STROKES },
+    ],
+  },
+  {
+    tool: "saw", point: { x: -0.2, y: 0.85, z: 0.5 }, line: "forearm", spec: SAW_CASE_SPEC,
+    // The blade is pushed to the far end of the cut and drawn back over its whole length.
+    stroke: [
+      lands(CUT_END),
+      { type: "swings", point: FACE, along: { x: 0, y: 0, z: -1 }, count: 3, least: CUT - SITE, during: STROKES },
+    ],
+  },
+  {
+    tool: "stir", point: { x: -0.15, y: 0.95, z: 0.4 }, line: "square", spec: SPOON_CASE_SPEC, vessel: true,
+    // The bowl of the spoon goes round over the bottom, always as far from the middle.
+    stroke: [
+      { type: "circles", point: FACE, along: { x: 0, y: 1, z: 0 }, count: 3, during: STROKES },
+      {
+        type: "apart", on: "floor", a: FACE, b: { type: "site", prop: "pot", site: "inside" },
+        minimum: STIR_RADIUS - SITE, maximum: STIR_RADIUS + SITE, during: STROKES,
+      },
+      { type: "meet", on: "surface", a: FACE, b: { type: "site", prop: "pot", site: "inside" }, during: STROKES },
+    ],
+  },
+  {
+    tool: "screwdriver", point: { x: -0.2, y: 1.15, z: 0.55 }, line: "forearm", spec: SCREWDRIVER_CASE_SPEC,
+    // The tip stays in its slot while the hand turns round the handle and back.
+    stroke: [
+      { type: "meet", a: FACE, b: { type: "world", point: { x: -0.2, y: 1.15, z: 0.55 } }, during: STROKES },
+      {
+        type: "travel", point: { type: "region", region: "palmRight" },
+        from: "ready", to: "contact1", minimum: PALM_TURN,
+      },
+      {
+        type: "travel", point: { type: "region", region: "palmRight" },
+        from: "contact1", to: { type: "share", from: "contact1", to: "contact2", share: 0.5 }, minimum: PALM_TURN,
+      },
+      {
+        type: "travel", point: { type: "region", region: "palmRight" },
+        from: "contact1", to: "contact2", maximum: SITE,
+      },
+    ],
+  },
 ];
 
 /** Where each tool's butt lies on the bench beside the right hand. */

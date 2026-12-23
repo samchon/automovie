@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionHumanPlay } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -46,6 +47,35 @@ test("the carton rests at the mark before the fingers open and the next grip lif
   assert.deepEqual(take.binding?.timing?.phases[1], {
     name: "gripClosed", length: 0.15, still: true,
   });
+  // Every way that no seconds are given for is timed by its own length: the hand to the handle,
+  // the lifted prop to where it is carried, the prop to its mark and the hand back from there.
+  const handle = { type: "site", entity: "carton", site: "right" };
+  const way = (play: IAutoMovieMotionHumanPlay, name: string) => {
+    const length = play.binding?.timing?.phases.find((phase) => phase.name === name)?.length;
+    assert.ok(typeof length === "object" && length.type === "aimed");
+    return length.reach;
+  };
+  assert.deepEqual(way(take, "reach"), { type: "effector", limb: "leftArm", side: "left", target: handle });
+  assert.equal(way(take, "liftOff"), 0.1);
+  assert.deepEqual(way(take, "lifted"), {
+    type: "frames",
+    from: {
+      type: "offset", of: handle, axes: "world",
+      transform: { position: { x: 0, y: 0.1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    },
+    to: { type: "place", name: "carry", side: "left" },
+  });
+  const mark = { type: "world", transform: { position: to, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+  const held = { type: "root", entity: "carton" };
+  assert.deepEqual(way(put, "carry"), { type: "frames", from: held, to: mark });
+  assert.deepEqual(way(put, "release"), { type: "frames", from: mark, to: held });
+  const seated = AutoMovieMotionHumanHandling.putDownAperture({
+    prop: "carton", hand: "left", onto: { prop: "rack", aperture: "mouth", point: "seat" }, releaseSeconds: 0.2, retreat: 0.05,
+  });
+  const rack = (site: string) => ({ type: "site", entity: "rack", site });
+  assert.deepEqual(way(seated, "carry"), { type: "frames", from: held, to: rack("mouth") });
+  assert.deepEqual(way(seated, "aperture"), { type: "frames", from: rack("mouth"), to: rack("seat") });
+  assert.deepEqual(way(seated, "release"), { type: "frames", from: rack("seat"), to: held });
 
   const carry = { type: "world", transform: { position: { x: 0.2, y: 1.05, z: 0.35 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } as const;
   const timedPut = AutoMovieMotionHumanHandling.putDown({

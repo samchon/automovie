@@ -473,7 +473,6 @@ export namespace MotionInventory {
       pickUp: "pickUp",
       takeFromCarrier: "takeFromCarrier",
       putDown: "putDown",
-      putDownPlaying: "putDownPlaying",
       play: "play",
       harp: "harp",
       bring: "bring",
@@ -910,7 +909,6 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanToolUse: {
       useTool: "useTool",
-      useToolPlaying: "useToolPlaying",
     },
     AutoMovieMotionHumanTouch: {
       touch: "touch",

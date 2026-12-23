@@ -35,6 +35,14 @@ describe("SavedMotionNames", () => {
     }
   });
 
+  test("a placement and tool work saved under a second name keep their inputs and instants", () => {
+    for (const [earlier, present] of [["putDownPlaying", "putDown"], ["useToolPlaying", "useTool"]] as const) {
+      assert.ok(!MotionInventory.templates.has(earlier), earlier);
+      const saved = { params: { prop: "mug", setback: 0.05 }, until: { type: "event", event: "release" } } as const;
+      assert.deepEqual(SavedMotionNames.action({ name: earlier, ...saved }), { name: present, ...saved });
+    }
+  });
+
   test("the hand, count, hold and depth of the address are kept", () => {
     const wave = SavedMotionNames.action({ name: "gestureWave", params: { hand: "left", count: 6, hold: 1 } }).params;
     assert.deepEqual(wave.sides, ["left"]);

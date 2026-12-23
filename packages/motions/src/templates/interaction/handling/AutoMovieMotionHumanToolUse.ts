@@ -30,9 +30,4 @@ export namespace AutoMovieMotionHumanToolUse {
       },
     };
   }
-
-  /** Place the same tool declaration on a performer's chain. */
-  export function useToolPlaying(props: AutoMovieMotionHumanTool.ICycles): IAutoMovieMotionHumanPlay {
-    return useTool(props);
-  }
 }
