@@ -25,8 +25,8 @@ export function coarsenHumanHairGrid(
     if (width <= 1) return read(levels[0]!, x, y, z, 1);
     const level: number = Math.min(levels.length - 1, Math.log2(width));
     const low: number = Math.min(levels.length - 2, Math.floor(level));
-    const near: number = read(levels[low]!, x, y, z, 2 ** low);
-    const far: number = read(levels[low + 1]!, x, y, z, 2 ** (low + 1));
+    const near: number = read(levels[low]!, x, y, z, 1 << low);
+    const far: number = read(levels[low + 1]!, x, y, z, 2 << low);
     return (near + (level - low) * (far - near)) * Math.min(1, 2 * margin / width) / (1 + 0.22 * (width - 1));
   };
 }
