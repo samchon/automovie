@@ -308,16 +308,17 @@ export function danceFeatures(): readonly IMotionFeatureCase[] {
       },
       { type: "apart", a: { type: "region", region: "sternum" }, b: { type: "region", subject: "b", region: "sternum" }, during: actingDuring("beat.1", "beat.15"), minimum: 0.01, maximum: 0.12 },
     ]),
-    couple("dance-slow-cheek", (floor) => Dance.slowDanceSway({
-      first: PAIR.leader, second: PAIR.follower, floor, bpm: 66, bars: 2, opening: 1.2, release: 1, holdStyle: "closeClasp", cheekProximity: true,
-    }), { aside: 0.5, gapMetres: 0.03 }, ["beat.1", "beat.7"], [
-      joined("beat.1", "beat.7"),
-      {
-        type: "meet", a: { type: "region", region: "cheekRight" }, b: { type: "region", subject: "b", region: "cheekRight" },
-        during: actingDuring("beat.1", "beat.7"),
-      },
-      ...closed,
-    ]),
+    ...([["cheek", true, "cheekRight"], ["left-cheek", "left", "cheekLeft"]] as const).map(([name, cheekProximity, cheek]) =>
+      couple(`dance-slow-${name}`, (floor) => Dance.slowDanceSway({
+        first: PAIR.leader, second: PAIR.follower, floor, bpm: 66, bars: 2, opening: 1.2, release: 1, holdStyle: "closeClasp", cheekProximity,
+      }), { aside: 0.5, gapMetres: 0.03 }, ["beat.1", "beat.7"], [
+        joined("beat.1", "beat.7"),
+        {
+          type: "meet", a: { type: "region", region: cheek }, b: { type: "region", subject: "b", region: cheek },
+          during: actingDuring("beat.1", "beat.7"),
+        },
+        ...closed,
+      ])),
   ];
 }
 

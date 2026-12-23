@@ -397,6 +397,25 @@ test("an author's style replaces the one of a dance for two", () => {
   assert.deepEqual(lifts, Array.from({ length: 4 }, () => ({ stature: 0.05 })));
 });
 
+test("a slow dance takes the cheek and the hold of its author", () => {
+  const { leader: first, follower: second, ...music } = PAIR;
+  const holds = {
+    first: [{ type: "hand", side: "left", on: "kidneyRight" }], second: [{ type: "hand", side: "right", on: "shoulderLeft" }],
+  } as const;
+  for (const [cheekProximity, point] of [["left", "cheekLeft"], ["right", "cheekRight"], [true, "cheekRight"]] as const) {
+    const [one, other] = Dance.slowDanceSway({ ...music, first, second, bars: 1, holdStyle: holds, cheekProximity });
+    const head = workOf(other).find((part) => part.type === "trunkHead");
+    assert.ok(head?.type === "trunkHead" && head.props.goal.effector.type === "head");
+    assert.equal(head.props.goal.effector.point, point);
+    assert.deepEqual(head.props.goal.target, { type: "site", entity: first.performer, site: point });
+    const link = workOf(one).find((part) => part.type === "meetingLink");
+    assert.ok(link?.type === "meetingLink");
+    assert.deepEqual(link.props.holds.map(({ effector, on }) => [effector, on]), [
+      [{ type: "hand", side: "left" }, { type: "site", entity: second.performer, site: "kidneyRight" }],
+    ]);
+  }
+});
+
 test("a slow dance without a turn leaves the feet, and only the second one comes close", () => {
   const { leader: first, follower: second, ...music } = PAIR;
   const [one, other] = Dance.slowDanceSway({ ...music, first, second, bars: 2, holdStyle: "closeClasp", cheekProximity: true });

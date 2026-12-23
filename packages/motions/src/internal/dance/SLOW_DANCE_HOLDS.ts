@@ -1,19 +1,7 @@
-import type { AutoMovieHumanSide, AutoMovieHumanoidRegion } from "@automovie/interface";
+import type { slowDance } from "./slowDance";
 
-/** One touch on the partner. */
-interface ISlowDanceHold {
-  readonly type: "hand" | "forearm";
-  readonly side: AutoMovieHumanSide;
-
-  /** Where it lies on the partner. */
-  readonly on: AutoMovieHumanoidRegion;
-
-  /** Whether the hand closes on the partner's, both held beside the second one's shoulder. */
-  readonly joined?: true;
-}
-
-/** What each of the two lies on the other in a slow dance. */
-export const SLOW_DANCE_HOLDS: Readonly<Record<"waistNeck" | "closeClasp", Readonly<Record<"first" | "second", readonly ISlowDanceHold[]>>>> = {
+/** What each of the two lays on the other in a slow dance. */
+export const SLOW_DANCE_HOLDS: Readonly<Record<"waistNeck" | "closeClasp", slowDance.IHolds>> = {
   /** The first one's palms on the small of the back; the second one's arms over the shoulders, the hands behind the neck. */
   waistNeck: {
     first: [

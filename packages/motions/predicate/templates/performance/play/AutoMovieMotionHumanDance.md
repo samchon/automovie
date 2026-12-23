@@ -210,12 +210,12 @@ Both have a `Base.footwork` around one place on the floor and a `Groove.over` sw
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The hold, the turn, the two gaps, the tempo, the bars and the seconds are parameters, the touches are rows of a table, and the size of the steps, the sway and the place of joined hands are the exported `SLOW_DANCE`, which an author's own replaces. The function divides the turn into equal steps, and states none where no turn is asked. Where the joined hands are is stated in shares of the second one's body, and how the second one makes up for a difference in height is left to the compiler.
+The hold, the cheek, the turn, the two gaps, the tempo, the bars and the seconds are parameters, the touches are rows of the exported `SLOW_DANCE_HOLDS` or an author's own, and the size of the steps, the sway and the place of joined hands are the exported `SLOW_DANCE`, which an author's own replaces. The function divides the turn into equal steps, and states none where no turn is asked. Where the joined hands are is stated in shares of the second one's body, and how the second one makes up for a difference in height is left to the compiler.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`dance-slow-sway` asks for a palm that stays on the small of the partner's back, for a landing on one and three of every bar and none between, for a quarter turn and for breastbones that stay close and apart. `dance-slow-cheek` asks for joined palms, for touching cheeks and for feet that stay. The tests beside the file ask for equal steps, for the side of the sway and for who comes close.
+`dance-slow-sway` asks for a palm that stays on the small of the partner's back, for a landing on one and three of every bar and none between, for a quarter turn and for breastbones that stay close and apart. `dance-slow-cheek` and `dance-slow-left-cheek` ask for joined palms, for the right or the left cheeks touching and for feet that stay. The tests beside the file ask for equal steps, for the side of the sway, for who comes close and for an author's own cheek and touches.
 
 - satisfied: true

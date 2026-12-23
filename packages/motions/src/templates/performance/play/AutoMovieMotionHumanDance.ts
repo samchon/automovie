@@ -25,6 +25,7 @@ import type { IDanceRoutine } from "../../../internal/dance/IDanceRoutine";
 import { PARTY_GROOVES } from "../../../internal/dance/PARTY_GROOVES";
 import { POP_ROUTINES } from "../../../internal/dance/POP_ROUTINES";
 import { SALSA_FIGURES } from "../../../internal/dance/SALSA_FIGURES";
+import { SLOW_DANCE_HOLDS as SLOW_HOLDS } from "../../../internal/dance/SLOW_DANCE_HOLDS";
 import { SLOW_DANCE_STYLE } from "../../../internal/dance/SLOW_DANCE_STYLE";
 import { WALTZ_FIGURES } from "../../../internal/dance/WALTZ_FIGURES";
 import { balletShapes } from "../../../internal/dance/balletShapes";
@@ -619,6 +620,9 @@ export namespace AutoMovieMotionHumanDance {
   /** How `slowDanceSway` is danced. */
   export const SLOW_DANCE = SLOW_DANCE_STYLE;
 
+  /** The named holds of `slowDanceSway`. */
+  export const SLOW_DANCE_HOLDS = SLOW_HOLDS;
+
   /** Inputs of `slowDanceSway`. */
   export interface ISlowDance extends Omit<dancePlay.IMusic, "meter" | "opening" | "release" | "ending"> {
     /** Who has the arms around the other one's back, and steps to the left first. */
@@ -640,14 +644,17 @@ export namespace AutoMovieMotionHumanDance {
      *   arms over the shoulders with the hands behind the neck.
      * - `closeClasp`: one pair of hands joined beside the shoulder and the other two on the
      *   back and the shoulder.
+     *
+     * An author's own lists what each lays on the other, as `SLOW_DANCE_HOLDS` does.
      */
-    holdStyle: "waistNeck" | "closeClasp";
+    holdStyle: keyof typeof SLOW_HOLDS | slowDance.IHolds;
 
     /**
-     * Whether the second one lays the right cheek on the first one's, rising on the balls of
-     * the feet or bending the knees for the height that is missing; no when absent.
+     * Which cheek the second one lays on the same cheek of the first, the right one when
+     * true, rising on the balls of the feet or bending the knees for the height that is
+     * missing; none when absent.
      */
-    cheekProximity?: boolean;
+    cheekProximity?: boolean | AutoMovieHumanSide;
 
     /** Degrees the couple turns in all, positive to the first one's left; the feet stay when absent. */
     turnDegrees?: number;
@@ -678,6 +685,10 @@ export namespace AutoMovieMotionHumanDance {
    */
   export function slowDanceSway(p: ISlowDance): readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay] {
     const { first, second, floor, holdStyle, cheekProximity = false, turnDegrees = 0, gapMetres = 0.03, chestGapMetres = 0.04, style = SLOW_DANCE_STYLE }: typeof p = p;
-    return slowDance({ music: p, first, second, floor, holdStyle, cheekProximity, turnDegrees, gapMetres, chestGapMetres, style });
+    return slowDance({
+      music: p, first, second, floor, turnDegrees, gapMetres, chestGapMetres, style,
+      holds: typeof holdStyle === "string" ? SLOW_HOLDS[holdStyle] : holdStyle,
+      cheek: typeof cheekProximity === "string" ? cheekProximity : cheekProximity ? "right" : undefined,
+    });
   }
 }

@@ -1,4 +1,6 @@
 import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPlay,
@@ -12,13 +14,12 @@ import { AutoMovieMotionHumanTrunk as Trunk } from "../../primitives/human/autho
 import { contactPlay } from "../play/contactPlay";
 import { supportedPlay } from "../play/supportedPlay";
 import type { ICoupleFigure } from "./ICoupleFigure";
-import { SLOW_DANCE_HOLDS } from "./SLOW_DANCE_HOLDS";
 import { coupleSteps } from "./coupleSteps";
 import type { dancePlay } from "./dancePlay";
 
 /** Sway in each other's arms, a small step on one and on three, both around the same place. */
 export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay] {
-  const { music, first, second, holdStyle, turnDegrees, style } = props;
+  const { music, first, second, holds, cheek, turnDegrees, style } = props;
   const clock = Groove.clock({ ...music, count: music.bars * 4, parts: 4 });
   const { at, windows, last } = clock;
   const participants = contactPlay.roles({ first, second });
@@ -65,7 +66,7 @@ export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHu
         }),
         Meeting.link<string>({
           role: "lead", partner, start: at(-2), end: last,
-          holds: SLOW_DANCE_HOLDS[holdStyle][role].map(({ type, side, on, joined }): IAutoMovieMotionHumanMeeting.ILinkHold<string> => ({
+          holds: holds[role].map(({ type, side, on, joined }): IAutoMovieMotionHumanMeeting.ILinkHold<string> => ({
             effector: { type, side }, on: { type: "site", entity: partner, site: on }, kind: joined ? "grip" : "bear",
             ...(joined ? { at: beside } : {}),
           })),
@@ -80,11 +81,11 @@ export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHu
             partner, region: "sternum", partnerRegion: "sternum", gap: props.chestGapMetres, start: "start", end: at(-2),
           })]
           : []),
-        ...(own && props.cheekProximity
+        ...(own && cheek !== undefined
           ? [Trunk.head<string>({
             goal: {
-              effector: { type: "head", point: "cheekRight" }, align: "contact", track: "live",
-              target: { type: "site", entity: partner, site: "cheekRight" },
+              effector: { type: "head", point: cheek === "left" ? "cheekLeft" : "cheekRight" }, align: "contact", track: "live",
+              target: { type: "site", entity: partner, site: cheek === "left" ? "cheekLeft" : "cheekRight" },
             },
             start: "start", time: "beat.1", holdEnd: last, end: "end", recourse: ["rise", "lower"],
           })]
@@ -97,6 +98,21 @@ export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHu
 
 /** Companion types of {@link slowDance}. */
 export namespace slowDance {
+  /** One touch on the partner. */
+  export interface IHold {
+    readonly type: "hand" | "forearm";
+    readonly side: AutoMovieHumanSide;
+
+    /** Where it lies on the partner. */
+    readonly on: AutoMovieHumanoidRegion;
+
+    /** Whether the hand closes on the partner's, both held beside the second one's shoulder. */
+    readonly joined?: true;
+  }
+
+  /** What each of the two lays on the other. */
+  export type IHolds = Readonly<Record<"first" | "second", readonly IHold[]>>;
+
   /** How the two move and hold each other's hands, whatever the hold and the turn. */
   export interface IStyle {
     /** Quarters of a beat a foot takes to its next place. */
@@ -121,8 +137,10 @@ export namespace slowDance {
     readonly first: Omit<contactPlay.Role, "role">;
     readonly second: Omit<contactPlay.Role, "role">;
     readonly floor: IAutoMovieMotionFrameTarget;
-    readonly holdStyle: keyof typeof SLOW_DANCE_HOLDS;
-    readonly cheekProximity: boolean;
+    readonly holds: IHolds;
+
+    /** The cheek the second one lays on the same one of the first; the heads stay apart when absent. */
+    readonly cheek: AutoMovieHumanSide | undefined;
     readonly turnDegrees: number;
     readonly style: IStyle;
     readonly gapMetres: number;
