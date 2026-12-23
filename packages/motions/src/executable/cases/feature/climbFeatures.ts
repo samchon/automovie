@@ -1,11 +1,11 @@
 import {
   AutoMovieArchetypeLadder,
-  AutoMovieArchetypePullUpBar,
+  AutoMovieArchetypePlyoBox,
   AutoMovieArchetypeTree,
+  AutoMovieArchetypeWall,
 } from "@automovie/archetypes";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionPerformance,
   IAutoMovieQuaternion,
@@ -14,11 +14,12 @@ import type {
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
-import { AutoMovieMotionHumanBar } from "../../../templates/activity/exercise/AutoMovieMotionHumanBar";
 import { AutoMovieMotionHumanLadderTreeClimb } from "../../../templates/locomotion/climbing/AutoMovieMotionHumanLadderTreeClimb";
 import { AutoMovieMotionHumanLedge } from "../../../templates/locomotion/climbing/AutoMovieMotionHumanLedge";
 import { AutoMovieMotionHumanTerrain } from "../../../templates/locomotion/terrain/AutoMovieMotionHumanTerrain";
-import { toolCaseContact } from "../internal/toolCaseContact";
+import { actPromises as See } from "../internal/actPromises";
+import { raisedLedge } from "../internal/raisedLedge";
+import { socialActCase } from "../internal/socialActCase";
 import type { barFeatures } from "./barFeatures";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
@@ -26,7 +27,7 @@ import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 interface IClimbStage {
   bar?: barFeatures.GymBar;
   stay?: barFeatures.HangingEntry;
-  ladder?: Omit<AutoMovieArchetypeLadder.IParams, "location" | "id" | "kind" | "rungs"> & { seed?: number };
+  ladder?: Omit<AutoMovieArchetypeLadder.IParams, "location" | "id" | "kind" | "rungs" | "spacing"> & { seed?: number };
   tree?: Omit<AutoMovieArchetypeTree.IBranches, "branches" | "branchHeight"> & { seed?: number };
   scramble?: Omit<AutoMovieMotionHumanTerrain.IScramble, "on">;
   slideOff?: {
@@ -38,17 +39,18 @@ interface IClimbStage {
 }
 
 /**
- * Hanging by the hands and letting go. A held hang keeps both grips on the
- * rim for its whole length and ends hanging; a drop keeps them until it
- * releases, then lands on both feet and stands.
+ * Hanging by the hands, letting go, and climbing onto what stands above. A held hang keeps
+ * both grips on the rim for its whole length and ends hanging; a drop keeps them until it
+ * releases, then lands on both feet and stands. A climb ends with both soles at the stated
+ * height: of the landing, the ledge, the rung or the branch.
  *
- * The rim is a bar the performer first takes and stays hanging from.
+ * The rim is a bar the performer first takes and stays hanging from. Where they climb over
+ * it, a landing lies behind it.
  */
 export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureCase[] {
-  const barProp = () => rim(stage.bar ?? DEFAULT_GYM_BAR);
-  const stayEntry = () => stage.stay ?? DEFAULT_STAY;
-  const startHang = () => hung(stayEntry());
-  const gripsOf = () => AutoMovieMotionHumanBar.grips({ bar: RIM, grip: stayEntry().grip, width: stayEntry().width });
+  const barProp = () => raisedLedge.pipe(stage.bar);
+  const startHang = () => raisedLedge.hung("a", stage.stay);
+  const gripsOf = () => raisedLedge.grips(stage.stay);
   return [
     {
       name: "climb-ledge-hang",
@@ -82,11 +84,12 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       ],
     },
     {
-      // A scramble carries the body from the floor onto a ledge it faces.
+      // A scramble carries the body from the floor onto a ledge it faces, by both palms and
+      // a knee.
       name: "climb-scramble-ledge",
       location: here(),
       performers: [PERFORMER],
-      props: [ledge()],
+      props: [ledge(LEDGE, "ahead")],
       get composition() {
         return AutoMovieMotionHumanChain.subject("a").play({
           id: "scramble",
@@ -98,23 +101,15 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         });
       },
       promises: [
-        { type: "order", instants: ["handsFree", "stance3"] },
-        {
-          type: "travel",
-          point: { type: "joint", bone: "hips" },
-          from: { type: "film", bound: "start" },
-          to: { type: "film", bound: "end" },
-          measure: "height",
-          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
-        },
-        ...(["leftFoot", "rightFoot"] as const).map(
-          (part): IMotionFeaturePromise => ({
-            type: "contact",
-            part,
-            open: true,
-            during: { type: "at", instants: [{ type: "film", bound: "end" }] },
-          }),
-        ),
+        { type: "order", instants: ["palms", "knee", "step", "feet", "handsFree", "stance3"] },
+        ...HANDS.map((part): IMotionFeaturePromise => ({
+          type: "contact", part, with: "ledge", open: true, during: { type: "between", from: "palms", to: "feet" },
+        })),
+        { type: "contact", part: "rightLowerLeg", with: "ledge", open: true, during: { type: "between", from: "knee", to: "step" } },
+        standsAt(LEDGE.height, END),
+        ...bothFeet("ledge"),
+        // The hips end as far above the ledge as they began above the floor.
+        See.lifts(See.joint("a", "hips"), START, FILM_END, LEDGE.height),
         { type: "end", base: "standing" },
       ],
     },
@@ -123,42 +118,16 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       name: "climb-ladder-up",
       location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
-      get props() {
-        const { seed, ...rest } = stage.ladder ?? DEFAULT_LADDER;
-        const location = here();
-        return [
-          AutoMovieMotionHumanObject.prop({
-            id: "ladder",
-            location,
-            subject: AutoMovieArchetypeLadder.create({ ...rest, id: "ladder", kind: "fixed", rungs: 10, location }, seed),
-            frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
-            fixed: true,
-          }),
-        ];
-      },
-      composition: AutoMovieMotionHumanChain.subject("a").play({
-        id: "climb",
-        location: here(),
-        ...AutoMovieMotionHumanLadderTreeClimb.climbLadder({
-          ladder: "ladder",
-          rungs: 3,
-          holds: { prefix: "rung", rails: ["leftRail", "rightRail"] },
-          lead: "right",
-          facing: 35,
-          grips: "rungs",
-          seconds: 12,
-        }),
-      }),
+      get props() { return [ladder(stage, 10)]; },
+      composition: AutoMovieMotionHumanChain.subject("a").play({ id: "climb", location: here(), ...rungs(3) }),
       promises: [
         { type: "order", instants: ["move1", "move2"] },
-        {
-          type: "travel",
-          point: { type: "joint", bone: "hips" },
-          from: { type: "film", bound: "start" },
-          to: { type: "film", bound: "end" },
-          measure: "height",
-          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
-        },
+        // Each ankle ends above the third rung and below the fourth.
+        ...ANKLES.flatMap((ankle) => [
+          See.past(See.joint("a", ankle), See.siteOf("ladder", "rung3"), See.UP, END),
+          See.past(See.siteOf("ladder", "rung4"), See.joint("a", ankle), See.UP, END),
+        ]),
+        ...bothFeet("ladder"),
         ...HANDS.map(
           (part): IMotionFeaturePromise => ({
             type: "contact",
@@ -171,8 +140,46 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         ),
       ],
     },
-    // Up a three-rung ladder onto the landing at its top, ending standing
-    // there with both hands free.
+    // Up three rungs and down again: from the third one back to the floor.
+    {
+      name: "climb-ladder-down",
+      location: here(),
+      performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
+      get props() { return [ladder(stage, 10)]; },
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({ id: "climb", location: here(), ...rungs(3) })
+        .play({ id: "descend", location: here(), ...rungs(-3) }),
+      promises: [
+        ...ANKLES.map((ankle) => See.past(See.joint("a", ankle), See.siteOf("ladder", "rung3"), See.UP, See.at(TOP))),
+        See.lands("a", END),
+        See.lifts(See.joint("a", "hips"), TOP, FILM_END, -2 * RUNG_SPACING),
+      ],
+    },
+    // From standing on the landing, over its edge onto the rungs and down to the floor.
+    {
+      name: "climb-ladder-access-down",
+      location: here(),
+      performers: [{ ...PERFORMER, at: { x: 0, y: 4 * RUNG_SPACING, z: -0.4 }, yaw: 180 }],
+      get props() { return [ladder(stage, 4), deck(4 * RUNG_SPACING)]; },
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        id: "climb",
+        location: here(),
+        ...AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess({
+          ...LADDER_HOLDS, rungs: -3, seconds: 16,
+          landing: { prop: "deck", point: "surface", direction: "down" },
+        }),
+      }),
+      promises: [
+        { type: "order", instants: ["move1", "move2"] },
+        standsAt(4 * RUNG_SPACING, { type: "at", instants: [START] }),
+        See.lands("a", END),
+        See.lifts(See.joint("a", "hips"), START, FILM_END, -4 * RUNG_SPACING),
+        ...HANDS.map((part): IMotionFeaturePromise => ({ type: "contact", part, with: "ladder", open: false, during: END })),
+        { type: "end", base: "standing" },
+      ],
+    },
+    // Up three rungs onto the landing level with the fourth, ending standing there with
+    // both hands free.
     {
       name: "climb-ladder-access",
       location: here(),
@@ -180,7 +187,9 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       get placement(): NonNullable<IMotionFeatureCase["placement"]> {
         const { seed, ...rest } = stage.ladder ?? DEFAULT_LADDER;
         const location = here();
-        const model = AutoMovieArchetypeLadder.create({ ...rest, id: "ladder", kind: "fixed", rungs: 4, location }, seed);
+        const model = AutoMovieArchetypeLadder.create({
+          ...rest, id: "ladder", kind: "fixed", rungs: 4, spacing: RUNG_SPACING, location,
+        }, seed);
         return {
           model,
           site: "rung4",
@@ -202,26 +211,14 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         id: "climb",
         location: here(),
         ...AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess({
-          ladder: "ladder",
-          rungs: 3,
-          landing: { prop: "deck", point: "top" },
-          holds: { prefix: "rung", rails: ["leftRail", "rightRail"] },
-          lead: "right",
-          facing: 35,
-          grips: "rungs",
-          seconds: 16,
+          ...LADDER_HOLDS, rungs: 3, seconds: 16, landing: { prop: "deck", point: "surface" },
         }),
       }),
       promises: [
         { type: "order", instants: ["move1", "move2"] },
-        {
-          type: "travel",
-          point: { type: "joint", bone: "hips" },
-          from: { type: "film", bound: "start" },
-          to: { type: "film", bound: "end" },
-          measure: "height",
-          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
-        },
+        standsAt(4 * RUNG_SPACING, END),
+        ...bothFeet("deck"),
+        See.lifts(See.joint("a", "hips"), START, FILM_END, 4 * RUNG_SPACING),
         ...HANDS.map(
           (part): IMotionFeaturePromise => ({
             type: "contact",
@@ -239,56 +236,48 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
       name: "climb-tree-up",
       location: here(),
       performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.6 }, yaw: 180 }],
-      get props() {
-        const { seed, ...rest } = stage.tree ?? DEFAULT_TREE;
-        const location = here();
-        return [
-          AutoMovieMotionHumanObject.prop({
-            id: "tree",
-            location,
-            subject: AutoMovieArchetypeTree.create(
-              {
-                ...rest,
-                location,
-                kind: "whiteOak",
-                branches: 2,
-                branchHeight: 1.8,
-              },
-              seed,
-            ),
-            frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
-            fixed: true,
-          }),
-        ];
-      },
+      get props() { return [tree(stage)]; },
       composition: AutoMovieMotionHumanChain.subject("a").play({
         id: "climb",
         location: here(),
         ...AutoMovieMotionHumanLadderTreeClimb.climbTree({ tree: "tree", to: 0, seconds: 12 }),
       }),
       promises: [
-        {
-          type: "travel",
-          point: { type: "joint", bone: "hips" },
-          from: { type: "film", bound: "start" },
-          to: { type: "film", bound: "end" },
-          measure: "height",
-          minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
-        },
-        ...(["leftFoot", "rightFoot"] as const).map(
-          (part): IMotionFeaturePromise => ({
-            type: "contact",
-            part,
-            open: true,
-            during: { type: "at", instants: [{ type: "film", bound: "end" }] },
-          }),
-        ),
+        // Each ankle ends between the two branches, and both feet stand on the tree.
+        ...ANKLES.flatMap((ankle) => [
+          See.past(See.joint("a", ankle), See.world(0, BRANCH_HEIGHT, 0), See.UP, END),
+          See.past(See.world(0, BRANCH_HEIGHT + (stage.tree ?? DEFAULT_TREE).branchGap, 0), See.joint("a", ankle), See.UP, END),
+        ]),
+        ...bothFeet("tree"),
+      ],
+    },
+    {
+      // Up onto the lowest branch and back to the ground.
+      name: "climb-tree-down",
+      location: here(),
+      performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.6 }, yaw: 180 }],
+      get props() { return [tree(stage)]; },
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({
+          id: "climb", location: here(),
+          ...AutoMovieMotionHumanLadderTreeClimb.climbTree({ tree: "tree", to: 0, seconds: 12 }),
+        })
+        .play({
+          id: "descend", location: here(),
+          ...AutoMovieMotionHumanLadderTreeClimb.climbTree({ tree: "tree", to: "ground", seconds: 12 }),
+        }),
+      promises: [
+        ...ANKLES.map((ankle) => See.past(See.joint("a", ankle), See.world(0, BRANCH_HEIGHT, 0), See.UP, See.at(TOP))),
+        See.lands("a", END),
+        ...ANKLES.map((part): IMotionFeaturePromise => ({ type: "contact", part, with: "tree", open: false, during: END })),
       ],
     },
     ...(["left", "right"] as const).map(
       (lead): IMotionFeatureCase => {
         const leadHand = lead === "left" ? "leftHand" : "rightHand";
         const followHand = lead === "left" ? "rightHand" : "leftHand";
+        // The left of someone who faces +Z is +X.
+        const way = { x: lead === "left" ? 1 : -1, y: 0, z: 0 };
         return {
           name: `climb-ledge-shimmy-${lead}`,
           location: here(),
@@ -301,7 +290,7 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
               location: here(),
               ...AutoMovieMotionHumanLedge.shimmy({
                 grips,
-                next: { left: along(grips.left), right: along(grips.right) },
+                next: { left: along(grips.left, way.x), right: along(grips.right, way.x) },
                 lead,
                 shift: 0.3,
                 leadReach: 0.6,
@@ -320,16 +309,18 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
               // The leading hand lets go and reaches the next grip, so it travels.
               type: "travel",
               point: { type: "joint", bone: leadHand },
+              along: way,
               from: "leadRelease",
               to: "leadGrip",
-              minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+              minimum: SHIMMIED - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
             },
             {
               type: "travel",
               point: { type: "joint", bone: followHand },
+              along: way,
               from: "followRelease",
               to: "arrived",
-              minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+              minimum: SHIMMIED - AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
             },
             ...HANDS.map(
               (part): IMotionFeaturePromise => ({
@@ -355,13 +346,13 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         };
       },
     ),
-    // Seated on a table's edge with the palms beside the seat, a slide off
-    // takes the seat and hands away from it and stands on both feet.
+    // Seated on a ledge behind them with the palms beside the seat, somebody slides off it:
+    // the seat and hands come away and both feet stand on the floor.
     {
       name: "climb-slide-off",
       location: here(),
       performers: [PERFORMER],
-      props: [{ ...ledge(), frame: TABLE_BEHIND }],
+      props: [ledge(SEAT_LEDGE, "behind")],
       get composition() {
         const spec = stage.slideOff ?? DEFAULT_SLIDE_OFF;
         const seated = seatedContacts(spec.slide.insets);
@@ -393,14 +384,16 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
           });
       },
       promises: [
-        ...(["leftFoot", "rightFoot"] as const).map(
+        // Seated first, then off: the seat is on the ledge while they brace, and the hips
+        // clear it at the end.
+        ...(["seat", "leftHand", "rightHand"] as const).map(
           (part): IMotionFeaturePromise => ({
-            type: "contact",
-            part,
-            open: true,
-            during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+            type: "contact", part, with: "ledge", open: true, during: { type: "at", instants: ["braced"] },
           }),
         ),
+        See.lands("a", END),
+        See.past(["a", "seat"], See.world(0, SEAT_LEDGE.height, 0), See.UP, END),
+        ...ANKLES.map((part): IMotionFeaturePromise => ({ type: "contact", part, open: true, during: END })),
         ...(["seat", "leftHand", "rightHand"] as const).map(
           (part): IMotionFeaturePromise => ({
             type: "contact",
@@ -412,8 +405,8 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         { type: "end", base: "standing" },
       ],
     },
-    // A mantle and a climb-up put both feet on top before either hand lets go,
-    // and end crouched and standing.
+    // A mantle and a climb-up put both feet on the landing before either hand lets go, and
+    // end crouched and standing there.
     ...(
       [
         ["mantle", AutoMovieMotionHumanLedge.mantle, "left", CROUCH, "crouched"],
@@ -430,14 +423,14 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
         name: `climb-ledge-${label}`,
         location: here(),
         performers: [PERFORMER],
-        get props() { return [barProp()]; },
+        get props() { return [barProp(), raisedLedge.landing(stage.bar)]; },
         get composition() {
           return startHang().play({
             id: "ascend",
             location: here(),
             ...template({
               grips: gripsOf(),
-              feet: { left: onTop(0.14), right: onTop(-0.14) },
+              feet: { left: raisedLedge.onTop(0.14, 0.28), right: raisedLedge.onTop(-0.14, 0.28) },
               lead,
               pull: 0.5,
               step: 0.25,
@@ -466,14 +459,18 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
               during: { type: "at", instants: ["bothFeetDown"] },
             }),
           ),
-          ...(["leftFoot", "rightFoot"] as const).map(
-            (part): IMotionFeaturePromise => ({
-              type: "contact",
-              part,
-              open: true,
-              during: { type: "at", instants: ["handsFree"] },
-            }),
-          ),
+          // Both soles are on the landing's floor from the moment the hands let go.
+          standsAt((stage.bar ?? raisedLedge.GYM_BAR).height, {
+            type: "between", from: "handsFree", to: FILM_END,
+          }),
+          ...ANKLES.map((part): IMotionFeaturePromise => ({
+            type: "contact", part, with: raisedLedge.LANDING, open: true,
+            during: { type: "between", from: "handsFree", to: FILM_END },
+          })),
+          // Crouched is past a right angle at both knees. Standing is as tall over the landing
+          // as over the ground before the climb.
+          ...(end === "crouched" ? See.crouches("a", 90, END)
+            : [See.lifts(See.joint("a", "hips"), START, FILM_END, (stage.bar ?? raisedLedge.GYM_BAR).height)]),
           { type: "end", base: end },
         ],
       }),
@@ -520,6 +517,8 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
               during: { type: "at", instants: ["arrive"] },
             }),
           ),
+          // The bar is out of reach of anybody who stands under it, so the body has come down.
+          See.lands("a", END),
           { type: "end", base: "standing" },
         ],
       }),
@@ -527,123 +526,117 @@ export function climbFeatures(stage: IClimbStage = {}): readonly IMotionFeatureC
   ];
 }
 
-/** The landing, level with the top rung, its near edge at the ladder. */
+const LADDER_HOLDS = {
+  ladder: "ladder", holds: { prefix: "rung", rails: ["leftRail", "rightRail"] }, lead: "right", facing: 35, grips: "rungs",
+} as const;
+
+/** Up, or down where it is negative, this many rungs in four seconds each. */
+function rungs(count: number) {
+  return AutoMovieMotionHumanLadderTreeClimb.climbLadder({ ...LADDER_HOLDS, rungs: count, seconds: 4 * Math.abs(count) });
+}
+
+function ladder(stage: IClimbStage, count: number): IAutoMovieMotionPerformance.IProp {
+  const { seed, ...rest } = stage.ladder ?? DEFAULT_LADDER;
+  return socialActCase.fixture("ladder", AutoMovieArchetypeLadder.create({
+    ...rest, id: "ladder", kind: "fixed", rungs: count, spacing: RUNG_SPACING, location: here(),
+  }, seed), socialActCase.at(0, 0, 0));
+}
+
+function tree(stage: IClimbStage): IAutoMovieMotionPerformance.IProp {
+  const { seed, ...rest } = stage.tree ?? DEFAULT_TREE;
+  return socialActCase.fixture("tree", AutoMovieArchetypeTree.create({
+    ...rest, location: here(), kind: "whiteOak", branches: 2, branchHeight: BRANCH_HEIGHT,
+  }, seed), socialActCase.at(0, 0, 0));
+}
+
+/** Both soles are at this height above the world's floor. */
+function standsAt(height: number, during: IMotionFeatureCase.Span): IMotionFeaturePromise {
+  const { FILM_SITE } = AutoMovieGeometryFilmToleranceOperations;
+  return { type: "height", bones: ANKLES, during, minimum: height - FILM_SITE, maximum: height + FILM_SITE };
+}
+
+/** Both feet are on this prop at the end. */
+function bothFeet(on: string): readonly IMotionFeaturePromise[] {
+  return ANKLES.map((part) => ({ type: "contact", part, with: on, open: true, during: END }));
+}
+
+/** A boarded landing, level with the top rung, its near edge right behind the ladder. */
 function deck(y: number): IAutoMovieMotionPerformance.IProp {
-  const location = here();
-  const contact: IAutoMovieAffordance = toolCaseContact(
-    "top",
-    "surface",
-    { x: 0, y: 0, z: -0.5 },
-    { x: 0, y: 1, z: 0 },
-    { x: 1, y: 0, z: 0 },
-    { width: 1, depth: 1 },
-  );
-  return {
-    id: "deck", location,
-    frame: {
-      position: { x: 0, y, z: 0 },
-      rotation: IDENTITY,
-    },
-    points: {},
-    fixed: true,
-    subject: {
-      type: "supplied-model", id: "deck", location,
-      source: {
-        type: "rig",
-        entity: {
-          profile: null,
-          rig: {
-            id: "deck",
-            bones: [{
-              bone: "deck", parent: null, joint: { type: "fixed" },
-              rest: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
-            }],
-          },
-          bodies: [], slots: [], effectors: [],
-          sites: [{ id: contact.id, link: "deck", affordance: contact }],
-        },
-      },
-    },
-  };
+  const DEPTH: number = 1;
+  const THICK: number = 0.2;
+  // The rung that the landing stands behind is a bar about the ladder's own plane.
+  const BEHIND: number = 0.02;
+  return socialActCase.fixture("deck", AutoMovieArchetypePlyoBox.create({
+    location: here(), id: "deck", kind: "wood", height: THICK, width: 1, depth: DEPTH, mass: 60,
+  }), socialActCase.at(0, y - THICK, -BEHIND - DEPTH / 2));
 }
 
-/** A ledge whose level top starts ahead of the performer, at knee height. */
-function ledge(): IAutoMovieMotionPerformance.IProp {
-  const location = here();
-  const contact: IAutoMovieAffordance = toolCaseContact(
-    "top",
-    "ledge",
-    { x: 0, y: 0, z: 0 },
-    { x: 0, y: 1, z: 0 },
-    { x: 1, y: 0, z: 0 },
-  );
-  return {
-    id: "ledge", location,
-    frame: {
-      position: { x: 0, y: 0.5, z: 0.4 },
-      rotation: IDENTITY,
-    },
-    fixed: true,
-    points: {
-      top: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } },
-    },
-    subject: {
-      type: "supplied-model", id: "ledge", location,
-      source: {
-        type: "rig",
-        entity: {
-          profile: null,
-          rig: {
-            id: "ledge",
-            bones: [{
-              bone: "ledge", parent: null, joint: { type: "fixed" },
-              rest: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
-            }],
-          },
-          bodies: [], slots: [], effectors: [],
-          sites: [{ id: contact.id, link: "ledge", affordance: contact }],
-        },
-      },
-    },
-  };
-}
-
-/** The performer takes the rim and stays hanging from it. */
-function hung(stay: barFeatures.HangingEntry) {
-  return AutoMovieMotionHumanChain.subject("a").play({
-    id: "takeRim",
-    location: here(),
-    ...AutoMovieMotionHumanBar.pullUp({ ...stay, bar: RIM, count: 1 }),
-  });
-}
-
-function rim(bar: barFeatures.GymBar): IAutoMovieMotionPerformance.IProp {
+/** A low wall on the floor whose near edge lies this far before the performer, or behind them. */
+function ledge(size: ILedge, side: "ahead" | "behind"): IAutoMovieMotionPerformance.IProp {
+  const front = side === "behind";
   return AutoMovieMotionHumanObject.prop({
-    id: SUBJECT,
-    location: here(),
-    subject: AutoMovieArchetypePullUpBar.create(bar),
-    frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY },
-    fixed: true,
+    id: "ledge", location: here(), fixed: true,
+    subject: AutoMovieArchetypeWall.create({
+      location: here(), id: "ledge", kind: "low",
+      height: size.height, length: 1.4, thickness: size.deep, mass: size.mass,
+    }),
+    frame: {
+      position: { x: 0, y: 0, z: (front ? -1 : 1) * (size.away + size.deep / 2) },
+      rotation: IDENTITY,
+    },
+    points: {
+      top: {
+        point: { x: 0, y: size.height, z: (front ? 1 : -1) * (size.deep / 2) },
+        normal: { x: 0, y: 1, z: 0 },
+      },
+    },
   });
 }
+
+/** Metres of a low wall: its top above the floor, its way from the performer, its depth; its mass in kilograms. */
+interface ILedge {
+  height: number;
+  away: number;
+  deep: number;
+  mass: number;
+}
+
+/** Knee-high, to climb onto, and thigh-high, to sit on. */
+const LEDGE: ILedge = { height: 0.5, away: 0.4, deep: 1, mass: 1600 };
+const SEAT_LEDGE: ILedge = { height: 0.6, away: 0.2, deep: 0.6, mass: 1200 };
+
+/** Metres between two rungs: 12 in, the middle of 29 CFR 1910.23(b)(2). */
+const RUNG_SPACING: number = 0.305;
+
+/** Metres of the lowest branch's axis above the ground. */
+const BRANCH_HEIGHT: number = 1.8;
+
+const START = { type: "film", bound: "start" } as const;
+const FILM_END = { type: "film", bound: "end" } as const;
+const END = { type: "at", instants: [FILM_END] } as const satisfies IMotionFeatureCase.Span;
+const ANKLES = ["leftFoot", "rightFoot"] as const;
+
+/** The end of the way up, before the way down. */
+const TOP = { type: "event", subject: "a", action: "climb", event: "end" } as const satisfies IMotionFeatureCase.IEvent;
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** The rim prop's subject. */
-const SUBJECT: string = "apparatus";
+const SUBJECT: string = raisedLedge.PIPE;
 
-const RIM = { type: "site", entity: SUBJECT, site: "bar" } as const;
+/** Metres of the bar that a shimmy covers. */
+const SHIMMIED: number = 0.2;
 
 /**
- * Shift one grip target 0.2 m along the world's x axis (the direction the bar
- * runs across the performer), preserving its lateral separation and attitude.
+ * Shift one grip target either way along the world's x axis (the direction the
+ * bar runs across the performer), preserving its lateral separation and attitude.
  */
-function along(of: ReturnType<typeof AutoMovieMotionHumanBar.grips>["left"]) {
+function along(of: ReturnType<typeof raisedLedge.grips>["left"], way: number) {
   return {
     type: "offset",
     of,
     transform: {
-      position: { x: 0.2, y: 0, z: 0 },
+      position: { x: way * SHIMMIED, y: 0, z: 0 },
       rotation: IDENTITY,
     },
     axes: "world",
@@ -664,25 +657,6 @@ function seatedContacts(insets: AutoMovieMotionHumanTerrain.ISlideOff["insets"])
     { part: "leftHand" as const, kind: "bear" as const, target: "on" as const, inset: insets.palms },
     { part: "rightHand" as const, kind: "bear" as const, target: "on" as const, inset: insets.palms },
   ];
-}
-
-/** The table stands behind the performer, its edge toward them. */
-const TABLE_BEHIND = {
-  position: { x: 0, y: 0.6, z: -0.2 },
-  rotation: IDENTITY,
-};
-
-/** A sole's place on top of the rim, past it from the performer. */
-function onTop(x: number) {
-  return {
-    type: "offset",
-    of: RIM,
-    transform: {
-      position: { x, y: 0, z: 0.34 },
-      rotation: IDENTITY,
-    },
-    axes: "world",
-  } as const;
 }
 
 /** The shoulders over the rim, elbows bent. */
@@ -722,27 +696,6 @@ const UPRIGHT: IAutoMovieMotionHumanExerciseKey.IKey = {
 const PERFORMER: IMotionFeatureCase.IPerformer = {
   subject: "a",
   body: "m-average",
-};
-
-const DEFAULT_GYM_BAR: barFeatures.GymBar = {
-  location: here(),
-  kind: "gym",
-  height: 2.07,
-  length: 1.15,
-  diameter: 0.031,
-  upright: 0.03,
-  mass: 27.5,
-};
-
-const DEFAULT_STAY: barFeatures.HangingEntry = {
-  grip: "overhand",
-  width: 0.6,
-  mount: { reach: 0.4, lift: 0.3, elevation: 20 },
-  out: 0.8,
-  back: 0.7,
-  shoulder: 135,
-  elbow: 110,
-  spread: 45,
 };
 
 const DEFAULT_LADDER: NonNullable<IClimbStage["ladder"]> = {
