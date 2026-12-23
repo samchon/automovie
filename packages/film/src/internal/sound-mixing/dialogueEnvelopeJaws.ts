@@ -1,4 +1,4 @@
-import { DIALOGUE_ENVELOPE_JAW } from "./DIALOGUE_ENVELOPE_JAW";
+import { DIALOGUE_JAW_OPENING_MM } from "./DIALOGUE_JAW_OPENING_MM";
 import { dialogueActivity } from "./dialogueActivity";
 
 /**
@@ -9,5 +9,5 @@ import { dialogueActivity } from "./dialogueActivity";
  * place of this function and the opening of a human adult goes.
  */
 export function dialogueEnvelopeJaws(levels: ArrayLike<number>): number[] {
-  return dialogueActivity(levels).map((activity): number => activity * DIALOGUE_ENVELOPE_JAW.maximumOpeningMm);
+  return dialogueActivity(levels).map((activity): number => activity * DIALOGUE_JAW_OPENING_MM);
 }

@@ -37,7 +37,6 @@ import { measureLipSyncLag as measureLipSyncLagInternal } from "../internal/lip-
 import { createLoudnessMeter as createLoudnessMeterInternal } from "../internal/loudness-metering/createLoudnessMeter";
 import { masterProductionSound as masterProductionSoundInternal } from "../internal/sound-limiting/masterProductionSound";
 import { dialogueEnvelopeJaws as dialogueEnvelopeJawsInternal } from "../internal/sound-mixing/dialogueEnvelopeJaws";
-import { dialogueEnvelopeJaw as dialogueEnvelopeJawInternal } from "../internal/sound-mixing/dialogueEnvelopeJaw";
 import { dialogueFrameLevels as dialogueFrameLevelsInternal } from "../internal/sound-mixing/dialogueFrameLevels";
 import { speechEndFrame as speechEndFrameInternal } from "../internal/sound-mixing/speechEndFrame";
 import { lowerFilmSoundEvents as lowerFilmSoundEventsInternal } from "../internal/sound-planning/lowerFilmSoundEvents";
@@ -102,11 +101,6 @@ export namespace AutoMovieFilmSound {
    */
   export function dialogueEnvelopeJaws(levels: ArrayLike<number>): number[] {
     return dialogueEnvelopeJawsInternal(levels);
-  }
-
-  /** Computes a dialogue jaw opening from one frame's linear RMS level. */
-  export function dialogueEnvelopeJaw(level: number): number {
-    return dialogueEnvelopeJawInternal(level);
   }
 
   /** Derives distance, arrival and spectral propagation for a sound cue. */

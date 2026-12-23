@@ -4,7 +4,7 @@ import type {
   IAutoMovieSampleDialogueMouth,
 } from "@automovie/interface";
 
-import { DIALOGUE_ENVELOPE_JAW } from "../sound-mixing/DIALOGUE_ENVELOPE_JAW";
+import { DIALOGUE_JAW_OPENING_MM } from "../sound-mixing/DIALOGUE_JAW_OPENING_MM";
 import { SOUND_FRAME_TOLERANCE } from "./SOUND_FRAME_TOLERANCE";
 import { sampleDialogueVisemeWeights } from "./sampleDialogueVisemeWeights";
 
@@ -45,7 +45,7 @@ export function sampleDialogueMouth(
     };
   const open: number = Math.min(
     1,
-    Math.max(0, jaw / DIALOGUE_ENVELOPE_JAW.maximumOpeningMm),
+    Math.max(0, jaw / DIALOGUE_JAW_OPENING_MM),
   );
   // The envelope already opens `aa` by the recorded level.
   return {
