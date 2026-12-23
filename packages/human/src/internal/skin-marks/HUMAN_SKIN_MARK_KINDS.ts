@@ -18,9 +18,11 @@ import type { IHumanSkinMarkKind } from "./IHumanSkinMarkKind";
  *   patients affected there over those affected on the face, 61 and 45 over 92
  *   percent.
  * - `scar`: 1.5 to 4 mm wide and 0.1 to 0.5 mm deep, on the cheeks.
- * - `cafeAuLait`: few and large, below the head.
+ * - `cafeAuLait`: few and large, below the head. Spots of one person share one
+ *   depth, so two that meet show no edge between them.
  * - `portWine`: few and large, mostly on the face and neck. How severe one is
- *   lies in how far it spreads, so it grows with the amount.
+ *   lies in how far it spreads, so it grows with the amount. A stain is one patch
+ *   of one depth, however many marks form it.
  * - `vitiligo`: patches without melanin.
  *
  * @reference DermNet, "Brown spots and freckles",
@@ -92,14 +94,14 @@ export const HUMAN_SKIN_MARK_KINDS: Readonly<
   cafeAuLait: {
     stream: 10,
     population: { type: "ranked", count: 24 },
-    diameterMm: 60, spread: 4, variation: 0.3, softness: 0.05, irregularity: 0.4, relief: 0,
+    diameterMm: 60, spread: 4, variation: 0, softness: 0.05, irregularity: 0.4, relief: 0,
     pigment: { melanin: { scale: 1.5, add: 0.035 }, haemoglobin: { scale: 1, add: 0 } },
     sites: { neck: 0.5, chest: 1, back: 1, abdomen: 1, arms: 1, legs: 1 },
   },
   portWine: {
     stream: 11,
     population: { type: "ranked", count: 4 },
-    onset: 0.25, diameterMm: 90, spread: 2, variation: 0.3, softness: 0.08, irregularity: 0.5, relief: 0,
+    onset: 0.25, diameterMm: 90, spread: 2, variation: 0, softness: 0.08, irregularity: 0.5, relief: 0,
     pigment: { melanin: { scale: 1, add: 0 }, haemoglobin: { scale: 4, add: 0.1 } },
     sites: { forehead: 1, cheeks: 1, neck: 1, chest: 0.02, back: 0.02, arms: 0.02, legs: 0.02 },
   },

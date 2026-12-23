@@ -12,7 +12,8 @@ import type { IHumanSkinMarkSurface } from "./IHumanSkinMarkSurface";
  * the same number, so each mark has one amount at which it arrives, and the
  * field keeps the marks that the authored amount has reached. More amount or
  * density therefore adds marks and moves none. Over `fade` a mark comes in from
- * nothing, so the skin changes smoothly with the amount.
+ * nothing, by its depth or, in a field that spreads, by its size, so the skin
+ * changes smoothly with the amount.
  *
  * A ranked population takes the marks that arrive first over the whole body
  * until its count is full. Mark `j` of `n` then arrives at the amount `j / n`, so
@@ -84,9 +85,9 @@ export function drawHumanSkinMarks(
     return weights[vertexOf(i, 0)]! + weights[vertexOf(i, 1)]! + weights[vertexOf(i, 2)]!;
   }
 
-  /** Append a mark of listed triangle `i` placed by three uniform numbers. */
+  /** Append a mark of listed triangle `i`, placed by three uniform numbers, at a share `grown` of its diameter. */
   function append(
-    i: number, ordinal: number, share: number,
+    i: number, ordinal: number, share: number, grown: number,
     u0: number, u1: number, u2: number, size: number,
   ): void {
     const a: number = vertexOf(i, 0);
@@ -108,7 +109,7 @@ export function drawHumanSkinMarks(
     out.address.push(key[2 * i]!, key[2 * i + 1]!);
     out.ordinal.push(ordinal);
     out.radius.push(
-      0.5 * field.diameterMm * AutoMovieGeometryMath.pow(field.spread, size - 1),
+      0.5 * grown * field.diameterMm * AutoMovieGeometryMath.pow(field.spread, size - 1),
     );
     out.share.push(share);
   }
@@ -142,7 +143,7 @@ export function drawHumanSkinMarks(
         else low = mid + 1;
       }
       append(
-        order[low]!, j, 1, uniform(block[1]), uniform(block[2]), uniform(block[3]),
+        order[low]!, j, 1, 1, uniform(block[1]), uniform(block[2]), uniform(block[3]),
         uniform(AutoMovieGeometryRandom.philox4x32([0, 0, j, SIZE_DRAW], stream)[0]),
       );
     }
@@ -173,7 +174,7 @@ export function drawHumanSkinMarks(
         );
     }
     append(
-      i, k, came * strength,
+      i, k, field.spreads === true ? strength : came * strength, field.spreads === true ? came : 1,
       uniform(block[0]), uniform(block[1]), uniform(block[2]), uniform(block[3]),
     );
   }

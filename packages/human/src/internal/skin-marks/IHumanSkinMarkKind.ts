@@ -11,7 +11,8 @@ export interface IHumanSkinMarkKind
   > {
   /**
    * Diameter as its first mark arrives over the diameter at the full amount. Between
-   * them the marks spread in proportion to the amount. Omitted, 1.
+   * them the marks spread in proportion to the amount, and a further mark comes in
+   * by growing from a point. Omitted, 1, and a mark comes in by its depth.
    */
   readonly onset?: number;
 

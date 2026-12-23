@@ -35,6 +35,10 @@ import { rippleHumanSkinMark } from "./rippleHumanSkinMark";
  * the root of their squared radii, so a blurred mark keeps its area-weighted
  * pigment as a filtered one does.
  *
+ * Marks of one field that overlap merge: the part they leave bare is the product
+ * of the parts each leaves, and the contrast acts once on what they cover
+ * together. Full marks therefore make one even patch at every contrast.
+ *
  * @param input The rest skin and its fields.
  * @returns The marks and their coverage sampler.
  * @throws RangeError For an input outside its documented range.
@@ -245,10 +249,10 @@ export function prepareHumanSkinMarks(
             );
             if (distance < 0) distance = 0;
           }
-          out[f] = out[f]! * (1 - contrasts[f]! * shares[m]! * coverHumanSkinMark(rMm, kernel, distance));
+          out[f] = out[f]! * (1 - shares[m]! * coverHumanSkinMark(rMm, kernel, distance));
         }
       }
-      for (let f: number = 0; f < contrasts.length; ++f) out[f] = 1 - out[f]!;
+      for (let f: number = 0; f < contrasts.length; ++f) out[f] = contrasts[f]! * (1 - out[f]!);
     },
     hasMarks(triangle: number): boolean {
       return offsets[triangle]! < offsets[triangle + 1]!;

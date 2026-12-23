@@ -228,7 +228,7 @@ test("vermilion and glabrous skin blend at their anatomical boundaries", (): voi
     assert.ok(nclose(lower[k]!, base[k]! * ratio, 1e-6)));
   // The upper border lies exactly at its 8 mm height: half vermilion.
   for (let k: number = 0; k < 3; ++k) assert.ok(nclose(border[k]!, (base[k]! + upper[k]!) / 2, 1e-6));
-  for (const outside of ["philtrum", "cheek", "back", "border2", "top"])
+  for (const outside of ["philtrum", "cheek", "back", "top"])
     assert.equal(drawn(paint, at[outside]!), undefined, outside);
   // Palmoplantar skin keeps a fifth of the melanin, so it is lighter.
   const palm: AutoMovieVector3Tuple = drawn(paint, at.palm!)!;
@@ -236,6 +236,9 @@ test("vermilion and glabrous skin blend at their anatomical boundaries", (): voi
   assert.ok(luminance(palm) > luminance(base));
   const wrist: number = luminance(drawn(paint, at.wrist!)!);
   assert.ok(wrist > luminance(base) && wrist < luminance(palm));
+  // The side of the hand lies in the band where the back's colour passes into the palm's.
+  const side: number = luminance(drawn(paint, at.border2!)!);
+  assert.ok(side > luminance(base) && side < (luminance(base) + luminance(palm)) / 2);
 });
 
 test("a nail shows blood through its bed and none through its free edge", (): void => {

@@ -27,7 +27,10 @@ import { weighHumanFaceTone } from "./weighHumanFaceTone";
  *
  * Glabrous skin takes the summed skin weight `w` of one hand's or foot's
  * joints. Its rest normal faces palmar or plantar by `c`. The weight is
- * `smoothstep(0.3, 0.8, w) smoothstep(0, 0.35, c)`. The palmar direction is
+ * `smoothstep(0, 1, w) smoothstep(-0.35, 0.65, c)`. The two colours therefore
+ * meet over about 8 mm on the side of a finger of 8 mm radius, and at the wrist
+ * and the ankle over the whole length in which the skin passes from one bone to
+ * the next. The palmar direction is
  * `s (index - hand) x (little - index)` from the rest joints. Here `s` is +1
  * on the right and -1 on the left in this right-handed frame, so it holds in
  * any rest hand pose. Plantar is -Y on the standing rest. Thresholds are Own
@@ -234,7 +237,6 @@ function glabrous(
   const vertices: number[] = [];
   const weights: number[] = [];
   for (let v: number = 0; v < count; ++v) {
-    let s0: number = 0;
     let s1: number = 0;
     let s2: number = 0;
     let s3: number = 0;
@@ -243,14 +245,14 @@ function glabrous(
     for (let s: number = 0; s < stride; ++s) {
       const g: number = groups[boneIndices[base + s]!]!;
       const w: number = skinWeights[base + s]!;
-      if (g === 0) s0 += w;
-      else if (g === 1) s1 += w;
+      if (g === 0) continue;
+      if (g === 1) s1 += w;
       else if (g === 2) s2 += w;
       else if (g === 3) s3 += w;
       else s4 += w;
     }
     let group: number = 0;
-    let bestSum: number = s0;
+    let bestSum: number = 0;
     if (s1 > bestSum) { group = 1; bestSum = s1; }
     if (s2 > bestSum) { group = 2; bestSum = s2; }
     if (s3 > bestSum) { group = 3; bestSum = s3; }
@@ -269,8 +271,8 @@ function glabrous(
       if (axis === null) continue;
       facing = (nx * axis[0] + ny * axis[1] + nz * axis[2]) / length;
     }
-    const weight: number = smoothstep(0.3, 0.8, bestSum) *
-      smoothstep(0, 0.35, facing);
+    const weight: number = smoothstep(0, 1, bestSum) *
+      smoothstep(-0.35, 0.65, facing);
     if (weight > 0) {
       vertices.push(v);
       weights.push(weight);

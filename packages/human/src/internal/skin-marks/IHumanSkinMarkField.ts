@@ -37,6 +37,9 @@ export interface IHumanSkinMarkField {
   /** Growth of `amount` over which a mark comes in; zero, at once. */
   readonly fade: number;
 
+  /** Whether a mark comes in by growing from a point at its full depth; omitted, it deepens at its full size. */
+  readonly spreads?: boolean;
+
   /** Diameter of the largest mark, millimetres. */
   readonly diameterMm: number;
 

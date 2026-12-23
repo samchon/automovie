@@ -104,11 +104,12 @@ test("every kind grows from nothing by adding marks and never moves one", (): vo
         prepare(on, lower(on, { [name]: { amount, sites: { cheeks: 1 } } })).tables[0]!;
       const now: Map<string, number> = shares(table);
       const radii: Map<string, number> = shares(table, table.radiusMm);
-      // Only a kind with an onset spreads, by at most a few percent for a hundredth of the amount.
+      // Only a kind with an onset spreads. A hundredth of the amount is a tenth of the time in which
+      // a mark comes in, so it adds at most a tenth of the largest radius and the spread of all marks.
       for (const [mark, radius] of sizes) {
         const wider: number = radii.get(mark)! / radius;
         if (HUMAN_SKIN_MARK_KINDS[name].onset === undefined) assert.equal(wider, 1, `${name} changes size`);
-        else assert.ok(wider > 1 && (amount !== 0.31 || wider < 1.05), `${name} spreads by ${wider}`);
+        else assert.ok(wider > 1 && (amount !== 0.31 || radii.get(mark)! - radius < 0.11 * HUMAN_SKIN_MARK_KINDS[name].diameterMm / 2), `${name} spreads by ${wider}`);
       }
       sizes = radii;
       for (const [mark, share] of before) {
@@ -140,6 +141,33 @@ test("a port-wine stain spreads to its whole size with the amount", (): void => 
     // A mild stain covers less than a quarter of the skin that a severe one covers.
     assert.ok((widest(0.25) / whole) ** 2 < 0.25);
   }
+});
+
+test("marks of one kind that meet make one patch of one depth", (): void => {
+  const on: ISheet = sheet(100);
+  const marks: IHumanSkinMarks = prepare(on, [field(on, {
+    population: { type: "ranked", count: 12 }, diameterMm: 40, spread: 1.5, fade: 0, contrast: 0.6, irregularity: 0.4,
+  })], 0);
+  const { centre, count, radiusMm }: IHumanSkinMarkTable = marks.tables[0]!;
+  let met: number = 0;
+  let bare: number = 0;
+  for (let x: number = 0.5; x < 100; ++x)
+    for (let y: number = 0.5; y < 100; ++y) {
+      const [cover]: number[] = read(on, marks, x, y);
+      // Marks that reach here with their whole inner disc.
+      const over: number = Array.from({ length: count }, (_: unknown, m: number): number =>
+        Number(Math.hypot(1000 * centre[3 * m]! - x, 1000 * centre[3 * m + 1]! - y) < 0.59 * radiusMm[m]!),
+      ).reduce((sum: number, one: number): number => sum + one, 0);
+      assert.ok(cover === 0 || nclose(cover!, 0.6, 1e-12), `${cover} at ${x}, ${y}`);
+      if (over > 0) assert.ok(cover! > 0);
+      if (over > 1) ++met;
+      if (cover === 0) ++bare;
+    }
+  assert.ok(met > 100 && bare > 100, `${met} met, ${bare} bare`);
+  // A port-wine stain has one depth at every amount, also while a further mark comes in.
+  for (const amount of [0.01, 0.3, 0.55, 1])
+    assert.ok(prepare(sheet(600), lower(sheet(600), { portWine: { amount, sites: { cheeks: 1 } } })).tables[0]!
+      .share.every((value: number): boolean => value === 1), String(amount));
 });
 
 test("a seed fixes a kind's pattern whatever else is asked for", (): void => {

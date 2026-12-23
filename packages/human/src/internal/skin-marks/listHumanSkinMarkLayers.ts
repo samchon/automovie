@@ -78,6 +78,7 @@ export function listHumanSkinMarkLayers(
       name, seed: own, stream: kind.stream, population: kind.population, amount: mark.amount, fade: FADE,
       diameterMm: diameterMm * (onset + (1 - onset) * mark.amount), spread: kind.spread, contrast, variation: kind.variation, softness: kind.softness,
       irregularity: kind.irregularity, relief: kind.relief, ink: kind.pigment, weights: weigh(shares),
+      ...(kind.onset === undefined ? {} : { spreads: true }),
       ...(closed === undefined ? {} : { closed }),
     });
   }
