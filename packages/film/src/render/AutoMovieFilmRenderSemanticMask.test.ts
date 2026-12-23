@@ -82,6 +82,13 @@ describe("AutoMovieFilmRenderSemanticMask", (): void => {
     assert.equal(error.semanticId, `node:${duplicate.id}`);
   });
 
+  test("a formation has a colour of its own beside the nodes of the scene", (): void => {
+    const formations = [{ id: "guard" }, { id: "crowd" }] as unknown as IAutoMovieRenderSubject["formations"];
+    const entries = maskOf({ ...subject(), formations }).entries;
+    assert.deepEqual(entries.filter(({ kind }) => kind === "formation").map(({ nodes }) => nodes), [["formation:crowd"], ["formation:guard"]]);
+    assert.equal(new Set(entries.map(({ color }) => JSON.stringify(color))).size, 7);
+  });
+
   test("admits the palette limit and reports the budget required beyond it", (): void => {
     const limit: number = AutoMovieFilmSemanticMaskColors;
     const required: number = limit + 1;

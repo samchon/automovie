@@ -8,6 +8,11 @@ export namespace AutoMovieFilmRenderNode {
     return `flame:${node}/${cue}`;
   }
 
+  /** Name of the viewer group drawing the members of one formation. */
+  export function autoMovieFormationNodeName(formation: string): string {
+    return `formation:${formation}`;
+  }
+
   /** Name of the viewer object drawing one fluid domain's free surface. */
   export function autoMovieFluidSurfaceNodeName(domain: string): string {
     return `water:${domain}`;

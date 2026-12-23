@@ -52,6 +52,15 @@ export function collectClaims(subject: IAutoMovieRenderSubject): IClaim[] {
       nodes: [`instance-set:${instanceSet.id}`],
       slot: null,
     });
+  // @todo A formation has one colour for all its members, because the renderer
+  // does not name the member behind each instance of its batches as it does for
+  // an instance set. Once it does, each member gets a slot of its own.
+  // A particle effect has none, because the mask would paint the square of a
+  // particle and not its shape. It follows once the renderer cuts that shape.
+  for (const { id } of subject.formations ?? []) {
+    const name: string = AutoMovieFilmRenderNode.autoMovieFormationNodeName(id);
+    claims.push({ id: name, kind: "formation", label: null, owner: null, nodes: [name], slot: null });
+  }
   for (const body of subject.waterBodies ?? [])
     claims.push({
       id: `water-body:${body.id}`,
