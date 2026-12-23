@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieFilmLayer,
+  IAutoMovieFilmStack,
   IAutoMovieProductionReader,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -24,7 +25,12 @@ export function replayMotionTake(
       ? [picture.outgoing, picture.incoming].find(
           (entry: IAutoMovieFilmLayer): boolean => entry.entryId === cut.occurrence.entryId,
         )
-      : picture.type === "play" ? picture : undefined;
+      : picture.type === "stack"
+        ? picture.layers.find(
+            ({ layer: entry }: IAutoMovieFilmStack.IShare): boolean =>
+              entry.entryId === cut.occurrence.entryId,
+          )?.layer
+        : picture.type === "play" ? picture : undefined;
   if (layer?.entryId !== cut.occurrence.entryId)
     throw new Error("The admitted take occurrence is absent from its retained frame.");
   return {

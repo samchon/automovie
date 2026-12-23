@@ -133,6 +133,27 @@ export function planOtioClips(props: IAutoMovieExportTimeline): {
           reason:
             "OpenTimelineIO names no dip through black, so the fade is a custom transition the recipient may draw as a cut.",
         });
+      if (incoming?.curve)
+        losses.push({
+          kind: "transition",
+          path: `sequence.entries[${index - 1}].play.transition.curve`,
+          reason:
+            "An OpenTimelineIO transition holds no weights, so the recipient draws its own curve.",
+        });
+      const outgoing: Omit<IAutoMovieTransition, "location"> | null =
+        row.play.transition;
+      if (
+        incoming &&
+        outgoing &&
+        incoming.outOffset + outgoing.inOffset >
+          row.end - row.start + roundoff(operations, longest)
+      )
+        losses.push({
+          kind: "transition",
+          path: `sequence.entries[${index}].play.transition`,
+          reason:
+            "This blend starts before the one before it ends. A recipient that allows two pictures at a time may shorten or refuse it.",
+        });
       const rate: IAutoMovieProductionFrameRate = take?.frameRate ?? frameRate;
       const baked: number = take?.playbackRate ?? 1;
       const transition: IOtioClip.ITransition | null =

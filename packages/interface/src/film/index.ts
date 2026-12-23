@@ -18,6 +18,7 @@ export type * from "./IAutoMovieFilmFrameClock";
 export type * from "./IAutoMovieFilmLayer";
 export type * from "./IAutoMovieFilmSequenceKey";
 export type * from "./IAutoMovieFilmShotKey";
+export type * from "./IAutoMovieFilmStack";
 export type * from "./IAutoMovieFilmView";
 export type * from "./IAutoMovieProductionReader";
 export type * from "./IAutoMovieShotReader";

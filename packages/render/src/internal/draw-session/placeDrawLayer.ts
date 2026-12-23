@@ -4,6 +4,7 @@ import type {
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 
+import { pictureLayers } from "./pictureLayers";
 import { readLayerTime } from "./readLayerTime";
 import { readProductionPicture } from "./readProductionPicture";
 
@@ -30,11 +31,9 @@ export async function placeDrawLayer(
   if (seconds >= 0 && seconds <= production.duration) {
     const { live, picture } = readProductionPicture(production, seconds);
     if (live === entryId) return scene.seek(seconds);
-    if (scene.seekShot && picture.type === "blend") {
-      const other = picture.outgoing.entryId === live ? picture.incoming : picture.outgoing;
-      if (other.entryId === entryId)
-        return scene.seekShot(layer.shot, other.view.shotSecond, seconds);
-    }
+    const other = pictureLayers(picture).find((one): boolean => one.entryId === entryId);
+    if (scene.seekShot && other)
+      return scene.seekShot(layer.shot, other.view.shotSecond, seconds);
   }
   if (scene.seekShot)
     return scene.seekShot(layer.shot, readLayerTime(production, entryId, seconds), seconds);

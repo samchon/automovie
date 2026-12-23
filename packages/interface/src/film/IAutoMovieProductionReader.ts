@@ -11,6 +11,7 @@ import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmBlend } from "./IAutoMovieFilmBlend";
 import type { IAutoMovieFilmFiller } from "./IAutoMovieFilmFiller";
 import type { IAutoMovieFilmLayer } from "./IAutoMovieFilmLayer";
+import type { IAutoMovieFilmStack } from "./IAutoMovieFilmStack";
 import type { IAutoMovieFilmView } from "./IAutoMovieFilmView";
 
 /**
@@ -171,6 +172,10 @@ export namespace IAutoMovieProductionReader {
     readonly live: string | null;
     /** Entry with the greatest picture weight, live on ties and null in a gap. */
     readonly shown: string | null;
-    readonly picture: IAutoMovieFilmLayer<View> | IAutoMovieFilmBlend<View> | IAutoMovieFilmFiller;
+    readonly picture:
+      | IAutoMovieFilmLayer<View>
+      | IAutoMovieFilmBlend<View>
+      | IAutoMovieFilmStack<View>
+      | IAutoMovieFilmFiller;
   }
 }

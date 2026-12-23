@@ -47,5 +47,6 @@ export type * from "./IAutoMovieSurfaceGraphicLayerRect";
 export type * from "./IAutoMovieSurfaceGraphicLayerText";
 export type * from "./IAutoMovieSurfaceGraphicTrack";
 export type * from "./IAutoMovieTransition";
+export type * from "./IAutoMovieTransitionKey";
 export type * from "./IAutoMovieTrim";
 export type * from "./shot";

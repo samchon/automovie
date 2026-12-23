@@ -35,6 +35,14 @@ describe("composeDrawLayers", (): void => {
     });
   });
 
+  test("gives every layer its own slot where blends overlap", (): void => {
+    const later: IAutoMoviePlaybackLayer = { ...outgoing, entry: 2, shot: "yard", time: 0.25 };
+    assert.deepEqual(
+      composeDrawLayers([outgoing, live, later], live)?.layers.map(({ slot }): number => slot),
+      [0, 1, 2],
+    );
+  });
+
   test("drops layers of no weight and reports no shown layer when the shown one is dropped", (): void => {
     const faded: IAutoMoviePlaybackLayer = { ...live, weight: 0 };
     assert.deepEqual(composeDrawLayers([outgoing, faded], faded), {

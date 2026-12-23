@@ -192,10 +192,13 @@ export class ProductionReader implements IAutoMovieProductionReader {
       layers.push({ type: "play", entryId, view: publish(view.value, displayTime(local)) });
     }
     const outgoing: IAutoMovieFilmLayer<View> = layers[0]!;
+    if (layers.length > 2) return { success: true, value: { productionSecond, live, shown, picture: {
+      type: "stack", layers: layers.map((layer: IAutoMovieFilmLayer<View>, i: number) => ({ layer, weight: weights[i]! })),
+    } } };
     if (layers.length === 1) return { success: true, value: { productionSecond, live, shown, picture: outgoing } };
     return { success: true, value: { productionSecond, live, shown, picture: {
       type: "blend", outgoing, incoming: layers[1]!, kind: first.entry.play.transition!.kind,
-      weights,
+      weights: [weights[0]!, weights[1]!],
     } } };
   }
 }

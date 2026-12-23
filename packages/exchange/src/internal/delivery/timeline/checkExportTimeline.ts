@@ -184,7 +184,8 @@ export function checkExportTimeline(
         b !== null &&
         a.kind === b.kind &&
         close(a.inOffset, b.inOffset) &&
-        close(a.outOffset, b.outOffset))
+        close(a.outOffset, b.outOffset) &&
+        JSON.stringify(a.curve) === JSON.stringify(b.curve))
     );
   }
 }

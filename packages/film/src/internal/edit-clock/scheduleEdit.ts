@@ -32,7 +32,8 @@ export function scheduleEdit(edit: IEdit): ReturnType<IAutoMovieCompilerFilm["sc
     while (deliveredCut.length < edit.spans.length && subtractTime(t, edit.spans[deliveredCut.length]!.end).n >= 0n)
       close(index);
     const active: ISpan[] = activeSpans(edit, t, false);
-    const first: string = active[0]!.entry.entryId;
+    const entries: [string, ...string[]] = [active[0]!.entry.entryId];
+    for (const { entry } of active.slice(1)) entries.push(entry.entryId);
     const sources: IAutoMovieCompilerFilm.ISource[] = [];
     for (const span of active) {
       if (!span.entry.play) continue;
@@ -40,9 +41,9 @@ export function scheduleEdit(edit: IEdit): ReturnType<IAutoMovieCompilerFilm["sc
       sources.push({ entryId: span.entry.entryId, shotId: span.entry.play.shotId,
         shotSecond: displayTime(second), filmSecond: displayTime(addTime(span.origin, second)) });
     }
-    const { live, shown, transition } = pictureIdentity(active, t, false);
+    const { live, shown, transition, weights } = pictureIdentity(active, t, false);
     frames.push({ index, productionSecond: displayTime(t), sources, live, shown, transition,
-      entries: active[1] ? [first, active[1].entry.entryId] : [first] });
+      entries, ...(active.length > 2 ? { weights } : {}) });
   }
   while (deliveredCut.length < edit.spans.length) close(edit.count);
   return { success: true, value: { rate: { ...edit.display.rate }, frames, deliveredCut,

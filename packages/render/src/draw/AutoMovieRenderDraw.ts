@@ -152,8 +152,8 @@ export namespace AutoMovieRenderDraw {
   export interface ICompositeLayer {
     /** The planned playback layer. */
     layer: IAutoMoviePlaybackLayer;
-    /** Held display slot: 1 for the live layer, 0 for the outgoing one. */
-    slot: 0 | 1;
+    /** Held display slot: 1 for the live layer, 0, 2, 3 and on for the others. */
+    slot: number;
     /**
      * Blend weight in (0, 1].
      *
@@ -176,7 +176,7 @@ export namespace AutoMovieRenderDraw {
   /**
    * Compose positive-weight transition layers in plan order.
    *
-   * Use slot 0 for the outgoing layer and 1 for live. Place the shown layer last.
+   * Use slot 1 for live and 0, 2, 3 and on for the others. Place the shown layer last.
    * Return null outside a transition.
    */
   export function composeLayers(

@@ -26,6 +26,11 @@ export function frameSamples(
         alpha: frame.transition.progress,
         kind: frame.transition.kind,
       },
+      ...(frame.weights === undefined ? {} : {
+        layers: frame.sources.map(({ shotId, shotSecond }, i: number): IAutoMovieSequenceRenderFrame.ILayer => ({
+          shot: shotId, shotTimeSeconds: shotSecond, weight: frame.weights![i]!,
+        })),
+      }),
     };
   });
 }
