@@ -36,6 +36,13 @@ export const AREA_LIGHT: ILightKind<IAutoMovieAreaLight, THREE.RectAreaLight> = 
       "uniform vec3 uColor#;", "uniform vec3 uPosition#;", "uniform vec3 uDirection#;",
       "uniform vec3 uAcross#;", "uniform vec3 uUp#;",
     ].join("\n"),
+    // Only the air before the panel is lit.
+    reach:
+      "float before = dot(origin - uPosition#, uDirection#); float toFront = dot(ray, uDirection#);" +
+      " if (toFront > 0.0) near = max(near, -before / toFront);" +
+      " else if (toFront < 0.0) far = min(far, -before / toFront);" +
+      " else if (before <= 0.0) far = near;",
+    source: { centre: "uPosition#", spread: "length(uAcross# + uUp#)" },
     statements:
       "vec3 toward = normalize(uPosition# - x); vec3 e = uColor# * panel(x, uPosition#, uAcross#, uUp#, uDirection#);",
     values: (light: THREE.RectAreaLight): Record<string, IMediumShading.Value> => {

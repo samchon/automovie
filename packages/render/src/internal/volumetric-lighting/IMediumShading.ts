@@ -12,6 +12,27 @@ export interface IMediumShading<Light extends THREE.Light = THREE.Light> {
   readonly uniforms: string;
 
   /**
+   * Statements that narrow `float near` and `float far`, the metres along the
+   * unit ray `ray` from `origin` between which the light can reach. They may
+   * leave places the light misses, and must leave none out that it reaches.
+   */
+  readonly reach: string;
+
+  /**
+   * Where the light comes from, or null for light that falls alike everywhere.
+   */
+  readonly source: null | {
+    /** Expression of its centre. */
+    readonly centre: string;
+
+    /**
+     * Expression of the distance in metres within which its light stops growing
+     * toward the centre.
+     */
+    readonly spread: string;
+  };
+
+  /**
    * Statements that declare `vec3 toward`, the unit direction from the place
    * `x` to the light, and `vec3 e`, the illuminance on a surface that faces it.
    */

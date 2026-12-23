@@ -23,6 +23,8 @@ export const DIRECTIONAL_LIGHT: ILightKind<IAutoMovieDirectionalLight, THREE.Dir
   medium: {
     functions: [],
     uniforms: "uniform vec3 uColor#;\nuniform vec3 uDirection#;",
+    reach: "",
+    source: null,
     statements: "vec3 toward = -uDirection#; vec3 e = uColor#;",
     values: (light: THREE.DirectionalLight): Record<string, IMediumShading.Value> => ({
       uDirection: readLightRay(light).direction,

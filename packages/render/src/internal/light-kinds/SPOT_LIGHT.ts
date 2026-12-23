@@ -5,6 +5,7 @@ import { aimLight } from "../environment-lighting/aimLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
 import type { IMediumShading } from "../volumetric-lighting/IMediumShading";
 import type { ILightKind } from "./ILightKind";
+import { LIGHT_REACH_GLSL } from "./LIGHT_REACH_GLSL";
 import { LIGHT_WINDOW_GLSL } from "./LIGHT_WINDOW_GLSL";
 import { readLightRay } from "./readLightRay";
 
@@ -34,11 +35,15 @@ export const SPOT_LIGHT: ILightKind<IAutoMovieSpotLight, THREE.SpotLight> = {
   faces: 1,
   areaTables: false,
   medium: {
-    functions: [LIGHT_WINDOW_GLSL],
+    functions: [LIGHT_WINDOW_GLSL, LIGHT_REACH_GLSL.sphere, LIGHT_REACH_GLSL.cone],
     uniforms: [
       "uniform vec3 uColor#;", "uniform vec3 uPosition#;", "uniform vec3 uDirection#;",
       "uniform float uRange#;", "uniform float uCone#;", "uniform float uInnerCone#;",
     ].join("\n"),
+    reach:
+      "reachSphere(origin, ray, uPosition#, uRange#, near, far);" +
+      " reachCone(origin, ray, uPosition#, uDirection#, uCone#, near, far);",
+    source: { centre: "uPosition#", spread: "0.1" },
     statements:
       "vec3 offset = uPosition# - x; float d2 = dot(offset, offset); vec3 toward = offset * inversesqrt(max(d2, 1e-12));" +
       " float axial = dot(-toward, uDirection#);" +

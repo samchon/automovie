@@ -71,8 +71,9 @@ describe("buildMediumShader", (): void => {
 
   test("unrolls one term per light, with a cone test only for a spot and a shadow call only for a shadowed light", (): void => {
     const shader: string = buildMediumShader([light("spot", null), light("point", "point"), light("directional", null)]);
-    const terms: string[] = shader.split("\n").filter((line: string): boolean => line.includes("light += visible"));
+    const terms: string[] = shader.split(/^vec3 scatter\d\(/mu).slice(1);
     assert.equal(terms.length, 3);
+    assert.equal(shader.match(/inscatter \+= scatter\d\(/gu)?.length, 3);
     const [spot = "", point = "", sun = ""] = terms;
     assert.match(spot, /uCone0/u);
     assert.doesNotMatch(point, /uCone1/u);
@@ -81,6 +82,9 @@ describe("buildMediumShader", (): void => {
     assert.match(spot, /float visible = 1\.0;/u);
     assert.match(point, /float visible = shadow1\(x\);/u);
     assert.match(sun, /vec3 toward = -uDirection2;/u);
+    // A shadow's edge can hide between few samples.
+    assert.match(spot, /int count = 4;/u);
+    assert.match(point, /int count = 64;/u);
   });
 
   test("never indexes a sampler array, which GLSL ES 3.00 allows only with constant expressions", (): void => {
