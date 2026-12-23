@@ -29,8 +29,9 @@ export namespace IAutoMovieMeshSweep {
     rows?: readonly number[];
 
     /**
-     * Samples per loop unless parameter correspondence supplies a polygon's
-     * corners. Supply a safe integer of at least three; the default is 32.
+     * Samples per loop, a safe integer of at least three. Only a sweep whose
+     * every loop is a polygon under parameter correspondence may omit it, since
+     * those rings keep the polygon's corners; any other sweep is refused.
      *
      * @minimum 3
      * @maximum 9007199254740991

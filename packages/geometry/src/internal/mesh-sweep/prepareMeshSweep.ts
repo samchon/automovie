@@ -5,7 +5,6 @@ import type {
   IAutoMovieProfilePoint,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
-  IAutoMovieSweep,
   IAutoMovieSweepFrame,
   IAutoMovieSweepSection,
   IAutoMovieVector3,
@@ -20,9 +19,9 @@ import type { ICompiledSweepSurface } from "./ICompiledSweepSurface";
 import type { ISweepMeshCap } from "./ISweepMeshCap";
 import type { ISweepMeshRing } from "./ISweepMeshRing";
 import type { ISweepSectionRow } from "./ISweepSectionRow";
-import { SWEEP_RING_COLUMNS } from "./SWEEP_RING_COLUMNS";
 import { chordShares } from "./chordShares";
 import { compileSweepResult } from "./compileSweepResult";
+import { countSweepLoopPoints } from "./countSweepLoopPoints";
 import { emitSweepMesh } from "./emitSweepMesh";
 
 /** Prepare admissible rings and cap triangles before writing geometry buffers. */
@@ -46,28 +45,11 @@ export function prepareMeshSweep(
         path: `$input.rows[${k}]`, value: u,
       });
   }
-  const columns: number = props.columns ?? SWEEP_RING_COLUMNS;
-  if (columns < 3)
-    return refuseGeometry("mesh", "sweep mesh columns must be an integer of at least 3", {
-      path: "$input.columns", value: columns,
-    });
+  const counts: ReturnType<typeof countSweepLoopPoints> = countSweepLoopPoints(props);
+  if (!counts.success) return counts;
   // parameters of each loop's ring points: a polygon's corners under parameter correspondence, even otherwise
-  const parameters: number[][] = Array.from(
-    { length: surface.loops },
-    (_: unknown, l: number): number[] => {
-      const first: IAutoMovieSweep.IStation = props.sweep.stations[0]!;
-      const section: IAutoMovieSweepSection =
-        l === 0 ? first.section : first.holes![l - 1]!;
-      const n: number =
-        props.sweep.correspondence === "parameter" &&
-        section.type === "polygon"
-          ? section.points.length
-          : columns;
-      return Array.from(
-        { length: n },
-        (__: unknown, k: number): number => k / n,
-      );
-    },
+  const parameters: number[][] = counts.value.map((n: number): number[] =>
+    Array.from({ length: n }, (_: unknown, k: number): number => k / n),
   );
   const length: number = surface.path.length;
   const scalePoint: ICompiledSweepSurface["scalePoint"] = surface.scalePoint;

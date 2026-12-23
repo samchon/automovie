@@ -403,12 +403,12 @@ describe("AutoMovieGeometryConstructionProfileGrid.create", (): void => {
         curves[6]?.kind === "axis" &&
         curves[6].points[7] === 0.02,
     );
-    for (const options of [{ steps: 0 }, { phases: 4 }, { phases: 10 }]) {
+    for (const options of [{ phases: 8, steps: 0 }, { phases: 4, steps: 2 }, { phases: 10, steps: 2 }]) {
       const rejected = AutoMovieGeometryConstruction.sampleConstructionCurves(
         { chains: [], surfaces: [], diagnostics: [] },
         options,
       );
-      const field = options.steps === undefined ? "phases" : "steps";
+      const field = options.steps === 0 ? "steps" : "phases";
       check(
         "sampling rejects invalid " +
           field +

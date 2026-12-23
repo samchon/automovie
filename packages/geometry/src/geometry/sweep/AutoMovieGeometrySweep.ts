@@ -667,7 +667,7 @@ export namespace AutoMovieGeometrySweep {
    * Triangulate a sweep with normals and metric UVs.
    *
    * Rows default to spine-point chord shares. Parameter-corresponding polygons
-   * retain their corners, and other loops default to 32 samples. Caps and flat
+   * retain their corners, and every other loop takes `columns`. Caps and flat
    * shading are enabled by default.
    *
    * The author controls self-intersection.
@@ -676,7 +676,8 @@ export namespace AutoMovieGeometrySweep {
    * @param props.rows Spine parameters of the rings, at least two, strictly
    *   increasing from 0 to 1; omitted, the spine points' chord-length shares.
    * @param props.columns Points per loop for a section that is not a polygon
-   *   under parameter correspondence, at least 3; omitted, 32.
+   *   under parameter correspondence, at least 3; such a section is refused
+   *   without it.
    * @param props.caps Whether to close both ends; omitted, true.
    * @param props.shading `flat` or `smooth`; omitted, `flat`.
    * @returns A new mesh with normals and metric UVs, or a chart or ring finding.

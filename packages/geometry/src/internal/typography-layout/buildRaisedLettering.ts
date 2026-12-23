@@ -8,7 +8,6 @@ import type {
 
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { extrudePlanarRegion } from "../planar-region/extrudePlanarRegion";
-import { TOLERANCE } from "./TOLERANCE";
 import { layoutText } from "./layoutText";
 import { regionsOfGlyph } from "./regionsOfGlyph";
 
@@ -19,7 +18,7 @@ export function buildRaisedLettering(
     throw new Error(
       `Raised lettering depth must be positive, not ${props.depth}`,
     );
-  const tolerance: number = props.tolerance ?? TOLERANCE;
+  const { tolerance }: typeof props = props;
   const checked: ReturnType<typeof layoutText> = layoutText(props);
   if (!checked.success) throw new Error(checked.errors[0]!.reason);
   const layout: IAutoMovieLayoutText.IResult = checked.value;

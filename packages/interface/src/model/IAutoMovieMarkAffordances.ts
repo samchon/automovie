@@ -18,8 +18,7 @@ export namespace IAutoMovieMarkAffordances {
      * Length of the arrow along each frame's `+Y`, metres.
      *
      * @exclusiveMinimum 0
-     * @default 0.12
      */
-    arrow?: number | undefined;
+    arrow: number;
   }
 }

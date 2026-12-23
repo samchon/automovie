@@ -29,7 +29,7 @@ import { GalleryArchetype } from "./GalleryArchetype";
  */
 export namespace GalleryStage {
   /** Maximum affordance mark arrow length, metres, matching the geometry default. */
-  const DEFAULT_MARK_ARROW: number = 0.12;
+  const LONGEST_MARK_ARROW: number = 0.12;
 
   /**
    * Side in metres of one cell of the floor grid for a subject of a size: a
@@ -388,12 +388,12 @@ export namespace GalleryStage {
       AutoMovieRenderSceneLayout.buildModel(built.archetype);
     model.object.name = "subject";
     const box: THREE.Box3 = new THREE.Box3().setFromObject(model.object);
-    // An arrow a fifth of the model's diagonal, never longer than the
-    // default 0.12 m mark arrow, so a mug's contacts are not drawn larger than the mug.
+    // An arrow a fifth of the model's diagonal, never longer than
+    // 0.12 m, so a mug's contacts are not drawn larger than the mug.
     const arrow: number = Math.max(
       0.01,
       Math.min(
-        DEFAULT_MARK_ARROW,
+        LONGEST_MARK_ARROW,
         0.2 * box.getSize(new THREE.Vector3()).length(),
       ),
     );

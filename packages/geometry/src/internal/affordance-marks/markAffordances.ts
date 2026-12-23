@@ -20,7 +20,7 @@ export function markAffordances({
   path,
   affordances,
   placement,
-  arrow = 0.12,
+  arrow,
 }: IAutoMovieMarkAffordances.IProps): IAutoMovieMark[] {
   return affordances.flatMap(
     (affordance: IAutoMovieAffordance): IAutoMovieMark[] => {

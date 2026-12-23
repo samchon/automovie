@@ -17,17 +17,17 @@ export function sampleConstructionCurves(
     IAutoMovieConstructionRealization.IRealization,
     "chains" | "surfaces" | "diagnostics"
   >,
-  options?: IAutoMovieSampleConstructionCurves.IOptions,
+  options: IAutoMovieSampleConstructionCurves.IOptions,
 ): IAutoMovieResult<IAutoMovieConstructionCurve[], IAutoMovieGeometryError> {
   /*
    * Samples per ring.
    */
-  const phases: number = options?.phases ?? 48;
+  const phases: number = options.phases;
 
   /*
    * Subdivisions of each station interval along a guide and the axis.
    */
-  const steps: number = options?.steps ?? 8;
+  const steps: number = options.steps;
   const curves: IAutoMovieConstructionCurve[] = [];
   function refuse(
     reason: string,

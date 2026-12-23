@@ -178,6 +178,7 @@ export namespace GalleryArchetype {
     // the mark it makes for a contact of that kind.
     const mark: IAutoMovieMark | undefined = AutoMovieGeometryAffordanceMarks.of({
       path: "probe",
+      arrow: 1,
       affordances: [
         {
           id: "probe",

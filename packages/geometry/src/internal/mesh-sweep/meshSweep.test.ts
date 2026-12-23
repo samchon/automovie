@@ -120,6 +120,11 @@ describe("meshSweep", () => {
       meshSweep({ ...base, columns: 2 }),
       /sweep mesh columns must be an integer of at least 3/,
     );
+    // Rings matched by direction take no corners from the polygon.
+    refuses(
+      meshSweep({ sweep: { ...base.sweep, correspondence: "direction" } }),
+      /needs columns/,
+    );
   });
 });
 

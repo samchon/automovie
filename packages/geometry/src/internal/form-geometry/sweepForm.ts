@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { SWEEP_RING_COLUMNS } from "../mesh-sweep/SWEEP_RING_COLUMNS";
+import { countSweepLoopPoints } from "../mesh-sweep/countSweepLoopPoints";
 import { meshSweep } from "../mesh-sweep/meshSweep";
 import type { IFormBudget } from "./IFormBudget";
 import { finishFormMesh } from "./finishFormMesh";
@@ -21,19 +21,13 @@ export function sweepForm(
   budget: IFormBudget,
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
   const first: IAutoMovieSweep.IStation | undefined = props.sweep.stations[0];
-  const columns: number = props.columns ?? SWEEP_RING_COLUMNS;
   if (!first)
     return refuseGeometry("surface", "A sweep needs a section.", { path: "$input.sweep.stations" });
-  if (!Number.isSafeInteger(columns) || columns < 3)
-    return refuseGeometry("mesh", "Specify at least three whole columns.", {
-      path: "$input.columns", value: columns,
-    });
+  const counts: ReturnType<typeof countSweepLoopPoints> = countSweepLoopPoints(props);
+  if (!counts.success) return counts;
   const rows: number = props.rows?.length ?? props.sweep.spine.points.length;
   const holes: number = first.holes?.length ?? 0;
-  let width: number = 0;
-  for (const loop of [first.section, ...(first.holes ?? [])])
-    width += props.sweep.correspondence === "parameter" && loop.type === "polygon"
-      ? loop.points.length : columns;
+  const width: number = counts.value.reduce((sum: number, count: number): number => sum + count, 0);
   const walls: number = 6 * width * (rows - 1);
   const ends: number = props.caps === false ? 0 : 2;
   const failure: ReturnType<typeof formCapacityFailure> = formCapacityFailure(

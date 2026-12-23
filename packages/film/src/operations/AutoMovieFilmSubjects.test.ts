@@ -1579,6 +1579,7 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
       AutoMovieGeometryService.lowerServiceNetwork({
         network,
         environment,
+        sides: 8,
       });
     assert.ok(admitted.success);
     const lowered: typeof admitted.value = admitted.value;
@@ -1694,6 +1695,7 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
           penetrations: [],
         })),
         environment,
+        sides: 8,
       });
     assert.equal(graphDefect.success, false);
     assert.equal(graphDefect.value, null);
@@ -1707,6 +1709,7 @@ describe("AutoMovieGeometryService.lowerServiceNetwork", (): void => {
           slope: 0,
         })),
         environment,
+        sides: 8,
       });
     assert.equal(zoneDefect.success, false);
     assert.equal(zoneDefect.value, null);
@@ -3877,8 +3880,8 @@ test("a merged shot keeps the networks with their generated runs in subject orde
   const environment = serviceEnvironment();
   const first = serviceNetwork();
   const second = { ...serviceNetwork(), id: "extension" };
-  const left = AutoMovieFilmSubjects.stageServiceNetwork({ network: first, environment });
-  const right = AutoMovieFilmSubjects.stageServiceNetwork({ network: second, environment });
+  const left = AutoMovieFilmSubjects.stageServiceNetwork({ network: first, environment, sides: 8 });
+  const right = AutoMovieFilmSubjects.stageServiceNetwork({ network: second, environment, sides: 8 });
   assert.ok(left.success && right.success);
   const shot = AutoMovieFilmSubjects.mergeContributions([left.value, { landmarks: [] }, right.value]);
   assert.deepEqual(shot.serviceNetworks, [first, second]);
@@ -3888,6 +3891,6 @@ test("a merged shot keeps the networks with their generated runs in subject orde
   const ids = [first, second].flatMap((network) => network.segments.map((run) => network.id + "/" + run.id));
   assert.deepEqual(shot.models?.map(({ id }) => id), ids);
   assert.deepEqual(shot.set?.map(({ model }) => model), ids);
-  const invalid = AutoMovieFilmSubjects.stageServiceNetwork({ network: { ...first, environment: "missing" }, environment });
+  const invalid = AutoMovieFilmSubjects.stageServiceNetwork({ network: { ...first, environment: "missing" }, environment, sides: 8 });
   assert.ok(!invalid.success && invalid.value === null);
 });

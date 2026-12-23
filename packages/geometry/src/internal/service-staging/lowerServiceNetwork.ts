@@ -14,7 +14,6 @@ import { validateWetZones } from "../service-drainage/validateWetZones";
 import {
   validateServiceNetwork,
 } from "../service-network/validateServiceNetwork";
-import { DEFAULT_SIDES } from "./DEFAULT_SIDES";
 import { across } from "./across";
 import { section } from "./section";
 
@@ -22,8 +21,7 @@ import { section } from "./section";
 export function lowerServiceNetwork(
   props: IAutoMovieLowerServiceNetwork.IProps,
 ): IAutoMovieLowerServiceNetwork.IResult {
-  const { network, environment }: typeof props = props;
-  const sides: number = props.sides ?? DEFAULT_SIDES;
+  const { network, environment, sides }: typeof props = props;
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
   if (
     sides < 3 ||
@@ -38,7 +36,7 @@ export function lowerServiceNetwork(
       value: sides,
       expected: "A safe integer of at least 3 sides",
       reason: `A swept service run needs at least 3 sides, but ${sides} was requested`,
-      fix: "Set sides to a safe integer of at least 3, or omit it to use the default.",
+      fix: "Set sides to a safe integer of at least 3.",
     });
   // A smooth wall has one seam vertex per ring. Two caps need one
   // vertex per side each. Both position and index lists are JS arrays.

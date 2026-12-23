@@ -113,6 +113,7 @@ describe("AutoMovieGeometryTypography", (): void => {
         text,
         size: 1,
         box: { width: 2, height: 1 },
+        tolerance,
       });
     }
     const o: IAutoMovieTessellation = build("O");
@@ -178,6 +179,7 @@ describe("AutoMovieGeometryTypography", (): void => {
         text: "L",
         size: 1,
         box: { width: 1, height: 1 },
+        tolerance: 0.00005,
         depth,
       });
     }

@@ -21,12 +21,12 @@ export interface IAutoMovieStageLightSpot extends IAutoMovieStageLight.IBase {
   range?: number;
 
   /**
-   * Cone half-angle in degrees, within (0, 90]; omitted means 45.
+   * Cone half-angle in degrees, within (0, 90].
    *
    * @exclusiveMinimum 0
    * @maximum 90
    */
-  coneAngle?: number;
+  coneAngle: number;
 
   /** A spot source has no panel width. */
   width?: never;

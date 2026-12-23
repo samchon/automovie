@@ -1004,7 +1004,7 @@ export namespace AutoMovieGeometryConstruction {
    *
    * ```ts
    * const marks = markConstructionCurves(
-   *   sampleConstructionCurves(realization),
+   *   sampleConstructionCurves(realization, { phases: 48, steps: 8 }),
    *   "hero",
    * );
    * ```
@@ -1231,9 +1231,8 @@ export namespace AutoMovieGeometryConstruction {
    *
    * @param realization The chains, their surfaces and the diagnostics of one
    *   realization. It is read and not changed.
-   * @param options `phases` is the samples per ring, default 48. `steps` is the
-   *   subdivisions of each station interval along a guide and the axis, default
-   *   8.
+   * @param options `phases` is the samples per ring. `steps` is the
+   *   subdivisions of each station interval along a guide and the axis.
    * @returns The curves of every chain, in the documented order.
    */
   export function sampleConstructionCurves(
@@ -1241,7 +1240,7 @@ export namespace AutoMovieGeometryConstruction {
       IAutoMovieConstructionRealization.IRealization,
       "chains" | "surfaces" | "diagnostics"
     >,
-    options?: IAutoMovieSampleConstructionCurves.IOptions,
+    options: IAutoMovieSampleConstructionCurves.IOptions,
   ): IAutoMovieResult<IAutoMovieConstructionCurve[], IAutoMovieGeometryError> {
     return sampleConstructionCurvesImplementation(realization, options);
   }
