@@ -6,6 +6,7 @@ import type {
 
 import { DIALOGUE_JAW_OPENING_MM } from "../sound-mixing/DIALOGUE_JAW_OPENING_MM";
 import { SOUND_FRAME_TOLERANCE } from "./SOUND_FRAME_TOLERANCE";
+import { sampleDialogueChannels } from "./sampleDialogueChannels";
 import { sampleDialogueVisemeWeights } from "./sampleDialogueVisemeWeights";
 
 export function sampleDialogueMouth(
@@ -29,28 +30,34 @@ export function sampleDialogueMouth(
   if (speaking === null) return { jaw: 0, visemes: { sil: 1 }, voiceEffort: 1 };
 
   const jaw: number = speaking.jaw[whole - speaking.startFrame] ?? 0;
-  if (speaking.ranges !== null)
-    return {
-      jaw,
-      voiceEffort: speaking.voiceEffort ?? 1,
-      visemes: sampleDialogueVisemeWeights({
-        timeline: {
-          line: speaking.line,
-          actor: speaking.actor,
-          ranges: speaking.ranges,
-        },
-        frame,
-        fps,
-      }),
-    };
   const open: number = Math.min(
     1,
     Math.max(0, jaw / DIALOGUE_JAW_OPENING_MM),
   );
+  const channels: IAutoMovieDialogueMouthTrack.ILine["channels"] = speaking.channels;
+  if (speaking.ranges !== null) {
+    const voiceEffort: number = speaking.voiceEffort ?? 1;
+    const visemes: IAutoMovieDialogueMouth["visemes"] = sampleDialogueVisemeWeights({
+      timeline: {
+        line: speaking.line,
+        actor: speaking.actor,
+        ranges: speaking.ranges,
+      },
+      frame,
+      fps,
+    });
+    return {
+      jaw,
+      voiceEffort,
+      visemes,
+      ...(channels && { channels: sampleDialogueChannels(channels, open, visemes, voiceEffort) }),
+    };
+  }
   // The envelope already opens `aa` by the recorded level.
   return {
     jaw,
     voiceEffort: 1,
     visemes: open === 0 ? { sil: 1 } : { aa: open, sil: 1 - open },
+    ...(channels && { channels: sampleDialogueChannels(channels, open, null, 1) }),
   };
 }

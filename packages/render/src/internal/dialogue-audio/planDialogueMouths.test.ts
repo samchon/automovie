@@ -63,6 +63,22 @@ describe("planDialogueMouths", (): void => {
     assert.deepEqual([late?.startFrame, late?.endFrame, late?.jaw], [1, 2, first?.jaw.slice(1)]);
   });
 
+  test("gives each actor the range and the channels of its own binding", (): void => {
+    const { lines } = planDialogueMouths({
+      lines: [entry("l1", "choir")],
+      speakers: [
+        { speaker: "choir", actor: "actor-a" },
+        { speaker: "choir", actor: "bird", activity: { openAboveDb: 0 }, channels: [{ channel: "beak", open: 0.02 }] },
+      ],
+      frameRate: { numerator: 24, denominator: 1 },
+    });
+    // The loud frame is the loudness of the line, so it opens a mouth fully that
+    // needs nothing above it.
+    assert.ok(Math.abs(lines[0]!.jaw[1]! / lines[1]!.jaw[1]! - 27 / 30) < 1e-9);
+    assert.equal("channels" in lines[0]!, false);
+    assert.deepEqual(lines[1]!.channels, [{ channel: "beak", open: 0.02 }]);
+  });
+
   test("leaves out a line whose speaker is unbound or absent", (): void => {
     const plan = planDialogueMouths({
       lines: [entry("l2", "bob"), entry("l4")],

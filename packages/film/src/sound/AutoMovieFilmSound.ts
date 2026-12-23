@@ -4,6 +4,7 @@ import {
   type IAutoMovieApplyInteriorAcousticResponse,
   type IAutoMovieConstraintError,
   type IAutoMovieDeriveSoundPropagation,
+  type IAutoMovieDialogueActivityRange,
   type IAutoMovieDialogueExpressionLayers,
   type IAutoMovieDialogueMouth,
   type IAutoMovieDialogueVisemeCompilation,
@@ -37,6 +38,7 @@ import { lipSyncWindowFrames as lipSyncWindowFramesInternal } from "../internal/
 import { measureLipSyncLag as measureLipSyncLagInternal } from "../internal/lip-sync/measureLipSyncLag";
 import { createLoudnessMeter as createLoudnessMeterInternal } from "../internal/loudness-metering/createLoudnessMeter";
 import { masterProductionSound as masterProductionSoundInternal } from "../internal/sound-limiting/masterProductionSound";
+import { dialogueActivity as dialogueActivityInternal } from "../internal/sound-mixing/dialogueActivity";
 import { dialogueEnvelopeJaws as dialogueEnvelopeJawsInternal } from "../internal/sound-mixing/dialogueEnvelopeJaws";
 import { dialogueFrameLevels as dialogueFrameLevelsInternal } from "../internal/sound-mixing/dialogueFrameLevels";
 import { speechEndFrame as speechEndFrameInternal } from "../internal/sound-mixing/speechEndFrame";
@@ -98,11 +100,28 @@ export namespace AutoMovieFilmSound {
   }
 
   /**
-   * Computes the jaw opening of every frame of a line from its linear RMS
-   * levels, measured against the loudness of the line itself.
+   * Computes how strongly a line speaks in every frame, from zero to one, from its
+   * linear RMS levels against the loudness of the line itself. It drives a
+   * channel of any speaking body.
+   *
+   * @throws {Error} When the range closes the mouth above the level that opens it.
    */
-  export function dialogueEnvelopeJaws(levels: ArrayLike<number>): number[] {
-    return dialogueEnvelopeJawsInternal(levels);
+  export function dialogueActivity(
+    levels: ArrayLike<number>,
+    range?: IAutoMovieDialogueActivityRange,
+  ): number[] {
+    return dialogueActivityInternal(levels, range);
+  }
+
+  /**
+   * Computes the opening of a human adult's jaw in millimetres for every frame of
+   * a line, in proportion to `dialogueActivity`.
+   */
+  export function dialogueEnvelopeJaws(
+    levels: ArrayLike<number>,
+    range?: IAutoMovieDialogueActivityRange,
+  ): number[] {
+    return dialogueEnvelopeJawsInternal(levels, range);
   }
 
   /** Derives distance, arrival and spectral propagation for a sound cue. */

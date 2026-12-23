@@ -1,3 +1,6 @@
+import type { IAutoMovieDialogueActivityRange } from "./IAutoMovieDialogueActivityRange";
+import type { IAutoMovieDialogueChannel } from "./IAutoMovieDialogueChannel";
+
 /**
  * An explicit speaker-to-actor identity pair supplied to the viseme join.
  *
@@ -32,4 +35,16 @@ export interface IAutoMovieDialogueSpeakerBinding {
    * @minimum 0
    */
   endFrame?: number;
+
+  /**
+   * The levels between which the actor opens its mouth. Omitted: those of
+   * conversation.
+   */
+  activity?: IAutoMovieDialogueActivityRange;
+
+  /**
+   * The channels of the actor's own body that follow the voice, beside the jaw
+   * and the visemes that a figure with a human mouth reads. Omitted: none.
+   */
+  channels?: readonly IAutoMovieDialogueChannel[];
 }

@@ -1,3 +1,4 @@
+import type { IAutoMovieDialogueChannel } from "./IAutoMovieDialogueChannel";
 import type { IAutoMovieDialogueMouthRange } from "./IAutoMovieDialogueMouthRange";
 
 /**
@@ -65,5 +66,8 @@ export namespace IAutoMovieDialogueMouthTrack {
      * follows the recorded level, so it takes no such factor. Omitted: 1.
      */
     voiceEffort?: number;
+
+    /** The channels that the actor's binding ties to the voice. Omitted: none. */
+    channels?: readonly IAutoMovieDialogueChannel[];
   }
 }

@@ -10,8 +10,8 @@ import type { IAutoMovieDialogueLipSyncUnmeasured } from "./IAutoMovieDialogueLi
  * mouth the subject read on each drawn frame. The entry carries the lag,
  * correlation and verdict, and a failed verdict blocks publication. Three kinds
  * are listed as unmeasured and do not block. `envelope-jaw` is a line without
- * phoneme chunks, or an actor moved only by the jaw; its mouth follows the
- * line's loudness with zero lag. `speaker-not-bound` is a line whose speaker
+ * phoneme chunks, or an actor moved only by the jaw or by channels of its own
+ * body; its mouth follows the line with zero lag. `speaker-not-bound` is a line whose speaker
  * binds to no actor, so no mouth moves. `mouth-not-drawn` is a bound
  * line whose actor's mouth the subject never read.
  *

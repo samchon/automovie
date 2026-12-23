@@ -1,8 +1,4 @@
-/** Decibels below the loudness of the line at which the mouth is closed. */
-const CLOSED_BELOW: number = 27;
-
-/** Decibels above the loudness of the line at which the mouth is fully open. */
-const OPEN_ABOVE: number = 3;
+import type { IAutoMovieDialogueActivityRange } from "@automovie/interface";
 
 /**
  * How strongly a line speaks in each frame, from zero to one.
@@ -13,13 +9,16 @@ const OPEN_ABOVE: number = 3;
  * below full scale, then 10 dB below the mean of the frames that passed first.
  * A line without such a frame does not speak.
  *
- * @todo A speaker declares no range in decibels. Once a binding from this
- * signal to the channels of the speaking body carries one, it replaces the
- * two constants.
- *
  * @param levels Linear root mean square level of each frame.
+ * @param range The levels at which the mouth is closed and fully open.
  */
-export function dialogueActivity(levels: ArrayLike<number>): number[] {
+export function dialogueActivity(
+  levels: ArrayLike<number>,
+  range: IAutoMovieDialogueActivityRange = {},
+): number[] {
+  const { closedBelowDb = 27, openAboveDb = 3 }: IAutoMovieDialogueActivityRange = range;
+  if (closedBelowDb + openAboveDb <= 0)
+    throw new Error("A mouth must be closed at a lower level than it is fully open at.");
   const frames: number[] = Array.from(levels);
   function mean(gate: number): number {
     const passed: number[] = frames.filter((level): boolean => level > gate);
@@ -31,6 +30,6 @@ export function dialogueActivity(levels: ArrayLike<number>): number[] {
   return frames.map((level): number => {
     if (level <= 0) return 0;
     const above: number = 20 * Math.log10(level / loudness);
-    return Math.min(1, Math.max(0, (above + CLOSED_BELOW) / (OPEN_ABOVE + CLOSED_BELOW)));
+    return Math.min(1, Math.max(0, (above + closedBelowDb) / (openAboveDb + closedBelowDb)));
   });
 }

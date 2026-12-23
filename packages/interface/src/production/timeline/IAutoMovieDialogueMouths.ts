@@ -36,4 +36,11 @@ export interface IAutoMovieDialogueMouths {
    * no line.
    */
   voiceEffort(actor: string, seconds: number): number;
+
+  /**
+   * Value of each channel of the actor's own body that its binding ties to the
+   * voice, by its id, at `seconds`. Empty for an actor without such channels and
+   * while the actor speaks no line.
+   */
+  channels(actor: string, seconds: number): Record<string, number>;
 }

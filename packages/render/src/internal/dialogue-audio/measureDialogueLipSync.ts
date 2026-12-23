@@ -86,7 +86,7 @@ export function measureDialogueLipSync(
       );
       visemes ||= mouth?.visemes !== undefined;
       if (visemes) break;
-      jaw ||= mouth?.jaw !== undefined;
+      jaw ||= mouth?.jaw !== undefined || mouth?.channels !== undefined;
     }
     if (!visemes)
       return unmeasured(

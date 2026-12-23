@@ -12,6 +12,7 @@ export function readDrawnDialogueMouths(
       ...(mouth.jaw === undefined ? {} : { jaw: mouth.jaw }),
       ...(mouth.visemes === undefined ? {} : { visemes: { ...mouth.visemes } }),
       ...(mouth.voiceEffort === undefined ? {} : { voiceEffort: mouth.voiceEffort }),
+      ...(mouth.channels === undefined ? {} : { channels: { ...mouth.channels } }),
     }),
   );
 }

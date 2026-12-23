@@ -32,4 +32,7 @@ export interface IAutoMovieDrawnMouth {
    * at conversation level; absent when unread.
    */
   voiceEffort?: number;
+
+  /** The channels of the actor's own body that were read; absent when unread. */
+  channels?: Record<string, number>;
 }

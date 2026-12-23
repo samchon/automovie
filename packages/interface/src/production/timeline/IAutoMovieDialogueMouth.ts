@@ -38,4 +38,11 @@ export interface IAutoMovieDialogueMouth {
    * outside every line.
    */
   voiceEffort: number;
+
+  /**
+   * Value of each channel that the actor's binding ties to the voice, by its id,
+   * in the unit of the channel. Absent for an actor without such channels and
+   * outside every line, where the authored value of the channel shows.
+   */
+  channels?: Record<string, number>;
 }
