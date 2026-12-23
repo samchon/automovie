@@ -49,7 +49,7 @@ export namespace AutoMovieMotionHumanLogistics {
 
   /** A cut along the seam with a snap-off cutter. */
   export interface ICut {
-    readonly cutter: IAutoMoviePropRef<"grip" | "bladeSlider" | "bladeTip">;
+    readonly cutter: IAutoMoviePropRef<"grip" | "bladeSliderPad" | "bladeTip">;
 
     /** Where its grip is, clear of the box, while the thumb slides the blade out and in. */
     readonly ready: IAutoMovieMotionFrameTarget;
@@ -306,7 +306,7 @@ export namespace AutoMovieMotionHumanLogistics {
         phases: [],
         operations: [
           AutoMovieMotionHumanHand.driveHeld<string>({
-            prop: cutter, side: hand, by: { digit: "thumb", site: "bladeSlider" }, 
+            prop: cutter, side: hand, by: { digit: "thumb", site: "bladeSliderPad" }, 
             start: "readied", time: "readiedLeft", holdEnd: "cleared", end: "clearedLeft",
           }),
           ...(steady === undefined ? [] : [AutoMovieMotionHumanReach.arm<string>({

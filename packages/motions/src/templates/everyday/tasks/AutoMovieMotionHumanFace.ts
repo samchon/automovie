@@ -332,7 +332,7 @@ export namespace AutoMovieMotionHumanFace {
           phases: [],
           operations: [
             ...(wake === undefined ? [] : [AutoMovieMotionHumanHand.driveHeld<string>({
-              prop: phone, side: hand, by: { digit: wake.digit, site: "sideButton" },
+              prop: phone, side: hand, by: { digit: wake.digit, site: "sideButtonPad" },
               start: "waking", time: "woken", holdEnd: "wokenLeft", end: scrolls === undefined ? "read" : "thumbing",
             })]),
             ...(scrolls === undefined ? [] : [AutoMovieMotionHumanHand.sequence<string>({
@@ -358,7 +358,7 @@ export namespace AutoMovieMotionHumanFace {
 
   /** The parameters of a phone read before the eyes. */
   export interface IReadPhone extends IAutoMovieMotionHumanTemplateParams {
-    readonly phone: IAutoMoviePropRef<"grip" | "topEdge" | "screen" | "sideButton">;
+    readonly phone: IAutoMoviePropRef<"grip" | "topEdge" | "screen" | "sideButtonPad">;
 
     /** The hand that holds it and whose thumb works the display. */
     readonly hand: AutoMovieHumanSide;

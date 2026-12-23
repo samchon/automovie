@@ -77,7 +77,7 @@ function checkout(): readonly IMotionFeatureCase[] {
       promises: [
         actingOrder("scannerTaken", "water", "waterScanned", "waterEased", "scannerPlaced"),
         gripsOn("right", "scanner", "grip", "scannerTaken", "scannerPlaced"),
-        { type: "meet", a: region("indexPadRight"), b: siteAt("scanner", "trigger"), during: actingAt("waterScanned"), within: 0.015 },
+        { type: "meet", a: region("indexPadRight"), b: siteAt("scanner", "triggerPad"), during: actingAt("waterScanned"), within: 0.015 },
         { type: "apart", a: siteAt("scanner", "scanWindow"), b: siteAt("water", "body"), during: actingAt("waterScanned"), maximum: 0.25 },
         { type: "travel", point: siteAt("scanner", "grip"), from: actingEvent("start"), to: actingEvent("end"), maximum: 0.01 },
         touches("right", "scanner", false, actingAt("end")),

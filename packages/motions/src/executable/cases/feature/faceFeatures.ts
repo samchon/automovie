@@ -78,7 +78,7 @@ function phones(): readonly IMotionFeatureCase[] {
       }),
       promises: [
         actingOrder("atSheet", "woken", "scroll1", "scroll1End", "scroll2", "scroll2End", "read"), ...look,
-        { type: "apart", a: region("thumbPadRight"), b: siteAt("phone", "sideButton"), maximum: 0.012, during: actingAt("woken") },
+        { type: "apart", a: region("thumbPadRight"), b: siteAt("phone", "sideButtonPad"), maximum: 0.012, during: actingAt("woken") },
         ...["scroll1", "scroll2"].map((stroke) => goesOnGlass(stroke)),
         owns("phone", actingAt("end")),
       ],

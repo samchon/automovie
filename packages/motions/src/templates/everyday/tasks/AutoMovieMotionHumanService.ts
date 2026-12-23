@@ -137,7 +137,7 @@ export namespace AutoMovieMotionHumanService {
 
     readonly hand: AutoMovieHumanSide;
 
-    readonly scanner: IAutoMoviePropRef<"grip" | "trigger" | "scanWindow">;
+    readonly scanner: IAutoMoviePropRef<"grip" | "triggerPad" | "scanWindow">;
 
     /**
      * Where the window is for each item, +Y the way it looks. The trigger is down from
@@ -248,7 +248,7 @@ export namespace AutoMovieMotionHumanService {
         {
           phases: [],
           operations: aims.map(({ name }) => AutoMovieMotionHumanHand.driveHeld<string>({
-            prop: scanner, side: hand, by: { digit: "index", site: "trigger" },
+            prop: scanner, side: hand, by: { digit: "index", site: "triggerPad" },
             start: name, time: `${name}Scanned`, holdEnd: `${name}Eased`, end: `${name}Left`,
           })),
         },

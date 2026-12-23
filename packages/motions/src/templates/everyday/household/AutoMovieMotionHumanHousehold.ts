@@ -669,7 +669,7 @@ export namespace AutoMovieMotionHumanHousehold {
               }],
             })]),
             ...(steam === undefined ? [] : [AutoMovieMotionHumanHand.driveHeld<string>({
-              prop: iron, side: hand, by: { digit: "thumb", site: "steamButton" }, start: "ironing", time: "steaming", holdEnd: "steamed", end: "ironingLeft",
+              prop: iron, side: hand, by: { digit: "thumb", site: "steamButtonPad" }, start: "ironing", time: "steaming", holdEnd: "steamed", end: "ironingLeft",
             })]),
             ...besides({ ...body, reached: "ironing", leave: "ironingLeft" }),
           ],
