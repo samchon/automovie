@@ -26,7 +26,7 @@ Play it alongside the motion hint. Include the required sound in the film reques
 
 Keep accepted bytes under [media records](../production/media-records.md#records). Treat every regeneration as a new take for [listening](listening.md#listening-and-acceptance).
 
-For each synthesized line in a direct 3D sound list, keep the original mono 32-bit float WAVE at the model’s sample rate beside a version 7 `IAutoMovieProductionTtsReceipt`. Follow its JSDoc. The receipt identifies the samples and the render resamples them.
+For each synthesized line in a direct 3D sound list, keep the original mono 32-bit float WAVE at the model’s sample rate beside an `IAutoMovieProductionTtsReceipt`. Follow its JSDoc. The receipt identifies the samples and the render resamples them.
 
 For other outputs, retain the original and convert a copy to an admitted format at the required rate.
 

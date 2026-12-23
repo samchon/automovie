@@ -1,12 +1,12 @@
 # Estimation
 
-Estimate quality only on request, read-only. Do not research external facts, prescribe repairs or change stages or reviews. Never feed the scores to an approval reviewer or present them as human judgment or approval.
+Estimate quality only on request, read-only. Do not research external facts, prescribe repairs or change stages or reviews. Never feed an estimate to an approval reviewer or present them as human judgment or approval.
 
 ## Scope
 
 Set the requested scope and artifact role. Unless narrowed, assess every selected layer body in the [document layout](../story/document-layout.md#documents).
 
-Use [diagnostic stills](../visual-debugging/capture.md#times) for action, staging and conditioning. Score pace and rhythm from [continuous viewing](delivery-review.md#video).
+Use [diagnostic stills](../visual-debugging/capture.md#times) for action, staging and conditioning. Judge pace and rhythm from [continuous viewing](delivery-review.md#video).
 
 Before judging the screenplay or video, choose at most two central experience axes from the intended experience [project context](../production/project-context.md) records or links. If none was declared, say so.
 
@@ -14,11 +14,11 @@ Before judging the screenplay or video, choose at most two central experience ax
 
 Use at least two authorized [fresh contexts](../story/workflow/routes.md#separate-contexts) as judges, or one disclosed judge when the request asks for one. Each judge assesses the material twice independently. Give scope, method, intended experience and unannotated material. Withhold author identity, generation method, planning notes and other judgments.
 
-The coordinator assigns and aggregates. Only judges score. Read each unit once per judgment under [independent reading](independent-reading.md#reading-as-the-recipient), with a reading inventory. Lock reactions before scoring per file for settings, brief and treatments, and per scene or sequence for scripts, screenplays and videos.
+The coordinator assigns and aggregates. Only judges assess. Read each unit once per judgment under [independent reading](independent-reading.md#reading-as-the-recipient), with a reading inventory. Lock reactions before assessing per file for settings, brief and treatments, and per scene or sequence for scripts, screenplays and videos.
 
-## Axes and anchors
+## Axes
 
-A judge scores only the axes of a card that fit the layer's recipient.
+A judge assesses only the axes of a card that fit the layer's recipient.
 
 ### Settings or brief card
 
@@ -38,30 +38,24 @@ Its axes are comprehension and attention, engagement, structure, agents, emotion
 
 ### Delivered video card
 
-Score delivered video only when observed. Add intelligibility and continuity to the screenplay axes. Use listener reports for sound.
+Assess delivered video only when observed. Add intelligibility and continuity to the screenplay axes. Use listener reports for sound.
 
 ### Card across layers
 
 Its axes are arrival of the intended experience, upstream handoff, whole-work rhythm and identity of the work.
 
-### Anchors
+## Findings
 
-Apply these anchors to each scored axis.
+For each axis, report the effects and losses the judge experienced, each with the passage that caused it. Count each cause once. Mark an axis without evidence as unassessed.
 
-| Anchor | Experienced effect | Reference share of weak units |
-| --- | --- | --- |
-| 100 | Exceptional effect sustained | Almost none |
-| 80 | Clear effect with a few weaknesses | At most one tenth |
-| 60 | Functional but weak or uneven | Over one tenth through three tenths |
-| 40 | Weakness dominates | Over three tenths through half |
-| 20 | The experience or handoff fails | Over half |
-
-An 80 or 100 needs two supported effects. A 20 or 40 needs two supported losses. Otherwise score 60. Count each cause once.
+Give a single edition no number. Describe its quality by these findings.
 
 ## Comparison and report
 
-Compare editions in both orders. Treat an order-dependent result as similar. Judge improvement by the experienced effect.
+<!-- @reference Paired comparison: Thurstone 1927, "A law of comparative judgment", doi:10.1037/h0070288. Ranking from paired results: Bradley and Terry 1952, "Rank analysis of incomplete block designs", doi:10.1093/biomet/39.3-4.324. -->
 
-Average judgments by axis, then axes by card. Keep a separate final-experience figure and report judges' ranges as disagreement. Leave unassessed and inapplicable entries unscored.
+Compare editions in pairs. On each axis, choose the edition with the stronger experienced effect. Show every pair in both orders and record a tie when the choice changes with the order.
 
-Report scope, editions, intended experience, axes, models, judge counts, reading inventory, unavailable checks and human judgment status. Per card, report reactions, score inputs and results, effects, losses and comparisons. Compare only matching models, scope, editions, axes and method.
+Count wins, losses and ties for each pair and axis, and report judges who chose differently as disagreement. With three or more editions, rank them by a paired comparison model such as Bradley-Terry when a chain of wins leads from every edition to every other. Otherwise report the counts alone.
+
+Report scope, editions, intended experience, axes, models, judge counts, reading inventory, unavailable checks and human judgment status. Per card, report reactions, effects, losses and comparisons. Compare only matching models, scope, editions, axes and method.
