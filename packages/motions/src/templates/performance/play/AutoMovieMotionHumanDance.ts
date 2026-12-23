@@ -25,6 +25,7 @@ import { SALSA_FIGURES } from "../../../internal/dance/SALSA_FIGURES";
 import { WALTZ_FIGURES } from "../../../internal/dance/WALTZ_FIGURES";
 import { coupleDance } from "../../../internal/dance/coupleDance";
 import { dancePlay } from "../../../internal/dance/dancePlay";
+import { slowDance } from "../../../internal/dance/slowDance";
 import { GESTURE_FACES } from "../../../internal/gesture/GESTURE_FACES";
 import { handDigits } from "../../../internal/hand/handDigits";
 import type { contactPlay } from "../../../internal/play/contactPlay";
@@ -43,7 +44,7 @@ type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
 
 /**
  * Dances of one person, which are social, club, street and pop dances, a Charleston and
- * the basic figures of ballet, and a waltz and a salsa for two.
+ * the basic figures of ballet, and a waltz, a salsa and a slow dance for two.
  *
  * A dance to music without `opening` and `release` starts half a beat ahead of its first beat
  * and ends half a beat after its last one with every part where it was, so it can be
@@ -560,5 +561,64 @@ export namespace AutoMovieMotionHumanDance {
       ...(follower === undefined ? {} : { follower }),
       figures: figures.map((figure) => typeof figure === "string" ? SALSA_FIGURES[figure] : figure),
     });
+  }
+
+  /** Inputs of `slowDanceSway`. */
+  export interface ISlowDance extends Omit<dancePlay.IMusic, "meter" | "opening" | "release"> {
+    /** Who has the arms around the other one's back, and steps to the left first. */
+    first: Omit<contactPlay.Role, "role">;
+
+    /** The other one, facing the first. */
+    second: Omit<contactPlay.Role, "role">;
+
+    /**
+     * The floor halfway between the two as they stand, +Z the way the first one faces and
+     * +Y up. They turn about it, so stage both beside it with their feet together.
+     */
+    floor: IAutoMovieMotionFrameTarget;
+
+    /**
+     * How they hold each other.
+     *
+     * - `waistNeck`: the first one's palms on the small of the back, and the second one's
+     *   arms over the shoulders with the hands behind the neck.
+     * - `closeClasp`: one pair of hands joined beside the shoulder and the other two on the
+     *   back and the shoulder.
+     */
+    holdStyle: "waistNeck" | "closeClasp";
+
+    /**
+     * Whether the second one lays the right cheek on the first one's, rising on the balls of
+     * the feet or bending the knees for the height that is missing; no when absent.
+     */
+    cheekProximity?: boolean;
+
+    /** Degrees the couple turns in all, positive to the first one's left; the feet stay when absent. */
+    turnDegrees?: number;
+
+    /** Metres between the tips of the toes of the two; 0.03 when absent. */
+    gapMetres?: number;
+
+    /** Metres between the breastbones of the two; 0.04 when absent. */
+    chestGapMetres?: number;
+
+    /** Seconds to come into the arms. A cue track has its own wait instead. */
+    opening: number;
+
+    /** Seconds after the music to part. */
+    release: number;
+  }
+
+  /**
+   * Sway together in each other's arms, the weight going from foot to foot on one and
+   * three and the feet turning the couple by a little each time.
+   *
+   * @param p The two dancers, the floor between them, the tempo, the bars, the hold, the
+   *   turn and whether the cheeks touch.
+   * @returns The first one's part and the second one's.
+   */
+  export function slowDanceSway(p: ISlowDance): readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay] {
+    const { first, second, floor, holdStyle, cheekProximity = false, turnDegrees = 0, gapMetres = 0.03, chestGapMetres = 0.04 }: typeof p = p;
+    return slowDance({ music: p, first, second, floor, holdStyle, cheekProximity, turnDegrees, gapMetres, chestGapMetres });
   }
 }

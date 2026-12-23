@@ -137,3 +137,17 @@ The figures are the exported table `SALSA`, which an author's figure replaces; t
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 The case `dance-salsa` asks for the two palms together and for the dancers to have changed ends after a crossbody lead. The test beside the file asks for the rests on four and eight, for the half turn of the couple, for whole figures only and for a leader alone. The path of the hips is not asked, and the case has not been played.
+
+# src/templates/performance/play/AutoMovieMotionHumanDance.ts#AutoMovieMotionHumanDance.slowDanceSway
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Both have a `Base.footwork` around one place on the floor and a `Groove.over` sway to the same side of the room. `Meeting.link` lays the hands and forearms on the partner, `Base.nestle` brings the second one's breastbone to the first one's, `Trunk.head` lays the cheek and `Clearance.keep` keeps the soles and the shins off the partner.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The hold, the turn, the two gaps, the tempo, the bars and the seconds are parameters, and the touches are rows of a table. The function divides the turn into equal steps. Where the joined hands are is stated in shares of the second one's body, and how the second one makes up for a difference in height is left to the compiler.
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `dance-slow-sway` asks for a palm that stays on the small of the partner's back and for a quarter turn; `dance-slow-cheek` asks for joined palms, for touching cheeks and for feet that stay. The test beside the file asks for equal steps, for the side of the sway and for who comes close. That chests and faces do not enter each other is not asked, and neither case has been played.

@@ -137,5 +137,30 @@ export function danceFeatures(): readonly IMotionFeatureCase[] {
     couple("dance-waltz-alone", Dance.waltz({
       leader: PAIR.leader, floor: socialActCase.world(-0.045, 0, 0.23), bpm: 90, bars: 4, opening: 1, release: 0.8, figures: ["turnLeft"],
     }), { x: 2, z: 2 }, ["beat.1", "beat.12"], [{ type: "end", base: "standing" }]),
+    couple("dance-slow-sway", Dance.slowDanceSway({
+      first: PAIR.leader, second: PAIR.follower, floor: socialActCase.world(-0.045, 0, 0.22), bpm: 66, bars: 4,
+      opening: 1.2, release: 1, holdStyle: "waistNeck", turnDegrees: 90,
+    }), { x: -0.09, z: 0.44 }, ["beat.1", "beat.9", "beat.15"], [
+      {
+        type: "meet", a: { type: "region", region: "palmRight" }, b: { type: "region", subject: "b", region: "kidneyLeft" },
+        during: actingDuring("beat.1", "beat.15"),
+      },
+      // They stood along +Z and stand along +X after a quarter turn to the left.
+      {
+        type: "past", point: { type: "joint", subject: "b", bone: "hips" }, of: { type: "joint", bone: "hips" },
+        along: { x: 1, y: 0, z: 0 }, during: actingAt("end"), minimum: 0.2,
+      },
+    ]),
+    couple("dance-slow-cheek", Dance.slowDanceSway({
+      first: PAIR.leader, second: PAIR.follower, floor: socialActCase.world(-0.045, 0, 0.22), bpm: 66, bars: 2,
+      opening: 1.2, release: 1, holdStyle: "closeClasp", cheekProximity: true,
+    }), { x: -0.09, z: 0.44 }, ["beat.1", "beat.7"], [
+      joined("beat.1", "beat.7"),
+      {
+        type: "meet", a: { type: "region", region: "cheekRight" }, b: { type: "region", subject: "b", region: "cheekRight" },
+        during: actingDuring("beat.1", "beat.7"),
+      },
+      ...closed,
+    ]),
   ];
 }

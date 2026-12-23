@@ -212,3 +212,30 @@ test("a figure that no longer fits is left out, and a leader alone holds an empt
   assert.equal(workOf(plays[0]!).filter((part) => part.type === "reachArm").length, 2);
   assert.equal(workOf(plays[0]!).some((part) => part.type === "meetingLink"), false);
 });
+
+test("a slow dance turns both by equal steps and keeps the weight on the same side of the room", () => {
+  const { leader: first, follower: second, ...music } = PAIR;
+  const [one, other] = Dance.slowDanceSway({ ...music, first, second, bars: 2, holdStyle: "waistNeck", turnDegrees: 80 });
+  assert.deepEqual(footworkOf(one).map(({ side, time, target }) => [side, time, chained(target).yaw]), [
+    ["left", "beat.1", 20], ["right", "beat.3", 40], ["left", "beat.5", 60], ["right", "beat.7", 80], ["left", "end", 80],
+  ]);
+  assert.deepEqual(footworkOf(other).map(({ side, time, target }) => [side, time, chained(target).yaw]), [
+    ["right", "beat.1", 200], ["left", "beat.3", 220], ["right", "beat.5", 240], ["left", "beat.7", 260], ["right", "end", 260],
+  ]);
+  const azimuths = [one, other].map((play) => workOf(play).flatMap((part) =>
+    part.type === "trunkLean" && part.props.toward?.type === "heading" ? [part.props.toward.azimuth] : []));
+  assert.deepEqual(azimuths, [[90, -90, 90, -90], [-90, 90, -90, 90]]);
+});
+
+test("a slow dance without a turn leaves the feet, and only the second one comes close", () => {
+  const { leader: first, follower: second, ...music } = PAIR;
+  const [one, other] = Dance.slowDanceSway({ ...music, first, second, bars: 2, holdStyle: "closeClasp", cheekProximity: true });
+  assert.equal(footworkOf(one).length + footworkOf(other).length, 0);
+  for (const type of ["trunkHead", "nestle"] as const)
+    assert.deepEqual([one, other].map((play) => workOf(play).some((part) => part.type === type)), [false, true]);
+  for (const play of [one, other]) {
+    const link = workOf(play).find((part) => part.type === "meetingLink");
+    assert.ok(link?.type === "meetingLink");
+    assert.deepEqual(link.props.holds.map(({ kind, at }) => [kind, at !== undefined]), [["bear", false], ["grip", true]]);
+  }
+});
