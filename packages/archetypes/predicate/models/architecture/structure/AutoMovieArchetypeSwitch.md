@@ -2,12 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A plate on the wall carries a rocker or a round button on one press joint. The mounting height is drawn from the accessible reach, and a call button may not be smaller than the standard allows.
+A plate on the wall, open behind its control, carries a rocker that tilts about its middle or a round button that goes straight in. The rocker is declared level, midway between its two positions, and no spring snaps it to either. The mounting height is drawn from the accessible reach, and a call button may not be smaller than the standard allows.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The plate stands 15 mm past the face on each side, an authored margin. A rocker is pressed in flat like the button; its tilt is not modelled.
+Every size is the author's, except the banded height. That a pressed button or a tilted rocker stays off the wall is judged by rows over those sizes, the rocker's with a projection the compiler makes. They are the rows of this one plate and not a contact the compiler finds.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The switch cases press both straight into the wall by the drawn travel and refuse a press beyond it and a rocker mounted out of reach.
+The switch cases press the button by its travel, tilt the rocker either way and find that end in and the other out, and keep both off the wall. They refuse a press beyond the travel, a travel or tilt into the wall, a button below its plate or not round and a rocker mounted out of reach. They are written and not run.
+
+- satisfied: true

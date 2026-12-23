@@ -16,19 +16,18 @@ export namespace AutoMovieArchetypeBin {
    *
    * Each stands on `y = 0` with its front toward `+Z` and its lid hinged along
    * its back top edge. It is one of its maker's two models read, whole: the
-   * model given, or one drawn from the seed. A wheeled bin is its body, its lid
-   * and two wheels at its back's foot; `handle` is the bar behind its body by
-   * the sheet's difference of total and bin depth, at the bin's height, where
-   * it is gripped to tip the bin onto its wheels and haul it. A dumpster is its
-   * body, narrower at the base than at the lid, under a lid level at its mean
-   * height. `lid` is the lid's hinge on both; it states no travel, since no
-   * source read gives how far a lid opens. `front` is the front face a person
-   * pushes.
+   * model given, or one drawn from the seed. Both bodies are open shells. A
+   * wheeled bin has its lid, a recess at its back foot with two wheels that
+   * roll, and a `handle` bar behind its body by the sheet's difference of total
+   * and bin depth, where it is gripped to tip the bin onto its wheels and haul
+   * it. A dumpster's body is narrower at the base than at the lid, which slopes
+   * from the higher back to the front. `lid` is the lid's hinge on both.
    *
    * A dumpster rests on its steel body: steel on concrete
    * (`AutoMovieArchetypeFriction`).
    *
-   * @param params The kind, and the model if the author fixes it.
+   * @param params The kind, the model if the author fixes it, and the
+   *   construction sizes that no sheet gives, authored when absent.
    * @param seed The seed that draws the model when it is not given. Without a
    *   seed, an omitted model is refused.
    * @returns The container.
@@ -59,10 +58,19 @@ export namespace AutoMovieArchetypeBin {
    * The affordance ids:
    *
    * - `lid`: the lid's hinge along the back top edge, its axis along `-X`.
-   * - `front`: the front face, pushed to move the container.
+   * - `front`: the front face, pushed to move the container; a dumpster's is its
+   *   upper half.
+   * - `opening`: the mouth under the lid, inside the walls.
    * - `handle`: a wheeled bin's handle behind its back, a bar.
+   * - `wheel-left`, `wheel-right`: a wheeled bin's wheels, which roll about `+X`.
    */
-  export type Affordance = "lid" | "front" | "handle";
+  export type Affordance =
+    | "lid"
+    | "front"
+    | "opening"
+    | "handle"
+    | "wheel-left"
+    | "wheel-right";
 
   /**
    * The models read, each picked whole:
@@ -75,23 +83,37 @@ export namespace AutoMovieArchetypeBin {
   export type Model = "240L" | "360L" | "2yd" | "3yd";
 
   /**
-   * The dimensions, each its model's, metres unless stated: `width`, `depth`
-   * and `height`, a wheeled bin's body's or a dumpster's length across the
-   * front, depth at the lid and height at the front; `top`, a wheeled bin's
-   * height with its lid or a dumpster's height at the back; `reach`, a wheeled
-   * bin's depth with its handle or a dumpster's depth at the base; `handle`, a
-   * wheeled bin's handle width; `wheel`, a wheeled bin's wheels' diameter;
-   * `mass`, kilograms. A dumpster has no `handle` or `wheel`.
+   * The dimensions, metres unless stated. Each model gives `width`, `depth` and
+   * `height`, a wheeled bin's body's or a dumpster's length across the front,
+   * depth at the lid and height at the front; `top`, a wheeled bin's height with
+   * its lid or a dumpster's height at the back; `overallDepth`, a wheeled bin's
+   * depth with its handle; `baseDepth`, a dumpster's depth at the base;
+   * `handle`, a wheeled bin's handle width; `wheel`, its wheels' diameter; and
+   * `mass`, kilograms. The construction sizes are authored.
    */
   export type Dimension =
     | "width"
     | "depth"
     | "height"
     | "top"
-    | "reach"
+    | "overallDepth"
+    | "baseDepth"
     | "handle"
     | "wheel"
-    | "mass";
+    | "mass"
+    | ConstructionDimension;
+
+  /**
+   * What no sheet gives: the shell's `wall`, a wheeled bin's `bar` thickness
+   * and `wheelWidth`, a dumpster's `lidThickness`, metres, and `lidTravel`, how
+   * far the lid opens, degrees.
+   */
+  export type ConstructionDimension =
+    | "wall"
+    | "bar"
+    | "wheelWidth"
+    | "lidThickness"
+    | "lidTravel";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -112,7 +134,9 @@ export namespace AutoMovieArchetypeBin {
   export type IParams = IWheelieBinParams | IDumpsterParams;
 
   /** A wheelie bin with one of its litre-rated models. */
-  export interface IWheelieBinParams extends ISharedParams {
+  export interface IWheelieBinParams
+    extends ISharedParams,
+      Partial<Record<"wall" | "bar" | "wheelWidth" | "lidTravel", number>> {
     /** Selects a two-wheeled kerbside wheelie bin. */
     kind: "wheelieBin";
 
@@ -121,7 +145,9 @@ export namespace AutoMovieArchetypeBin {
   }
 
   /** A dumpster with one of its cubic-yard models. */
-  export interface IDumpsterParams extends ISharedParams {
+  export interface IDumpsterParams
+    extends ISharedParams,
+      Partial<Record<"wall" | "lidThickness" | "lidTravel", number>> {
     /** Selects a dumpster, the large lidded skip. */
     kind: "dumpster";
 

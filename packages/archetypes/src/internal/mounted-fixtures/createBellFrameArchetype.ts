@@ -1,8 +1,13 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
-import { authoredLimit } from "../authored-measures/authoredLimit";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { authoredDraw } from "../device-parts/authoredDraw";
 import { BELL_FRAME_UNITS } from "./BELL_FRAME_UNITS";
+import { BELL_PROFILE } from "./BELL_PROFILE";
 import { declareBellFrame } from "./declareBellFrame";
 
 type Dimension = AutoMovieArchetypeBellFrame.Dimension;
@@ -11,22 +16,114 @@ type Dimension = AutoMovieArchetypeBellFrame.Dimension;
 export function createBellFrameArchetype(
   params: AutoMovieArchetypeBellFrame.IParams,
   seed?: number,
-): IAutoMovieModelDeclaration<"step", Dimension> {
-  const fixed: Partial<Record<Dimension, number>> = {};
-  if (params.width !== undefined) fixed.width = params.width;
-  if (params.depth !== undefined) fixed.depth = params.depth;
-  if (params.height !== undefined) fixed.height = params.height;
-  if (params.mass !== undefined) fixed.mass = params.mass;
-  return declareBellFrame(params.location, params.id, {
-    family: "bell frame",
-    units: BELL_FRAME_UNITS,
-    seed,
-    fixed,
-    limits: {
-      width: authoredLimit("m", "Author-supplied bell frame width"),
-      depth: authoredLimit("m", "Author-supplied bell frame depth"),
-      height: authoredLimit("m", "Author-supplied bell frame height"),
-      mass: authoredLimit("kg", "Author-supplied bell frame mass"),
-    },
-  });
+): IAutoMovieModelDeclaration<AutoMovieArchetypeBellFrame.Affordance, Dimension> {
+  const { location, id, ...fixed } = params;
+  const diameter = quantity<Dimension>("bellDiameter");
+  const height = quantity<Dimension>("bellHeight");
+  const { drop, yoke, lip, lipHeight, ball } = BELL_PROFILE;
+  return declareBellFrame(
+    location,
+    id,
+    // @todo Waits for the engine's statement that parts stay clear of one
+    // another in every position of their joints. Then it replaces the rows on
+    // the swinging bell and its clapper, and the laws they read.
+    authoredDraw<Dimension>(
+      "bell frame",
+      BELL_FRAME_UNITS,
+      fixed,
+      seed,
+      [
+        {
+          terms: { width: 1, postWidth: -2, bellDiameter: -lip },
+          minimum: 0,
+          reason: "The bell swings between the posts.",
+        },
+        {
+          terms: { depth: 1, postWidth: -2 },
+          minimum: 0.01,
+          reason: "The side beams run from post to post.",
+        },
+        {
+          terms: {
+            height: 1,
+            roofRise: -1,
+            postWidth: -1,
+            bellDiameter: -0.5 * drop,
+            mouthReach: -1,
+            plinthHeight: -1,
+          },
+          minimum: 0,
+          reason: "The swinging bell clears the plinth.",
+        },
+        {
+          terms: {
+            height: 1,
+            roofRise: -1,
+            postWidth: -1,
+            bellDiameter: -0.5 * (drop + yoke + ball),
+            bellWall: -1,
+            clapperLength: -1,
+            plinthHeight: -1,
+          },
+          minimum: 0,
+          reason: "The clapper hangs clear of the plinth.",
+        },
+        {
+          terms: { bellDiameter: 0.5 * BELL_PROFILE.crown, bellWall: -1 },
+          minimum: 0.001,
+          reason: "The bell is hollow up to its crown.",
+        },
+        {
+          terms: {
+            bellHeight: 1 - BELL_PROFILE.flareHeight - lipHeight,
+            bellWall: -1,
+          },
+          minimum: 0.001,
+          reason: "The bell's shoulder rises over its flare.",
+        },
+        {
+          // A flare this steep lets a ball at the lip meet the lip first.
+          terms: { bellHeight: 1, bellDiameter: -0.5 },
+          minimum: 0,
+          reason: "The bell is at least half as high as it is wide.",
+        },
+        {
+          terms: {
+            bellDiameter: 0.5 * (1 - ball),
+            bellWall: -1,
+            clapperThrow: -1,
+          },
+          minimum: 0,
+          reason: "The clapper swings no further than to strike the lip.",
+        },
+        {
+          terms: { clapperDrop: 1, bellWall: 1, bellHeight: -1 },
+          minimum: 0,
+          reason: "The struck clapper hangs down to the lip.",
+        },
+      ],
+      undefined,
+      {
+        // The mouth's rim is the point of the bell farthest from its axle.
+        mouthDrop: sum(scaled(0.5 * yoke, diameter), height),
+        mouthRadius: scaled(0.5 * lip, diameter),
+        mouthReach: { type: "distance", offsets: ["mouthDrop", "mouthRadius"] },
+
+        clapperLean: difference<Dimension>(
+          90,
+          quantity<Dimension>("clapperTravel"),
+        ),
+        clapperThrow: {
+          type: "projection",
+          length: "clapperLength",
+          angle: "clapperLean",
+        },
+        clapperDrop: {
+          type: "projection",
+          length: "clapperLength",
+          angle: "clapperTravel",
+        },
+      },
+    ),
+  );
 }

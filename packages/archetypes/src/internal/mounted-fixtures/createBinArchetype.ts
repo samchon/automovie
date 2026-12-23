@@ -5,43 +5,56 @@ import type {
 
 import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 import { BIN_MODELS } from "../street-fixtures/BIN_MODELS";
+import { BIN_LIMITS, BIN_ROWS } from "./BIN_LIMITS";
+import { BIN_SIZES } from "./BIN_SIZES";
 import { BIN_UNITS } from "./BIN_UNITS";
-import { declareBin } from "./declareBin";
+import { declareDumpster } from "./declareDumpster";
+import { declareWheeledBin } from "./declareWheeledBin";
 
 type Dimension = AutoMovieArchetypeBin.Dimension;
+
+/** What each kind of container is built from. */
+const PRODUCERS = {
+  wheelieBin: declareWheeledBin,
+  dumpster: declareDumpster,
+} as const;
 
 /** Declare a two-wheeled bin or a front-load dumpster. */
 export function createBinArchetype(
   params: AutoMovieArchetypeBin.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBin.Affordance, Dimension> {
+  const { kind, model, location, id, ...fixed } = params;
   const option = (
-    kind: AutoMovieArchetypeBin.Kind,
+    name: AutoMovieArchetypeBin.Kind,
   ): IAutoMovieModelOption<Dimension> => ({
+    limits: BIN_LIMITS[name],
     choices: {
       model: {
-        value: params.model,
+        value: model,
         options: Object.fromEntries(
-          Object.entries(BIN_MODELS[kind]).map(([model, figures]) => [
-            model,
+          Object.entries(BIN_MODELS[name]).map(([row, figures]) => [
+            row,
             { figures },
           ]),
         ),
       },
     },
   });
-  return declareBin(params.kind, params.location, params.id, {
+  return PRODUCERS[kind](location, id, {
     family: "bin",
     units: BIN_UNITS,
     seed,
+    fixed: { ...BIN_SIZES[kind], ...fixed },
     choices: {
       kind: {
-        value: params.kind,
+        value: kind,
         options: {
           wheelieBin: option("wheelieBin"),
           dumpster: option("dumpster"),
         },
       },
     },
+    constraints: BIN_ROWS[kind],
   });
 }

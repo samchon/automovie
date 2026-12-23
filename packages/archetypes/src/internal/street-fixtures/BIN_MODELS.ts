@@ -5,9 +5,9 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
  * Wheeled bins and dumpsters, each empty and with its own measures.
  *
  * For a wheeled bin, `width`, `depth` and `height` are its body's, `top` its
- * height with the lid, `reach` its depth with the handle, `handle` the handle's
- * width and `wheel` its wheels' diameter. For a dumpster, `width` is its length
- * across the front, `depth` its depth at the lid and `reach` at the base,
+ * height with the lid, `overallDepth` its depth with the handle, `handle` the
+ * handle's width and `wheel` its wheels' diameter. For a dumpster, `width` is its
+ * length across the front, `depth` its depth at the lid and `baseDepth` at the base,
  * `height` its height at the front and `top` at the back.
  *
  * @reference SULO, 240 litre container,
@@ -37,7 +37,7 @@ export const BIN_MODELS: Readonly<
       depth: 0.66,
       height: 0.99,
       top: 1.06,
-      reach: 0.73,
+      overallDepth: 0.73,
       handle: 0.4,
       wheel: 0.2,
       mass: 12.5,
@@ -47,7 +47,7 @@ export const BIN_MODELS: Readonly<
       depth: 0.77,
       height: 1.028,
       top: 1.1,
-      reach: 0.848,
+      overallDepth: 0.848,
       handle: 0.52,
       wheel: 0.25,
       mass: 17,
@@ -59,7 +59,7 @@ export const BIN_MODELS: Readonly<
       depth: (39 + 3 / 4) * AutoMovieArchetypeUnits.INCH,
       height: (40 + 15 / 16) * AutoMovieArchetypeUnits.INCH,
       top: (45 + 1 / 4) * AutoMovieArchetypeUnits.INCH,
-      reach: 34 * AutoMovieArchetypeUnits.INCH,
+      baseDepth: 34 * AutoMovieArchetypeUnits.INCH,
       mass: 505 * AutoMovieArchetypeUnits.POUND,
     },
     "3yd": {
@@ -67,7 +67,7 @@ export const BIN_MODELS: Readonly<
       depth: (46 + 3 / 4) * AutoMovieArchetypeUnits.INCH,
       height: (48 + 1 / 2) * AutoMovieArchetypeUnits.INCH,
       top: (52 + 11 / 16) * AutoMovieArchetypeUnits.INCH,
-      reach: 42 * AutoMovieArchetypeUnits.INCH,
+      baseDepth: 42 * AutoMovieArchetypeUnits.INCH,
       mass: 602 * AutoMovieArchetypeUnits.POUND,
     },
   },

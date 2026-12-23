@@ -15,6 +15,7 @@ import { AutoMovieArchetypeSwing } from "../../models/architecture/structure/Aut
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
 
 /** An inch, metres. */
 const INCH: number = 0.0254;
@@ -25,6 +26,26 @@ const MM: number = 1e-3;
 /** The seesaw's beam, taken from a 3 m seesaw. */
 function beam() {
   return AutoMovieArchetypeSeesaw.beam({ location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 25, column: 10 },  ...PLAYGROUND_INPUTS.seesaw });
+}
+
+/** The bell's own parts, and those of the frame it swings in. */
+const BELL = ["bell-crown", "bell-shoulder", "bell-flare", "bell-lip"];
+const BELL_POSTS = [
+  "plinth", "crossbeam", "canopy",
+  "post--1--1", "post--1-1", "post-1--1", "post-1-1",
+];
+
+/** The bell frame with some of its measures changed. */
+function bellFrame(
+  change: Partial<
+    Record<AutoMovieArchetypeBellFrame.AuthoredDimension, number>
+  > = {},
+) {
+  return AutoMovieArchetypeBellFrame.create({
+    location: { file: "src/executable/cases/mountedFixtureCases.ts", line: 45, column: 10 },
+    ...MOUNTED_FIXTURE_INPUTS.bellFrame,
+    ...change,
+  });
 }
 
 /** The swing's seat, taken from a swing of these dimensions. */
@@ -444,7 +465,47 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         model: "240L",
       }),
     promises: [
-      ...placedAt("handle", { x: 0, y: 0.99, z: 0.33 - 0.73 }),
+      // The bar is 30 mm thick, its back at the total depth and its top level
+      // with the body's.
+      ...placedAt("handle", { x: 0, y: 0.99 - 0.015, z: 0.33 - 0.73 + 0.015 }),
+      {
+        name: "the bin is its catalogue depth from its front to its handle",
+        read: { type: "extent", along: "z" },
+        equals: 0.73,
+        within: MM,
+      },
+      {
+        name: "the handle hangs on the body",
+        read: { type: "gap", from: ["handle"], to: ["arm-left"] },
+        equals: 0,
+        within: MM,
+      },
+      {
+        name: "a wheel stands on the ground beside the body",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["wheel-left"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: MM,
+      },
+      {
+        name: "a wheel turns clear of the body",
+        read: { type: "gap", from: ["wheel-left"], to: ["body"] },
+        least: 0.002,
+      },
+      {
+        name: "a line dropped into the bin meets its floor only",
+        read: {
+          type: "crossings",
+          from: { at: { x: 0, y: 0.9, z: 0.1 } },
+          to: { at: { x: 0, y: -0.1, z: 0.1 } },
+          parts: ["body"],
+        },
+        equals: 2,
+      },
       {
         name: "the handle is 400 mm wide",
         read: { type: "size", site: "handle", of: "length" },
@@ -458,8 +519,51 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "bin-wheelie-240-open": {
+    create: () =>
+      AutoMovieArchetypeBin.create({
+        location: {
+          file: "src/executable/cases/mountedFixtureCases.ts",
+          line: 505,
+          column: 7,
+        },
+        kind: "wheelieBin",
+        model: "240L",
+      }),
+    state: { lid: 180 },
+    promises: [
+      {
+        name: "the opened lid lies back over the handle",
+        read: { type: "gap", from: ["lid"], to: ["handle"] },
+        least: 0.01,
+      },
+      {
+        name: "the open bin is open from above",
+        read: {
+          type: "crossings",
+          from: { at: { x: 0, y: 2, z: 0.1 } },
+          to: { at: { x: 0, y: 0.5, z: 0.1 } },
+        },
+        equals: 0,
+      },
+    ],
+  },
+  "bin-wheelie-lid-through-its-handle": {
+    create: () =>
+      AutoMovieArchetypeBin.create({
+        location: {
+          file: "src/executable/cases/mountedFixtureCases.ts",
+          line: 533,
+          column: 7,
+        },
+        kind: "wheelieBin",
+        model: "240L",
+        lidTravel: 270,
+      }),
+    refused: "The opened lid lies back over the handle.",
+  },
   "bin-dumpster-2yd": {
-    // Wastequip 2 yd: the lid hinges at the mean of the front and back heights.
+    // Wastequip 2 yd: the lid slopes from the back height to the front height.
     create: () =>
       AutoMovieArchetypeBin.create({
         location: {
@@ -473,14 +577,24 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       ...placedAt("lid", {
         x: 0,
-        y: (DUMPSTER_FRONT + DUMPSTER_BACK) / 2,
+        y: DUMPSTER_BACK - 0.03,
         z: -DUMPSTER_DEPTH / 2,
       }),
+      // The front face is the upper half of the body, over the narrower base.
       ...placedAt("front", {
         x: 0,
-        y: DUMPSTER_FRONT / 2,
+        y: 0.75 * (DUMPSTER_FRONT - 0.03),
         z: DUMPSTER_DEPTH / 2,
       }),
+      {
+        name: "the base is narrower than the lid",
+        read: {
+          type: "crossings",
+          from: { at: { x: 0, y: 0.1, z: DUMPSTER_DEPTH / 2 } },
+          to: { at: { x: 0, y: 0.1, z: DUMPSTER_DEPTH / 2 - 0.1 } },
+        },
+        equals: 0,
+      },
       {
         name: "the dumpster weighs 505 lb",
         read: { type: "mass" },
@@ -800,8 +914,94 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         least: 0,
       },
+      {
+        name: "the clapper hangs free in the hollow bell",
+        read: {
+          type: "gap",
+          from: ["clapper", "clapper-rod"],
+          to: ["bell-shoulder", "bell-flare", "bell-lip"],
+        },
+        least: 0.01,
+      },
+      {
+        name: "the bell hangs clear of its frame",
+        read: { type: "gap", from: BELL, to: BELL_POSTS },
+        least: 0.01,
+      },
     ],
   },
+  "bell-frame-swung": {
+    create: bellFrame,
+    state: { bell: MOUNTED_FIXTURE_INPUTS.bellFrame.bellTravel },
+    promises: [
+      {
+        name: "the swung bell clears the posts, the beam and the plinth",
+        read: { type: "gap", from: BELL, to: BELL_POSTS },
+        least: 0.01,
+      },
+      {
+        name: "the clapper rides the bell",
+        read: {
+          type: "gap",
+          from: ["clapper"],
+          to: ["bell-lip"],
+        },
+        least: 0.01,
+      },
+    ],
+  },
+  "bell-frame-struck": {
+    create: bellFrame,
+    state: { clapper: MOUNTED_FIXTURE_INPUTS.bellFrame.clapperTravel },
+    promises: [
+      {
+        name: "the clapper reaches the lip",
+        read: { type: "gap", from: ["clapper"], to: ["bell-lip"] },
+        most: 0.01,
+      },
+      {
+        name: "the clapper stays off the flare above the lip",
+        read: { type: "gap", from: ["clapper"], to: ["bell-flare"] },
+        least: 0.001,
+      },
+    ],
+  },
+  ...refusalCases<
+    Partial<Record<AutoMovieArchetypeBellFrame.AuthoredDimension, number>>
+  >(bellFrame, {
+    "bell-frame-low-eaves": [
+      { width: 2, height: 0.7 },
+      "The swinging bell clears the plinth.",
+    ],
+    "bell-frame-bell-as-wide-as-its-posts": [
+      { bellDiameter: 1.25 },
+      "The bell swings between the posts.",
+    ],
+    "bell-frame-long-clapper": [
+      { clapperLength: 1.7, clapperTravel: 5 },
+      "The clapper hangs clear of the plinth.",
+    ],
+    "bell-frame-solid-bell": [
+      { bellWall: 0.2 },
+      "The bell is hollow up to its crown.",
+    ],
+    "bell-frame-flat-bell": [
+      { bellHeight: 0.4, clapperLength: 0.45 },
+      "The bell is at least half as high as it is wide.",
+    ],
+    "bell-frame-clapper-through-the-lip": [
+      { clapperTravel: 35 },
+      "The clapper swings no further than to strike the lip.",
+    ],
+    "bell-frame-short-clapper": [
+      { clapperLength: 0.5 },
+      "The struck clapper hangs down to the lip.",
+    ],
+    "bell-frame-posts-that-meet": [
+      { depth: 0.28 },
+      "The side beams run from post to post.",
+    ],
+  }),
   "loading-tower": {
     create: () =>
       AutoMovieArchetypeLoadingTower.create(

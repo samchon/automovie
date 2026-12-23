@@ -16,8 +16,11 @@ export namespace AutoMovieArchetypeSwitch {
    * button.
    *
    * The control sits on a wall plate in the `XY` plane, facing `+Z`, at its
-   * mounting height above the origin on the floor. Its moving face is a part on
-   * the `press` button, so pressing it sinks it into the plate.
+   * mounting height above the origin on the floor. A button's face goes straight
+   * into the opening of the plate. A rocker tilts about its middle: a finger on
+   * its `upper` or `lower` half sends that end into the plate. It is declared
+   * level, midway between its two positions, which are its full travel either
+   * way.
    *
    * @param params The kind and any dimension the author fixes.
    * @param seed Draws each dimension left free inside its band. Without a seed
@@ -45,8 +48,14 @@ export namespace AutoMovieArchetypeSwitch {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["rocker", "button"];
 
-  /** The affordance id: `press`, the face a finger presses into the wall. */
-  export type Affordance = "press";
+  /**
+   * The affordance ids:
+   *
+   * - `press`: the button pressed into the wall, or the rocker's hinge, whose
+   *   positive turn sends the upper end in.
+   * - `upper`, `lower`: the two halves of a rocker's face, which ride it.
+   */
+  export type Affordance = "press" | "upper" | "lower";
 
   /**
    * The free dimensions, metres unless stated:
@@ -54,10 +63,33 @@ export namespace AutoMovieArchetypeSwitch {
    * - `height`: the control's centre above the floor.
    * - `size`: a rocker's height, or a button's diameter.
    * - `width`: a rocker's width; a button's diameter.
-   * - `travel`: how far the face is pressed in.
+   * - `travel`: how far a button is pressed in.
+   * - `tilt`: how far a rocker turns either way, degrees.
+   * - `faceDepth`: how far the face stands off its plate.
+   * - `plateDepth`: how far the plate stands off the wall.
+   * - `margin`: the plate's width round the face.
    * - `mass`: kilograms.
+   *
+   * For a rocker the compiler reads `tiltLean`, what the tilt leaves to a right
+   * angle, and `tiltDip`, how far one end of the tilted face lies behind the
+   * other.
    */
-  export type Dimension = "height" | "size" | "width" | "travel" | "mass";
+  export type Dimension =
+    | AuthoredDimension
+    | "tiltLean"
+    | "tiltDip";
+
+  /** The dimensions an author may state. */
+  export type AuthoredDimension =
+    | "height"
+    | "size"
+    | "width"
+    | "travel"
+    | "tilt"
+    | "faceDepth"
+    | "plateDepth"
+    | "margin"
+    | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -68,7 +100,7 @@ export namespace AutoMovieArchetypeSwitch {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<AuthoredDimension, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

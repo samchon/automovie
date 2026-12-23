@@ -13,10 +13,11 @@ import { createBellFrameArchetype } from "../../../internal/mounted-fixtures/cre
  */
 export namespace AutoMovieArchetypeBellFrame {
   /**
-   * A fixed civic bell in an open timber frame on a low plinth.
+   * A civic bell that swings in an open timber frame on a low plinth.
    *
    * The floor origin is centred under the bell, with the open front along `+Z`.
-   * The `step` contact marks the part of the plinth ahead of the front posts.
+   * The hollow bell hangs on an axle across the frame and swings front to back,
+   * and its clapper swings in it until it strikes the lip.
    *
    * @param params Source location, authored dimensions and an optional scene id.
    * @param seed Optional compiler seed.
@@ -25,18 +26,65 @@ export namespace AutoMovieArchetypeBellFrame {
   export function create(
     params: AutoMovieArchetypeBellFrame.IParams,
     seed?: number,
-  ): IAutoMovieModelDeclaration<"step", AutoMovieArchetypeBellFrame.Dimension> {
+  ): IAutoMovieModelDeclaration<
+    AutoMovieArchetypeBellFrame.Affordance,
+    AutoMovieArchetypeBellFrame.Dimension
+  > {
     return createBellFrameArchetype(params, seed);
   }
 
   /**
-   * Width between outer post faces, depth between outer post faces, roof ridge
-   * height and scenic mass.
+   * - `step`: the part of the plinth ahead of the front posts.
+   * - `bell`: the bell's hinge about its axle, along `+X`.
+   * - `clapper`: the clapper's hinge under the bell's crown, along `+X`; it
+   *   rides the bell.
+   * - `lip`: the front of the bell's lip, where a hand or a mallet strikes it.
    */
-  export type Dimension = "width" | "depth" | "height" | "mass";
+  export type Affordance = "step" | "bell" | "clapper" | "lip";
+
+  /**
+   * What the author measures, and what the compiler reads from it: how far the
+   * mouth lies below the axle (`mouthDrop`) and from its middle (`mouthRadius`),
+   * and so how far its rim sweeps (`mouthReach`), what the clapper's travel
+   * leaves to a right angle (`clapperLean`), and how far its ball then lies out
+   * from its hinge (`clapperThrow`) and below it (`clapperDrop`).
+   */
+  export type Dimension =
+    | AuthoredDimension
+    | "mouthDrop"
+    | "mouthRadius"
+    | "mouthReach"
+    | "clapperLean"
+    | "clapperThrow"
+    | "clapperDrop";
+
+  /**
+   * `width` and `depth` between the outer faces of the posts, `height` of the
+   * roof's ridge, `postWidth` of a square post and beam, `roofRise` from the
+   * eaves to the ridge, `plinthHeight`, `stepDepth` of the plinth ahead of the
+   * posts, the bell's `bellDiameter` at its mouth, `bellHeight` from its mouth
+   * to its crown, `bellWall` and `clapperLength` from under the crown to the
+   * middle of its ball, metres; `bellTravel` and `clapperTravel`, the swing
+   * either way, degrees; and the scenic `mass`, kilograms.
+   */
+  export type AuthoredDimension =
+    | "width"
+    | "depth"
+    | "height"
+    | "postWidth"
+    | "roofRise"
+    | "plinthHeight"
+    | "stepDepth"
+    | "bellDiameter"
+    | "bellHeight"
+    | "bellWall"
+    | "bellTravel"
+    | "clapperLength"
+    | "clapperTravel"
+    | "mass";
 
   /** Source location, author-supplied dimensions and an optional model id. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Record<AuthoredDimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -44,7 +92,7 @@ export namespace AutoMovieArchetypeBellFrame {
     id?: string;
   }
 
-  /** Model lengths are metres and mass is kilograms. */
+  /** Model lengths are metres, turns are degrees and mass is kilograms. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     BELL_FRAME_UNITS;
 }
