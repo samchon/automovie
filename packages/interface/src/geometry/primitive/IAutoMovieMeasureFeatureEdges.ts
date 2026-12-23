@@ -36,8 +36,7 @@ export namespace IAutoMovieMeasureFeatureEdges {
   }
 
   /**
-   * Feature segment table and bounded edge lists keyed by original triangle
-   * ordinal.
+   * Feature segment table and edge lists keyed by original triangle ordinal.
    */
   export interface IResult {
     /**
@@ -47,9 +46,11 @@ export namespace IAutoMovieMeasureFeatureEdges {
     edges: IEdge[];
 
     /**
-     * Per-source-triangle lists of at most sixteen edge ordinals, nearest
-     * first, with segment ordinal breaking ties. The outer array retains
-     * degenerate source triangles' slots.
+     * Per-source-triangle lists of the edge ordinals that are nearest of their
+     * convex or concave kind to at least one point of the triangle and within
+     * reach. The nearest to the triangle comes first, with segment ordinal
+     * breaking ties. The outer array retains degenerate source triangles'
+     * slots.
      */
     triangles: number[][];
 

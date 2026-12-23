@@ -31,22 +31,19 @@ export namespace IAutoMovieFeatureEdgeDistance {
   }
 
   /**
-   * Capped distances to the nearest listed convex and concave segments in
-   * object-space metres.
-   *
-   * A triangle's proximity list can be truncated to sixteen candidates. Treat
-   * these values as distances to the listed segments.
+   * Distances to the nearest convex and concave feature segments in
+   * object-space metres, capped at the measured reach.
    */
   export interface IResult {
     /**
-     * Smallest listed distance to a convex segment, capped at measured reach. A
-     * list with no nearer convex segment yields reach.
+     * Smallest distance to a convex segment, capped at measured reach. A mesh
+     * with no nearer convex segment yields reach.
      */
     convex: number;
 
     /**
-     * Smallest listed distance to a concave segment, capped at measured reach.
-     * A list with no nearer concave segment yields reach.
+     * Smallest distance to a concave segment, capped at measured reach. A mesh
+     * with no nearer concave segment yields reach.
      */
     concave: number;
   }

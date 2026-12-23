@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMeasureFeatureEdges } from "@automovie/interface";
+import { featureEdgeDistance } from "./featureEdgeDistance";
 import { measureFeatureEdges } from "./measureFeatureEdges";
 
 // An L prism of height 1: the square [0, 2]^2 without [1, 2]^2, side quads first, then caps.
@@ -55,6 +56,34 @@ describe("measureFeatureEdges", () => {
       triangles: [[0], [0]],
       reach: 0.1,
     });
+  });
+
+  test("keeps the edge nearest to one corner of a triangle whatever number of edges lies nearer to another", () => {
+    // Triangle 0 spans 10 m. A strip of 23 creases 0.1 m apart stands 1 m over
+    // its first corner, and one roof ridge 2 m over the point (9, 0, 0).
+    const positions: number[] = [0, 0, 0, 10, 0, 0, 0, 10, 0];
+    const indices: number[] = [0, 1, 2];
+    const strip = (stations: [number, number][]): void => {
+      const base: number = positions.length / 3;
+      for (const [x, z] of stations) positions.push(x, 0, z, x, 0.1, z);
+      for (let i: number = 0; i + 1 < stations.length; ++i) {
+        const k: number = base + 2 * i;
+        indices.push(k, k + 2, k + 3, k, k + 3, k + 1);
+      }
+    };
+    strip(Array.from({ length: 25 }, (_, i): [number, number] => [0.1 * i, i % 2 === 0 ? 1 : 1.05]));
+    strip([[8.9, 2.1], [9, 2], [9.1, 2.1]]);
+    const edges: IAutoMovieMeasureFeatureEdges.IResult = measureFeatureEdges({ positions, indices, reach: 5 });
+    assert.equal(edges.edges.length, 24);
+    const { convex, concave } = featureEdgeDistance({ edges, triangle: 0, point: { x: 9, y: 0, z: 0 } });
+    assert.ok(Math.abs(Math.min(convex, concave) - 2) < 1e-12);
+    // Every point of the triangle reads the least distance over all edges.
+    const all: IAutoMovieMeasureFeatureEdges.IResult = { ...edges, triangles: [edges.edges.map((_, i) => i)] };
+    for (let i: number = 0; i <= 10; ++i)
+      for (let j: number = 0; i + j <= 10; ++j) {
+        const point = { x: i, y: j, z: 0 };
+        assert.deepEqual(featureEdgeDistance({ edges, triangle: 0, point }), featureEdgeDistance({ edges: all, triangle: 0, point }));
+      }
   });
 
   test("refuses a nonpositive reach, incomplete triples and an index out of range", () => {
