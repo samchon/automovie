@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CAMERA_STAND_BUILD } from "../../../internal/camera-stand/CAMERA_STAND_BUILD";
 import { CAMERA_STAND_UNITS } from "../../../internal/camera-stand/CAMERA_STAND_UNITS";
 import { createCameraStandArchetype } from "../../../internal/camera-stand/createCameraStandArchetype";
 
@@ -37,6 +38,10 @@ export namespace AutoMovieArchetypeCameraStand {
    * - `height`: the column's draw.
    * - `pan`, `tilt`: the head's turn about the column and its nod, positive down.
    * - `clampOpening`: the upper jaw's draw against its spring.
+   * - `legFold0` to `legFold2`: each leg's hinge at the hub, spread at zero and
+   *   folding down under the hub, for a stand that is carried.
+   * - `legSection0` to `legSection2`: each leg's lower section, drawn out at zero
+   *   and pushed up into the leg.
    */
   export type Affordance =
     | "mountSocket"
@@ -46,7 +51,9 @@ export namespace AutoMovieArchetypeCameraStand {
     | "height"
     | "pan"
     | "tilt"
-    | "clampOpening";
+    | "clampOpening"
+    | `legFold${0 | 1 | 2}`
+    | `legSection${0 | 1 | 2}`;
 
   /**
    * Sizes in metres, turns in degrees and the mass in kilograms. `clampHeight`
@@ -75,11 +82,56 @@ export namespace AutoMovieArchetypeCameraStand {
     | "ringThickness"
     | "mass";
 
-  /** Source location, optional scene ID, the kind and its dimensions. */
+  /** How a stand is made, in shares of the column's or a leg's diameter. */
+  export interface IBuild {
+    /** The sleeve's outer diameter, of the column's. */
+    sleeve: number;
+
+    /** The sleeve's bore, of the column's diameter. */
+    bore: number;
+
+    /** The ring light's clamp post, of the column's diameter. */
+    post: number;
+
+    /** The knob's thickness, of its own diameter. */
+    knob: number;
+
+    /** The three legs. */
+    leg: ILeg;
+  }
+
+  /** One leg of two sections. */
+  export interface ILeg {
+    /** Distance of its pivot from the axis, in column diameters. */
+    pivot: number;
+
+    /** Where the upper section ends, of the way down to the foot. */
+    upper: number;
+
+    /** Where the lower section begins, of the same way. */
+    lower: number;
+
+    /** Diameter of the lower section, of the leg's. */
+    rod: number;
+
+    /** How far the lower section is pushed in, of the hub's height. */
+    draw: number;
+
+    /** How far the leg folds, degrees. */
+    fold: number;
+  }
+
+  /** The build of a stand whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = CAMERA_STAND_BUILD;
+
+  /** Source location, optional scene ID, the kind, its dimensions and build. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;
     id?: string;
     kind: Kind;
+
+    /** What the stand is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
 
   /** Units of every dimension. */

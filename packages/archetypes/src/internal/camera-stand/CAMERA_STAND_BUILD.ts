@@ -1,0 +1,10 @@
+import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
+
+/** The build of a camera stand. All of it is authored: none was measured. */
+export const CAMERA_STAND_BUILD: AutoMovieArchetypeCameraStand.IBuild = {
+  sleeve: 1.2,
+  bore: 1.04,
+  post: 0.5,
+  knob: 0.3,
+  leg: { pivot: 1, upper: 0.6, lower: 0.45, rod: 0.7, draw: 0.4, fold: 38 },
+};

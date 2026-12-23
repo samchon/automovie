@@ -10,6 +10,7 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
 import { sprungClamp } from "../device-parts/sprungClamp";
+import { CAMERA_STAND_BUILD } from "./CAMERA_STAND_BUILD";
 import { CAMERA_STAND_UNITS } from "./CAMERA_STAND_UNITS";
 
 type Dimension = AutoMovieArchetypeCameraStand.Dimension;
@@ -60,8 +61,23 @@ export function createCameraStandArchetype(
   const ringThickness = quantity<Dimension>("ringThickness");
   const ringed = params.kind === "ringLightStand";
 
-  const sleeveRadius = scaled(0.6, columnDiameter);
-  const bore = scaled(0.52, columnDiameter);
+  const build = { ...CAMERA_STAND_BUILD, ...params.build };
+  const { leg } = build;
+  const sleeveRadius = scaled(build.sleeve / 2, columnDiameter);
+  const bore = scaled(build.bore / 2, columnDiameter);
+  const pivot = scaled(leg.pivot, columnDiameter);
+  const rodRadius = scaled(leg.rod / 2, legDiameter);
+  /** A share of the way down a leg, from its pivot to the middle of its foot. */
+  const down = (share: number) => ({
+    part: null,
+    offset: {
+      y: sum(scaled(1 - share, hubHeight), scaled(share, rodRadius)),
+      z: sum(
+        scaled(1 - share, pivot),
+        scaled(share / 2, quantity<Dimension>("spread")),
+      ),
+    },
+  });
   const collarY = difference(columnHeight, overlap);
   const headTop = sum(columnHeight, scaled(0.5, columnDiameter));
   const ringMiddle = sum(
@@ -102,10 +118,13 @@ export function createCameraStandArchetype(
       params,
       seed,
       [
-        // @todo The compiler cannot refuse sizes at which declared parts meet.
-        // A relation that keeps a part clear of or inside another replaces these sums.
         {
-          terms: { columnHeight: 1, overlap: -2, switchDiameter: -1.5, hubHeight: -1 },
+          terms: {
+            columnHeight: 1,
+            overlap: -2,
+            switchDiameter: -1.5,
+            hubHeight: -1,
+          },
           minimum: 0,
           reason: "The sleeve has room above the hub for its grip and switch.",
         },
@@ -115,17 +134,27 @@ export function createCameraStandArchetype(
           reason: "The raised column stays in its sleeve.",
         },
         {
-          terms: { switchDiameter: 0.3, switchTravel: -1 },
+          terms: { switchDiameter: build.knob, switchTravel: -1 },
           minimum: 0,
           reason: "The pressed switch stays proud of the sleeve.",
         },
         {
-          terms: { ringDiameter: 1, ringThickness: -1, clampHeight: -1, clampTravel: -2, plateThickness: -2 },
+          terms: { spread: 0.5, columnDiameter: -leg.pivot },
           minimum: 0,
-          reason: "The open clamp stands inside the ring.",
+          reason: "The feet stand further out than the legs' pivots.",
         },
       ],
     ),
+    // The clamp stands inside the ring, shut and drawn open.
+    relations: ringed
+      ? [
+          {
+            type: "apart",
+            things: ["lowerJaw", "upperJaw", "clampBack"],
+            from: ["ring"],
+          },
+        ]
+      : [],
     stands: true,
     parts: [
       {
@@ -133,16 +162,29 @@ export function createCameraStandArchetype(
         shape: {
           type: "strut",
           radius: scaled(0.5, legDiameter),
-          from: { part: null, offset: { y: hubHeight } },
-          to: {
-            part: null,
-            offset: { y: scaled(0.5, legDiameter) },
-            reach: { z: scaled(0.5, quantity<Dimension>("spread")) },
-          },
+          from: down(0),
+          to: down(leg.upper),
           round: true,
         },
         color: "#2b2b2e",
       },
+      {
+        id: "legRod",
+        shape: {
+          type: "strut",
+          radius: rodRadius,
+          from: down(leg.lower),
+          to: down(1),
+          round: true,
+        },
+        color: "#55595f",
+      },
+      roundPart(
+        "hub",
+        sum(pivot, scaled(0.5, legDiameter)),
+        legDiameter,
+        "#3a3d42",
+      ),
       roundPart(
         "sleeve",
         sleeveRadius,
@@ -167,7 +209,7 @@ export function createCameraStandArchetype(
       roundPart(
         "powerKnob",
         scaled(0.5, switchDiameter),
-        scaled(0.3, switchDiameter),
+        scaled(build.knob, switchDiameter),
         "#8a8f96",
       ),
       ...(ringed
@@ -184,7 +226,7 @@ export function createCameraStandArchetype(
             },
             rodPart(
               "clampPost",
-              scaled(0.25, columnDiameter),
+              scaled(build.post / 2, columnDiameter),
               { y: headTop },
               { y: difference(plateTop, plateThickness) },
               "#2b2b2e",
@@ -195,14 +237,40 @@ export function createCameraStandArchetype(
     ],
     repeats: [
       {
-        parts: ["leg"],
+        parts: ["leg", "legRod"],
         at: { part: null, turn: { y: 180 } },
         course: { type: "circle" },
         count: 3,
+        joints: [
+          {
+            id: "legFold",
+            kind: "hinge",
+            at: {
+              part: null,
+              offset: { y: hubHeight, z: pivot },
+              facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+            },
+            travel: leg.fold,
+            carries: ["leg"],
+            rides: null,
+          },
+          {
+            id: "legSection",
+            kind: "slider",
+            at: {
+              part: "legRod",
+              facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
+            },
+            travel: scaled(leg.draw, hubHeight),
+            carries: ["legRod"],
+            rides: "legFold",
+          },
+        ],
       },
     ],
     connections: [
       placeAt("sleeve", { y: hubHeight }),
+      placeAt("hub", { y: difference(hubHeight, scaled(0.5, legDiameter)) }),
       placeAt("head", { y: columnHeight }),
       ...clamp.connections,
       placeAt(
