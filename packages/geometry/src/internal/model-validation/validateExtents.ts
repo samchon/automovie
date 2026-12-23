@@ -19,7 +19,7 @@ export function validateExtents(
   path: string,
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  let dims: ReadonlyArray<readonly [string, number]>;
+  let dims: ReadonlyArray<readonly [string, number | undefined]>;
   switch (shape.type) {
     case "box":
       dims = [
@@ -29,7 +29,10 @@ export function validateExtents(
       ];
       break;
     case "sphere":
-      dims = [["radius", shape.radius]];
+      dims = [
+        ["radius", shape.radius],
+        ["deviation", shape.deviation],
+      ];
       break;
     case "plane":
       dims = [
@@ -43,11 +46,12 @@ export function validateExtents(
       dims = [
         ["radius", shape.radius],
         ["height", shape.height],
+        ["deviation", shape.deviation],
       ];
       break;
   }
   for (const [name, value] of dims)
-    if (value <= 0)
+    if (value !== undefined && value <= 0)
       collector.push(
         "range",
         `${path}.${name}`,

@@ -30,7 +30,7 @@ export function spatialPathTable(path: IAutoMovieMotionSpatialPath): ISpatialPat
   let tangent: IAutoMovieVector3 = initial;
   let length: number = 0;
   for (const span of spans) {
-    const knots: readonly number[] | null = arcParameters(span);
+    const knots: readonly number[] | null = arcParameters(span, path.deviation);
     if (!knots) return null;
     let previous: IAutoMovieVector3 = span.a;
     for (let i: number = 1; i < knots.length; i++) {

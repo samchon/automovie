@@ -34,7 +34,7 @@ import { withFrozenSceneMatrices } from "./withFrozenSceneMatrices";
  * material, is not counted twice. A second render of the same faces with a
  * double-sided material that writes one on back faces marks the texels that
  * look into a solid. Both are read back and handed to the projection, which
- * marks the probe invalid when more than a quarter of its texels see back
+ * marks the probe invalid when more than half of its directions meet back
  * faces.
  *
  * The renderer's target, clear colour and alpha, clear policy, tone curve and

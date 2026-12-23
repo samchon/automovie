@@ -57,5 +57,11 @@ describe("projectPeriodicBSpline", () => {
 
   it("refuses a sample count that is not a multiple of the control count", () => {
     assert.throws(() => projectPeriodicBSpline(sample(10, () => [0, 0]), 4), /10 samples are not a multiple of 4 control points/);
+    for (const cutoff of [0, -1, 4.5, NaN])
+      assert.throws(() => projectPeriodicBSpline(sample(32, () => [0, 0]), 8, cutoff), /cycles is not above 0 and within the 4/);
+    // One cycle a section keeps half of a circle, which plain fitting keeps whole.
+    const circle: number[] = projectPeriodicBSpline(sample(32, (t) => [Math.cos(t), Math.sin(t)]), 8);
+    const half: number[] = projectPeriodicBSpline(sample(32, (t) => [Math.cos(t), Math.sin(t)]), 8, 1);
+    half.forEach((value, i) => assert.ok(Math.abs(value - circle[i]! / 2) < 1e-12));
   });
 });

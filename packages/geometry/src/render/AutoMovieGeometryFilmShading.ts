@@ -130,8 +130,10 @@ export namespace AutoMovieGeometryFilmShading {
    * under 3 %), and a sharp half-space boundary such as a floor's horizon reaches
    * about 10 % at worst.
    *
-   * The probe is invalid when more than a quarter of all texels see back faces,
-   * because it then sits inside a solid and sees the inside of a closed shell.
+   * Inside a closed solid every direction meets the back of a face, and outside
+   * none does. The probe is invalid when more than half of all directions, by
+   * solid angle, meet one: it then stands on the inner side of the surfaces
+   * around it, whether they close or not.
    *
    * @throws When `size` is not a positive safe integer, there are not six faces,
    *   or a face's arrays are shorter than `size²` texels.

@@ -28,13 +28,13 @@ export function projectIrradianceProbe(
     for (let j: number = 0; j < size; ++j)
       for (let i: number = 0; i < size; ++i) {
         const texel: number = j * size + i;
-        if (face.backFaces[texel] !== 0) ++back;
         const x0: number = (i / size) * 2 - 1;
         const x1: number = ((i + 1) / size) * 2 - 1;
         const y0: number = (j / size) * 2 - 1;
         const y1: number = ((j + 1) / size) * 2 - 1;
         const solid: number =
           area(x0, y0) - area(x0, y1) - area(x1, y0) + area(x1, y1);
+        if (face.backFaces[texel] !== 0) back += solid;
         const s: number = (x0 + x1) / 2;
         const t: number = (y0 + y1) / 2;
         const dx: number = face.forward.x + s * face.right.x + t * face.up.x;
@@ -59,6 +59,7 @@ export function projectIrradianceProbe(
       (value: number, index: number): number =>
         value * LOBE[Math.floor(index / 3)]!,
     ),
-    valid: back <= 0.25 * 6 * size * size,
+    // Inside a closed solid every direction meets a back face and outside none.
+    valid: back <= 2 * Math.PI,
   };
 }

@@ -32,4 +32,12 @@ export interface IAutoMovieMotionSpatialPath {
 
   /** One right-handed turn in degrees per point about forward +Z. Omit for no cant. */
   readonly tilt?: readonly number[];
+
+  /**
+   * Farthest the chords that measure the path may stand from it, metres. Omitted,
+   * a millimetre.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly deviation?: number;
 }

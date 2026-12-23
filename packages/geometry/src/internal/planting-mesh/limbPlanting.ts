@@ -7,7 +7,7 @@ import type {
 
 import { taperAt } from "../planting-growth/taperAt";
 import type { IPlantingLimb } from "./IPlantingLimb";
-import { sidesPlantingLimb } from "./sidesPlantingLimb";
+import { circleSides } from "../primitive-tessellation/circleSides";
 
 /** A drawn branch with the numbers read off it once. */
 interface ISpan {
@@ -105,7 +105,7 @@ function ringLimb(
   rooted: boolean,
 ): IPlantingLimb {
   const first: IAutoMoviePlantingBranch = chain[0]!.branch;
-  const sides: number = sidesPlantingLimb(first.radiusStart, detail.tolerance);
+  const sides: number = circleSides(first.radiusStart, detail.tolerance);
   const points: IAutoMovieVector3[] = [first.start];
   const radii: number[] = [first.radiusStart];
   const at = (span: ISpan, along: number, radius: number): void => {
