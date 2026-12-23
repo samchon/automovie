@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash, type Hash } from "node:crypto";
+import * as fs from "node:fs/promises";
+import { createRequire } from "node:module";
+import * as os from "node:os";
+import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import type { IDeliveryDecode } from "../delivery/IDeliveryDecode";
@@ -11,6 +15,8 @@ import type { IFfmpegPipe } from "./IFfmpegPipe";
 import type { IFfmpegPipeLog } from "./IFfmpegPipeLog";
 import { createFfmpegPipeLog } from "./createFfmpegPipeLog";
 import { openFfmpegPipe } from "./openFfmpegPipe";
+import { resolveFfmpeg } from "./resolveFfmpeg";
+import { runFfmpeg } from "./runFfmpeg";
 
 const NODE: string = process.execPath;
 const DIGEST_SINK: string = [
@@ -43,6 +49,67 @@ describe("openFfmpegPipe", (): void => {
       'process.stderr.write("fatal error\\n"); process.exit(2);',
     ]);
     await assert.rejects(pipe.finish(), /exited with 2:\nfatal error/u);
+  });
+
+  test("drives the caller's own runner through the same frames, log and failure", async (): Promise<void> => {
+    const received: number[][] = [];
+    const lines: string[] = [];
+    const pipe: IFfmpegPipe = openFfmpegPipe(
+      "recorded",
+      ["-i", "pipe:0"],
+      (line: string): void => {
+        lines.push(line);
+      },
+      async (binary, args, _accept, output): Promise<string> => {
+        for await (const chunk of output!.stdin!) received.push([...chunk]);
+        output!.stderr!([binary, ...args].join(" ") + "\n");
+        return "";
+      },
+    );
+    await pipe.write(Uint8Array.of(1, 2));
+    await pipe.write(Uint8Array.of(3));
+    await pipe.finish();
+    assert.deepEqual(received, [[1, 2], [3]]);
+    assert.deepEqual(lines, ["recorded -i pipe:0"]);
+
+    const deaf: IFfmpegPipe = openFfmpegPipe(
+      "deaf", [], undefined, async (): Promise<string> => "",
+    );
+    await assert.rejects(
+      deaf.write(Uint8Array.of(1)),
+      /deaf closed before receiving all frames/u,
+    );
+  });
+
+  test("FFmpeg losslessly keeps eight streamed frames", async (): Promise<void> => {
+    const ffmpeg: string = resolveFfmpeg({
+      env: process.env,
+      load: (id: "ffmpeg-static"): string | null =>
+        createRequire(__filename)(id) as string | null,
+    });
+    const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-pipe-"));
+    try {
+      const film: string = path.join(root, "film.mkv");
+      const raster: string[] = ["-f", "rawvideo", "-pix_fmt", "rgba"];
+      const pipe: IFfmpegPipe = openFfmpegPipe(ffmpeg, [
+        ...raster, "-s", "16x16", "-r", "8", "-i", "pipe:0",
+        "-c:v", "ffv1", "-pix_fmt", "bgra", film,
+      ]);
+      const frames: Buffer[] = Array.from({ length: 8 }, (_: unknown, frame: number): Buffer =>
+        Buffer.from(Array.from({ length: 16 * 16 * 4 }, (_byte: unknown, at: number): number => (at * 7 + frame * 31) % 256)),
+      );
+      for (const frame of frames) await pipe.write(frame);
+      await pipe.finish();
+      const decoded: Buffer[] = [];
+      await runFfmpeg(ffmpeg, ["-i", film, ...raster, "pipe:1"], undefined, {
+        stdout: (chunk: Buffer): void => {
+          decoded.push(chunk);
+        },
+      });
+      assert.deepEqual(Buffer.concat(decoded), Buffer.concat(frames));
+    } finally {
+      await fs.rm(root, { recursive: true });
+    }
   });
 
   test("aborts a long-running child cleanly without hanging or rejecting", async (): Promise<void> => {

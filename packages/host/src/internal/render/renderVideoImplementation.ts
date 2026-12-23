@@ -28,7 +28,6 @@ import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
 import { createDeliveryVideoLog } from "../delivery/createDeliveryVideoLog";
 import { decodeDelivery } from "../delivery/decodeDelivery";
 import { planDeliveryRawPipeDecode } from "../delivery/planDeliveryRawPipeDecode";
-import { runDeliveryReferenceDecode } from "../delivery/runDeliveryReferenceDecode";
 import { runDeliverySourceAudioDecode } from "../delivery/runDeliverySourceAudioDecode";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
@@ -370,12 +369,8 @@ export async function renderVideoImplementation(
 
       const thresholds: IAutoMovieDeliveryContentAudit.IThresholds =
         intent?.thresholds ?? THRESHOLDS;
-      const useStreamPipe: boolean = run === runFfmpeg;
       let written: Uint8Array | undefined;
-      let streamedReferenceVideo:
-        | IAutoMovieResult<IDeliveryVideoLog, IAutoMovieDeliveryDecodeError, null>
-        | undefined;
-      let streamedAlphaDigests: string[] | undefined;
+      let streamed: IStreamedDelivery | undefined;
 
       function recordDrawnBeforeEncode(
         args: readonly string[],
@@ -412,112 +407,111 @@ export async function renderVideoImplementation(
         if (drawn.cut !== undefined) attempt.cut = drawn.cut;
       }
 
-      const streamEncode:
-        | IAutoMovieRenderDrawnVideoProps.IStreamEncoder
-        | undefined = useStreamPipe
-        ? {
-            begin: async (
-              args: readonly string[],
-              format: IAutoMovieRenderDrawnVideoProps.IStreamFormat,
-            ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
-              const encoder: IFfmpegPipe = openFfmpegPipe(props.ffmpeg, args);
-              const referenceLog: IDeliveryVideoLog = createDeliveryVideoLog();
-              const referencePipe: IFfmpegPipe = openFfmpegPipe(
-                props.ffmpeg,
-                planDeliveryRawPipeDecode(
-                  format.width,
-                  format.height,
-                  [format.frameRate.numerator, format.frameRate.denominator],
-                  thresholds,
-                  !format.transparent,
-                ),
-                referenceLog.push,
-              );
-              const alphaDigests: string[] | undefined = format.transparent
-                ? []
-                : undefined;
-              let referenceFailure:
-                | IAutoMovieResult<IDeliveryVideoLog, IAutoMovieDeliveryDecodeError, null>
-                | undefined;
+      const streamEncode: IAutoMovieRenderDrawnVideoProps.IStreamEncoder = {
+        begin: async (
+          args: readonly string[],
+          format: IAutoMovieRenderDrawnVideoProps.IStreamFormat,
+        ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
+          const encoder: IFfmpegPipe = openFfmpegPipe(
+            props.ffmpeg,
+            args,
+            undefined,
+            run,
+          );
+          const referenceLog: IDeliveryVideoLog = createDeliveryVideoLog();
+          const referencePipe: IFfmpegPipe = openFfmpegPipe(
+            props.ffmpeg,
+            planDeliveryRawPipeDecode(
+              format.width,
+              format.height,
+              [format.frameRate.numerator, format.frameRate.denominator],
+              thresholds,
+              !format.transparent,
+            ),
+            referenceLog.push,
+            run,
+          );
+          const alphaDigests: string[] = [];
+          let referenceFailure:
+            | IAutoMovieResult<IDeliveryVideoLog, IAutoMovieDeliveryDecodeError, null>
+            | undefined;
 
-              return {
-                writeFrame: async (
-                  drawnFrame: IAutoMovieRenderDrawnVideoProps.IStreamFrame,
-                ): Promise<void> => {
-                  const encoderBytes: Uint8Array = format.transparent
-                    ? drawnFrame.png!
-                    : drawnFrame.rgba;
-                  if (alphaDigests !== undefined)
-                    alphaDigests.push(hashBytes(encoderBytes));
-                  const writeReference: Promise<void> =
-                    referenceFailure !== undefined
-                      ? Promise.resolve()
-                      : referencePipe
-                          .write(drawnFrame.rgba)
-                          .catch(async (error: unknown): Promise<void> => {
-                            referenceFailure = refusedReferenceVideo(error);
-                            await referencePipe.abort();
-                          });
-                  try {
-                    await Promise.all([
-                      encoder.write(encoderBytes),
-                      writeReference,
-                    ]);
-                    if (slot !== undefined && referenceFailure === undefined)
-                      written = drawnFrame.rgba;
-                  } catch (encodeError) {
-                    await referencePipe.abort();
-                    throw encodeError;
-                  }
-                },
-                end: async (
-                  drawn: Pick<
-                    IAutoMovieDrawnVideoResult,
-                    "frames" | "diagnostics" | "sound" | "cut" | "controls"
-                  >,
-                ): Promise<void> => {
-                  recordDrawnBeforeEncode(args, drawn);
-                  phase = "encode";
-                  request("encode");
-                  const referenceOutcome: Promise<
-                    IAutoMovieResult<
-                      IDeliveryVideoLog,
-                      IAutoMovieDeliveryDecodeError,
-                      null
-                    >
-                  > =
-                    referenceFailure !== undefined
-                      ? Promise.resolve(referenceFailure)
-                      : referencePipe
-                          .finish()
-                          .then(
-                            (): IAutoMovieResult<
-                              IDeliveryVideoLog,
-                              IAutoMovieDeliveryDecodeError,
-                              null
-                            > => ({
-                              success: true,
-                              value: referenceLog,
-                            }),
-                          )
-                          .catch(refusedReferenceVideo);
-                  try {
-                    await encoder.finish();
-                  } catch (encodeError) {
-                    await referencePipe.abort();
-                    throw encodeError;
-                  }
-                  acknowledge("encode");
-                  streamedReferenceVideo = await referenceOutcome;
-                  streamedAlphaDigests = alphaDigests;
-                },
-                abort: async (): Promise<void> => {
-                  await Promise.all([encoder.abort(), referencePipe.abort()]);
-                },
-              };
+          return {
+            writeFrame: async (
+              drawnFrame: IAutoMovieRenderDrawnVideoProps.IStreamFrame,
+            ): Promise<void> => {
+              const encoderBytes: Uint8Array = format.transparent
+                ? drawnFrame.png!
+                : drawnFrame.rgba;
+              if (format.transparent)
+                alphaDigests.push(hashBytes(encoderBytes));
+              const writeReference: Promise<void> =
+                referenceFailure !== undefined
+                  ? Promise.resolve()
+                  : referencePipe
+                      .write(drawnFrame.rgba)
+                      .catch(async (error: unknown): Promise<void> => {
+                        referenceFailure = refusedReferenceVideo(error);
+                        await referencePipe.abort();
+                      });
+              try {
+                await Promise.all([
+                  encoder.write(encoderBytes),
+                  writeReference,
+                ]);
+                if (slot !== undefined && referenceFailure === undefined)
+                  written = drawnFrame.rgba;
+              } catch (encodeError) {
+                await referencePipe.abort();
+                throw encodeError;
+              }
             },
-          }
-        : undefined;
+            end: async (
+              drawn: Pick<
+                IAutoMovieDrawnVideoResult,
+                "frames" | "diagnostics" | "sound" | "cut" | "controls"
+              >,
+            ): Promise<void> => {
+              recordDrawnBeforeEncode(args, drawn);
+              phase = "encode";
+              request("encode");
+              const referenceOutcome: Promise<
+                IAutoMovieResult<
+                  IDeliveryVideoLog,
+                  IAutoMovieDeliveryDecodeError,
+                  null
+                >
+              > =
+                referenceFailure !== undefined
+                  ? Promise.resolve(referenceFailure)
+                  : referencePipe
+                      .finish()
+                      .then(
+                        (): IAutoMovieResult<
+                          IDeliveryVideoLog,
+                          IAutoMovieDeliveryDecodeError,
+                          null
+                        > => ({
+                          success: true,
+                          value: referenceLog,
+                        }),
+                      )
+                      .catch(refusedReferenceVideo);
+              try {
+                await encoder.finish();
+              } catch (encodeError) {
+                await referencePipe.abort();
+                throw encodeError;
+              }
+              acknowledge("encode");
+              streamed = { reference: await referenceOutcome, alphaDigests };
+            },
+            abort: async (): Promise<void> => {
+              await Promise.all([encoder.abort(), referencePipe.abort()]);
+            },
+          };
+        },
+      };
 
       // The scratch and staging folders are ready; the draw observes its own
       // operations.
@@ -569,20 +563,10 @@ export async function renderVideoImplementation(
         ): void => {
           attempt.diagnostics = audit;
         },
-        ...(streamEncode === undefined ? {} : { streamEncode }),
-        encode: async (
-          args: readonly string[],
-          drawn: Pick<
-            IAutoMovieDrawnVideoResult,
-            "frames" | "diagnostics" | "sound" | "cut" | "controls"
-          >,
-        ): Promise<void> => {
-          recordDrawnBeforeEncode(args, drawn);
-          phase = "encode";
-          request("encode");
-          await run(props.ffmpeg, args);
-          acknowledge("encode");
-        },
+        streamEncode,
+        // Render calls this only for a host that streams no frames.
+        encode: (): Promise<void> =>
+          Promise.reject(new Error("The render did not stream its frames.")),
       });
 
       drawWarnings = drawnResult.warnings;
@@ -605,6 +589,10 @@ export async function renderVideoImplementation(
         return { ...drawnResult, value };
       }
       const result: IAutoMovieDrawnVideoResult = drawnResult.value;
+      if (streamed === undefined)
+        throw new Error("The render ended without encoding its frames.");
+      const { reference: referenceVideo, alphaDigests }: IStreamedDelivery =
+        streamed;
       const auditRate: IAutoMovieDeliveryContentAudit.Ratio = [
         result.frameRate.numerator,
         result.frameRate.denominator,
@@ -641,22 +629,13 @@ export async function renderVideoImplementation(
         video: IAutoMovieDeliveryContentAudit.IStream;
         audio: IAutoMovieDeliveryContentAudit.IStream;
       }> {
-        if (streamedReferenceVideo === undefined)
-          return runDeliveryReferenceDecode(
-            props.ffmpeg,
-            attempt.args,
-            expected,
-            thresholds,
-            run,
-          );
         const videoStream: IAutoMovieDeliveryContentAudit.IStream =
-          streamedReferenceVideo.success
-            ? (await streamedReferenceVideo.value.finish(expected))
-                .video
+          referenceVideo.success
+            ? (await referenceVideo.value.finish(expected)).video
             : {
                 success: false,
                 type: "uncovered",
-                reason: streamedReferenceVideo.errors
+                reason: referenceVideo.errors
                   .map(({ reason }) => reason)
                   .join("\n"),
               };
@@ -721,19 +700,7 @@ export async function renderVideoImplementation(
       // the encoder muxed a soundtrack exactly when it had a second input.
       // A transparent layer instead holds each drawn PNG frame as one sample.
       attempt.profile = transparent
-        ? await auditAlphaSamples(
-            streamedAlphaDigests !== undefined
-              ? { path: candidate, digests: streamedAlphaDigests }
-              : {
-                  path: candidate,
-                  frames: result.frames.map(
-                    ({
-                      file: frameFile,
-                    }: IAutoMovieDrawnVideoResult["frames"][number]): string =>
-                      frameFile,
-                  ),
-                },
-          )
+        ? await auditAlphaSamples({ path: candidate, digests: alphaDigests })
         : await auditDeliveryProfile({
             render: props.host.render,
             path: candidate,
@@ -774,9 +741,7 @@ export async function renderVideoImplementation(
           | IAutoMovieVideoEncodingError
           | IAutoMovieDeliveryDecodeError
         )[] = [
-          ...(streamedReferenceVideo?.success === false
-            ? streamedReferenceVideo.errors
-            : []),
+          ...(referenceVideo.success ? [] : referenceVideo.errors),
           ...failures.map(
             (reason: string): IAutoMovieVideoEncodingError =>
               renderDeliveryFailure("audit", reason),
@@ -966,6 +931,17 @@ function refusedReferenceVideo(
       },
     ],
   };
+}
+
+/** What the encoder's reference decoder and the drawn PNG frames left behind. */
+interface IStreamedDelivery {
+  readonly reference: IAutoMovieResult<
+    IDeliveryVideoLog,
+    IAutoMovieDeliveryDecodeError,
+    null
+  >;
+  /** The SHA-256 of each transparent frame's PNG; empty for an opaque film. */
+  readonly alphaDigests: readonly string[];
 }
 
 interface IStagedControls {

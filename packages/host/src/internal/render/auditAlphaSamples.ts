@@ -12,16 +12,15 @@ import { hashBytes } from "../file/hashBytes";
 import { formatCount } from "../text/formatCount";
 
 /**
- * Check that a transparent render's `.mov` holds the drawn frame files
- * themselves: one video sample per frame, each sample's bytes hashing to its
- * frame file's SHA-256, and no audio track.
+ * Check that a transparent render's `.mov` holds the drawn frames
+ * themselves: one video sample per frame, each sample's bytes hashing to the
+ * SHA-256 of the PNG that was streamed for it, and no audio track.
  *
  * The samples are located through the video track's sample table (ISO/IEC
  * 14496-12, 8.7): `stsz` gives each size, `stsc` how many samples each chunk
  * holds, and `stco` or `co64` where each chunk starts, samples lying back to
  * back within a chunk. Each sample is read from the file and hashed with
- * SHA-256, then compared with the hash of the frame file at the same index.
- * ://www.iso.org/standard/85596.html
+ * SHA-256, then compared with the digest at the same index.
  *
  * It returns the findings in the profile-finding form the render report keeps,
  * empty when the file conforms: `track` for an audio track, `sampleCount` for a
@@ -69,10 +68,7 @@ export async function auditAlphaSamples(
       expected: "absent",
       observed: "present",
     });
-  const frameCount: number =
-    props.digests !== undefined
-      ? props.digests.length
-      : (props.frames?.length ?? 0);
+  const frameCount: number = props.digests.length;
   if (samples.length !== frameCount) {
     findings.push({
       media: "video",
@@ -83,7 +79,7 @@ export async function auditAlphaSamples(
     return findings;
   }
 
-  // Each sample against its frame digest or frame file, stopping at the first difference.
+  // Each sample against its frame's digest, stopping at the first difference.
   let maxSize: number = 0;
   for (const sample of samples)
     if (sample.size > maxSize) maxSize = sample.size;
@@ -91,28 +87,14 @@ export async function auditAlphaSamples(
   const handle: fs.FileHandle = await fs.open(props.path, "r");
   try {
     for (const [index, sample] of samples.entries()) {
-      let observed: string;
-      let expected: string;
-      if (props.digests !== undefined) {
-        const { bytesRead }: fs.FileReadResult<Buffer> = await handle.read(
-          bytes,
-          0,
-          sample.size,
-          sample.offset,
-        );
-        observed = hashBytes(bytes.subarray(0, bytesRead));
-        expected = props.digests[index]!;
-      } else {
-        const [{ bytesRead }, frameBytes]: [
-          fs.FileReadResult<Buffer>,
-          Buffer,
-        ] = await Promise.all([
-          handle.read(bytes, 0, sample.size, sample.offset),
-          fs.readFile(props.frames![index]!),
-        ]);
-        observed = hashBytes(bytes.subarray(0, bytesRead));
-        expected = hashBytes(frameBytes);
-      }
+      const { bytesRead }: fs.FileReadResult<Buffer> = await handle.read(
+        bytes,
+        0,
+        sample.size,
+        sample.offset,
+      );
+      const observed: string = hashBytes(bytes.subarray(0, bytesRead));
+      const expected: string = props.digests[index]!;
       if (observed !== expected) {
         findings.push({
           media: "video",
@@ -217,15 +199,9 @@ interface IAuditAlphaSamplesProps {
   path: string;
 
   /**
-   * The drawn frame files, in frame order (when frames were written to disk).
+   * The SHA-256 hex digest of each streamed PNG frame, in frame order.
    */
-  frames?: readonly string[];
-
-  /**
-   * Expected SHA-256 hex digests of each wrapped PNG sample, in frame order
-   * (when frames were streamed directly over `image2pipe`).
-   */
-  digests?: readonly string[];
+  digests: readonly string[];
 }
 
 interface ISampleLocation {

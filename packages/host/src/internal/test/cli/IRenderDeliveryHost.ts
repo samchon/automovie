@@ -66,6 +66,10 @@ interface IRenderDeliveryHostState {
   refuseEncode: boolean;
   /** The bytes the encoder writes as the candidate. */
   encoded: string | Buffer;
+  /** How many frames the encoder takes before it fails, if it fails early. */
+  encoderEndsAfter: number | undefined;
+  /** The byte count each process took from its input, in the order they ended. */
+  streamed: number[];
   /** The candidate paths the encoder wrote, in order. */
   candidates: string[];
   /** The soundtrack path the encoder was last handed, if any. */

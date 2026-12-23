@@ -505,8 +505,16 @@ describe("lip-sync release gate", () => {
             renderDrawnVideo: (props) =>
               AutoMovieRenderVideo.renderDrawnVideo({
                 ...props,
-                encode: (args, drawn) =>
-                  props.encode(args, { ...drawn, sound: soundRecord(lipSync) }),
+                streamEncode: {
+                  begin: async (args, format) => {
+                    const session = await props.streamEncode!.begin(args, format);
+                    return {
+                      ...session,
+                      end: (drawn) =>
+                        session.end({ ...drawn, sound: soundRecord(lipSync) }),
+                    };
+                  },
+                },
               }),
           },
         },
@@ -864,6 +872,50 @@ describe("render delivery", () => {
     });
   });
 
+  test("streams every opaque frame's bytes to the encoder and the reference decoder", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      await host.render();
+      // Four frames of 2 by 2 RGBA pixels, to each of the two processes.
+      assert.deepEqual(host.state.streamed, [4 * 2 * 2 * 4, 4 * 2 * 2 * 4]);
+    });
+  });
+
+  test("reports an encoder that ends after three frames and keeps the film", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      await host.render();
+      host.state.encoderEndsAfter = 3;
+      assert.match(await host.rejected(), /Fixture encoder ended early/u);
+      const failed = await host.readReport();
+      assert.equal(failed.status, "failed");
+      assert.ok(failed.frames.length < 4);
+      assert.deepEqual(await fs.readFile(host.video), host.silent());
+      assert.equal(host.state.sessionsClosed, 2);
+    });
+  });
+
+  test("closes the session of a subject whose name cannot be a folder", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      const { out: _out, ...input } = host.input;
+      const result = await renderVideoImplementation(
+        {
+          ...input,
+          host: {
+            ...input.host,
+            async session(props) {
+              const session = await input.host.session(props);
+              return { ...session, subject: { ...session.subject, name: "a:b" } };
+            },
+          },
+        },
+        host.run,
+      );
+      assert(!result.success);
+      assert.match(result.errors[0]!.reason, /"a:b" cannot name a folder/u);
+      assert.equal(result.value, null);
+      assert.equal(host.state.sessionsClosed, 1);
+    });
+  });
+
   test("leaves both published files alone while another render holds a live reservation", async () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
@@ -1015,13 +1067,19 @@ describe("control channels", () => {
         close: async (): Promise<void> => {},
       }),
     };
-    const encode: AutoMovieHostFfmpeg.IRun = async (_binary, args) => {
+    const encode: AutoMovieHostFfmpeg.IRun = async (
+      _binary,
+      args,
+      _accept,
+      output,
+    ) => {
+      await readFrames(output);
       if (!args.includes("-xerror")) {
         await fs.writeFile(args.at(-1)!, state.encoded);
         return "";
       }
       // Four quarter-second frames with no black interval.
-      return [
+      const log: string = [
         "Input #0, mov, from 'fixture.mp4':",
         "  Stream #0:0[0x1](und): Video: h264 (High)",
         "Stream mapping:",
@@ -1031,6 +1089,8 @@ describe("control channels", () => {
             `[Parsed_showinfo_0 @ abc] n: ${index} pts: ${pts} pts_time:${pts / 1000} duration: 250 duration_time:0.25 fmt:yuv420p`,
         ),
       ].join("\n");
+      output?.stderr?.(log);
+      return log;
     };
     try {
       await run({
@@ -1246,7 +1306,7 @@ describe("transparent layer", () => {
 
   /**
    * A transparent render of a film that requires a soundtrack. The wrapper
-   * stores the drawn PNG files as samples, appending a byte to the second one
+   * stores the streamed PNG frames as samples, appending a byte to the second one
    * when `state.corrupt` is set.
    */
   async function withLayer(
@@ -1341,10 +1401,16 @@ describe("transparent layer", () => {
       ffmpeg: "fixture-ffmpeg",
       background: "transparent",
     };
-    const wrap: AutoMovieHostFfmpeg.IRun = async (_binary, args) => {
+    const wrap: AutoMovieHostFfmpeg.IRun = async (
+      _binary,
+      args,
+      _accept,
+      output,
+    ) => {
+      const frames: Buffer[] = await readFrames(output);
       // The decoders read the video log; the layer has no audio stream to decode.
-      if (args.includes("-xerror"))
-        return args.includes("0:v:0")
+      if (args.includes("-xerror")) {
+        const log: string = args.includes("0:v:0")
           ? [
               "Input #0, mov, from 'fixture.mov':",
               "  Stream #0:0[0x1](und): Video: png",
@@ -1356,13 +1422,9 @@ describe("transparent layer", () => {
               ),
             ].join("\n")
           : "";
-      const pattern: string = args[args.indexOf("-i") + 1]!;
-      const count: number = Number(args[args.indexOf("-frames:v") + 1]);
-      const frames: Buffer[] = await Promise.all(
-        Array.from({ length: count }, (_: unknown, index: number) =>
-          fs.readFile(pattern.replace("%05d", String(index).padStart(5, "0"))),
-        ),
-      );
+        output?.stderr?.(log);
+        return log;
+      }
       if (state.corrupt)
         frames[1] = Buffer.concat([frames[1]!, Buffer.from([0])]);
       await fs.writeFile(args.at(-1)!, writeMov(frames));
@@ -1506,6 +1568,16 @@ function soundRecord(
     },
     lipSync,
   };
+}
+
+/** Take every streamed frame, copied because the render uses its bytes again. */
+async function readFrames(
+  output: AutoMovieHostFfmpeg.IStreams | undefined,
+): Promise<Buffer[]> {
+  const frames: Buffer[] = [];
+  if (output?.stdin !== undefined)
+    for await (const chunk of output.stdin) frames.push(Buffer.from(chunk));
+  return frames;
 }
 
 async function withHost(run: (host: Host) => Promise<void>): Promise<void> {
