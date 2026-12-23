@@ -32,8 +32,8 @@ export namespace IAutoMovieHingedArmArticulation {
    * result. `near` continues a nearby fit without a sweep. Every result names
    * its branch and swivel for such a continuation.
    *
-   * Returns `null` for a degenerate chain. That is a mid or end offset, a
-   * target distance or a hinge shorter than 1e-6, or a hinge parallel to the
+   * Returns `null` for a degenerate chain. That is a mid or end offset
+   * or a hinge without length, a target on the root, or a hinge parallel to the
    * far segment. `AutoMovieCoreKinematics.armChainFault` reports such a rig.
    */
   export interface IProps extends IAutoMovieHingedChainGeometry {

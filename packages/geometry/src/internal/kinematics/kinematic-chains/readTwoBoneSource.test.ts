@@ -29,6 +29,7 @@ describe("readTwoBoneSource", () => {
   });
 
   test("refuses a segment shorter than a micrometre", () => {
+    assert.ok(readTwoBoneSource({ upper: frame("leftUpperArm", 0, 0), lower: frame("leftLowerArm", 1e-8, 0), end: { x: 1e-8, y: 1e-8, z: 0 } }) !== null);
     assert.equal(readTwoBoneSource({ upper: frame("leftUpperArm", 0, 0), lower: frame("leftLowerArm", 0, 0), end: { x: 1, y: 0, z: 0 } }), null);
     assert.equal(readTwoBoneSource({ upper: frame("leftUpperArm", 0, 0), lower: frame("leftLowerArm", 1, 0), end: { x: 1, y: 0, z: 0 } }), null);
   });

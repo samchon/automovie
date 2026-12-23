@@ -4,6 +4,7 @@ import type {
   IAutoMovieHingedChainGeometry,
 } from "@automovie/interface";
 
+import { nestedCoordinateRounding } from "../../scalar-arithmetic/nestedCoordinateRounding";
 import type { IHingedSwivelBranchStops } from "./IHingedSwivelBranchStops";
 
 export function prepareHingedSwivelBranchStops(
@@ -21,11 +22,13 @@ export function prepareHingedSwivelBranchStops(
   // maximum's: the hinge angles between them are equal maxima, and the
   // least articulation among them is the rest.
   const extended: number = squared(0) === squared(phase) ? 0 : phase;
+  // A goal at the root gives no direction to aim in.
+  const rounding: number = nestedCoordinateRounding(Math.sqrt(k + span));
   return (
     distance: number,
     range: IAutoMovieHingedChainGeometry["range"],
   ): IAutoMovieHingedArmSwivel.IStop[] | null => {
-    if (distance < 1e-6) return null;
+    if (distance <= rounding) return null;
     const ratio: number = (distance * distance - k) / span;
     const thetas: number[] =
       ratio >= 1

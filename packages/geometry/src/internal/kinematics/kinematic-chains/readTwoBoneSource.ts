@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { nestedPointRounding } from "../../scalar-arithmetic/nestedPointRounding";
 import type { ITwoBoneProps } from "./ITwoBoneProps";
 import type { ITwoBoneSource } from "./ITwoBoneSource";
 
@@ -30,7 +31,8 @@ export function readTwoBoneSource(
 
   const l1: number = distance(mid, root);
   const l2: number = distance(props.end, mid);
-  if (l1 < 1e-6 || l2 < 1e-6) return null;
+  const rounding: number = nestedPointRounding(root, mid, props.end);
+  if (l1 <= rounding || l2 <= rounding) return null;
   const restUpperDir: IAutoMovieVector3 = normalize(subtract(mid, root));
   const restForeDir: IAutoMovieVector3 = normalize(subtract(props.end, mid));
   const lowerInverse: IAutoMovieQuaternion = inverse(props.lower.worldRotation);

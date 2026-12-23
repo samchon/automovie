@@ -8,6 +8,9 @@ export interface ITwoBoneTarget {
   /** Unit direction from the source root to the target. */
   axis: IAutoMovieVector3;
 
+  /** Rounding of the direction, as a share of its unit length. */
+  slack: number;
+
   /** Two-bone lift, in degrees. */
   lift: number;
 }

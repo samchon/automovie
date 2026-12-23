@@ -41,7 +41,8 @@ export function prepareArticulateTwoBones(
   // axis in this plane, displacing the mid joint toward the pole.
     let normal: IAutoMovieVector3 =
     bendNormal ?? cross(axis, POLE);
-    if (length(normal) < 1e-6) normal = cross(axis, POLE_FALLBACK);
+    // A reach along the pole leaves nothing but the rounding of its direction.
+    if (length(normal) <= (bendNormal === undefined ? target.slack : 0)) normal = cross(axis, POLE_FALLBACK);
     normal = normalize(normal);
 
     const upperDir: IAutoMovieVector3 = rotateVector(

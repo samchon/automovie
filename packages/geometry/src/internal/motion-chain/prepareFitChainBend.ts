@@ -140,8 +140,8 @@ export function prepareFitChainBend(
     };
   return (props: IAutoMovieFitChainToTargetProps): IAutoMovieSeededChainFit => {
     // The analytic solve has an answer exactly where the source's triangle and
-    // this target admit one (`twoBoneChainArticulation`: neither segment and
-    // not the reach shorter than 1e-6), whatever the bend plane; a chain
+    // this target admit one (`twoBoneChainArticulation`: both segments
+    // and the reach have a length), whatever the bend plane; a chain
     // without one keeps its pose. The pole candidate itself is solved below,
     // only when the hinged candidate is not the answer.
     const { target }: IAutoMovieFitChainToTargetProps = props;

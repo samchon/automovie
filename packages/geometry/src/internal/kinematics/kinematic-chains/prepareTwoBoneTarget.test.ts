@@ -33,5 +33,11 @@ describe("prepareTwoBoneTarget", () => {
 
   test("refuses a target on the root", () => {
     assert.equal(prepareTwoBoneTarget(source())({ x: 1, y: 1, z: 1 }), null);
+    assert.equal(prepareTwoBoneTarget(source())({ x: 1, y: 1, z: 1 + 2 ** -50 }), null);
+  });
+
+  test("aims at a target however close it stands", () => {
+    const target = prepareTwoBoneTarget(source())({ x: 1, y: 1, z: 1 + 1e-9 })!;
+    assert.deepEqual(target.axis, { x: 0, y: 0, z: 1 });
   });
 });

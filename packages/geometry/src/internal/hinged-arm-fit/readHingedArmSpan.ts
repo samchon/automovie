@@ -6,18 +6,19 @@ import type {
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { IHingedArmSpanChain } from "./IHingedArmSpanChain";
-import { SPAN_EPSILON } from "./SPAN_EPSILON";
+import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
 
 /**
  * Read a chain's span coefficients.
  * Parameter chain: The chain's rest records.
- * Returns: The coefficients; null for a hinge shorter than 1e-6 or one that
- * cannot change the span (amplitude below `SPAN_EPSILON`).
+ * Returns: The coefficients; null for a hinge without length or one that
+ * cannot change the span, because the end stands on the hinge's line or the
+ * hinge's line passes through the root.
  */
 export function readHingedArmSpan(
   chain: IHingedArmSpanChain,
 ): IAutoMovieHingedArmSpan.IGeometry | null {
-  if (AutoMovieGeometryVector3.length(chain.hinge) < 1e-6) return null;
+  if (AutoMovieGeometryVector3.length(chain.hinge) === 0) return null;
   const hinge: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(chain.hinge);
   const along: number = AutoMovieGeometryVector3.dot(hinge, chain.endOffset);
   const swung: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
@@ -25,6 +26,8 @@ export function readHingedArmSpan(
     AutoMovieGeometryVector3.scale(hinge, along),
   );
   const radius: number = AutoMovieGeometryVector3.length(swung);
+  const near: number = AutoMovieGeometryVector3.length(chain.midOffset);
+  const far: number = AutoMovieGeometryVector3.length(chain.endOffset);
   const k: number =
     AutoMovieGeometryVector3.dot(chain.midOffset, chain.midOffset) +
     AutoMovieGeometryVector3.dot(chain.endOffset, chain.endOffset) +
@@ -36,7 +39,7 @@ export function readHingedArmSpan(
       );
   let alpha: number = 0;
   let beta: number = 0;
-  if (radius >= SPAN_EPSILON) {
+  if (radius > nestedCoordinateRounding(far)) {
     const unit: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
       swung,
       1 / radius,
@@ -60,7 +63,7 @@ export function readHingedArmSpan(
       );
   }
   const span: number = Math.hypot(alpha, beta);
-  return span < SPAN_EPSILON
+  return span <= nestedCoordinateRounding(2 * near * far)
     ? null
     : { hinge, k, alpha, beta, span, phase: Math.atan2(beta, alpha) };
 }

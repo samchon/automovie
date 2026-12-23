@@ -5,13 +5,14 @@ import type { IHingedArmSpanChain } from "./IHingedArmSpanChain";
 import { readHingedArmSpan } from "./readHingedArmSpan";
 
 /**
- * Prepare the segment-length gate and the admitted chain's fixed span.
+ * Prepare the segment gate and the admitted chain's fixed span. A segment without
+ * length has no direction.
  */
 export function prepareHingedArmSpan(
   chain: IHingedArmSpanChain,
 ): IAutoMovieHingedArmSpan.ISpan {
   const valid: boolean =
-    AutoMovieGeometryVector3.length(chain.midOffset) >= 1e-6 &&
-    AutoMovieGeometryVector3.length(chain.endOffset) >= 1e-6;
+    AutoMovieGeometryVector3.length(chain.midOffset) > 0 &&
+    AutoMovieGeometryVector3.length(chain.endOffset) > 0;
   return { valid, geometry: valid ? readHingedArmSpan(chain) : null };
 }
