@@ -193,6 +193,8 @@ export async function renderDrawnVideo(
           frameRate,
           totalFrames: plan.frameCount,
           read: props.read,
+          // A stated format rounds the sound itself, to the depth it keeps.
+          ...(spec.delivery === undefined ? {} : { samples: "float32" }),
           ...(subject.delivery?.loudness === undefined
             ? {}
             : { loudness: subject.delivery.loudness }),

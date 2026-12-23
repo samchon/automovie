@@ -11,8 +11,10 @@ import type {
   IAutoMovieProductionPngPicture,
   IAutoMovieProductionPngProfile,
   IAutoMovieProductionVideoProfile,
+  IAutoMovieRenderSpec,
   IAutoMovieResolveProductionPngProfileProps,
   IAutoMovieResolveProductionVideoProfileProps,
+  IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
 
 import { auditDecodedFrames } from "../internal/delivery-verification/auditDecodedFrames";
@@ -24,6 +26,7 @@ import { isUnresolvedRequiredCoverage } from "../internal/delivery-verification/
 import { assertProductionAacProfile } from "../internal/encoded-media/assertProductionAacProfile";
 import { assertProductionPngPicture } from "../internal/encoded-media/assertProductionPngPicture";
 import { assertProductionVideoProfile } from "../internal/encoded-media/assertProductionVideoProfile";
+import { orderDelivery } from "../internal/encoded-media/orderDelivery";
 import { readPngPicture } from "../internal/encoded-media/readPngPicture";
 import { resolveProductionPngProfile } from "../internal/encoded-media/resolveProductionPngProfile";
 import { resolveProductionVideoProfile } from "../internal/encoded-media/resolveProductionVideoProfile";
@@ -95,6 +98,20 @@ export class AutoMovieRenderDelivery {
     expected: IAutoMovieAuditEncodedPresentationExpected,
   ): IAutoMovieAuditEncodedPresentationExpected.IDifference[] {
     return compareEncodedPresentation(probe, expected);
+  }
+
+  /**
+   * State what the encoded file of a plan must hold, for
+   * {@link compareEncodedPresentation}, from the render's delivery format.
+   *
+   * @param sound Whether the plan muxed a soundtrack.
+   */
+  public static orderPresentation(
+    spec: IAutoMovieRenderSpec,
+    plan: Pick<IAutoMovieVideoEncodingPlan, "frameCount" | "frameRate">,
+    sound: boolean,
+  ): IAutoMovieAuditEncodedPresentationExpected {
+    return orderDelivery(spec, plan, sound);
   }
 
   /** Refuse an encoded file that differs from its order. */

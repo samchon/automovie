@@ -43,7 +43,8 @@ export function compareEncodedStream(
       same("colour.primaries", order.colour.primaries, stream.color_primaries);
       same("colour.transfer", order.colour.transfer, stream.color_transfer);
       same("colour.matrix", order.colour.matrix, stream.color_space);
-      same("colour.range", order.colour.range, stream.color_range);
+      if (order.colour.range !== undefined)
+        same("colour.range", order.colour.range, stream.color_range);
     }
   } else {
     same("sampleRate", order.sampleRate, stream.sample_rate);

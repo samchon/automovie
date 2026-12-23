@@ -6,8 +6,8 @@ import type {
 
 import { frameName } from "../capture-guides/frameName";
 import { portableFileName } from "../capture-layout/portableFileName";
-import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { framePattern } from "../encoded-media/framePattern";
+import { writeVideoArguments } from "../encoded-media/writeVideoArguments";
 import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { frameSamples } from "./frameSamples";
 
@@ -64,6 +64,10 @@ export function planRenderSequence(
     lastFrame: `${frameDir}/${frameName(times.length - 1)}`,
     inputPattern,
     outputPath,
-    ffmpegArgs: ffmpegArgs(props.spec, inputPattern, outputPath),
+    ffmpegArgs: writeVideoArguments({
+      spec: props.spec,
+      frames: { type: "files", pattern: inputPattern },
+      outputPath,
+    }),
   };
 }

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieDeliveryFormat,
   IAutoMovieFilmFrameClock,
   IAutoMoviePlanVideoEncodingProps,
   IAutoMovieRenderSpec,
@@ -8,34 +9,36 @@ import type {
 } from "@automovie/interface";
 
 import { statelessFilm } from "../compiler-services/statelessFilm";
-import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
+import type { IVideoArguments } from "../encoded-media/IVideoArguments";
+import { chromaStep } from "../encoded-media/chromaStep";
+import { findDeliveryFormatFault } from "../encoded-media/findDeliveryFormatFault";
 import { framePattern } from "../encoded-media/framePattern";
+import { readDeliveryFormat } from "../encoded-media/readDeliveryFormat";
+import { writeVideoArguments } from "../encoded-media/writeVideoArguments";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
 
 /**
- * Admit a drawn video's exact clock and raster and plan the one FFmpeg run
- * that encodes its frames, with an optional soundtrack.
+ * Admit a drawn video's exact clock, raster and format and plan the one FFmpeg
+ * run that encodes its frames, with an optional soundtrack.
  *
  * The frame count is `durationSeconds × fps` and must be a whole number of at
  * least one that a double holds exactly, so the clock has no partial frame to
- * round. The plan holds the count and the rate alone. The raster must
- * be positive and even on both sides, which the `yuv420p` chroma layout
- * needs. The encoder and following audit share the exact rational rate
- * selected for the commissioned numeric frame rate. The arguments are
- * `ffmpegArgs` over the frame pattern in `frameDir` (BT.709 full-range
- * samples tagged as sRGB, no B-frames), quiet below warnings, with the movie
- * and video track timescales both set to the exact rate's numerator so a
- * frame lasts its denominator in ticks and the movie clock never rounds the
- * runtime, four encoder threads and the `medium` preset, `-frames:v` and `-t`
- * pinned to the clock, and the video stream mapped explicitly; a soundtrack
- * is the second input, padded with silence (`apad`) and cut at the clock as
- * 48 kHz stereo AAC at 192 kb/s, and without one the output has no audio
- * stream.
+ * round. The plan holds the count and the rate alone. The raster must be
+ * positive and a whole number of the pixel format's colour samples: even on
+ * both sides for 4:2:0, in width for 4:2:2. The container, codec, encoder and
+ * pixel format of the delivery format must go together. The encoder and the
+ * following audit share the exact rational rate selected for the commissioned
+ * numeric frame rate. The arguments come from `writeVideoArguments`, quiet
+ * below warnings.
  *
- * Clock, raster and path refusals identify the authored input.
+ * Clock, raster, format and path refusals identify the authored input.
+ *
+ * @param frames Whether the frames are files in `frameDir` or raw top-down RGBA
+ *   on standard input.
  */
 export function planVideoEncoding(
   props: IAutoMoviePlanVideoEncodingProps,
+  frames: "files" | "pipe" = "files",
 ): IAutoMovieResult<IAutoMovieVideoEncodingPlan, IAutoMovieVideoEncodingError, null> {
   const { fps, width, height }: IAutoMovieRenderSpec["frameFormat"] =
     props.spec.frameFormat;
@@ -55,16 +58,34 @@ export function planVideoEncoding(
       `A video of ${props.durationSeconds} s at ${fps} fps is not a whole number of frames`,
       "Set the duration to a whole output frame count divided by the frame rate.",
     );
+  const format: IAutoMovieDeliveryFormat = readDeliveryFormat(props.spec);
+  const fault: string | null = findDeliveryFormatFault(format);
+  if (fault !== null)
+    return refuseVideoEncoding(
+      "delivery", "$input.spec.delivery", props.spec.delivery ?? format,
+      "A container, codec, encoder and pixel format that go together.",
+      `The delivery format "${format.name}" cannot be written: ${fault}`,
+      "Change one of the two, or name a delivery format that ships.",
+    );
   if (
-    ![width, height].every(
-      (size: number): boolean => size > 0 && size % 2 === 0,
-    )
+    props.spec.delivery !== undefined &&
+    !props.outputPath.toLowerCase().endsWith(`.${format.container}`)
   )
     return refuseVideoEncoding(
+      "delivery", "$input.outputPath", props.outputPath,
+      `A path ending in .${format.container}.`,
+      `The delivery format "${format.name}" is a ${format.container} file, and FFmpeg chooses the container by the name "${props.outputPath}"`,
+      "Name the output by its container.",
+    );
+  const [across, down]: readonly [number, number] = chromaStep(
+    format.video.pixelFormat,
+  );
+  if (width <= 0 || height <= 0 || width % across !== 0 || height % down !== 0)
+    return refuseVideoEncoding(
       "raster", "$input.spec.frameFormat", { width, height },
-      "Positive, even width and height in pixels.",
-      `A video raster of ${width}x${height} is not positive and even on both sides`,
-      "Choose a positive even width and height for the output raster.",
+      `A positive raster, ${across} by ${down} pixels for each colour sample of ${format.video.pixelFormat}.`,
+      `A video raster of ${width}x${height} is not positive and ${down === 2 ? "even on both sides" : across === 2 ? "even in width" : "whole"}`,
+      "Choose another raster, or a pixel format of full colour resolution.",
     );
   if (props.audio !== null && props.audio.trim() === "")
     return refuseVideoEncoding(
@@ -73,58 +94,28 @@ export function planVideoEncoding(
       "Supply the complete soundtrack path or select a silent output.",
     );
 
-  const { numerator, denominator } = frameRate;
-  const base: string[] = ffmpegArgs(
-    props.spec,
-    `${props.frameDir}/${framePattern()}`,
-    props.outputPath,
-  );
-  const codec: number = base.indexOf("-c:v");
-  const value: IAutoMovieVideoEncodingPlan = {
-    frameCount,
-    frameRate,
-    args: [
-      "-v",
-      "warning",
-      ...base.slice(0, codec),
-      ...(props.audio === null ? [] : ["-i", props.audio]),
-      ...base.slice(codec, -1),
-
-      // One clock for the movie and the video track, ticking once per
-      // `numerator`: each frame lasts `denominator` ticks exactly, and the
-      // track and edit durations are the media duration in the same ticks.
-      "-movie_timescale",
-      String(numerator),
-      "-video_track_timescale",
-      String(numerator),
-      "-threads",
-      "4",
-      "-preset",
-      "medium",
-      "-frames:v",
-      String(frameCount),
-      "-map",
-      "0:v:0",
-      ...(props.audio === null
-        ? ["-an"]
-        : [
-            "-map",
-            "1:a:0",
-            "-af",
-            "apad",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-ar",
-            "48000",
-            "-ac",
-            "2",
-          ]),
-      "-t",
-      String((frameCount * denominator) / numerator),
-      props.outputPath,
-    ],
+  const film: IVideoArguments["film"] = { frameCount, audio: props.audio };
+  return {
+    success: true,
+    value: {
+      frameCount,
+      frameRate,
+      args: [
+        "-v",
+        "warning",
+        ...writeVideoArguments({
+          spec: props.spec,
+          frames:
+            frames === "pipe"
+              ? { type: "pipe" }
+              : {
+                  type: "files",
+                  pattern: `${props.frameDir}/${framePattern()}`,
+                },
+          film,
+          outputPath: props.outputPath,
+        }),
+      ],
+    },
   };
-  return { success: true, value };
 }

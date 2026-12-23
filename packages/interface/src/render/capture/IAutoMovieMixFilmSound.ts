@@ -51,7 +51,16 @@ export namespace IAutoMovieMixFilmSound {
 
     /** Prepared event sound with the findings of any omitted occurrences. */
     eventPreparation?: IAutoMovieMixFilmSound.IEventPreparation | undefined;
+
+    /** How the WAVE file stores the samples. Default `pcm16`. */
+    samples?: IAutoMovieMixFilmSound.SampleFormat;
   }
+
+  /**
+   * How the mixed samples are stored: whole numbers of 16 bits, or 32-bit
+   * floating point, which leaves the rounding to the encoder of the delivery.
+   */
+  export type SampleFormat = "pcm16" | "float32";
 
   /**
    * Sound events on a film's frame grid, ordered by frame then id, and the
@@ -69,7 +78,7 @@ export namespace IAutoMovieMixFilmSound {
   /** The mixed soundtrack, the plan it was mixed from, and the adopted lines. */
   export interface IResult {
     /**
-     * 48 kHz 16-bit PCM WAVE file of the master, with one channel for each
+     * 48 kHz WAVE file of the master in the asked sample format, with one channel for each
      * loudspeaker of the sound list's layout, or two without one.
      */
     wav: Uint8Array;
@@ -84,7 +93,7 @@ export namespace IAutoMovieMixFilmSound {
     /** The sound plan built from the list on the film clock. */
     plan: IAutoMovieProductionSoundPlan;
 
-    /** Measurements of the master before 16-bit quantization. */
+    /** Measurements of the master before it is stored. */
     analysis: IAutoMovieProductionSoundAnalysis;
 
     /** The targets the mix applied, each line's gain and the master stage. */

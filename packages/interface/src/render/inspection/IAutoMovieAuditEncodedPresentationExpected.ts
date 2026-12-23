@@ -78,8 +78,11 @@ export namespace IAutoMovieAuditEncodedPresentationExpected {
     /** Matrix, such as `bt709`. */
     matrix: string;
 
-    /** Range: `pc` for full, `tv` for limited. */
-    range: string;
+    /**
+     * Range: `pc` for full, `tv` for limited. Absent for a codec that knows one
+     * range alone and states none.
+     */
+    range?: string;
   }
 
   /** An ordered stream of sound. */

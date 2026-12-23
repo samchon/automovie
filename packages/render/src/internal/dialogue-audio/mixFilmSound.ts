@@ -18,14 +18,14 @@ import type {
 
 import { SAMPLE_RATE } from "./SAMPLE_RATE";
 import { admitFilmDialogue } from "./admitFilmDialogue";
-import { encodeWavPcm16 } from "./encodeWavPcm16";
+import { encodeWave } from "./encodeWave";
 import { filmSoundFinding } from "./filmSoundFinding";
 import { findRepeatedFilmSoundId } from "./findRepeatedFilmSoundId";
 import { readFilmSoundAsset } from "./readFilmSoundAsset";
 
 /**
  * Mix and master dialogue, cues, room tone and the given sound events as
- * 48 kHz PCM16, with one channel for each loudspeaker of the list's layout.
+ * a 48 kHz WAVE file, with one channel for each loudspeaker of the list's layout.
  *
  * Use the host reader and default to EBU R 128 for dialogue. Refuse duplicate
  * ids within either list or a master that misses its loudness tolerance.
@@ -220,7 +220,7 @@ export async function mixFilmSound(
       samples[frame] = rendered.pcm[frame * plan.channels + channel]!;
     return samples;
   });
-  const wav: Uint8Array = encodeWavPcm16(channels, SAMPLE_RATE);
+  const wav: Uint8Array = encodeWave(channels, SAMPLE_RATE, props.samples);
   const adopted: ReadonlySet<string> = new Set(
     rendered.loudness.lines.map(({ id }) => id),
   );

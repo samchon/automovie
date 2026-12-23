@@ -13,8 +13,8 @@ import { frameName } from "../capture-guides/frameName";
 import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
 import { normalizeGuidePasses } from "../capture-guides/normalizeGuidePasses";
 import { planGuidePassOutputs } from "../capture-guides/planGuidePassOutputs";
-import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { framePattern } from "../encoded-media/framePattern";
+import { writeVideoArguments } from "../encoded-media/writeVideoArguments";
 import { baseName } from "./baseName";
 import { escapeConcatEntry } from "./escapeConcatEntry";
 import { taggedOutput } from "./taggedOutput";
@@ -98,7 +98,11 @@ export function planChunkedRenderSequence(
         lastFrame: `${frameDir}/${frameName(frames.length - 1)}`,
         inputPattern,
         outputPath,
-        ffmpegArgs: ffmpegArgs(spec, inputPattern, outputPath),
+        ffmpegArgs: writeVideoArguments({
+          spec,
+          frames: { type: "files", pattern: inputPattern },
+          outputPath,
+        }),
         ...(passes === undefined
           ? {}
           : {

@@ -1,31 +1,40 @@
+import type { IAutoMovieMixFilmSound } from "@automovie/interface";
+
 /**
- * Encode PCM16 WAVE, with a 44-byte header for one or two channels and the
- * extensible one of 68 bytes for more. The extensible header names no place for
+ * Encode a WAVE file of 16-bit whole numbers or 32-bit floating point, with the
+ * plain header for one or two channels and the extensible one for more. The extensible header names no place for
  * its channels, because a layout may stand where the format has no name.
  *
  * Round nonnegative samples on a 32767 scale and negative ones on a 32768
- * scale. Refuse out-of-range amplitudes.
+ * scale; floating point keeps them. A `fact` chunk states the length of samples
+ * that are no whole numbers, as the format asks. Refuse out-of-range amplitudes.
  *
  * @reference Microsoft, "WAVEFORMATEXTENSIBLE structure",
  *   https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatextensible
  * @param channels Samples of each channel.
  * @param sampleRate Samples per second.
+ * @param samples How each sample is stored.
  * @returns RIFF/WAVE bytes.
  * @throws {Error} When channel lengths are empty, unequal or exceed the RIFF
  *   limit, the rate is nonpositive, or a sample magnitude exceeds one.
  */
-export function encodeWavPcm16(
+export function encodeWave(
   channels: readonly Float32Array[],
   sampleRate: number,
+  samples: IAutoMovieMixFilmSound.SampleFormat = "pcm16",
 ): Uint8Array {
   const count: number = channels.length;
   const frames: number = channels[0]?.length ?? 0;
-  const block: number = count * 2;
+  const float: boolean = samples === "float32";
+  const width: number = float ? 4 : 2;
+  const block: number = count * width;
   const extensible: boolean = count > 2;
-  const header: number = extensible ? 68 : 44;
+  // The bytes of the format chunk, which floating point ends with a size field.
+  const format: number = extensible ? 40 : float ? 18 : 16;
+  const header: number = 28 + format + (float ? 12 : 0);
   if (
     frames === 0 ||
-    count > 0xffff / 2 ||
+    count > 0xffff / width ||
     channels.some((channel: Float32Array): boolean => channel.length !== frames) ||
     frames > (0xffffffff - header + 8) / block ||
     sampleRate <= 0 ||
@@ -42,18 +51,23 @@ export function encodeWavPcm16(
   view.setUint32(4, bytes.length - 8, true);
   tag(8, "WAVE");
   tag(12, "fmt ");
-  view.setUint32(16, header - 28, true);
-  view.setUint16(20, extensible ? 0xfffe : 1, true);
+  view.setUint32(16, format, true);
+  view.setUint16(20, extensible ? 0xfffe : float ? 3 : 1, true);
   view.setUint16(22, count, true);
   view.setUint32(24, sampleRate, true);
   view.setUint32(28, sampleRate * block, true);
   view.setUint16(32, block, true);
-  view.setUint16(34, 16, true);
+  view.setUint16(34, 8 * width, true);
   if (extensible) {
     view.setUint16(36, 22, true);
-    view.setUint16(38, 16, true);
-    // The mask of places at 40 stays zero. The identifier of PCM follows it.
-    bytes.set([1, 0, 0, 0, 0, 0, 16, 0, 128, 0, 0, 170, 0, 56, 155, 113], 44);
+    view.setUint16(38, 8 * width, true);
+    // The mask of places at 40 stays zero. The identifier of the samples follows it.
+    bytes.set([float ? 3 : 1, 0, 0, 0, 0, 0, 16, 0, 128, 0, 0, 170, 0, 56, 155, 113], 44);
+  }
+  if (float) {
+    tag(20 + format, "fact");
+    view.setUint32(24 + format, 4, true);
+    view.setUint32(28 + format, frames, true);
   }
   tag(header - 8, "data");
   view.setUint32(header - 4, frames * block, true);
@@ -62,7 +76,9 @@ export function encodeWavPcm16(
       const sample: number = channels[c]![k]!;
       if (Math.abs(sample) > 1)
         throw new Error(`PCM amplitude ${sample} at frame ${k}, channel ${c}`);
-      view.setInt16(header + block * k + 2 * c, Math.round(sample * (sample < 0 ? 32768 : 32767)), true);
+      const at: number = header + block * k + width * c;
+      if (float) view.setFloat32(at, sample, true);
+      else view.setInt16(at, Math.round(sample * (sample < 0 ? 32768 : 32767)), true);
     }
   return bytes;
 }

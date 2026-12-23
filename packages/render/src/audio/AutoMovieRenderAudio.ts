@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitFilmDialogue } from "../internal/dialogue-audio/admitFilmDialogue";
-import { encodeWavPcm16 } from "../internal/dialogue-audio/encodeWavPcm16";
+import { encodeWave } from "../internal/dialogue-audio/encodeWave";
 import { measureDialogueLipSync } from "../internal/dialogue-audio/measureDialogueLipSync";
 import { mixFilmSound } from "../internal/dialogue-audio/mixFilmSound";
 import { planDialogueMouths } from "../internal/dialogue-audio/planDialogueMouths";
@@ -63,7 +63,7 @@ export class AutoMovieRenderAudio {
     right: Float32Array,
     sampleRate: number,
   ): Uint8Array {
-    return encodeWavPcm16([left, right], sampleRate);
+    return encodeWave([left, right], sampleRate);
   }
 
   /**

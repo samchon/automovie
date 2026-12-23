@@ -9,8 +9,8 @@ import type {
 
 import { frameName } from "../capture-guides/frameName";
 import { statelessFilm } from "../compiler-services/statelessFilm";
-import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { framePattern } from "../encoded-media/framePattern";
+import { writeVideoArguments } from "../encoded-media/writeVideoArguments";
 import { refuseVideoEncoding } from "../video-rendering/refuseVideoEncoding";
 
 /**
@@ -80,7 +80,11 @@ export function planClip(
       lastFrame: frames.at(-1)!.path,
       inputPattern,
       outputPath,
-      ffmpegArgs: ffmpegArgs(spec, inputPattern, outputPath),
+      ffmpegArgs: writeVideoArguments({
+        spec,
+        frames: { type: "files", pattern: inputPattern },
+        outputPath,
+      }),
     },
   };
 }

@@ -23,6 +23,7 @@ export type * from "./IAutoMoviePoseKeypoint";
 export type * from "./IAutoMoviePracticalSurfaceTrack";
 export type * from "./IAutoMovieProjectIrradianceProbe";
 export type * from "./IAutoMovieProjectToNdc";
+export type * from "./IAutoMovieDeliveryFormat";
 export type * from "./IAutoMovieRenderFrameFormat";
 export type * from "./IAutoMovieRenderSpec";
 export type * from "./IAutoMovieResolveCameraAt";
