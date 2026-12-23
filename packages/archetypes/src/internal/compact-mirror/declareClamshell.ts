@@ -11,6 +11,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
+import { CLAMSHELL_BUILD } from "./CLAMSHELL_BUILD";
 import type { IClamshell } from "./IClamshell";
 
 type Dimension = "diameter" | "thickness";
@@ -29,27 +31,34 @@ const CASE: string = "#2d2f36";
  *
  * @param names The ids of the hinge, the base grip, the mirror face, the
  *   opening tab and, when the pan is a place, the pan.
+ * @param made What the case is made to, over the authored build.
  * @returns The declared constraints, parts, connections, joint and sites.
  */
-export function declareClamshell<Id extends string>(names: {
-  hinge: Name<Id>;
-  grip: Name<Id>;
-  face: Name<Id>;
-  tab: Name<Id>;
-  pan?: Name<Id>;
-}): IClamshell<Id> {
+export function declareClamshell<Id extends string>(
+  names: {
+    hinge: Name<Id>;
+    grip: Name<Id>;
+    face: Name<Id>;
+    tab: Name<Id>;
+    pan?: Name<Id>;
+  },
+  made?: Partial<AutoMovieArchetypeCompactMirror.IClamshellBuild>,
+): IClamshell<Id> {
+  const { knuckle, ...build } = { ...CLAMSHELL_BUILD, ...made };
+  const near: number = knuckle.width / 2 + knuckle.play;
+  const far: number = near + knuckle.width;
   const diameter = quantity<Dimension>("diameter");
   const thickness = quantity<Dimension>("thickness");
   const radius = scaled(0.5, diameter);
   const half = scaled(0.5, thickness);
   const quarter = scaled(0.25, thickness);
-  const chamfer = scaled(0.1, thickness);
+  const chamfer = scaled(build.chamfer, thickness);
   const inner = difference<Dimension>(radius, scaled(2, chamfer));
   const insideRadius = difference<Dimension>(radius, scaled(3, chamfer));
   const insideWidth = scaled(2, insideRadius);
   const axisZ = scaled(-1, sum<Dimension>(radius, scaled(1.2, chamfer)));
   const leafFront = scaled(-0.97, radius);
-  const tabWidth = scaled(0.25, diameter);
+  const tabWidth = scaled(build.tab, diameter);
   const knuckles: readonly {
     readonly id: "hingeLeft" | "hingeRight" | "hingeLid";
     readonly from: Bind;
@@ -58,20 +67,20 @@ export function declareClamshell<Id extends string>(names: {
   }[] = [
     {
       id: "hingeLeft",
-      from: scaled(0.07, radius),
-      to: scaled(0.2, radius),
+      from: scaled(near, radius),
+      to: scaled(far, radius),
       leafFoot: difference(half, chamfer),
     },
     {
       id: "hingeRight",
-      from: scaled(-0.2, radius),
-      to: scaled(-0.07, radius),
+      from: scaled(-far, radius),
+      to: scaled(-near, radius),
       leafFoot: difference(half, chamfer),
     },
     {
       id: "hingeLid",
-      from: scaled(-0.065, radius),
-      to: scaled(0.065, radius),
+      from: scaled(-knuckle.width / 2, radius),
+      to: scaled(knuckle.width / 2, radius),
       leafFoot: half,
     },
   ];
@@ -247,7 +256,7 @@ export function declareClamshell<Id extends string>(names: {
         offset: { y: half, z: axisZ },
         facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
-      travel: 150,
+      travel: build.opening,
       carries: [
         "lidRim",
         "lidCover",

@@ -39,6 +39,22 @@ export const compactMirrorCases: Readonly<Record<string, IArchetypeCase>> = {
       { name: "the hand holds the handle beyond the frame", read: { type: "distance", from: { parts: ["frame"], align: { z: "max" } }, to: { site: "grip" }, along: "z" }, equals: { read: { type: "size", site: "grip", of: "length" }, times: 0.5 } },
     ],
   },
+  "compact-mirror-small-clamshell-open": {
+    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 43, column: 19 }, kind: "clamshellCompact", diameter: 0.06, thickness: 0.012, mass: 0.04, build: { opening: 110 } }, 1),
+    state: travelEndState("lidHinge"),
+    promises: [
+      RESTING_PROMISE, MASS_PROMISE, facingPromise("face", "y", 70), spanPromise("x", "diameter", ["baseRim"]),
+      { name: "the open lid clears the base", read: { type: "gap", from: LID, to: BASE }, least: 5e-5 },
+    ],
+  },
+  "compact-mirror-large-hand-mirror": {
+    create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 51, column: 19 }, kind: "handMirror", diameter: 0.24, thickness: 0.02, frameWidth: 0.03, handleLength: 0.14, handleWidth: 0.035, handleThickness: 0.018, mass: 0.6, build: { back: 0.5 } }, 1),
+    promises: [
+      RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "diameter", ["frame"]),
+      { name: "the glass is what the frame leaves", read: { type: "size", site: "face", of: "width" }, equals: 0.18 },
+      { name: "the glass lies on the back the author gave", read: { type: "distance", from: { at: {} }, to: { site: "face" }, along: "y" }, equals: 0.011 },
+    ],
+  },
   "compact-mirror-thinner-than-its-hinge": {
     create: () => AutoMovieArchetypeCompactMirror.create({ location: { file: "src/executable/cases/compactMirrorCases.ts", line: 43, column: 19 }, kind: "clamshellCompact", ...R.clamshellCompact, thickness: 0.005 }, 1),
     refused: "The case's wall holds the hinge.",

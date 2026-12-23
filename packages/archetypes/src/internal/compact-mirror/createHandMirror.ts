@@ -7,6 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { COMPACT_MIRROR_UNITS } from "./COMPACT_MIRROR_UNITS";
+import { HAND_MIRROR_BUILD } from "./HAND_MIRROR_BUILD";
 
 type Dimension = AutoMovieArchetypeCompactMirror.Dimension;
 type Affordance = AutoMovieArchetypeCompactMirror.Affordance;
@@ -16,12 +17,13 @@ export function createHandMirror(
   params: AutoMovieArchetypeCompactMirror.IHandMirrorParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
+  const { kind: _kind, location, id, build, ...fixed } = params;
+  const { bevel: edge, back } = { ...HAND_MIRROR_BUILD, ...build };
   const radius = scaled(0.5, quantity<Dimension>("diameter"));
   const thickness = quantity<Dimension>("thickness");
   const frameWidth = quantity<Dimension>("frameWidth");
   const inner = difference<Dimension>(radius, frameWidth);
-  const bevel = scaled(0.15, thickness);
+  const bevel = scaled(edge, thickness);
   const bevelled = difference<Dimension>(radius, bevel);
   const glass = scaled(2, inner);
   const handleThickness = quantity<Dimension>("handleThickness");
@@ -63,7 +65,7 @@ export function createHandMirror(
           reason: "The frame leaves a glass inside it.",
         },
         {
-          terms: { frameWidth: 1, thickness: -0.3 },
+          terms: { frameWidth: 1, thickness: -2 * edge },
           minimum: 0,
           reason: "The frame is wide beside its bevelled edge.",
         },
@@ -95,7 +97,7 @@ export function createHandMirror(
         shape: {
           type: "cylinder",
           radius: inner,
-          height: scaled(0.75, thickness),
+          height: scaled(back, thickness),
         },
         color: "#b58a62",
         surface: "wood",

@@ -14,13 +14,11 @@ export function createClamshellCompact(
   params: AutoMovieArchetypeCompactMirror.ICompactParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, ...fixed } = params;
-  const shell = declareClamshell<Affordance>({
-    hinge: "lidHinge",
-    grip: "baseGrip",
-    face: "face",
-    tab: "lidTab",
-  });
+  const { kind: _kind, location, id, build, ...fixed } = params;
+  const shell = declareClamshell<Affordance>(
+    { hinge: "lidHinge", grip: "baseGrip", face: "face", tab: "lidTab" },
+    build,
+  );
   return {
     type: "model",
     location,
