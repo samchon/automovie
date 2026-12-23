@@ -7,8 +7,8 @@ export const PLAYGROUND_INPUTS = {
     gripLength: 0.1, groundWidth: 1,
   },
   roundabout: {
-    height: 0.2, maximumHeight: 0.2, radius: 1.5, mass: 55, discMass: 235,
+    height: 0.2, radius: 1.5, mass: 55, discMass: 235,
     spindleRadius: 0.06, deck: 0.03, inboard: 0.1, barHeight: 0.8,
-    barDiameter: 0.03, gripLength: 0.2, apron: 1,
+    barDiameter: 0.03, gripLength: 0.2,
   },
 } as const;

@@ -36,10 +36,38 @@ function stands(
 /** The street furniture whose published sizes the sources measure. */
 export const fixtureDimensionCases: Readonly<Record<string, IArchetypeCase>> =
   {
-    "roundabout-deck-over-its-band-refused": {
-      // The installation permits a deck up to 0.2 m.
-      create: () => AutoMovieArchetypeRoundabout.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 41, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, height: 0.3 }),
-      refused: "Value outside Platform installation clearance",
+    "roundabout-deck-on-the-ground-refused": {
+      create: () => AutoMovieArchetypeRoundabout.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 41, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, height: 0.03 }),
+      refused: "The platform turns above the ground.",
+    },
+    "roundabout-spindle-wider-than-its-disc-refused": {
+      create: () => AutoMovieArchetypeRoundabout.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 45, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, spindleRadius: 1.6 }),
+      refused: "The spindle stands inside the platform.",
+    },
+    "roundabout-bars-that-meet-refused": {
+      // Bars 30 mm thick, 20 mm from the axis: neighbours are 28 mm apart.
+      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 50, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, inboard: 1.48 }),
+      refused: "Neighbouring grab bars stand apart.",
+    },
+    "roundabout-bars-off-the-rim-refused": {
+      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 54, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, inboard: 0.01 }),
+      refused: "The grab bars stand on the platform.",
+    },
+    "roundabout-hold-below-its-bar-refused": {
+      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 58, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, gripLength: 0.9 }),
+      refused: "A hand's hold lies on its bar.",
+    },
+    "roundabout-bars-close-but-apart": {
+      // Bars 30 mm thick, 25 mm from the axis: neighbours are 35 mm apart.
+      create: () => AutoMovieArchetypeRoundabout.disc({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 63, column: 21 },  ...PLAYGROUND_INPUTS.roundabout, inboard: 1.475 }),
+      promises: [
+        {
+          name: "neighbouring bars stand apart",
+          read: { type: "gap", from: ["bar0Post"], to: ["bar1Post"] },
+          equals: 0.025 * Math.SQRT2 - 0.03,
+          within: MM,
+        },
+      ],
     },
     "bollard-reliance-stands-36-in": {
       create: () => AutoMovieArchetypeBollard.create({ location: { file: "src/executable/cases/fixtureDimensionCases.ts", line: 44, column: 21 },  model: "R-1007-04" }),

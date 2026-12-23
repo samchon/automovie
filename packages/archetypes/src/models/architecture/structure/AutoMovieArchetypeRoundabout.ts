@@ -12,13 +12,14 @@ import { declareRoundaboutDisc } from "../../../internal/mounted-fixtures/declar
 export namespace AutoMovieArchetypeRoundabout {
   /**
    * A playground roundabout's base: the spindle the disc turns on, whose axis
-   * is `+y` through the origin, with the ground at `y = 0`.
+   * is `+y` through the origin. It stands on the place's own ground, which
+   * riders push off from.
    *
    * The rotating disc with its grab bars is a separate rigid model,
    * `AutoMovieArchetypeRoundabout.disc`, whose origin is on the spindle at
    * ground level, so a rotation of its frame about `+y` turns it.
    *
-   * @param params Fixed dimensions.
+   * @param params Every dimension of the base and the disc.
    * @returns The fixed assembly declaration.
    */
   export function create(
@@ -32,14 +33,22 @@ export namespace AutoMovieArchetypeRoundabout {
 
   /* The roundabout's dimensions and its rotating disc. */
   /**
-   * The base's affordance id `ground`: the ground round the spindle, an
-   * unrotated surface frame at the origin with `+Y` up, a square the disc's
-   * diameter plus both apron widths on a side, where riders stand, step on and push off.
+   * The base's affordance id `bearing`: the top of the spindle, on which the
+   * platform's underside turns.
    */
-  export type Affordance = "ground";
+  export type Affordance = "bearing";
 
-  /** Disc radius and platform height in metres, and base mass in kilograms. */
-  export type Dimension = "radius" | "height" | "mass";
+  /**
+   * What the base is made to: the disc's `radius`, the `height` of the
+   * platform's top, the thickness `deck` of the platform and the spindle's
+   * radius `spindleRadius`, metres, and the base's own `mass`, kilograms.
+   */
+  export type Dimension =
+    | "radius"
+    | "height"
+    | "deck"
+    | "spindleRadius"
+    | "mass";
 
   /**
    * The disc's affordance ids, in the disc's own frame, which turns about `+Y`:
@@ -52,31 +61,47 @@ export namespace AutoMovieArchetypeRoundabout {
    */
   export type DiscAffordance = "platform" | "bar0" | "bar1" | "bar2" | "bar3";
 
-  /** The disc's radius and height in metres and mass in kilograms. */
-  export type DiscDimension = "radius" | "height" | "mass";
+  /**
+   * The disc's `radius`, the `height` of its top, its thickness `deck`, how far
+   * a bar's axis stands `inboard` of the rim, `barHeight` over the platform,
+   * `barDiameter` and the `gripLength` a hand may take below a bar's top,
+   * metres, and the disc's `mass`, kilograms. The compiler reads `barReach`, a
+   * bar's distance from the spindle, and `barSpacing`, that of two neighbours.
+   */
+  export type DiscDimension =
+    | "radius"
+    | "height"
+    | "deck"
+    | "inboard"
+    | "barHeight"
+    | "barDiameter"
+    | "gripLength"
+    | "mass"
+    | "barReach"
+    | "barSpacing";
 
-  /** Installed and moving parts, in metres and kilograms. */
-  export interface IParams extends Readonly<Record<Dimension, number>> {
+  /** Every size of the base and the disc, metres, and their masses, kilograms. */
+  export interface IParams
+    extends Readonly<
+      Record<
+        | Dimension
+        | Exclude<DiscDimension, "mass" | "barReach" | "barSpacing">,
+        number
+      >
+    > {
     location: IAutoMovieCompilerLocation;
+
     /** The scene's model identifier, `roundabout` when omitted. */
     id?: string;
-    /** Maximum platform height specified for this installation. */
-    maximumHeight: number;
+
+    /** The turning disc's mass with its bars, kilograms. */
     discMass: number;
-    spindleRadius: number;
-    deck: number;
-    inboard: number;
-    barHeight: number;
-    barDiameter: number;
-    gripLength: number;
-    apron: number;
   }
 
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = ROUNDABOUT_UNITS;
-
 
   /**
    * The disc with its four grab bars as one rigid model whose origin is on the
