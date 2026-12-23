@@ -12,9 +12,11 @@ import type { IImplicitInBetweenSpec } from "../internal/implicit-surface/IImpli
 import type { IImplicitInBetweenWaveRequest } from "../internal/implicit-surface/IImplicitInBetweenWaveRequest";
 import type { IImplicitRegionIndex } from "../internal/implicit-surface/IImplicitRegionIndex";
 import type { IImplicitRegionIndexInput } from "../internal/implicit-surface/IImplicitRegionIndexInput";
+import type { IImplicitWorkRange } from "../internal/implicit-surface/IImplicitWorkRange";
 import { bakeImplicitInBetweens } from "../internal/implicit-surface/bakeImplicitInBetweens";
 import { bakeImplicitInBetweensBatch } from "../internal/implicit-surface/bakeImplicitInBetweensBatch";
 import { fitImplicitRegion } from "../internal/implicit-surface/fitImplicitRegion";
+import { partitionImplicitRange } from "../internal/implicit-surface/partitionImplicitRange";
 import { prepareImplicitContact } from "../internal/implicit-surface/prepareImplicitContact";
 import { prepareImplicitRegionIndex } from "../internal/implicit-surface/prepareImplicitRegionIndex";
 import { prepareMeshContact as prepareMeshContactOwner } from "../internal/implicit-surface/prepareMeshContact";
@@ -174,6 +176,9 @@ export namespace AutoMovieGeometryImplicitSkinning {
   /** Map independent samples to results in input order. */
   export type IBatchMap = IBatchMapInternal;
 
+  /** Contiguous half-open slice `[start, end)` inside `[0, count)`. */
+  export type IWorkRange = IImplicitWorkRange;
+
   /** Angle domain and stopping budget of one adaptive in-between bake. */
   export type IInBetweenSpec = IImplicitInBetweenSpec;
 
@@ -182,6 +187,20 @@ export namespace AutoMovieGeometryImplicitSkinning {
 
   /** One angle evaluation requested by a wave of `bakeInBetweensBatch`. */
   export type IInBetweenWaveRequest = IImplicitInBetweenWaveRequest;
+
+  /**
+   * Partition `[0, count)` into balanced contiguous slices.
+   *
+   * Both `maxRanges` and `minGrain` round down to integers with a minimum
+   * of one. Inputs shorter than `minGrain` stay together.
+   */
+  export function partitionRange(
+    count: number,
+    maxRanges: number,
+    minGrain?: number,
+  ): IWorkRange[] {
+    return partitionImplicitRange(count, maxRanges, minGrain);
+  }
 
   /** Bind a mutable projection workspace to one instance. */
   export interface IMeshContact {

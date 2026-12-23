@@ -10,6 +10,7 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import { bakeImplicitInBetweens } from "./bakeImplicitInBetweens";
 import { bakeImplicitInBetweensBatch } from "./bakeImplicitInBetweensBatch";
 import { fitImplicitRegion } from "./fitImplicitRegion";
+import { partitionImplicitRange } from "./partitionImplicitRange";
 import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
 import { prepareImplicitRegions } from "./prepareImplicitRegions";
 
@@ -335,7 +336,28 @@ describe("prepareImplicitRegionIndex", (): void => {
     }
   });
 
-  test("lockstep wave baking matches independent per-spec bakes bitwise in either order", (): void => {
+  test("partitionImplicitRange covers [0, count) disjointly and respects minGrain", (): void => {
+    assert.deepEqual(partitionImplicitRange(0, 4), []);
+    assert.deepEqual(partitionImplicitRange(10, 1), [{ start: 0, end: 10 }]);
+    assert.deepEqual(partitionImplicitRange(3, 8), [
+      { start: 0, end: 1 },
+      { start: 1, end: 2 },
+      { start: 2, end: 3 },
+    ]);
+    assert.deepEqual(partitionImplicitRange(10, 4), [
+      { start: 0, end: 3 },
+      { start: 3, end: 6 },
+      { start: 6, end: 8 },
+      { start: 8, end: 10 },
+    ]);
+    assert.deepEqual(partitionImplicitRange(10, 8, 4), [
+      { start: 0, end: 5 },
+      { start: 5, end: 10 },
+    ]);
+    assert.deepEqual(partitionImplicitRange(3, 4, 4), [{ start: 0, end: 3 }]);
+  });
+
+  test("lockstep wave baking matches independent per-spec bakes bitwise across chunk orders", (): void => {
     const specs = [
       { from: 0, to: 1, tolerance: 1e-4, limit: 2 },
       { from: 0, to: 1.5, tolerance: 1e-4, limit: 3 },
@@ -370,15 +392,18 @@ describe("prepareImplicitRegionIndex", (): void => {
           sample: (angle: number) => sampleOf(specIndex, angle),
         }),
     );
-    for (const backward of [false, true]) {
+    for (const maxRanges of [1, 2, 4]) {
       const actual: ISample[][] = bakeImplicitInBetweensBatch(
         specs,
         (requests) => {
+          const ranges = partitionImplicitRange(requests.length, maxRanges);
           const out: ({ vertices: Int32Array; shifts: Float64Array } | undefined)[] =
             new Array(requests.length).fill(undefined);
-          for (let k: number = 0; k < requests.length; ++k) {
-            const i: number = backward ? requests.length - 1 - k : k;
-            out[i] = sampleOf(requests[i]!.specIndex, requests[i]!.angle);
+          // Reverse the ranges to check independence from evaluation order.
+          for (let c: number = ranges.length - 1; c >= 0; --c) {
+            const range = ranges[c]!;
+            for (let i: number = range.start; i < range.end; ++i)
+              out[i] = sampleOf(requests[i]!.specIndex, requests[i]!.angle);
           }
           return out as { vertices: Int32Array; shifts: Float64Array }[];
         },
