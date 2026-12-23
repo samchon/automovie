@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieComputeModelRestExtent,
   IAutoMovieConstraintError,
   IAutoMovieLowerFilmSoundEvents,
   IAutoMovieMixFilmSound,
@@ -14,7 +13,6 @@ import type {
   IAutoMovieSoundPropagationProfile,
 } from "@automovie/interface";
 
-import { modelRestExtent } from "../model-rest-geometry/modelRestExtent";
 import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropagation";
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
@@ -25,6 +23,7 @@ import type { ISoundOccurrence } from "./ISoundOccurrence";
 import type { ISoundOccurrenceSample } from "./ISoundOccurrenceSample";
 import { clonePropagationProfile } from "./clonePropagationProfile";
 import { entryFrameSpan } from "./entryFrameSpan";
+import { largestModelEdge } from "./largestModelEdge";
 import { prepareShotSoundSource } from "./prepareShotSoundSource";
 import { sampleSoundOccurrence } from "./sampleSoundOccurrence";
 
@@ -65,18 +64,7 @@ export function lowerFilmSoundEvents(
   function modelSize(model: IAutoMovieModel): number | null {
     const known: number | null | undefined = modelSizes.get(model);
     if (known !== undefined) return known;
-    // @todo The geometry package gives no rest bounds of a model. Once it does,
-    // they are read here and the folder `model-rest-geometry` goes.
-    const extent: IAutoMovieComputeModelRestExtent.IResult =
-      modelRestExtent(model);
-    const size: number | null =
-      extent === null
-        ? null
-        : Math.max(
-            extent.max.x - extent.min.x,
-            extent.max.y - extent.min.y,
-            extent.max.z - extent.min.z,
-          );
+    const size: number | null = largestModelEdge(model);
     modelSizes.set(model, size);
     return size;
   }
