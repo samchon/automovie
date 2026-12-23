@@ -38,7 +38,7 @@ import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
  */
 export function estimateRecoveryCameraScene(
   input: IAutoMovieRecoveryCameraSceneInput,
-  options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress"> = {},
+  options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress" | "extractor"> = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraSceneEstimate> {
   const operator: AutoMovieRecoveryOperator = "calibrated-camera-scene-v1";
   let admitted: boolean = false,
@@ -100,6 +100,7 @@ export function estimateRecoveryCameraScene(
           total: number,
         ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
           checkpoint(`scene-${phase}`, completed, total),
+        options.extractor,
         "$input.seedBudget",
         "$input.budget.maxDescriptorPairs",
       );

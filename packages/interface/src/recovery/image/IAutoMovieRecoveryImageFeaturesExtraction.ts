@@ -4,21 +4,23 @@
  */
 
 export namespace IAutoMovieRecoveryImageFeaturesExtraction {
-  /**
-   * Result of the operation: Build Gaussian pyramid levels from the stable
-   * raster.
-   */
+  /** The features of one picture and how many were seen on the way. */
   export interface IResult {
+    /**
+     * Name of the extractor. Descriptors of two extractors cannot be compared.
+     */
+    extractor: string;
+
     /**
      * Retained features in deterministic spatial-selection order, with owned
      * descriptor arrays.
      */
     points: IResultPoint[];
 
-    /** Interior response maxima before localization and support admission. */
-    rawCorners: number;
+    /** Extrema of the detector's response before localization and orientation. */
+    rawResponses: number;
 
-    /** Localized and oriented window-valid candidates before adaptive selection. */
+    /** Localized and oriented candidates before adaptive selection. */
     validCandidates: number;
 
     /**
@@ -28,16 +30,10 @@ export namespace IAutoMovieRecoveryImageFeaturesExtraction {
     selectedBeforeDescriptor: number;
 
     /**
-     * Selected candidates withheld because their descriptor norm failed its
-     * positive floor.
+     * Selected candidates withheld because the picture has no slope of grey in
+     * their window.
      */
     zeroDescriptors: number;
-
-    /**
-     * Selected candidates withheld when sampled descriptor coordinates cross
-     * the admitted image support.
-     */
-    invalidSupportDescriptors: number;
   }
 
   /** One element of `points` of `IResult`. */
@@ -45,16 +41,19 @@ export namespace IAutoMovieRecoveryImageFeaturesExtraction {
     /** Original pixel-center position [column, row], potentially subpixel. */
     point: [number, number];
 
-    /** Original pixels per pixel at the selected pyramid level. */
+    /**
+     * Size of the feature: the standard deviation, in original pixels, of the
+     * Gaussian blob that answers most strongly at the same scale.
+     */
     scale: number;
 
-    /** Local average-gradient orientation in radians. */
+    /** Main direction of the slope of grey, in radians from the column axis towards the row axis. */
     orientationRadians: number;
 
-    /** Harris response at detection, in squared grayscale-byte units. */
+    /** Strength of the detector's response, in the extractor's own units. */
     response: number;
 
-    /** Owned 128-component normalized oriented gradient histogram. */
+    /** Owned description of the surroundings, as long as the extractor states. */
     descriptor: Float64Array;
   }
 }

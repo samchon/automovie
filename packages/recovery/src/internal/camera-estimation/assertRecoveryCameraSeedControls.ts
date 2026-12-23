@@ -17,7 +17,8 @@ export function assertRecoveryCameraSeedControls(
   nested: boolean = false,
 ): IAutoMovieResult<undefined, IAutoMovieRecoveryError.IAdmission, null> {
   if (
-    policy.minimumCornerResponse <= 0 ||
+    !((policy.minimumFeatureContrast ?? 1) > 0) ||
+    !((policy.maximumFeatureEdgeRatio ?? 1) >= 1) ||
     !insideUnitInterval(policy.suppressionRobustness) ||
     !insideUnitInterval(policy.descriptorDistanceRatio) ||
     policy.maximumSampsonErrorPx <= 0 ||
@@ -46,7 +47,6 @@ export function assertRecoveryCameraSeedControls(
       budget.maxPixels,
       budget.maxCandidates,
       budget.maxFeatures,
-      budget.maxPyramidLevels,
       budget.maxDescriptorPairs,
       budget.maxRansacTrials,
       budget.minimumRansacTrials,

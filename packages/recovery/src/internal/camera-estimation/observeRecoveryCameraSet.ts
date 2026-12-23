@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryCameraSetObservation,
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryError,
+  IAutoMovieRecoveryImageFeatureExtractor,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -12,9 +13,8 @@ import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageF
 import {
   countRecoveryImageDescriptorComparisons,
 } from "../image-descriptors/countRecoveryImageDescriptorComparisons";
-import {
-  extractRecoveryImageFeatures,
-} from "../image-descriptors/extractRecoveryImageFeatures";
+import { observeRecoveryImageFeatures } from "../image-descriptors/observeRecoveryImageFeatures";
+import { RECOVERY_SCALE_SPACE_EXTRACTOR } from "../image-descriptors/RECOVERY_SCALE_SPACE_EXTRACTOR";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
 
 /**
@@ -27,6 +27,7 @@ export function observeRecoveryCameraSet(
   budget: IAutoMovieRecoveryCameraBudget,
   maximumComparisons: number,
   checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+  extractor: IAutoMovieRecoveryImageFeatureExtractor = RECOVERY_SCALE_SPACE_EXTRACTOR,
   budgetPath: string = "$input.budget",
   maximumPath: string = "$input.maximumComparisons",
 ): IAutoMovieResult<IAutoMovieRecoveryCameraSetObservation, IAutoMovieRecoveryError, IAutoMovieRecoveryCameraSetObservation | null> {
@@ -49,10 +50,11 @@ export function observeRecoveryCameraSet(
       views.length,
     );
     if (polled?.success === false) return interrupted(polled);
-    const extracted: ReturnType<typeof extractRecoveryImageFeatures> = extractRecoveryImageFeatures(
+    const extracted: ReturnType<typeof observeRecoveryImageFeatures> = observeRecoveryImageFeatures(
       view,
       policy,
       budget,
+      extractor,
       budgetPath,
     );
     if (!extracted.success) return interrupted(extracted);
@@ -87,8 +89,8 @@ export function observeRecoveryCameraSet(
       second.points.length,
     );
     const result: ReturnType<typeof matchRecoveryImageFeatures> = matchRecoveryImageFeatures(
-      first.points,
-      second.points,
+      first,
+      second,
       policy.descriptorDistanceRatio,
       budget.maxDescriptorPairs,
       path,

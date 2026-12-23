@@ -7,17 +7,11 @@ export interface IAutoMovieRecoveryCameraBudget {
   /** Maximum total resident pixels in the two seed images. */
   maxPixels: number;
 
-  /** Maximum window-valid Harris candidates per image before spatial selection. */
+  /** Maximum oriented feature candidates per image before spatial selection. */
   maxCandidates: number;
 
   /** Maximum selected detector candidates per image, at most `maxCandidates`. */
   maxFeatures: number;
-
-  /**
-   * Maximum detection pyramid levels. Downsampling stops when the image becomes
-   * too small for the detector window.
-   */
-  maxPyramidLevels: number;
 
   /** Maximum actual descriptor comparisons in one directed search. */
   maxDescriptorPairs: number;

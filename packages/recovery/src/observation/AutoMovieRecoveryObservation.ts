@@ -57,6 +57,7 @@ import type {
   IAutoMovieRecoveryFeatureChartCutsSeams,
   IAutoMovieRecoveryFeatureChartCutsSubdivide,
   IAutoMovieRecoveryFeatureChartPreparation,
+  IAutoMovieRecoveryImageFeatureExtractor,
   IAutoMovieRecoveryImageFeaturesExtraction,
   IAutoMovieRecoveryImageInput,
   IAutoMovieRecoveryImageObservation,
@@ -281,11 +282,15 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Detect multiscale Harris features in one admitted resident RGB8 chart.
-   * Positions use the original image's pixel-centre coordinates. Orientations
-   * are in radians and descriptors are owned normalized 128-bin arrays.
-   * Candidate overflow reports the measured budget overrun. The selected-feature limit is applied before
-   * descriptor support checks, so the returned population can be smaller.
+   * Observes the features of one admitted RGB8 picture by the scale-invariant
+   * feature transform: places, sizes, orientations and descriptions that turn
+   * and grow with the subject.
+   *
+   * Positions use the picture's own pixels with integers at pixel centres. Too
+   * many candidates report the exceeded limit. The population can be smaller
+   * than the selected number, because a place without any slope of grey has no
+   * description. {@link estimateCameraPair}, {@link estimateCameraMap} and
+   * {@link estimateCameraScene} accept another extractor in its place.
    */
   export function extractImageFeatures(
     view: IAutoMovieRecoveryCameraPairInput["views"][number],
@@ -323,7 +328,8 @@ export namespace AutoMovieRecoveryObservation {
    * view pair in both directions. A direction with fewer than two targets needs
    * no descriptor comparisons. Check the total directed work before matching.
    * A stopped checkpoint retains completed views and pairs, with actual
-   * comparison work. A thrown checkpoint aborts the call.
+   * comparison work. A thrown checkpoint aborts the call. All views use one
+   * `extractor`, the scale-invariant feature transform unless another is given.
    */
   export function observeCameraSet(
     views: readonly IAutoMovieRecoveryCameraView[],
@@ -331,6 +337,7 @@ export namespace AutoMovieRecoveryObservation {
     budget: IAutoMovieRecoveryCameraBudget,
     maximumComparisons: number,
     checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+    extractor: IAutoMovieRecoveryImageFeatureExtractor = undefined!,
   ): IAutoMovieResult<
     IAutoMovieRecoveryCameraSetObservation,
     IAutoMovieRecoveryError,
@@ -342,6 +349,7 @@ export namespace AutoMovieRecoveryObservation {
       budget,
       maximumComparisons,
       checkpoint,
+      extractor,
     );
   }
   /**
@@ -353,7 +361,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function estimateCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
-    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress"> = undefined!,
+    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress" | "extractor"> = undefined!,
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraSceneEstimate> {
     return estimateRecoveryCameraMap(input, options);
   }
@@ -367,7 +375,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function estimateCameraPair(
     input: IAutoMovieRecoveryCameraPairInput,
-    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress"> = undefined!,
+    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress" | "extractor"> = undefined!,
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraPairEstimate> {
     return estimateRecoveryCameraPair(input, options);
   }
@@ -384,7 +392,7 @@ export namespace AutoMovieRecoveryObservation {
    */
   export function estimateCameraScene(
     input: IAutoMovieRecoveryCameraSceneInput,
-    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress"> = undefined!,
+    options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress" | "extractor"> = undefined!,
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraSceneEstimate> {
     return estimateRecoveryCameraScene(input, options);
   }

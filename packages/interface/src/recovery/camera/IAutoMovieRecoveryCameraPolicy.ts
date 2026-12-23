@@ -5,12 +5,23 @@
  */
 export interface IAutoMovieRecoveryCameraPolicy {
   /**
-   * Positive harmonic Harris response threshold, in squared grayscale-byte
-   * units.
+   * Least contrast of a feature: the change of grey, from 0 for black to 1 for
+   * white, between two neighbouring blurs of the picture. The published value is
+   * `0.04 / 3`; a flat or dark picture needs less, and a noisy one more.
    *
+   * @default 0.013333333333333334
    * @exclusiveMinimum 0
    */
-  minimumCornerResponse: number;
+  minimumFeatureContrast?: number;
+
+  /**
+   * Largest ratio of the curvatures of grey across and along a feature. A larger
+   * one admits features on edges, whose place along the edge is uncertain.
+   *
+   * @default 10
+   * @minimum 1
+   */
+  maximumFeatureEdgeRatio?: number;
 
   /**
    * Adaptive spatial suppression's stronger-neighbour factor in (0, 1).

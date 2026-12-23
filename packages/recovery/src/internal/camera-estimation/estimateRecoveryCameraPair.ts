@@ -13,9 +13,8 @@ import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageF
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
-import {
-  extractRecoveryImageFeatures,
-} from "../image-descriptors/extractRecoveryImageFeatures";
+import { observeRecoveryImageFeatures } from "../image-descriptors/observeRecoveryImageFeatures";
+import { RECOVERY_SCALE_SPACE_EXTRACTOR } from "../image-descriptors/RECOVERY_SCALE_SPACE_EXTRACTOR";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
@@ -26,8 +25,9 @@ import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
  * Observe automatic image correspondences and estimate a calibrated relative
  * pose. Two unchanged RGB charts, corrected supplied intrinsics and a static
  * scene are caller premises. Integer coordinates denote pixel centres.
- * Harris/ANMS points, oriented gradient matching and calibrated consensus
- * require no manual point, mask, trained model or reference geometry.
+ * Scale-invariant features, their matching and calibrated consensus require no
+ * manual point, mask, trained model or reference geometry; `extractor` puts
+ * another way to observe features in their place.
  * Appearance repetition, occlusion and large viewpoint changes may leave no
  * observable camera and must be refused.
  *
@@ -41,7 +41,7 @@ import { createRecoveryCameraEstimate } from "./createRecoveryCameraEstimate";
  */
 export function estimateRecoveryCameraPair(
   input: IAutoMovieRecoveryCameraPairInput,
-  options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress"> = {},
+  options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress" | "extractor"> = {},
 ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraPairEstimate> {
   const operator: AutoMovieRecoveryOperator = "calibrated-image-pair-v1";
   let admitted: boolean = false,
@@ -96,8 +96,8 @@ export function estimateRecoveryCameraPair(
     );
     if (start?.success === false) return interruptedRecovery(operator, start);
     for (const view of stable.views) {
-      const extracted: ReturnType<typeof extractRecoveryImageFeatures> =
-        extractRecoveryImageFeatures(view, stable.policy, stable.budget);
+      const extracted: ReturnType<typeof observeRecoveryImageFeatures> =
+        observeRecoveryImageFeatures(view, stable.policy, stable.budget, options.extractor ?? RECOVERY_SCALE_SPACE_EXTRACTOR);
       if (!extracted.success) return interruptedRecovery(operator, extracted);
       features.push(extracted.value);
       const polled: ReturnType<typeof checkpoint> = checkpoint(
@@ -117,8 +117,8 @@ export function estimateRecoveryCameraPair(
       return interruptedRecovery(operator, matching);
     const matches: ReturnType<typeof matchRecoveryImageFeatures> =
       matchRecoveryImageFeatures(
-        features[0]!.points,
-        features[1]!.points,
+        features[0]!,
+        features[1]!,
         stable.policy.descriptorDistanceRatio,
         stable.budget.maxDescriptorPairs,
         "$input.budget.maxDescriptorPairs",

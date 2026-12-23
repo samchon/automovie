@@ -55,16 +55,17 @@ export namespace AutoMovieRecoveryTrackLineage {
    * choices and a strict first-to-second distance ratio. Fewer than two target
    * descriptors yield no match or comparison work. A nonempty search checks its
    * comparison cap before traversal. Returned matches keep their source feature
-   * indices and original pixel coordinates.
+   * indices and original pixel coordinates. Populations of two extractors are
+   * refused, because distances between their descriptors mean nothing.
    */
   export function matchImageFeatures(
-    first: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"][number][],
-    second: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult["points"][number][],
+    first: Pick<IAutoMovieRecoveryImageFeaturesExtraction.IResult, "extractor" | "points">,
+    second: Pick<IAutoMovieRecoveryImageFeaturesExtraction.IResult, "extractor" | "points">,
     ratio: number,
     maxPairs: number,
   ): IAutoMovieResult<
     IAutoMovieRecoveryImageFeaturesMatching.IResult,
-    IAutoMovieRecoveryError.IUndecided,
+    IAutoMovieRecoveryError.IUndecided | IAutoMovieRecoveryError.IAdmission,
     null
   > {
     return matchRecoveryImageFeatures(first, second, ratio, maxPairs);

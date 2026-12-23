@@ -5,119 +5,149 @@ import type {
   IAutoMovieRecoveryCameraPolicy,
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryImageFeaturesExtraction,
+  IAutoMovieRecoveryImageFeaturesMatching,
 } from "@automovie/interface";
 
-import { extractRecoveryImageFeatures } from "./extractRecoveryImageFeatures";
+import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
+import { createRecoveryMapInput } from "../test/recovery/createRecoveryMapInput";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
+import { extractRecoveryImageFeatures } from "./extractRecoveryImageFeatures";
 
 describe("extractRecoveryImageFeatures", (): void => {
-  const policy: IAutoMovieRecoveryCameraPolicy = {
-    minimumCornerResponse: 1,
-    suppressionRobustness: 0.9,
-    descriptorDistanceRatio: 0.8,
-    maximumSampsonErrorPx: 1,
-    samplingConfidence: 0.99,
-    samplingSeed: 1,
-    minimumInliers: 8,
-    minimumInlierFraction: 0.5,
-    maximumMedianErrorPx: 1,
-    maximumP90ErrorPx: 2,
-    minimumPositiveDepthFraction: 0.9,
-    minimumParallaxRadians: 0.01,
-    maximumHomographyOverlapFraction: 0.9,
-    maximumHomographyTransferPx: 1,
-    minimumDesignSingularRatio: 1e-6,
-    refinementLossScalePx: 1,
-  };
+  const policy: IAutoMovieRecoveryCameraPolicy = createRecoveryMapInput(1, 1).seedPolicy;
   const budget: IAutoMovieRecoveryCameraBudget = {
-    maxPixels: 96 * 96,
-    maxCandidates: 256,
-    maxFeatures: 64,
-    maxPyramidLevels: 1,
-    maxDescriptorPairs: 1,
-    maxRansacTrials: 1,
-    minimumRansacTrials: 1,
-    maxLocalRefinements: 1,
-    maxRefinementIterations: 1,
-    maxSingularSweeps: 1,
+    ...createRecoveryMapInput(1, 1).seedBudget,
+    maxCandidates: 10000,
+    maxFeatures: 10000,
   };
+  type IResult = IAutoMovieRecoveryImageFeaturesExtraction.IResult;
+  type IPoint = IAutoMovieRecoveryImageFeaturesExtraction.IResultPoint;
+  function extract(view: IAutoMovieRecoveryCameraView): IResult {
+    return requireRecoveryValue(extractRecoveryImageFeatures(view, policy, budget));
+  }
 
-  test("finds no corner in a uniform chart", (): void => {
-    const result: IAutoMovieRecoveryImageFeaturesExtraction.IResult =
-      requireRecoveryValue(extractRecoveryImageFeatures(square(96, -1, 0), policy, budget));
-    assert.equal(result.rawCorners, 0);
+  test("finds nothing in an even picture", (): void => {
+    const result: IResult = extract(draw(64, 64, []));
+    assert.equal(result.extractor, "sift");
+    assert.equal(result.rawResponses, 0);
     assert.deepEqual(result.points, []);
   });
 
-  test("places a unit-norm feature at each corner of a bright square", (): void => {
-    const result: IAutoMovieRecoveryImageFeaturesExtraction.IResult =
-      requireRecoveryValue(extractRecoveryImageFeatures(square(96, 36, 24), policy, budget));
-    // Straight edges have a rank-one structure tensor, so only corners respond.
-    for (const corner of [[36, 36], [59, 36], [36, 59], [59, 59]])
-      assert.ok(
-        result.points.some((p) => Math.hypot(p.point[0] - corner[0], p.point[1] - corner[1]) <= 2),
-        `corner ${corner.join(",")}`,
-      );
-    for (const p of result.points) {
-      assert.equal(p.scale, 1);
-      assert.ok(Math.abs(Math.hypot(...p.descriptor) - 1) < 1e-12);
-    }
-    assert.equal(result.selectedBeforeDescriptor, result.points.length + result.zeroDescriptors + result.invalidSupportDescriptors);
+  test("measures the place and the size of a blob at every size from two pixels", (): void => {
+    for (const size of [2, 2.4, 2.8, 3.3, 4.1, 5.7, 8, 11, 16])
+      for (const offset of [0, 0.3, 0.5]) {
+        const side: number = Math.ceil(8 * size) + 21,
+          x: number = Math.floor(side / 2) + offset;
+        const found: IPoint[] = extract(draw(side, side, [{ x, y: x, size, height: 0.45 }])).points.filter(
+          ({ point }: IPoint): boolean => Math.hypot(point[0] - x, point[1] - x) < size / 4,
+        );
+        assert.ok(found.length > 0, `size ${size} at ${offset}`);
+        for (const { point, scale } of found) {
+          assert.ok(Math.hypot(point[0] - x, point[1] - x) < 0.1 * size, `place ${point} for ${size} at ${offset}`);
+          assert.ok(Math.abs(scale / size - 1) < 0.05, `${scale} for ${size}`);
+        }
+      }
   });
 
-  test("moves every feature with an interior translation of the chart", (): void => {
-    const base: IAutoMovieRecoveryImageFeaturesExtraction.IResult =
-      requireRecoveryValue(extractRecoveryImageFeatures(square(96, 36, 24), policy, budget));
-    const moved: IAutoMovieRecoveryImageFeaturesExtraction.IResult =
-      requireRecoveryValue(extractRecoveryImageFeatures(square(96, 38, 24, 1), policy, budget));
-    assert.equal(moved.points.length, base.points.length);
-    assert.ok(base.points.length > 0);
-    for (const p of base.points) {
-      const q = moved.points.find((r) => Math.hypot(r.point[0] - p.point[0] - 2, r.point[1] - p.point[1] - 1) < 1e-9);
-      assert.ok(q !== undefined, `feature at ${p.point.join(",")}`);
-      assert.ok(Math.abs(q.orientationRadians - p.orientationRadians) < 1e-9);
-      assert.ok(Math.abs(q.response - p.response) <= 1e-9 * p.response);
-      p.descriptor.forEach((x: number, k: number): void => assert.ok(Math.abs(q.descriptor[k] - x) < 1e-9));
+  test("finds and matches the same places in a turned and grown picture", (): void => {
+    const side: number = 160,
+      next: number = 280;
+    const blobs: IBlob[] = scatter(side, 110);
+    const before: IPoint[] = extract(draw(side, side, blobs)).points.filter(
+      ({ point, scale }: IPoint): boolean => Math.min(...point, side - 1 - point[0], side - 1 - point[1]) > 3 * scale,
+    );
+    for (const [degrees, grow] of [[30, 1], [0, 1.4], [30, 1.4]] as const) {
+      const cosine: number = grow * Math.cos((degrees * Math.PI) / 180),
+        sine: number = grow * Math.sin((degrees * Math.PI) / 180);
+      function moved(x: number, y: number): [number, number] {
+        const u: number = x - side / 2,
+          v: number = y - side / 2;
+        return [next / 2 + 0.3 + cosine * u - sine * v, next / 2 - 0.2 + sine * u + cosine * v];
+      }
+      const after: IResult = extract(draw(next, next, blobs.map(({ x, y, size, height }: IBlob): IBlob => {
+        const [u, v] = moved(x, y);
+        return { x: u, y: v, size: grow * size, height };
+      })));
+      const label: string = `${degrees} degrees, ${grow}`;
+      const kept: number = before.filter(({ point }: IPoint): boolean => {
+        const [x, y] = moved(...point);
+        return after.points.some((other: IPoint): boolean => Math.hypot(other.point[0] - x, other.point[1] - y) <= 2);
+      }).length;
+      assert.ok(before.length > 50);
+      assert.ok(kept >= 0.9 * before.length, `${label}: ${kept} of ${before.length} found again`);
+      const matches: IAutoMovieRecoveryImageFeaturesMatching.IResult =
+        requireRecoveryValue(matchRecoveryImageFeatures({ extractor: "sift", points: before }, after, 0.8, 1e8));
+      const right: number = matches.filter(({ first, second }): boolean => {
+        const [x, y] = moved(...first);
+        return Math.hypot(second[0] - x, second[1] - y) <= 2;
+      }).length;
+      assert.ok(right >= 0.5 * before.length, `${label}: ${right} of ${before.length} matched`);
+      assert.ok(right >= 0.95 * matches.length, `${label}: ${matches.length - right} wrong`);
     }
   });
 
-  test("bounds selected features and refuses an exhausted candidate budget", (): void => {
-    const bounded: IAutoMovieRecoveryImageFeaturesExtraction.IResult =
-      requireRecoveryValue(extractRecoveryImageFeatures(square(96, 36, 24), policy, { ...budget, maxFeatures: 1 }));
-    assert.equal(bounded.selectedBeforeDescriptor, 1);
+  test("observes a picture of 32 by 32 pixels", (): void => {
+    const { points } = extract(draw(32, 32, [{ x: 12, y: 14, size: 2, height: 0.4 }, { x: 22, y: 18, size: 1.5, height: -0.4 }]));
+    for (const [x, y] of [[12, 14], [22, 18]] as const)
+      assert.ok(points.some(({ point }: IPoint): boolean => Math.hypot(point[0] - x, point[1] - y) < 0.5), `${x}, ${y}`);
+    for (const { descriptor } of points) assert.ok(Math.abs(Math.hypot(...descriptor) - 1) < 1e-12);
+  });
+
+  test("keeps the features that stand alone, and refuses more candidates than the budget", (): void => {
+    // The second blob is weaker than its neighbour; the third is weaker still
+    // but far from both.
+    const view: IAutoMovieRecoveryCameraView = draw(180, 60, [
+      { x: 30, y: 30, size: 3, height: 0.45 },
+      { x: 48, y: 30, size: 3, height: 0.3 },
+      { x: 140, y: 30, size: 3, height: 0.2 },
+    ]);
+    const all: IResult = extract(view);
+    const strongest: number = all.points.filter(({ point }: IPoint): boolean => Math.hypot(point[0] - 30, point[1] - 30) < 1).length;
+    const bounded: IResult = requireRecoveryValue(
+      extractRecoveryImageFeatures(view, policy, { ...budget, maxFeatures: strongest + 1 }),
+    );
+    assert.equal(bounded.selectedBeforeDescriptor, strongest + 1);
+    assert.ok(Math.hypot(bounded.points.at(-1)!.point[0] - 140, bounded.points.at(-1)!.point[1] - 30) < 1);
     const limited: ReturnType<typeof extractRecoveryImageFeatures> = extractRecoveryImageFeatures(
-      square(96, 36, 24), policy, { ...budget, maxCandidates: 0 },
+      view, policy, { ...budget, maxCandidates: 1, maxFeatures: 1 },
     );
     assert.ok(!limited.success);
     assert.equal(limited.value, null);
     assert.equal(limited.errors[0]?.path, "$input.budget.maxCandidates");
-    assert.deepEqual(limited.errors[0]?.value, { required: 1, limit: 0 });
+    assert.deepEqual(limited.errors[0]?.value, { required: 2, limit: 1 });
     assert.match(limited.errors[0]!.reason, /valid candidate budget exhausted/u);
   });
 
-  /** A black `size` chart with a white `side` square whose top-left pixel is (`x`, `x + dy - 2`). */
-  function square(size: number, x: number, side: number, dy: number = 2): IAutoMovieRecoveryCameraView {
-    const rgb8: Uint8Array = new Uint8Array(3 * size * size);
-    const y: number = x + dy - 2;
-    for (let row: number = 0; row < size; row++)
-      for (let column: number = 0; column < size; column++)
-        if (column >= x && column < x + side && row >= y && row < y + side) rgb8.fill(255, 3 * (row * size + column), 3 * (row * size + column) + 3);
-    return {
-      id: "square",
-      sourceSha256: "0".repeat(64),
-      pixelProvenance: "authored square",
-      width: size,
-      height: size,
-      rgb8,
-      camera: {
-        type: "pinhole",
-        calibration: "supplied-intrinsics",
-        distortion: "caller-corrected",
-        focalPx: [96, 96],
-        skewPx: 0,
-        principalPointPx: [48, 48],
-        uncertaintyPx: null,
-      },
-    };
+  interface IBlob {
+    x: number;
+    y: number;
+    /** Standard deviation in the scene, before the camera's own blur. */
+    size: number;
+    height: number;
+  }
+
+  function scatter(side: number, count: number): IBlob[] {
+    // Additive recurrences of irrational steps fill the square evenly.
+    return Array.from({ length: count }, (_: unknown, at: number): IBlob => ({
+      x: side * ((at * 0.7548776662) % 1),
+      y: side * ((at * 0.5698402909) % 1),
+      size: 1.3 * 5 ** ((at * 0.6180339887) % 1),
+      height: 0.5 * ((at * 0.4142135623) % 1) - 0.25,
+    }));
+  }
+
+  /** Grey blobs seen through a pixel's blur of half a pixel. */
+  function draw(width: number, height: number, blobs: readonly IBlob[]): IAutoMovieRecoveryCameraView {
+    const rgb8: Uint8Array = new Uint8Array(3 * width * height);
+    for (let at: number = 0; at < width * height; at++) {
+      let grey: number = 0.5;
+      for (const blob of blobs) {
+        const variance: number = blob.size ** 2 + 0.25;
+        const distance: number = ((at % width) - blob.x) ** 2 + (Math.floor(at / width) - blob.y) ** 2;
+        grey += ((blob.height * blob.size ** 2) / variance) * Math.exp(-distance / (2 * variance));
+      }
+      rgb8.fill(Math.round(255 * Math.min(1, Math.max(0, grey))), 3 * at, 3 * at + 3);
+    }
+    return { ...createRecoveryMapInput(1, 1).views[0]!, width, height, rgb8 };
   }
 });

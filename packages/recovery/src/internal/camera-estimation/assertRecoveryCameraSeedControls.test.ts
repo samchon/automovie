@@ -30,7 +30,8 @@ describe("assertRecoveryCameraSeedControls", (): void => {
 
   test("refuses each policy value outside its interval", (): void => {
     const refused: readonly Partial<IAutoMovieRecoveryCameraPolicy>[] = [
-      { minimumCornerResponse: 0 },
+      { minimumFeatureContrast: 0 },
+      { maximumFeatureEdgeRatio: 0.9 },
       { suppressionRobustness: 1 },
       { descriptorDistanceRatio: 0 },
       { maximumSampsonErrorPx: 0 },

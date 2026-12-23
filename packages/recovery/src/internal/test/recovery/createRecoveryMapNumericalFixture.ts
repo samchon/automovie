@@ -61,11 +61,11 @@ export function createRecoveryMapNumericalFixture(depth?: (x: number, y: number)
       (
         image: [number, number][],
       ): IAutoMovieRecoveryImageFeaturesExtraction.IResult => ({
-        rawCorners: 40,
+        extractor: "analytic-identities",
+        rawResponses: 40,
         validCandidates: 40,
         selectedBeforeDescriptor: 40,
         zeroDescriptors: 0,
-        invalidSupportDescriptors: 0,
         points: image.map(
           (
             point: [number, number],

@@ -1,5 +1,6 @@
 import type {
   AutoMovieRecoveryCurveFormat,
+  IAutoMovieRecoveryImageFeatureExtractor,
   IAutoMovieRecoverySlabObservation,
   IAutoMovieRecoverySourceLineage,
 } from "../..";
@@ -55,6 +56,12 @@ export interface IAutoMovieRecoveryOptions {
    * fitting and delivers independent metadata copies.
    */
   onSourceSlab?: (observation: IAutoMovieRecoverySlabObservation) => void;
+
+  /**
+   * How features are observed in the pictures. Without it, the scale-invariant
+   * feature transform. The caller owns its cost; a throw fails the operation.
+   */
+  extractor?: IAutoMovieRecoveryImageFeatureExtractor;
 
   /**
    * Explicit incomplete observation prefix; omitted for the full planned

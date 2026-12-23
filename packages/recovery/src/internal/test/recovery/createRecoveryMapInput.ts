@@ -31,7 +31,6 @@ export function createRecoveryMapInput(
       }),
     ),
     seedPolicy: {
-      minimumCornerResponse: 10,
       suppressionRobustness: 0.9,
       descriptorDistanceRatio: 0.7,
       maximumSampsonErrorPx: 2,
@@ -52,7 +51,6 @@ export function createRecoveryMapInput(
       maxPixels: 640 * 480 * 2,
       maxCandidates: 5000,
       maxFeatures: 64,
-      maxPyramidLevels: 1,
       maxDescriptorPairs: 4096,
       maxRansacTrials: 256,
       minimumRansacTrials: 32,

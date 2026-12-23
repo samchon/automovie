@@ -90,12 +90,12 @@ export function createRecoveryCameraEstimate(
         at: number,
       ): IAutoMovieRecoveryCameraPairEstimate["features"][number] => ({
         viewId: input.views[at]!.id,
-        rawCorners: feature.rawCorners,
+        extractor: feature.extractor,
+        rawResponses: feature.rawResponses,
         validCandidates: feature.validCandidates,
         selectedBeforeDescriptor: feature.selectedBeforeDescriptor,
         observedDescriptors: feature.points.length,
         zeroDescriptors: feature.zeroDescriptors,
-        invalidSupportDescriptors: feature.invalidSupportDescriptors,
       }),
     ),
     matches: matches.map(

@@ -1,6 +1,7 @@
 export type * from "./IAutoMovieRecoveryImageBackground";
 export type * from "./IAutoMovieRecoveryImageBudget";
 export type * from "./IAutoMovieRecoveryImageDirectionRank";
+export type * from "./IAutoMovieRecoveryImageFeatureExtractor";
 export type * from "./IAutoMovieRecoveryImageFeaturesExtraction";
 export type * from "./IAutoMovieRecoveryImageFeaturesMatching";
 export type * from "./IAutoMovieRecoveryImageInput";
