@@ -503,6 +503,6 @@ test("inspects no arrangement for an invalid cluster", () => {
         props({ environment: environment(0.5), clusters: [{ ...bed("bed"), count: 2, minSpacing: 0.5 }] }),
       ),
     ),
-    [["$input.clusters[0].count", "only 1 of 2 members find a place 0.5 m apart in the region"]],
+    [["$input.clusters[0].count", "the region holds at most 1 members 0.5 m apart, but 2 are declared"]],
   );
 });

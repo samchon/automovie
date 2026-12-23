@@ -54,7 +54,17 @@ test("refuses more members than find a place at the spacing", () => {
   const row = bed({ count: 4, extent: { x: 1, z: 0 }, minSpacing: 1 });
   const [refusal] = refusals(row);
   assert.deepEqual(refusal?.slice(0, 2), ["range", "$input.count"]);
-  assert.match(refusal![2], /^only [23] of 4 members find a place 1 m apart in the region$/);
+  assert.equal(refusal![2], "the region holds at most 3 members 1 m apart, but 4 are declared");
+  // A square of 2 m holds nine on a lattice, which no random filling finds.
+  const [loose] = refusals(bed({ count: 9, extent: { x: 1, z: 1 }, minSpacing: 1 }));
+  assert.match(loose![2], /^only [3-8] of 9 members find a place 1 m apart in the region$/);
+});
+
+test("refuses more members than a program holds", () => {
+  assert.deepEqual(refusals(bed({ count: 2 ** 23, minSpacing: 0 })), []);
+  assert.deepEqual(refusals(bed({ count: 2 ** 23 + 1, minSpacing: 0 })), [
+    ["range", "$input.count", "8388609 members take 4294967808 bytes, but a program holds 4294967296"],
+  ]);
 });
 
 test("refuses a negative extent or spacing and a fractional seed", () => {

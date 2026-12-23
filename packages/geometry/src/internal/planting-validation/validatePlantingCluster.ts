@@ -6,6 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
+import { PLANTING_RECORD_BYTES } from "../planting-budget/PLANTING_RECORD_BYTES";
+import { countPointsApart } from "../poisson-disk/countPointsApart";
+import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
 import { validatePlantingInteger } from "./validatePlantingInteger";
 import { validatePlantingNumeric } from "./validatePlantingNumeric";
 
@@ -94,14 +97,33 @@ export function validatePlantingCluster(
   );
 
   const validation: IAutoMovieConstraintValidation = out.toValidation();
-  if (!validation.success || cluster.minSpacing === 0) return validation;
+  if (!validation.success) return validation;
+  const { count, extent, minSpacing } = cluster;
+  const most: number = minSpacing === 0 ? Infinity : countPointsApart(2 * extent.x, 2 * extent.z, minSpacing);
+  if (count > most)
+    out.push(
+      "range",
+      `${root}.count`,
+      `the region holds at most ${most} members ${minSpacing} m apart, but ${count} are declared`,
+      count,
+      count - most,
+    );
+  else if (count * PLANTING_RECORD_BYTES > PROGRAM_HEAP_BYTES)
+    out.push(
+      "range",
+      `${root}.count`,
+      `${count} members take ${count * PLANTING_RECORD_BYTES} bytes, but a program holds ${PROGRAM_HEAP_BYTES}`,
+      count,
+      count - PROGRAM_HEAP_BYTES / PLANTING_RECORD_BYTES,
+    );
+  if (minSpacing === 0 || !out.toValidation().success) return out.toValidation();
   const { rejected } = arrangePlantingCluster(cluster);
   if (rejected > 0)
     out.push(
       "range",
       `${root}.count`,
-      `only ${cluster.count - rejected} of ${cluster.count} members find a place ${cluster.minSpacing} m apart in the region`,
-      cluster.count,
+      `only ${count - rejected} of ${count} members find a place ${minSpacing} m apart in the region`,
+      count,
       rejected,
     );
   return out.toValidation();

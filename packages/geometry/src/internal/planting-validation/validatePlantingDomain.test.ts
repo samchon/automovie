@@ -141,6 +141,11 @@ test("bounds sixty leaflets and thirteen levels by the recipe's own caps only", 
   assert.deepEqual(refusals(fern(60)), [
     ["$input.budget.maxBranches", "the declared branching law grows 61 segments unpruned, which its own cap of 60 refuses"],
   ]);
+  // 60^4 + 60^3 + 60^2 + 60 + 1 branches of 512 bytes pass 4 GiB.
+  assert.deepEqual(
+    refusals(recipe({ ...structure({ children, levels: 5 }), growth: { stage: 1, onset: 0 }, foliage: null, budget: { maxBranches: 20_000_000, maxLeaves: 0 } })),
+    [["$input.structure", "13179661 segments and 0 blades take 6747986432 bytes, but a program holds 4294967296"]],
+  );
   const deep = (maxBranches: number): IAutoMoviePlantingDomain =>
     recipe({ ...structure({ levels: 13 }), growth: { stage: 1, onset: 0 }, foliage: null, budget: { maxBranches, maxLeaves: 0 } });
   assert.deepEqual(refusals(deep(13)), []);

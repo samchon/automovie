@@ -75,7 +75,7 @@ test("filtered planting sites keep their draw indices and stop clearance at the 
   const accepted = sample((i) => { seen.push(i); return i !== all[0]; }, 3);
   assert.deepEqual(accepted, sites.slice(1, 4));
   assert.deepEqual(seen, all.slice(0, 4));
-  assert.throws(() => plantingPoints(area, 0.001, createRandom("1234567890abcdef"), () => true), /million cells/);
+  assert.throws(() => plantingPoints(area, 0.001, createRandom("1234567890abcdef"), () => true), /A spacing of 0.001 m leaves up to \d+ places, which take \d+ bytes/);
 });
 
 test("a ground and its finish share one preparation and one graded evaluation per reader sample", () => {

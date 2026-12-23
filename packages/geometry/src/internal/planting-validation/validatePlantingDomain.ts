@@ -9,7 +9,9 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { PLANTING_RECORD_BYTES } from "../planting-budget/PLANTING_RECORD_BYTES";
 import { plantingBudget } from "../planting-budget/plantingBudget";
+import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
 
 import { direction } from "./direction";
 
@@ -333,6 +335,15 @@ export function validatePlantingDomain(
         `the declared branching law grows ${budget.worstCaseBranches} segments unpruned, which its own cap of ${domain.budget.maxBranches} refuses`,
         branchCap,
         budget.worstCaseBranches - branchCap,
+      );
+    const bytes: number = (budget.worstCaseBranches + budget.worstCaseLeaves) * PLANTING_RECORD_BYTES;
+    if (bytes > PROGRAM_HEAP_BYTES)
+      out.push(
+        "range",
+        `${root}.structure`,
+        `${budget.worstCaseBranches} segments and ${budget.worstCaseLeaves} blades take ${bytes} bytes, but a program holds ${PROGRAM_HEAP_BYTES}`,
+        bytes,
+        bytes - PROGRAM_HEAP_BYTES,
       );
     // The leaf cap is refused here for the same reason the branch cap is: it is
     // enforced by throwing while blades are emitted, and a derivation that
