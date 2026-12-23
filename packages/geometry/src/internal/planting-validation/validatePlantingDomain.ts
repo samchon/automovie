@@ -10,10 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { plantingBudget } from "../planting-budget/plantingBudget";
-import { PLANTING_MAX_BRANCHES } from "../planting-limits/PLANTING_MAX_BRANCHES";
-import { PLANTING_MAX_CHILDREN } from "../planting-limits/PLANTING_MAX_CHILDREN";
-import { PLANTING_MAX_LEAVES } from "../planting-limits/PLANTING_MAX_LEAVES";
-import { PLANTING_MAX_LEVELS } from "../planting-limits/PLANTING_MAX_LEVELS";
 
 import { direction } from "./direction";
 
@@ -62,7 +58,7 @@ export function validatePlantingDomain(
     "branching levels",
     structure.levels,
     1,
-    PLANTING_MAX_LEVELS,
+    Infinity,
   );
   direction(out, `${root}.structure.axis`, "trunk axis", structure.axis);
   validatePlantingNumeric(
@@ -144,14 +140,6 @@ export function validatePlantingDomain(
       `${root}.structure.children`,
       "a branching law must declare at least one child, or the recursion has nothing to do",
       structure.children.length,
-    );
-  if (structure.children.length > PLANTING_MAX_CHILDREN)
-    out.push(
-      "range",
-      `${root}.structure.children`,
-      `a branch may bear at most ${PLANTING_MAX_CHILDREN} children, but declared ${structure.children.length}`,
-      structure.children.length,
-      structure.children.length - PLANTING_MAX_CHILDREN,
     );
   const childIds = new Set<string>();
   structure.children.forEach(
@@ -238,7 +226,7 @@ export function validatePlantingDomain(
       "foliage minimum level",
       domain.foliage.minLevel,
       0,
-      PLANTING_MAX_LEVELS,
+      Infinity,
     );
     for (const axis of ["x", "y", "z"] as const)
       validatePlantingNumeric(
@@ -307,7 +295,7 @@ export function validatePlantingDomain(
     "branch cap",
     domain.budget.maxBranches,
     1,
-    PLANTING_MAX_BRANCHES,
+    Infinity,
   );
   validatePlantingInteger(
     out,
@@ -315,13 +303,21 @@ export function validatePlantingDomain(
     "leaf cap",
     domain.budget.maxLeaves,
     0,
-    PLANTING_MAX_LEAVES,
+    Infinity,
   );
-  // Guarded by the level range above: the worst case is counted by walking the
-  // levels, so an out-of-range depth is refused before anything walks it.
-  if (
+  // The worst case is counted by walking the levels, and every level bears a
+  // branch, so more levels than the cap has branches are refused without a walk.
+  if (structure.levels > domain.budget.maxBranches) {
+    if (Number.isSafeInteger(domain.budget.maxBranches) && domain.budget.maxBranches >= 1)
+      out.push(
+        "range",
+        `${root}.budget.maxBranches`,
+        `${structure.levels} levels grow at least as many segments, which the recipe's own cap of ${domain.budget.maxBranches} refuses`,
+        domain.budget.maxBranches,
+        structure.levels - domain.budget.maxBranches,
+      );
+  } else if (
     structure.levels >= 1 &&
-    structure.levels <= PLANTING_MAX_LEVELS &&
     Math.floor(structure.levels) === structure.levels
   ) {
     const budget: IAutoMoviePlantingBudget = plantingBudget({ domain });

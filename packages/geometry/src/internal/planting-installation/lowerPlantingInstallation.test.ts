@@ -43,7 +43,6 @@ const bed: IAutoMoviePlantingCluster = {
   extent: { x: 0, z: 0 },
   seed: 2,
   minSpacing: 0,
-  attempts: 1,
   scale: { min: { x: 1, y: 1, z: 1 }, max: { x: 1, y: 1, z: 1 } },
   yawJitter: 0,
 };

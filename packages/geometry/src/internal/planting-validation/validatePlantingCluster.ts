@@ -5,15 +5,13 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { PLANTING_MAX_ATTEMPTS } from "../planting-limits/PLANTING_MAX_ATTEMPTS";
-import { PLANTING_MAX_MEMBERS } from "../planting-limits/PLANTING_MAX_MEMBERS";
-
+import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
 import { validatePlantingInteger } from "./validatePlantingInteger";
 import { validatePlantingNumeric } from "./validatePlantingNumeric";
 
 /**
- * Admit a typed cluster's region, positive scale intervals, safe seed and
- * bounded member and attempt counts.
+ * Admit a typed cluster's region, positive scale intervals and safe seed, and
+ * refuse more members than find a place at the spacing.
  */
 export function validatePlantingCluster(
   props: IAutoMovieValidatePlantingCluster.IProps,
@@ -28,7 +26,7 @@ export function validatePlantingCluster(
     "member count",
     cluster.count,
     1,
-    PLANTING_MAX_MEMBERS,
+    Infinity,
   );
   validatePlantingNumeric(
     out,
@@ -65,14 +63,6 @@ export function validatePlantingCluster(
     false,
     Infinity,
   );
-  validatePlantingInteger(
-    out,
-    `${root}.attempts`,
-    "placement attempts",
-    cluster.attempts,
-    1,
-    PLANTING_MAX_ATTEMPTS,
-  );
   for (const axis of ["x", "y", "z"] as const) {
     validatePlantingNumeric(
       out,
@@ -103,5 +93,16 @@ export function validatePlantingCluster(
     1,
   );
 
+  const validation: IAutoMovieConstraintValidation = out.toValidation();
+  if (!validation.success || cluster.minSpacing === 0) return validation;
+  const { rejected } = arrangePlantingCluster(cluster);
+  if (rejected > 0)
+    out.push(
+      "range",
+      `${root}.count`,
+      `only ${cluster.count - rejected} of ${cluster.count} members find a place ${cluster.minSpacing} m apart in the region`,
+      cluster.count,
+      rejected,
+    );
   return out.toValidation();
 }

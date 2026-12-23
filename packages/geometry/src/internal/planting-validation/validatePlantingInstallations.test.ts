@@ -107,7 +107,6 @@ function bed(
     extent: { x: 0, z: 0 },
     seed: 2,
     minSpacing: 0,
-    attempts: 1,
     scale: { min: { x: 1, y: 1, z: 1 }, max: { x: 1, y: 1, z: 1 } },
     yawJitter: 0,
   };
@@ -225,7 +224,7 @@ test("re-paths nested recipe and cluster findings and refuses duplicates", () =>
       ["$input.domains[1].id", 'planting recipe id "stem" is duplicated'],
       ["$input.domains[1].seed", "planting seed must be a safe integer"],
       ["$input.clusters[1].id", 'planting cluster id "bed" is duplicated'],
-      ["$input.clusters[1].count", "member count must be an integer within [1, 10000]"],
+      ["$input.clusters[1].count", "member count must be an integer within [1, Infinity]"],
       ["$input.clusters[1].domain", 'planting recipe "fern" was not supplied with this binding'],
     ],
   );
@@ -501,9 +500,9 @@ test("inspects no arrangement for an invalid cluster", () => {
   assert.deepEqual(
     refusals(
       validatePlantingInstallations(
-        props({ environment: environment(0.5), clusters: [{ ...bed("bed"), attempts: 0 }] }),
+        props({ environment: environment(0.5), clusters: [{ ...bed("bed"), count: 2, minSpacing: 0.5 }] }),
       ),
     ),
-    [["$input.clusters[0].attempts", "placement attempts must be an integer within [1, 64]"]],
+    [["$input.clusters[0].count", "only 1 of 2 members find a place 0.5 m apart in the region"]],
   );
 });

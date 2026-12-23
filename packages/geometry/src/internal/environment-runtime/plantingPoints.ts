@@ -53,7 +53,6 @@ export function plantingPoints(
     const point = { x: x + site.x, y: 0, z: z + site.y };
     if (!inside(point) || !accept(point, index)) continue;
     selected.push(point);
-    if (selected.length > 100_000) throw new RangeError("A planting exceeds one hundred thousand instances");
     if (selected.length === count) break;
   }
   return selected;

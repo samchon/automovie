@@ -44,19 +44,10 @@ export interface IAutoMoviePlantingCluster {
 
   /**
    * Centre-to-centre distance members must keep, in metres; `>= 0`. A member
-   * that cannot be placed within {@link attempts} tries is refused and counted,
-   * never squeezed in: a cluster that quietly overlapped would be a cluster
-   * whose author was told nothing and whose frames changed anyway.
+   * is never squeezed in. A cluster with more members than find a place is
+   * refused with the number that did.
    */
   minSpacing: number;
-
-  /**
-   * Seeded placement attempts per member; an integer of at least 1.
-   *
-   * @minimum 1
-   * @multipleOf 1
-   */
-  attempts: number;
 
   /** Per-axis scale range every member is drawn from. */
   scale: IAutoMoviePlantingScaleRange;

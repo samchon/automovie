@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-/** Check discrete growth and placement limits before allocating the population. */
+/** Check a whole number and its range before anything is counted by it. */
 export function validatePlantingInteger(
   out: IAutoMovieViolationAppendSink,
   path: string,

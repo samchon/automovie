@@ -22,7 +22,6 @@ function bed(partial: Partial<IAutoMoviePlantingCluster> = {}): IAutoMoviePlanti
     extent: { x: 0, z: 0 },
     seed: 6,
     minSpacing: 0,
-    attempts: 2,
     scale: { min: { x: 2, y: 3, z: 4 }, max: { x: 2, y: 3, z: 4 } },
     yawJitter: 0,
     ...partial,
@@ -56,7 +55,7 @@ test("places every slot at the anchor of a point region without spacing", () => 
   });
 });
 
-test("rejects every slot that stays crowded through its attempts", () => {
+test("rejects every slot of a point region that is taken", () => {
   const arrangement: IAutoMoviePlantingArrangement = arrangePlantingCluster(
     bed({ minSpacing: 0.5 }),
   );
@@ -122,12 +121,31 @@ describe("the atrium fern bed", () => {
   });
 
   test("spaces and accounts for every slot of a 4,000-member meadow, reproducibly", () => {
-    const meadow = (): IAutoMoviePlantingArrangement => arrangePlantingCluster(plantingCluster({ id: "meadow", count: 4_000, extent: { x: 40, z: 40 }, minSpacing: 1, attempts: 16 }));
+    const meadow = (): IAutoMoviePlantingArrangement => arrangePlantingCluster(plantingCluster({ id: "meadow", count: 4_000, extent: { x: 40, z: 40 }, minSpacing: 1 }));
     const crowd: IAutoMoviePlantingArrangement = meadow();
-    assert.ok(crowd.placements.length > 3_000);
+    assert.ok(crowd.placements.length > 3_900);
     assert.equal(crowd.placements.length + crowd.rejected, 4_000);
     assert.ok(closestPair(crowd.placements) >= 1);
     assert.deepEqual(meadow(), crowd);
+  });
+
+  test("leaves hardly a gap beside its members when more are asked than fit", () => {
+    const full: IAutoMoviePlantingArrangement = arrangePlantingCluster(plantingCluster({ count: 1_000, extent: { x: 5, z: 5 }, minSpacing: 1 }));
+    assert.equal(full.placements.length + full.rejected, 1_000);
+    assert.ok(closestPair(full.placements) >= 1);
+    // A place is open where no member stands within the spacing.
+    let open: number = 0;
+    for (let i: number = 0; i <= 100; ++i)
+      for (let j: number = 0; j <= 100; ++j)
+        if (full.placements.every(({ translation: p }) => Math.hypot(p.x + 5 - i / 10, p.z + 5 - j / 10) >= 1)) ++open;
+    assert.ok(open <= 101 * 101 / 100, `${open} of 10,201 points are open`);
+  });
+
+  test("fills a row that has no depth", () => {
+    const row: IAutoMoviePlantingArrangement = arrangePlantingCluster(plantingCluster({ count: 100, extent: { x: 10, z: 0 }, minSpacing: 1 }));
+    // Neighbours in a full row stand less than two spacings apart.
+    assert.ok(row.placements.length >= 10 && row.placements.length <= 21);
+    assert.ok(row.placements.every(({ translation }) => translation.z === 0));
   });
 });
 
