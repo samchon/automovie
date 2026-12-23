@@ -13,6 +13,7 @@ const config = {
         "services/AutoMovieKinematicsClipFitting.ts",
         "services/AutoMovieKinematicsConditionJudging.ts",
         "services/AutoMovieKinematicsContactPlacing.ts",
+        "services/AutoMovieKinematicsEasedStep.ts",
         "services/AutoMovieKinematicsFramePlaying.ts",
         "services/AutoMovieKinematicsFrameReading.ts",
         "services/AutoMovieKinematicsFrameVariation.ts",

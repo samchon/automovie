@@ -1,28 +1,42 @@
 import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 
 /**
- * One rise and one fall of the speed, from the state that is there to rest or to a
- * stated speed at the end.
+ * One rise and one fall of the speed.
  *
- * From rest to rest the speed at the share `u` of the time goes with
- * `u^m (1 - u)^n`. The smaller power is 2 and the other one puts the greatest speed
- * at `peak`. Speed and acceleration are then 0 at both ends. Without `peak` it is
- * the least change of acceleration: the share of the way is
- * `10 u^3 - 15 u^4 + 6 u^5`, and the greatest speed is 1.875 times the mean one.
+ * It is a movement from rest to rest in three cubic pieces. The acceleration is
+ * linear in each, has no jump, and is 0 at both ends like the speed. With the
+ * greatest speed half way that speed is 1.83 times the mean one, and the way
+ * differs from the one with the least change of acceleration by at most 0.4
+ * hundredths of its length.
  *
- * With a stated speed at the end it is the first part of a longer such movement,
- * which would come to rest behind the end. So it never swings back, and it is not
- * at rest where it meets something. A time that is too long for that is refused
- * with the longest one: `m + 1` times the way over the speed.
+ * What is to be met with speed is met before the movement is over, and the rest of
+ * it lies behind. So it never swings back, and nothing brakes to a stop where it
+ * meets something. A time that is so long that it would have to go back first is
+ * refused with the longest one, which is less than three times the way over the
+ * speed.
  *
  * A speed that is there at the begin runs out beside it over the same time.
+ *
+ * This form is open to change until it has been seen on bodies.
  */
 export interface IAutoMovieStagingPaceEased {
   /** The variant. */
   readonly type: "eased";
 
   /**
-   * Share of the time at which it is fastest, between 0 and 1. Absent, one half.
+   * Share of the whole movement at which it is fastest, from one third to two
+   * thirds. Absent, one half.
    */
   readonly peak?: IAutoMovieStagingNumber;
+
+  /**
+   * Share of the whole movement at which its end is met, above 0 and at most 1.
+   * With 1 it rests there. Absent, 1 where no speed is stated, else the share that
+   * gives the stated speed in the stated time.
+   *
+   * Speed, time and share fix each other. A stated share and a stated speed give
+   * the time, when nothing else states it. All three are refused, unless the way
+   * is left to a turning point.
+   */
+  readonly passes?: IAutoMovieStagingNumber;
 }

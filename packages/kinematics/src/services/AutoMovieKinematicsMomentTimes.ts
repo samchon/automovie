@@ -26,19 +26,20 @@ export namespace AutoMovieKinematicsMomentTimes {
     readonly events: readonly IEvent[];
 
     /**
-     * What is known of the distances that durations depend on. One without an entry
-     * counts as that of its measured case.
+     * Wanted seconds that the poses decide: those of a distance, and those in which
+     * a stated speed comes about when nothing else is wanted. A distance without an
+     * entry counts as that of its measured case.
      */
-    readonly distances: readonly IDistance[];
+    readonly wanted: readonly IWanted[];
   }
 
-  /** The distance that is covered in one duration. */
-  export interface IDistance {
+  /** The seconds that are wanted for one duration. */
+  export interface IWanted {
     /** Number of the duration. */
     readonly duration: number;
 
-    /** Metres. */
-    readonly distance: number;
+    /** Seconds. */
+    readonly seconds: number;
   }
 
   /** The answer of one event. */
@@ -74,8 +75,8 @@ export namespace AutoMovieKinematicsMomentTimes {
    * contradiction. A moment that waits for one that never comes never comes either.
    * What it would have ended lasts to the end of the staging.
    *
-   * A wish that depends on a distance is read once for each call. The poses decide
-   * the distance, so the caller asks again when it has changed.
+   * What the poses decide is read once for each call, so the caller asks again when
+   * it has changed.
    *
    * The cost grows with the moments times the durations.
    */

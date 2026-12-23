@@ -21,9 +21,9 @@ describe("Seconds of all moments", (): void => {
     moments: readonly IAutoMovieResolvedMoment[],
     durations: readonly IAutoMovieResolvedDuration[],
     events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = [],
-    distances: readonly AutoMovieKinematicsMomentTimes.IDistance[] = [],
+    wanted: readonly AutoMovieKinematicsMomentTimes.IWanted[] = [],
   ): IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> =>
-    AutoMovieKinematicsMomentTimes.solve({ moments, durations, tolerance: 1e-3, events, distances });
+    AutoMovieKinematicsMomentTimes.solve({ moments, durations, tolerance: 1e-3, events, wanted });
   const near = (actual: ArrayLike<number>, expected: readonly number[]): void =>
     expected.forEach((second, index) => assert.ok(Math.abs((actual[index] ?? Number.NaN) - second) < 1e-6, `${index}`));
 
@@ -35,11 +35,11 @@ describe("Seconds of all moments", (): void => {
     assert.equal(missed.length, 0);
   });
 
-  test("a longer way takes longer by its power", (): void => {
+  test("a time that the poses decide takes the place of that of the measured case", (): void => {
     const frame: IAutoMovieResolvedFrameFixed = { type: "fixed", body: -1, link: -1, site: -1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
     const reach: IAutoMovieResolvedDuration = { ...bound(0, 1, 0, Infinity), prefers: { type: "reach", frame, to: frame, distance: 0.2, seconds: 0.5, power: 0.25 } };
     near(acceptStaged(solve([moment(0), moment()], [reach])).seconds, [0, 0.5]);
-    near(acceptStaged(solve([moment(0), moment()], [reach], [], [{ duration: 0, distance: 3.2 }])).seconds, [0, 1]);
+    near(acceptStaged(solve([moment(0), moment()], [reach], [], [{ duration: 0, seconds: 1 }])).seconds, [0, 1]);
   });
 
   test("a bound stands above a preference, and the miss is stated", (): void => {

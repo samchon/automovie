@@ -4,6 +4,7 @@ export * from "./AutoMovieKinematicsBaseLaying";
 export * from "./AutoMovieKinematicsClipFitting";
 export * from "./AutoMovieKinematicsConditionJudging";
 export * from "./AutoMovieKinematicsContactPlacing";
+export * from "./AutoMovieKinematicsEasedStep";
 export * from "./AutoMovieKinematicsFramePlaying";
 export * from "./AutoMovieKinematicsFrameReading";
 export * from "./AutoMovieKinematicsFrameVariation";

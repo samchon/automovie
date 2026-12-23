@@ -8,7 +8,7 @@ import type { IAutoMovieStagingPaceEased } from "../term/IAutoMovieStagingPaceEa
  *
  * Only the pose at the wish is solved. The way there is a formula for each
  * coordinate, which rises and falls in speed once. So nothing swings back by
- * itself: a turning point before the wish is a wish of its own.
+ * itself: a turning point is stated, here or as a wish of its own.
  *
  * This form is open to change until the plans that are built on it have been
  * compared.
@@ -24,10 +24,31 @@ export interface IAutoMovieStagingApproach {
   readonly pace?: IAutoMovieStagingPaceEased;
 
   /**
+   * Share of its time by which it begins before an earlier wish on the same
+   * coordinates is reached, from 0 to one half. The earlier wish is still met at its
+   * second, but nothing comes to a dead stop there. With 0 it does. Absent, 0.2,
+   * which is a choice and no measurement. Where a relation or a hold keeps the
+   * coordinates, nothing overlaps.
+   */
+  readonly overlap?: IAutoMovieStagingNumber;
+
+  /**
+   * A moment before the wish at which each coordinate turns, after it has gone back
+   * from where it was.
+   *
+   * How far back follows from the speed that it has at the wish, the time between
+   * both moments and the share of the pace: it is the way on which that speed comes
+   * about in that time. A wish without speed is refused. Where a range of the body
+   * ends before that, the turn lies at the end of the range, and the report states
+   * the speed that is then missing. Absent, there is no such turn. A turning point
+   * whose pose is known is a wish of its own.
+   */
+  readonly turn?: IAutoMovieInstantReference;
+
+  /**
    * How far the wanted frame is drawn to the straight line in space, from 0 for a
    * way that is straight in the coordinates to 1 for one that is straight in
-   * space. Absent, 0. Any other value costs one more pose for each half that is
-   * not near enough.
+   * space. Absent, 0. Any other value costs one more pose, half way.
    */
   readonly straight?: IAutoMovieStagingNumber;
 
@@ -50,7 +71,10 @@ export namespace IAutoMovieStagingApproach {
     /** Seconds by which it begins later than the others, negative for earlier. */
     readonly later?: IAutoMovieStagingNumber;
 
-    /** Its own pace. Absent, that of the approach. */
+    /**
+     * Its own pace. Absent, that of the approach. Its `passes` states how much of
+     * its movement is left when the wish is met, and with it how long it lasts.
+     */
     readonly pace?: IAutoMovieStagingPaceEased;
   }
 }
