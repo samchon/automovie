@@ -10,4 +10,7 @@ export const PULL_UP_BAR_UNITS: Readonly<
   length: "m",
   diameter: "m",
   mass: "kg",
+  top: "m",
+  plate: "m", plateThickness: "m",
+  guySpan: "m", guyDepth: "m", guyDiameter: "m",
 };

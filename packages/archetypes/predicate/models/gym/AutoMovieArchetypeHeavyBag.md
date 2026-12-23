@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A cylinder hangs below a hook at the origin and takes blows on its front. Chain and ceiling belong to the scene, and swinging is left to whoever hangs it, since the model has no joint.
+A bag hangs below a hook at the origin, straight from its top or on the taut strands of a chain, and takes blows on its front. Three hinges at the hook swing it to and fro, sideways and round itself, and carry bag and chain together. The author may give a measured squeeze, and the compiler works out how deep a blow sinks. The ceiling or the stand belongs to the scene.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Height, diameter and mass are the author's measurements. The radius is half of one of them.
+Height, diameter, mass and the chain's measures are the author's. The strands meet the bag half a strand inside its rim, and the compiler finds their places, the bag's centre of mass and every swing.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The gym cases find the hook at the origin, the bag one height below it and the target halfway down, facing +Z.
+The unit tests hang a gym's bag and a longer one on a chain at an author's own sizes, follow each strand from the hook to the top, swing both bags three ways about a hook that stays, and refuse a chain without a length. The gym case finds the hook at the origin and the target halfway down. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

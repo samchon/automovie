@@ -5,7 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
 
-/** A rubber sphere resting on the floor, carried on a palm under it. */
+/** A skin of rubber round air, resting on the floor or on a palm under it. */
 export function declareRhythmicBall(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeRhythmicBall.Dimension>,
   params: AutoMovieArchetypeRhythmicBall.IParams,
@@ -25,6 +25,8 @@ export function declareRhythmicBall(
         id: "ball",
         color: "#e84d71",
         shape: { type: "sphere", radius },
+        hollow: true,
+        ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
     ],
     connections: [
@@ -48,6 +50,12 @@ export function declareRhythmicBall(
         },
       },
     ],
-    physics: { mass, material: "rubber" },
+    physics: {
+      mass,
+      material: "rubber",
+      ...(params.rebound === undefined
+        ? {}
+        : { restitution: { type: "rebound" as const, drop: params.rebound.drop, rise: params.rebound.rise } }),
+    },
   };
 }

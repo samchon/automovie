@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A closed wooden box stands on the floor and its top is jumped onto. The author gives all three sizes and the weight, for no maker's box was taken as the usual one.
+Four boards stand round a lid and a bottom, so the box is hollow and its weight lies in the wood. It rests on the floor and its top is jumped onto. The author gives the three sizes, the weight and, if they like, the thickness of the boards.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-There is no arithmetic at all. Four stated numbers become one box, and the compiler refuses any that is not above zero.
+A panel is as wide as the box less two boards. Boards of three quarters of an inch are the authored figure in `src/internal/training-apparatus/createPlyoBoxArchetype.ts` for an author who states none. A constraint names boards that would fill the box.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The training cases set the top at the stated height, as wide and as deep as the box, and refuse a box without a height in the family's own words.
+The unit tests build a gym's box and a low wide step at an author's own sizes, set the lid and the bottom one board thick between the sides, and find a box of thin boards harder to turn than one of thick. They refuse boards that fill the box. The training cases refuse a box without a height. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

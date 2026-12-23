@@ -1,42 +1,76 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
-/** A closed wooden box on the floor, stepped or jumped onto. */
+type Dimension = AutoMovieArchetypePlyoBox.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** A closed box of wooden boards on the floor, stepped or jumped onto. */
 export function declarePlyoBox(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypePlyoBox.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypePlyoBox.IParams,
-): IAutoMovieModelDeclaration<
-  AutoMovieArchetypePlyoBox.Affordance,
-  AutoMovieArchetypePlyoBox.Dimension
-> {
-  const height = { dimension: "height" } as const;
-  const width = { dimension: "width" } as const;
-  const depth = { dimension: "depth" } as const;
-  const mass = { dimension: "mass" } as const;
+): IAutoMovieModelDeclaration<AutoMovieArchetypePlyoBox.Affordance, Dimension> {
+  const height = quantity<Dimension>("height");
+  const width = quantity<Dimension>("width");
+  const depth = quantity<Dimension>("depth");
+  const board = quantity<Dimension>("board");
+  const color = "#c9a36b";
+  const inside = (outer: Length) => difference(outer, scaled(2, board));
+  const ring = (
+    x: Length, y: Length,
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelOutlinePoint, Dimension>[] =>
+    ([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const).map(([across, along]) => ({
+      x: scaled(across, x), y: scaled(along, y),
+    }));
+  const panels = [
+    { id: "lid", end: "max" },
+    { id: "bottom", end: "min" },
+  ] as const;
 
   return {
     type: "model", location: params.location, id: params.id ?? "plyoBox",
     name: "plyometric box",
     draw,
     parts: [
-      { id: "box", color: "#c9a36b", shape: { type: "box", width, height, depth } },
+      {
+        // The four sides, standing round the lid and the bottom.
+        id: "box", color,
+        shape: {
+          type: "extrusion",
+          outer: ring(width, depth),
+          holes: [ring(inside(width), inside(depth))],
+          depth: height,
+        },
+      },
+      ...panels.map(({ id }) => ({
+        id, color,
+        shape: { type: "box" as const, width: inside(width), height: board, depth: inside(depth) },
+      })),
     ],
     connections: [
-      { parent: { part: null }, child: { part: "box", align: { y: "min" } } },
+      { parent: { part: null, turn: { x: -90 } }, child: { part: "box", align: { z: "min" } } },
+      {
+        parent: { part: null, offset: { y: height } },
+        child: { part: "lid", align: { y: "max" } },
+      },
+      { parent: { part: null }, child: { part: "bottom", align: { y: "min" } } },
     ],
     sites: [
       {
         id: "surface",
         kind: "surface",
-        at: { part: "box", align: { y: "max" } },
+        at: { part: "lid", align: { y: "max" } },
         width,
         depth,
       },
     ],
-    physics: { mass, material: "wood", rests: "wood" },
+    physics: { mass: quantity<Dimension>("mass"), material: "wood", rests: "wood" },
   };
 }

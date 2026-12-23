@@ -12,10 +12,10 @@ export namespace AutoMovieArchetypePlyoBox {
   /**
    * A plyometric box: a closed wooden box stepped or jumped onto.
    *
-   * It stands on the floor with the middle of its footprint at the origin.
-   * `surface` is its top.
+   * It stands on the floor with the middle of its footprint at the origin, four
+   * boards round a lid and a bottom. `surface` is its top.
    *
-   * @param params The box's three sizes and its mass.
+   * @param params The box's three sizes, its boards and its mass.
    * @param seed The draw's seed; no dimension is left to draw.
    * @returns The model declaration.
    */
@@ -45,8 +45,9 @@ export namespace AutoMovieArchetypePlyoBox {
    * - `width`: along `X`.
    * - `depth`: along `Z`.
    * - `mass`: kilograms.
+   * - `board`: how thick its boards are.
    */
-  export type Dimension = "height" | "width" | "depth" | "mass";
+  export type Dimension = "height" | "width" | "depth" | "mass" | "board";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -54,8 +55,12 @@ export namespace AutoMovieArchetypePlyoBox {
   > = PLYO_BOX_UNITS;
 
   /** Where the box is declared, its sizes and its mass. */
-  export interface IParams extends Record<Dimension, number> {
+  export interface IParams extends Record<Exclude<Dimension, "board">, number> {
     location: IAutoMovieCompilerLocation;
+
+    /** Thickness of the boards, metres; 3/4 inch when absent. */
+    board?: number;
+
     /** Which box. */
     kind: Kind;
 

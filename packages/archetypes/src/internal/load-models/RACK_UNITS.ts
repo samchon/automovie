@@ -10,4 +10,6 @@ export const RACK_UNITS: Readonly<
   width: "m", post: "m", hook: "m", lip: "m", barDiameter: "m", pin: "", pitch: "m",
   rest: "m",
   mass: "kg",
+  lowest: "m", highest: "m", hole: "m", front: "m", rear: "m",
+  safetyHeight: "m", safetyReach: "m", safetyThickness: "m",
 };

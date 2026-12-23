@@ -51,12 +51,18 @@ export namespace AutoMovieArchetypeBarbell {
    * - `mass`: the bar alone, kilograms.
    * - `grip`: between the middles of the two hands.
    * - `load`: the discs and collar on each side, kilograms; 0 is the empty bar.
+   * - `hand`: the length of shaft one hand closes on.
+   * - `stack`, `disc`: how thick the discs of one side are together, and how wide.
+   * - `between`: between the two inner collars.
+   * - `shoulder`: the width of an inner collar, which the first disc sits against.
+   * - `sleeve`: a sleeve's diameter.
    */
-  export type Dimension = "length" | "diameter" | "mass" | "grip" | "load" | "hand" | "stack" | "disc";
+  export type Dimension = "length" | "diameter" | "mass" | "grip" | "load" | "hand" | "stack" | "disc"
+    | "between" | "shoulder" | "sleeve";
 
   /**
-   * The parameters: the kind, and any free dimension fixed to a value inside
-   * its band.
+   * The parameters: the kind, and any dimension of a bar of another build. The
+   * kind's published figure holds for each size of the bar left out.
    */
   export interface IParams extends Partial<Record<Dimension, number>> {
     location: IAutoMovieCompilerLocation;

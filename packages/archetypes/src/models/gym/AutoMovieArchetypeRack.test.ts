@@ -5,6 +5,9 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeRack } from "./AutoMovieArchetypeRack";
 
 const location = { file: "src/models/gym/AutoMovieArchetypeRack.test.ts", line: 14, column: 5 };
@@ -65,5 +68,54 @@ describe("AutoMovieArchetypeRack", (): void => {
         assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - height) <= 1e-12, `${seed} ${side}`);
       }
     }
+  });
+
+  test("stands on feet that a crossbar ties behind, with a hole behind every hook", (): void => {
+    for (const row of [{}, { front: 0.45, rear: 0.7, width: 1.25, post: 0.075 }]) {
+      const { reader, model } = prepareArchetype(AutoMovieArchetypeRack.create({ ...GYM_INPUTS.rack, location, pin: 4, ...row }));
+      const { front, rear, width, post } = model.dimensions as Record<string, number>;
+      for (const side of ["left", "right"]) {
+        const upright = archetypeExtent(reader, "z", [`upright-${side}`]);
+        const ahead = archetypeExtent(reader, "z", [`foot-front-${side}`]);
+        const behind = archetypeExtent(reader, "z", [`foot-rear-${side}`]);
+        assertNear(ahead.high, upright.low, `${side} front foot at its upright`);
+        assertNear(ahead.size, front!, `${side} front foot`);
+        assertNear(behind.low, upright.high, `${side} rear foot at its upright`);
+        assertNear(behind.size, rear!, `${side} rear foot`);
+        for (const foot of ["front", "rear"])
+          assertNear(archetypeExtent(reader, "y", [`foot-${foot}-${side}`]).low, 0, `${side} ${foot} on the floor`);
+      }
+      const tie = archetypeExtent(reader, "x", ["tie"]);
+      assertNear(tie.size, width! - post!, "the tie fills the room between the feet");
+      assertNear(archetypeExtent(reader, "z", ["tie"]).high, archetypeExtent(reader, "z").high, "at the rear end");
+    }
+    const upright = AutoMovieArchetypeRack.create({ ...GYM_INPUTS.rack, location, pin: 4 }).parts
+      .find(({ id }) => id === "upright-left")!.shape;
+    assert.ok("type" in upright && upright.type === "extrusion");
+    assert.equal(upright.holes!.length, 29);
+  });
+
+  test("holds a bar on another rack's own holes and catches it on arms under the hooks", (): void => {
+    const own = {
+      ...GYM_INPUTS.rack, location, height: 1.5, lowest: 0.4, pitch: 0.05, pins: 20, hole: 0.025, barDiameter: 0.05,
+      safety: { height: 0.6, reach: 0.55, thickness: 0.04 },
+    } as const;
+    for (const pin of [7, 19]) {
+      const { reader, site, affordance } = prepareArchetype(AutoMovieArchetypeRack.create({ ...own, pin }));
+      const height = 0.4 + 0.05 * pin;
+      assertNear(site("rest").y, height, "rest");
+      assertNear(archetypeExtent(reader, "y", ["hook-left"]).high, height - 0.025, "hook under the bar");
+      assertNear(site("safety").y, 0.6, "arms");
+      assertNear(affordance("safety").depth!, 0.55, "arm's reach");
+      for (const side of ["left", "right"]) {
+        const arm = archetypeExtent(reader, "z", [`safety-${side}`]);
+        assertNear(arm.high, archetypeExtent(reader, "z", [`upright-${side}`]).low, `${side} arm at its upright`);
+        assertNear(archetypeExtent(reader, "y", [`safety-${side}`]).high, 0.6, `${side} arm's top`);
+      }
+    }
+    assertArchetypeRefused(AutoMovieArchetypeRack.create({ ...own, pin: 20 }), /./);
+    assertArchetypeRefused(AutoMovieArchetypeRack.create({ ...own, pin: 2 }), /safety arms stand below the hooks/);
+    assertArchetypeRefused(AutoMovieArchetypeRack.create({ ...own, pin: 7, hole: 0.055 }), /between two holes/);
+    assertArchetypeRefused(AutoMovieArchetypeRack.create({ ...own, pin: 7, height: 1.3 }), /./);
   });
 });

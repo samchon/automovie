@@ -5,6 +5,9 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { assertArchetypeRefused } from "../../internal/test/archetypes/assertArchetypeRefused";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBarbell } from "./AutoMovieArchetypeBarbell";
 
 /** The IWF's bars: the men's 2.2 m and 20 kg, the women's 2.01 m and 15 kg. */
@@ -92,5 +95,23 @@ describe("AutoMovieArchetypeBarbell", (): void => {
       assert.ok(!result.success);
     }
     assert.ok(Math.abs(bar("womens", 0).model.properties!.mass - 15) <= 1e-12);
+  });
+
+  test("builds a bar of another make at every size its author states", (): void => {
+    // A long powerlifting bar: thicker, with narrower collars and wider sleeves.
+    const own = {
+      ...GYM_INPUTS.barbell, location, kind: "mens", length: 2.4, diameter: 0.029, mass: 25,
+      between: 1.32, shoulder: 0.02, sleeve: 0.052, load: 60, disc: 0.4, stack: 0.12,
+    } as const;
+    const { model, reader, affordance, site } = prepareArchetype(AutoMovieArchetypeBarbell.create(own));
+    assertNear(archetypeExtent(reader, "x").size, 2.4, "length");
+    assertNear(model.properties!.mass, 25 + 2 * 60, "mass");
+    assertNear(affordance("gripLeft").aperture!, 0.029, "shaft");
+    assertNear(archetypeExtent(reader, "x", ["sleeve-left"]).low, 0.66, "sleeve from the collar");
+    assertNear(archetypeExtent(reader, "y", ["sleeve-left"]).size, 0.052, "sleeve");
+    assertNear(archetypeExtent(reader, "x", ["discs-left"]).low, 0.68, "discs against the collar");
+    assertNear(site("sleeveRight").x, -0.8, "the next plate's seat");
+    assertArchetypeRefused(AutoMovieArchetypeBarbell.create({ ...own, stack: 0.55 }), /beyond the inner collars/);
+    assertArchetypeRefused(AutoMovieArchetypeBarbell.create({ ...own, disc: 0.05 }), /spanning the sleeve/);
   });
 });
