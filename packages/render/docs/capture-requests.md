@@ -101,4 +101,4 @@ For capture, `--module` is required when no `--file` is supplied. `review --file
 
 With `render --passes`, guide passes other than `beauty` are drawn at each frame into `controls/` beside the video. A transparent render writes `film.mov` under `media/automovie/<subject>/transparent/` by default. It draws only the beauty pass.
 
-`automovie --help` lists the commands and their options.
+`automovie --help` lists the commands, and `automovie <command> --help` lists the options of one.
