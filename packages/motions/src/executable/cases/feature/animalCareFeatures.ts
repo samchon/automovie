@@ -4,7 +4,7 @@ import type { IAutoMovieCompilerLocation, IAutoMovieMotionHumanPlay, IAutoMovieM
 import { AutoMovieMotionHumanAnimalCare as Care } from "../../../templates/everyday/tasks/AutoMovieMotionHumanAnimalCare";
 import { AutoMovieMotionHumanEveryday as Everyday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { socialActCase } from "../internal/socialActCase";
-import { actingAt, actingDuring, actingEvent, actingOrder } from "./actingCase";
+import { actingAt, actingDuring, actingEvent, actingOrder, actingReturns } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { AHEAD, BENCH, facing, goesTo, gripsOn, region, siteAt, still, TOP, touches, UP, workCase, X } from "./workCase";
@@ -188,9 +188,10 @@ function scratch(): IMotionFeatureCase {
     promises: [
       actingOrder("scratching", "scratch1", "scratch6", "scratchingEnd"),
       touches("right", "dog", true, actingDuring("scratching", "scratchingEnd")), touches("right", "dog", false, actingAt("end")),
-      ...[1, 6].map((i): IMotionFeaturePromise => ({
-        type: "travel", point: region("middlePadRight"), from: actingEvent("scratching"), to: actingEvent(`scratch${i}`), along: X, minimum: 0.02,
-      })),
+      {
+        type: "travel", point: region("middlePadRight"), from: actingEvent("scratching"), to: actingEvent("scratch1"), along: X, minimum: 0.02,
+      },
+      ...actingReturns(region("middlePadRight"), [1, 2, 3, 4, 5, 6].map((i) => `scratch${i}`), X, 0.02),
     ],
   });
 }

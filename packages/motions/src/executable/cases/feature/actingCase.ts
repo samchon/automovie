@@ -6,12 +6,14 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionSpeechLine,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 const FILE = "packages/motions/src/executable/cases/feature/actingCase.ts";
@@ -162,6 +164,29 @@ export function actingMoves(
     type: "travel", point: { type: "region", region },
     from: actingEvent(from), to: actingEvent(to), ...range,
   };
+}
+
+/**
+ * A point goes to and fro: between two turns of a stroke it comes back by at least these
+ * metres and goes out again by as many.
+ *
+ * @param turns The instants the point is farthest out, in order.
+ */
+export function actingReturns(
+  point: IMotionFeaturePoint,
+  turns: readonly string[],
+  along: IAutoMovieVector3,
+  minimum: number,
+): readonly IMotionFeaturePromise[] {
+  return turns.slice(1).flatMap((turn, i): readonly IMotionFeaturePromise[] => {
+    const from = actingEvent(turns[i]!);
+    const to = actingEvent(turn);
+    const back: IMotionFeatureCase.IShare = { type: "share", from, to, share: 0.5 };
+    return [
+      { type: "travel", point, from, to: back, along, maximum: -minimum },
+      { type: "travel", point, from: back, to, along, minimum },
+    ];
+  });
 }
 
 /** A joint has turned from where it was at one instant by these degrees at another. */

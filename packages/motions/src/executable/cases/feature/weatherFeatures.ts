@@ -5,9 +5,9 @@ import { faceFrame } from "../../../internal/gesture/faceFrame";
 import { AutoMovieMotionHumanWeather as Weather } from "../../../templates/everyday/tasks/AutoMovieMotionHumanWeather";
 import { donned } from "../internal/donned";
 import { socialActCase } from "../internal/socialActCase";
-import { actingApart, actingAt, actingBends, actingCase, actingDuring, actingMeets, actingMoves, actingOrder, actingPast, actingShows } from "./actingCase";
+import { actingApart, actingAt, actingBends, actingCase, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder, actingPast, actingReturns, actingShows } from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-import { AHEAD, gripsOn, region, siteAt, UP, workCase } from "./workCase";
+import { AHEAD, goesTo, gripsOn, region, siteAt, still as standsStill, UP, workCase } from "./workCase";
 
 const LOCATION: IAutoMovieCompilerLocation = {
   file: "packages/motions/src/executable/cases/feature/weatherFeatures.ts", line: 11, column: 7,
@@ -45,6 +45,8 @@ function umbrellas(): readonly IMotionFeatureCase[] {
         actingOrder("ready", "runnerHeld", "opened", "runnerLeft", "raised"),
         gripsOn("right", "umbrella", "grip", "ready", "raised"),
         gripsOn("left", "umbrella", "runner", "runnerHeld", "runnerLeft"),
+        // The runner goes up the shaft and the umbrella does not go with it.
+        goesTo("umbrella", "runner", "runnerHeld", "opened", undefined, 0.2), standsStill("umbrella", "grip", "runnerHeld", "opened"),
         { type: "past", point: siteAt("umbrella", "grip"), of: region("sternum"), along: UP, during: actingAt("raised"), minimum: 0 },
       ],
     }),
@@ -77,7 +79,12 @@ function umbrellas(): readonly IMotionFeatureCase[] {
       play: Weather.umbrellaCycle({
         stage: "shakeDry", umbrella: "umbrella", hand: "right", count: 3, seconds: { lower: 0.8, shake: 1.2, back: 0.8 },
       }),
-      promises: [gripsOn("right", "umbrella", "grip", "start", "end"), { type: "end", base: "standing" }],
+      promises: [
+        actingOrder("shaken", "flick1", "flick2", "flick3"), gripsOn("right", "umbrella", "grip", "start", "end"),
+        { type: "travel", point: siteAt("umbrella", "grip"), from: actingEvent("shaken"), to: actingEvent("flick1"), along: UP, minimum: 0.02 },
+        ...actingReturns(siteAt("umbrella", "grip"), ["flick1", "flick2", "flick3"], UP, 0.02),
+        { type: "end", base: "standing" },
+      ],
     }),
   ];
 }

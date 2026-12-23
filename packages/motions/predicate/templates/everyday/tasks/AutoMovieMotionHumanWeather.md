@@ -10,7 +10,7 @@ The runner opens by the caller's travel, read off the model, and closes to the z
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Cases open an umbrella, walk under it, stand under it with the rain from the side and shake it; closing has only the test beside the file. No case has been played.
+Cases open an umbrella and ask for a runner that goes 20 cm up a shaft that stays, walk under it, stand under it with the rain from the side, and shake it with a grip that goes up and comes down between three flicks. How far the canopy swings is not asked; closing has only the test beside the file. No case has been played.
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanWeather.ts#AutoMovieMotionHumanWeather.coldShiverAndWarm
 

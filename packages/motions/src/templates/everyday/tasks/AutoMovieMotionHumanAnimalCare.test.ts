@@ -49,10 +49,11 @@ test("a stoop bends no more than the reach asks, and a crouch as far as it says"
 });
 
 test("someone on the knees or on a chair stays there", () => {
-  assert.equal(pet({ type: "kneel" }, 1).binding?.operands?.support?.type, "kneel");
-  const { law } = pet({ type: "seated" }, 1);
-  assert.ok(law.type === "human" && law.base.type === "entered");
-  assert.equal(law.base.props.require?.base, "seated");
+  for (const [type, base] of [["kneel", "kneeling"], ["seated", "seated"]] as const) {
+    const { law } = pet({ type }, 1);
+    assert.ok(law.type === "human" && law.base.type === "entered");
+    assert.equal(law.base.props.require?.base, base);
+  }
 });
 
 test("the knees bend from the last place of the way to the floor and straighten after the bowl is down", () => {
