@@ -165,7 +165,14 @@ export namespace AutoMovieHostRender {
      */
     readonly background: "scene" | "transparent";
 
-    /** How a `scene` delivery is encoded. */
+    /**
+     * How a `scene` delivery is encoded.
+     *
+     * @todo Full colour resolution and other codecs need
+     *   `IAutoMovieRenderSpec.codec` and `pixelFormat` in `interface` to admit
+     *   them and `render` to encode and audit them; `automovie.deliveries`
+     *   then offers both beside `crf`.
+     */
     readonly encoding: Omit<IAutoMovieRenderSpec, "frameFormat">;
 
     /** The content detectors whose findings block the delivery. */

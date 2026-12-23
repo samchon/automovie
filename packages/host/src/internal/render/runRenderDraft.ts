@@ -26,7 +26,7 @@ import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
-import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
+import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
 
 /** Stream a bounded review clip to its own file and release the draw host. */
 export async function runRenderDraft(
@@ -160,7 +160,7 @@ export async function runRenderDraft(
           return session.draw(call, label);
         },
       },
-      spec: PRODUCTION_RENDER_SPEC,
+      spec: DELIVERY_PROFILES.film.encoding,
       from,
       to: to ?? session.subject.durationSeconds,
       view: request.views[0]!,
