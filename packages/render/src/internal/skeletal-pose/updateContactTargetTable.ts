@@ -8,7 +8,7 @@ import type { IContactTargetTable } from "./IContactTargetTable";
  * Copy-on-write update of one instance's contact/strain morph target table
  * from validated `applyShape.morphDeltas` (#5154).
  *
- * On first call, builds each target's fixed compact support `Uint32Array` from
+ * On first call, builds each target's compact support `Uint32Array` from
  * the unquantized `rawTemplateTargets` (matching `buildSparseMorphLayout`'s
  * pre-quantization nonzero admission so vertices whose template normal delta
  * underflows `RGBA16F` half-float keep their slot in sync with the GPU CSR
@@ -16,8 +16,9 @@ import type { IContactTargetTable } from "./IContactTargetTable";
  * `RGBA16F` half-float round-trip (`three.js` `7817146e9`
  * `DataUtils.toHalfFloat`/`fromHalfFloat`) so CPU normal subtraction matches
  * GPU shader addition bit-for-bit, while sparse updates zero omitted support
- * vertices and omitted `delta.normals` preserve existing normal deltas without
- * changing `indices.length`.
+ * vertices and omitted `delta.normals` preserve existing normal deltas. A
+ * target's support grows by the vertices that a delta begins to move, and never
+ * shrinks.
  */
 export function updateContactTargetTable(
   existing: IContactTargetTable | null,
@@ -35,7 +36,12 @@ export function updateContactTargetTable(
     const delta: IAutoMovieRenderShapeMorphDelta = deltas[d]!;
     const slot: number | undefined = indexByName.get(delta.name);
     if (slot === undefined) continue;
-    const target: IAutoMovieMeshMorphTarget = targets[slot]!;
+    const target: IAutoMovieMeshMorphTarget = widenContactTarget(
+      targets[slot]!,
+      delta,
+      vertexToOffset,
+    );
+    targets[slot] = target;
     const support: Uint32Array = target.indices as Uint32Array;
     const supportCount: number = support.length;
     if (supportCount === 0) continue;
@@ -161,6 +167,64 @@ export function updateContactTargetTable(
   }
 
   return table;
+}
+
+/**
+ * The target with room for every vertex that a delta moves: itself, or a copy
+ * whose added vertices have zero deltas.
+ *
+ * @param slots A scratch of `-1` per vertex, given back as it was.
+ */
+function widenContactTarget(
+  target: IAutoMovieMeshMorphTarget,
+  delta: IAutoMovieRenderShapeMorphDelta,
+  slots: Int32Array,
+): IAutoMovieMeshMorphTarget {
+  const support: Uint32Array = target.indices as Uint32Array;
+  const indices: ArrayLike<number> | null = delta.indices ?? null;
+  const normals: ArrayLike<number> | null = delta.normals ?? null;
+  for (let k: number = 0; k < support.length; ++k) slots[support[k]!] = k;
+  const added: number[] = [];
+  let shades: boolean = false;
+  for (let k: number = 0; k < delta.positions.length / 3; ++k) {
+    const o: number = 3 * k;
+    const turns: boolean = normals !== null && isNonzero(normals, o);
+    if (turns) shades = true;
+    const v: number = indices === null ? k : indices[k]!;
+    if (slots[v] === -1 && (turns || isNonzero(delta.positions, o))) {
+      slots[v] = 0;
+      added.push(v);
+    }
+  }
+  for (let k: number = 0; k < support.length; ++k) slots[support[k]!] = -1;
+  for (const v of added) slots[v] = -1;
+  if (added.length === 0 && (target.normals !== null || !shades)) return target;
+
+  const grown: Uint32Array = new Uint32Array(support.length + added.length);
+  grown.set(support);
+  grown.set(added, support.length);
+  grown.sort();
+  const positions: Float32Array = new Float32Array(3 * grown.length);
+  const turned: Float32Array | null =
+    target.normals === null && !shades
+      ? null
+      : new Float32Array(3 * grown.length);
+  for (let k: number = 0; k < grown.length; ++k) slots[grown[k]!] = 3 * k;
+  for (let k: number = 0; k < support.length; ++k)
+    for (let axis: number = 0; axis < 3; ++axis) {
+      const to: number = slots[support[k]!]! + axis;
+      positions[to] = target.positions[3 * k + axis]!;
+      if (turned !== null && target.normals !== null)
+        turned[to] = target.normals[3 * k + axis]!;
+    }
+  for (let k: number = 0; k < grown.length; ++k) slots[grown[k]!] = -1;
+  return { ...target, indices: grown, positions, normals: turned };
+}
+
+function isNonzero(values: ArrayLike<number>, offset: number): boolean {
+  return (
+    values[offset] !== 0 || values[offset + 1] !== 0 || values[offset + 2] !== 0
+  );
 }
 
 function createContactTargetTable(

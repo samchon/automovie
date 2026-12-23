@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import { isVector4 } from "../three-kinds/isVector4";
+import { FOLLOWED_MORPH_WEIGHTS } from "./FOLLOWED_MORPH_WEIGHTS";
 import type { INullableSkinnedBounds } from "./INullableSkinnedBounds";
 import type { ISkinPose } from "./ISkinPose";
 import type { ISkinQueryWorkspace } from "./ISkinQueryWorkspace";
@@ -136,9 +137,12 @@ export class PosedSkinnedMesh<
 
   /**
    * Mark the pose possibly changed: the next query checks the key and both
-   * bounds recompute. Call it after writing bones or morph influences.
+   * bounds recompute. Call it after writing bones or morph influences. It
+   * also takes over the weights that this mesh follows on another piece.
    */
   public invalidatePose(): void {
+    for (const { from, at, to } of FOLLOWED_MORPH_WEIGHTS.get(this) ?? [])
+      this.morphTargetInfluences![to] = from[at]!;
     this.cpu.palettePending = true;
     PosedSkinnedMesh.clearBounds(this);
   }

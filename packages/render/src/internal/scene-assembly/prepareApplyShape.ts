@@ -25,6 +25,7 @@ import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
 import type { IShapeRestWriteWorkspace } from "./IShapeRestWriteWorkspace";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { buildPartMorphSupport } from "./buildPartMorphSupport";
+import { widenShapeMorphs } from "./widenShapeMorphs";
 import { writeRestShapeGeometry } from "./writeRestShapeGeometry";
 import { writeShapeMorphDeltas } from "./writeShapeMorphDeltas";
 
@@ -42,7 +43,8 @@ const IDENTITY_REST: IAutoMovieTransform = {
  * follow bone rest frames (#5154).
  *
  * An update validates every field before mutating any state, rewrites rest
- * positions and normals through {@link writeRestShapeGeometry}, writes
+ * positions and normals through {@link writeRestShapeGeometry}, gives the morph
+ * layouts entries for newly moved vertices through {@link widenShapeMorphs}, writes
  * optional tangent-frame transported morph deltas through
  * {@link writeShapeMorphDeltas}, rebases each contact binding's write bases
  * onto the new rest and refreshes inverse binds through
@@ -172,6 +174,10 @@ export function prepareApplyShape(
           );
       }
     }
+    const grown: Map<
+      IPreparedShapePart,
+      Map<string, IPartMorphSupport>
+    > = new Map();
     if (shape.morphDeltas !== undefined) {
       for (const [id, deltas] of shape.morphDeltas) {
         const part: IPreparedShapePart | undefined = parts.get(id);
@@ -185,7 +191,9 @@ export function prepareApplyShape(
           support = buildPartMorphSupport(part);
           morphSupportByPart.set(part, support);
         }
-        validateMorphDeltas(id, part, deltas, support);
+        const added: Map<string, IPartMorphSupport> | null =
+          validateMorphDeltas(id, part, deltas, support);
+        if (added !== null) grown.set(part, added);
       }
     }
 
@@ -268,6 +276,18 @@ export function prepareApplyShape(
       if (shape.morphDeltas !== undefined)
         for (const [id, deltas] of shape.morphDeltas) {
           const part: IPreparedShapePart = parts.get(id)!;
+          const added: Map<string, IPartMorphSupport> | undefined =
+            grown.get(part);
+          if (added !== undefined)
+            widenShapeMorphs(
+              part,
+              added,
+              morphSupportByPart.get(part)!,
+              owned,
+              ownedMorphLayouts,
+              morphDeltaWorkspace,
+              morphStats,
+            );
           writeShapeMorphDeltas(
             part,
             deltas,
@@ -568,12 +588,19 @@ function buildInitialRestLocals(
   return restLocals;
 }
 
+/**
+ * Refuse deltas that name no target or vertex of the part, and collect the
+ * vertices that a target moves without an entry in the drawn layouts.
+ *
+ * @returns Those vertices by target name, or null when every one has an entry.
+ */
 function validateMorphDeltas(
   partId: string,
   part: IPreparedShapePart,
   deltas: readonly IAutoMovieRenderShapeMorphDelta[],
   supportByTarget: ReadonlyMap<string, IPartMorphSupport>,
-): void {
+): Map<string, IPartMorphSupport> | null {
+  const grown: Map<string, IPartMorphSupport> = new Map();
   for (const delta of deltas) {
     if (!part.targetNames.has(delta.name))
       throw new Error(
@@ -591,56 +618,41 @@ function validateMorphDeltas(
       throw new Error(
         `rest-shape update part "${partId}" morph target "${delta.name}" carries ${normals.length} normal delta components, expected ${expected}`,
       );
-    const support: IPartMorphSupport | undefined = supportByTarget.get(
-      delta.name,
-    );
-    const posBits: Uint32Array | null = support?.posBits ?? null;
-    const normBits: Uint32Array | null = support?.normBits ?? null;
-    const positions: ArrayLike<number> = delta.positions;
-    if (indices !== null) {
-      for (let k: number = 0; k < indices.length; ++k) {
-        const v: number = indices[k]!;
-        if (v < 0 || v >= part.vertices)
-          throw new Error(
-            `rest-shape update part "${partId}" morph target "${delta.name}" index ${v} is out of range [0, ${part.vertices})`,
-          );
-        const o: number = 3 * k;
-        if (hasNonzeroTriple(positions, o)) {
-          if (posBits === null || ((posBits[v >>> 5]! >>> (v & 31)) & 1) === 0)
-            throw new Error(
-              `rest-shape update part "${partId}" morph target "${delta.name}" carries nonzero position delta at vertex ${v} outside the template CSR sparse morph support`,
-            );
-        }
-        if (normals !== null && hasNonzeroTriple(normals, o)) {
-          if (
-            normBits === null ||
-            ((normBits[v >>> 5]! >>> (v & 31)) & 1) === 0
-          )
-            throw new Error(
-              `rest-shape update part "${partId}" morph target "${delta.name}" carries nonzero normal delta at vertex ${v} outside the template CSR sparse morph support`,
-            );
-        }
-      }
-    } else {
-      for (let v: number = 0; v < part.vertices; ++v) {
-        const o: number = 3 * v;
-        if (hasNonzeroTriple(positions, o)) {
-          if (posBits === null || ((posBits[v >>> 5]! >>> (v & 31)) & 1) === 0)
-            throw new Error(
-              `rest-shape update part "${partId}" morph target "${delta.name}" carries nonzero position delta at vertex ${v} outside the template CSR sparse morph support`,
-            );
-        }
-        if (normals !== null && hasNonzeroTriple(normals, o)) {
-          if (
-            normBits === null ||
-            ((normBits[v >>> 5]! >>> (v & 31)) & 1) === 0
-          )
-            throw new Error(
-              `rest-shape update part "${partId}" morph target "${delta.name}" carries nonzero normal delta at vertex ${v} outside the template CSR sparse morph support`,
-            );
-        }
-      }
+    const support: IPartMorphSupport = supportByTarget.get(delta.name)!;
+    const count: number = indices === null ? part.vertices : indices.length;
+    for (let k: number = 0; k < count; ++k) {
+      const v: number = indices === null ? k : indices[k]!;
+      if (v < 0 || v >= part.vertices)
+        throw new Error(
+          `rest-shape update part "${partId}" morph target "${delta.name}" index ${v} is out of range [0, ${part.vertices})`,
+        );
+      const o: number = 3 * k;
+      if (
+        hasNonzeroTriple(delta.positions, o) &&
+        ((support.posBits[v >>> 5]! >>> (v & 31)) & 1) === 0
+      )
+        grow(delta.name, "posBits", v);
+      if (
+        normals !== null &&
+        hasNonzeroTriple(normals, o) &&
+        ((support.normBits[v >>> 5]! >>> (v & 31)) & 1) === 0
+      )
+        grow(delta.name, "normBits", v);
     }
+  }
+  return grown.size === 0 ? null : grown;
+
+  function grow(name: string, channel: keyof IPartMorphSupport, v: number): void {
+    let entry: IPartMorphSupport | undefined = grown.get(name);
+    if (entry === undefined) {
+      const words: number = Math.ceil(part.vertices / 32);
+      entry = {
+        posBits: new Uint32Array(words),
+        normBits: new Uint32Array(words),
+      };
+      grown.set(name, entry);
+    }
+    entry[channel][v >>> 5] = entry[channel][v >>> 5]! | (1 << (v & 31));
   }
 }
 

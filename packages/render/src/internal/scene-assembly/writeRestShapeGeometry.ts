@@ -1,13 +1,13 @@
 import { AutoMovieGeometryPrimitiveMeshingOperations } from "@automovie/geometry";
 import * as THREE from "three";
 
-import { createContactGeometry } from "../skeletal-pose/createContactGeometry";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import type { IPreparedShapePart } from "./IPreparedShapePart";
 import type { IPreparedShapePiece } from "./IPreparedShapePiece";
 import type { IShapeAttributeUploadState } from "./IShapeAttributeUploadState";
 import type { IShapeRestWriteStats } from "./IShapeRestWriteStats";
 import type { IShapeRestWriteWorkspace } from "./IShapeRestWriteWorkspace";
+import { ownShapePieceGeometry } from "./ownShapePieceGeometry";
 import { readBufferAttribute } from "./readBufferAttribute";
 
 /**
@@ -54,7 +54,7 @@ export function writeRestShapeGeometry(
   for (const piece of part.pieces) {
     const newlyDetached: boolean = piece.mesh.geometry === piece.geometry;
     if (stats !== undefined && newlyDetached) stats.geometriesDetached += 1;
-    const geometry: THREE.BufferGeometry = ownPieceGeometry(piece, owned);
+    const geometry: THREE.BufferGeometry = ownRestAttributes(piece, owned);
     const position: THREE.BufferAttribute = readBufferAttribute(
       geometry,
       "position",
@@ -268,18 +268,12 @@ function scatterAndMarkAttribute(
  * first rewrite. A piece a contact projection already owns can still share
  * the template's normal buffer, which copying here keeps immutable.
  */
-function ownPieceGeometry(
+function ownRestAttributes(
   piece: IPreparedShapePiece,
   owned: THREE.BufferGeometry[],
 ): THREE.BufferGeometry {
   const template: THREE.BufferGeometry = piece.geometry;
-  let geometry: THREE.BufferGeometry = piece.mesh.geometry;
-  if (geometry === template) {
-    geometry = createContactGeometry(template, true);
-    piece.mesh.geometry = geometry;
-    owned.push(geometry);
-    return geometry;
-  }
+  const geometry: THREE.BufferGeometry = ownShapePieceGeometry(piece, owned);
   for (const name of ["position", "normal"] as const) {
     const shared:
       | THREE.BufferAttribute

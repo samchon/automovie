@@ -5,10 +5,10 @@ import { SPARSE_MORPH_NORMAL_INDEX } from "./SPARSE_MORPH_NORMAL_INDEX";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
 /**
- * Build per-target CSR support bitsets once per part from its immutable
- * template piece layouts so preflight validation rejects any nonzero
- * out-of-support position or normal delta in O(|delta|) with zero steady-state
- * allocations (#5154).
+ * Read which source vertices each morph target of a part has an entry for in
+ * the layouts its pieces draw now. An update compares its deltas with these
+ * bitsets, in O(|delta|) and without allocating, to learn whether a layout must
+ * grow.
  */
 export function buildPartMorphSupport(
   part: IPreparedShapePart,
@@ -16,16 +16,20 @@ export function buildPartMorphSupport(
   const words: number = Math.ceil(part.vertices / 32);
   const posByTarget: Map<string, Uint32Array> = new Map();
   const normByTarget: Map<string, Uint32Array> = new Map();
-  for (const name of part.targetNames)
+  for (const name of part.targetNames) {
     posByTarget.set(name, new Uint32Array(words));
+    normByTarget.set(name, new Uint32Array(words));
+  }
 
   for (const piece of part.pieces) {
     const layout: ISparseMorphLayout | undefined = readSparseMorphLayout(
-      piece.geometry,
+      piece.mesh.geometry,
     );
     if (layout === undefined) continue;
     const sourceVertices: Int32Array | undefined =
-      piece.geometry.userData.automovieSourceVertices as Int32Array | undefined;
+      piece.mesh.geometry.userData.automovieSourceVertices as
+        | Int32Array
+        | undefined;
     const vertexCount: number = layout.vertexCount;
 
     const posOffsets: Uint32Array = layout.posOffsets;
@@ -86,7 +90,7 @@ export function buildPartMorphSupport(
   for (const [name, posBits] of posByTarget) {
     support.set(name, {
       posBits,
-      normBits: normByTarget.get(name) ?? null,
+      normBits: normByTarget.get(name) ?? new Uint32Array(words),
     });
   }
   return support;
