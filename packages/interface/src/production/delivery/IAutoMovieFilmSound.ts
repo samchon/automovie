@@ -4,6 +4,7 @@ import type { IAutoMovieProductionSoundCue } from "./IAutoMovieProductionSoundCu
 import type { IAutoMovieProductionSoundPlan } from "./IAutoMovieProductionSoundPlan";
 import type { IAutoMovieSoundLayout } from "./IAutoMovieSoundLayout";
 import type { IAutoMovieSoundPlace } from "./IAutoMovieSoundPlace";
+import type { IAutoMovieSoundRoom } from "./IAutoMovieSoundRoom";
 
 /**
  * A film's adopted sound: its spoken lines with their receipts, its cues, the
@@ -54,6 +55,12 @@ export interface IAutoMovieFilmSound {
    * each. Omitted: a stereo pair.
    */
   layout?: IAutoMovieSoundLayout;
+
+  /**
+   * The rooms in which the film's sounds reverberate. Omitted: every sound is
+   * dry, unless its recording carries a room.
+   */
+  rooms?: readonly IAutoMovieSoundRoom[];
 }
 
 /** Members of a film's sound list. */
@@ -126,6 +133,15 @@ export namespace IAutoMovieFilmSound {
      * plays it alike, as for a voice or music without a place.
      */
     place?: IAutoMovieSoundPlace;
+
+    /**
+     * Id of the room in `rooms` whose reverberation the sound takes. Its level
+     * follows from the distance at which the sound has its own level,
+     * `place.referenceMeters`, and 1 m without one.
+     *
+     * Omitted: none, since a recording may already carry the room it was made in.
+     */
+    room?: string;
   }
 
   /**
@@ -172,5 +188,14 @@ export namespace IAutoMovieFilmSound {
      * plays it alike, as for a voice or music without a place.
      */
     place?: IAutoMovieSoundPlace;
+
+    /**
+     * Id of the room in `rooms` whose reverberation the sound takes. Its level
+     * follows from the distance at which the sound has its own level,
+     * `place.referenceMeters`, and 1 m without one.
+     *
+     * Omitted: none, since a recording may already carry the room it was made in.
+     */
+    room?: string;
   }
 }

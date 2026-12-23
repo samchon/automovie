@@ -295,6 +295,20 @@ describe("mixFilmSound", (): void => {
     assert.notEqual(other.plan.inputFingerprint, first.plan.inputFingerprint);
   });
 
+  test("hands the rooms of the list to the plan, with the room that each line and cue names", async (): Promise<void> => {
+    const rooms: IAutoMovieFilmSound["rooms"] = [
+      { id: "hall", size: { volumeCubicMeters: 400, surfaceSquareMeters: 340 }, reverberationTimeSeconds: 0.5 },
+    ];
+    const mixed: IAutoMovieMixFilmSound.IResult = await mix({
+      rooms, lines: [{ ...dialogue, room: "hall" }], cues: [{ ...effect, room: "hall" }],
+    });
+    assert.deepEqual(mixed.plan.rooms, rooms);
+    assert.equal(mixed.plan.dialogue[0]?.room, "hall");
+    assert.equal(mixed.plan.cues[0]?.room, "hall");
+    assert.equal((await quietMix()).plan.rooms, undefined);
+    assert.notEqual(mixed.sha256, (await quietMix()).sha256);
+  });
+
   test("refuses a repeated cue id before reading any file", async (): Promise<void> => {
     const reads: string[] = [];
     const refused = await attempt({ cues: [effect, effect] }, reads);

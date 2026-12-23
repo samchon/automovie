@@ -58,4 +58,13 @@ export interface IAutoMovieProductionDialogueLine {
    * plays it alike, as for a voice or music without a place.
    */
   place?: IAutoMovieSoundPlace;
+
+  /**
+   * Id of the room in `rooms` whose reverberation the sound takes. Its level
+   * follows from the distance at which the sound has its own level,
+   * `place.referenceMeters`, and 1 m without one.
+   *
+   * Omitted: none, since a recording may already carry the room it was made in.
+   */
+  room?: string;
 }

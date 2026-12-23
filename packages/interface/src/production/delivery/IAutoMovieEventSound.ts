@@ -40,6 +40,14 @@ export interface IAutoMovieEventSound {
    * Omitted: a strike of one sample whose level follows the impact speed.
    */
   readonly strike?: IAutoMovieEventSound.IStrike;
+
+  /**
+   * Id of the room in the film's `rooms` whose reverberation the event takes, or
+   * null for none, as for a recording that already carries its room.
+   *
+   * Omitted: the room in which the event happens, if the film declares one.
+   */
+  readonly room?: string | null;
 }
 export namespace IAutoMovieEventSound {
   /** One push between two bodies, which rises and falls as `1 − cos`. */

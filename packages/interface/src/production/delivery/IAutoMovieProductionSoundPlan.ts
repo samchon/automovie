@@ -6,6 +6,7 @@ import type { IAutoMovieProductionSoundCue } from "./IAutoMovieProductionSoundCu
 import type { IAutoMovieProductionSoundEvent } from "./IAutoMovieProductionSoundEvent";
 import type { IAutoMovieSoundLayout } from "./IAutoMovieSoundLayout";
 import type { IAutoMovieSoundPropagationProfile } from "./IAutoMovieSoundPropagationProfile";
+import type { IAutoMovieSoundRoom } from "./IAutoMovieSoundRoom";
 
 /**
  * Deterministic semantic sound input on one film clock: the dialogue, cues,
@@ -83,6 +84,12 @@ export interface IAutoMovieProductionSoundPlan {
 
   /** Optional room-tone beds on the ambience bus; omission adds none. */
   roomTone?: IAutoMovieProductionRoomTone[];
+
+  /**
+   * The rooms in which events, lines and cues reverberate. An event with an
+   * `acousticResponse` keeps that one. Omitted: none.
+   */
+  rooms?: readonly IAutoMovieSoundRoom[];
 }
 
 /** Named shapes of `IAutoMovieProductionSoundPlan`. */

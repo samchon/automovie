@@ -166,6 +166,7 @@ export async function mixFilmSound(
     ...(sound.scoreDucking === undefined
       ? {}
       : { scoreDucking: { ...sound.scoreDucking } }),
+    ...(sound.rooms === undefined ? {} : { rooms: structuredClone(sound.rooms) }),
     events: [...(events?.events ?? [])],
     cues: sound.cues.map(
       (

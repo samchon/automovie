@@ -39,3 +39,4 @@ export type * from "./IAutoMovieSoundNodeSum";
 export type * from "./IAutoMovieSoundOctaveBandAbsorption";
 export type * from "./IAutoMovieSoundPlace";
 export type * from "./IAutoMovieSoundPropagationProfile";
+export type * from "./IAutoMovieSoundRoom";

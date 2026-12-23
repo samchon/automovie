@@ -21,5 +21,6 @@ export function spokenLineSpan(
     ...(line.fadeInSeconds === undefined ? {} : { fadeInSeconds: line.fadeInSeconds }),
     ...(line.fadeOutSeconds === undefined ? {} : { fadeOutSeconds: line.fadeOutSeconds }),
     ...(line.place === undefined ? {} : { place: structuredClone(line.place) }),
+    ...(line.room === undefined ? {} : { room: line.room }),
   };
 }

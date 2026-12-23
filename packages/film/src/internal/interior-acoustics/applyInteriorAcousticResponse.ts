@@ -26,7 +26,8 @@ const FREE_TIME: number = -Math.log(0.8) / Math.log(1e6);
  * room declares its bands, each has a tail of its own length and of the energy
  * that its length holds. The size of the room gives the mean path between two
  * reflections, four times the volume over the surface. `tail` lets a caller keep
- * the prepared network of a room for its other sounds.
+ * the prepared network of a room for its other sounds. Without `direct`, the
+ * listener's room gives the reverberation alone.
  *
  * @reference Smith, "Physical Audio Signal Processing", section "Mean Free
  *   Path", https://ccrma.stanford.edu/~jos/pasp/Mean_Free_Path.html
@@ -34,6 +35,7 @@ const FREE_TIME: number = -Math.log(0.8) / Math.log(1e6);
 export function applyInteriorAcousticResponse(
   props: IAutoMovieApplyInteriorAcousticResponse.IProps,
   tail: typeof prepareLateTail = prepareLateTail,
+  direct: boolean = true,
 ): IAutoMovieResult<Float32Array<ArrayBufferLike>, IAutoMovieConstraintError> {
   if (props.channels <= 0)
     throw new Error("acoustic response channels must be positive");
@@ -146,7 +148,7 @@ export function applyInteriorAcousticResponse(
     .map((seconds): ILateTail => tail(seconds, sampleRate, channels, freeSeconds));
   const output: Float32Array<ArrayBuffer> =
     new Float32Array(src.length + Math.max(...tails.map(({ frames }): number => frames)) * channels);
-  output.set(src);
+  if (direct) output.set(src);
   if (first === src.length) return accept(output);
   if (bands === undefined) {
     tails[0]!.add(src, from, to, output, 1 / Math.sqrt(ratio));
