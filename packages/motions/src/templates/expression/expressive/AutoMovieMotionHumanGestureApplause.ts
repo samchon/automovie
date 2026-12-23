@@ -134,7 +134,7 @@ export namespace AutoMovieMotionHumanGestureApplause {
   }
 
   /**
-   * Cheer: both fists go up and pump over a bouncing body, with a hop if asked.
+   * Cheer: both fists go up and pump, with a bounce of the hips or a hop if asked.
    *
    * @param props The pumps, the bounce, the hop and the times.
    * @returns The play. The fists are up at `raised`, lowest at `drop1`, `drop2`
@@ -168,16 +168,18 @@ export namespace AutoMovieMotionHumanGestureApplause {
       name: "cheer",
       ...(manner === undefined ? {} : { manner }),
       phases: clock.phases,
-      base: launch === undefined
-        ? AutoMovieMotionHumanBase.footwork<string>({
+      base: launch !== undefined
+        ? AutoMovieMotionHumanFlight.takeoff<string>({
+            start: "start", time: "pump1", feet: "both", launch, arms: false,
+          })
+        : dip === undefined
+        ? AutoMovieMotionHumanBase.entered()
+        : AutoMovieMotionHumanBase.footwork<string>({
             start: "start", end: "end", steps: [],
             sink: [
               { time: "raised", depth: 0 },
               ...pumps.map(({ name, hands }) => ({ time: name, depth: hands === LOWERED_FISTS ? dip : 0 })),
             ],
-          })
-        : AutoMovieMotionHumanFlight.takeoff<string>({
-            start: "start", time: "pump1", feet: "both", launch, arms: false,
           }),
       work: [
         ...(flight === undefined ? [] : [
@@ -222,8 +224,11 @@ export namespace AutoMovieMotionHumanGestureApplause {
      */
     readonly drive: number;
 
-    /** How far the hips sink with each drop. A hop finds its own crouch. */
-    readonly dip: IAutoMovieMotionHumanTrunk.Depth;
+    /**
+     * How far the hips sink with each drop. The body stays on the supports it
+     * enters with when absent. A hop finds its own crouch.
+     */
+    readonly dip?: IAutoMovieMotionHumanTrunk.Depth;
 
     /** A hop on the first pump; the feet stay down when absent. */
     readonly hop?: {

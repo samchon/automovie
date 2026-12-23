@@ -30,15 +30,15 @@ The case `gesture-clap-slow` requires the palms to meet at each of three claps 1
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A hand phrase of two fists goes up, drops and pumps. Under it lies either a footwork base that sinks the hips with each drop, or a takeoff base with a flight arc and a landing when a hop is asked. The first pump and the takeoff are one instant.
+A hand phrase of two fists goes up, drops and pumps. Under it lies the entered body, a footwork base that sinks the hips with each drop when a dip is stated, or a takeoff base with a flight arc and a landing when a hop is asked. The first pump and the takeoff are one instant.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The time in the air is the length of the flight operation, which the compiler derives from the authored apex under gravity. The template lists the beats by the authored count, gives each drop the authored dip and never turns a height into seconds.
+The time in the air is the length of the flight operation, which the compiler derives from the authored apex under gravity. The template lists the beats by the authored count, gives each drop the dip if the author states one and never turns a height into seconds.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `gesture-cheer-bouncing` checks both fists above the crown at each pump and 12 cm or more lower at the first drop, hips that sink by the dip, and planted feet. `gesture-cheer-hopping` checks feet off the floor halfway, a flight that lasts twice the free fall from the apex, a landing before the second pump and a standing end.
+The case `gesture-cheer-bouncing` checks both fists above the crown at each pump and 12 cm or more lower at the first drop, hips that sink by the dip, and planted feet. `gesture-cheer-hopping` checks feet off the floor halfway, a flight that lasts twice the free fall from the apex, a landing before the second pump and a standing end. No case plays a cheer without a dip; a unit test, which has not been run, checks the base it is laid on.
 
 # src/templates/expression/expressive/AutoMovieMotionHumanGestureApplause.ts#AutoMovieMotionHumanGestureApplause.fistPump
 

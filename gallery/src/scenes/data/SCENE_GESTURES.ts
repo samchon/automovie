@@ -36,7 +36,7 @@ export const SCENE_GESTURES = {
   chinLift: { ...Head.CHIN_LIFTS.greeting, hold: 0.35 },
   clap: { ...QUICK, form: "low", striking: "right", repeat: { count: 4, cycle: 0.3 } },
   rubHands: { ...QUICK, form: "chest", over: "right", slide: 0.03, repeat: { count: 1, cycle: 0.3 } },
-  cheer: { ...EASY, count: 1, drop: 0.18, drive: 0.17, dip: 0.05 },
+  cheer: { ...EASY, count: 1, drop: 0.18, drive: 0.17 },
   fistPump: { ...QUICK, side: "right", repeat: { count: 1, cycle: 0.35 } },
 
   /** A raised fist shaken at somebody. */
