@@ -1,6 +1,6 @@
 # Evidence
 
-Whoever makes a film works out its story and screenplay with `@automovie/evidence`. It assembles the Evidence configuration that checks every citation between a production's settings, treatments, scripts, screenplay and code, so that no subject, event or scene is lost between them. Films need this package. Never remove it or treat it as optional.
+`@automovie/evidence` assembles the Evidence configuration that checks every citation between a production's settings, treatments, scripts, screenplay and code, so that no subject, event or scene is lost between them. Every film needs it, so never remove it or make it optional.
 
 It owns the description of story layers and source kinds as data, the claims that follow from it, and the validation of contract, outline and catalog layouts. Parsing evidence and judging claims belong to `@wrtnlabs/evidence`. Follow the [package boundaries](../../.agents/skills/project/SKILL.md#packages).
 
