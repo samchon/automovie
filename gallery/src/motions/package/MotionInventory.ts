@@ -515,6 +515,7 @@ export namespace MotionInventory {
       travel: "travel",
       navigate: "navigate",
       aidWalk: "aidWalk",
+      crutchAndWalkerNuances: "crutchAndWalkerNuances",
       turnInPlace: "turnInPlace",
       sideShuffle: "sideShuffle",
       crouchWalk: "crouchWalk",
@@ -638,6 +639,7 @@ export namespace MotionInventory {
       crossAnkleOverKnee: "crossAnkleOverKnee",
       seatedHeelBounce: "seatedHeelBounce",
     },
+    AutoMovieMotionHumanSignLanguage: { signPhrase: "signPhrase" },
     AutoMovieMotionHumanSocial: {
       whisper: "whisper",
       cheekKiss: "cheekKiss",
