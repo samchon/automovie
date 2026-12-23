@@ -14,6 +14,7 @@ test("import restrictions distinguish private paths from public or similarly nam
     "../../packages/geometry/src",
     "../../packages/geometry/lib/index",
     "../../website/scripts",
+    "../test/fixtures",
     "../../../test/src/internal/skin/checkSkinReadback",
     "../../gallery/src",
     "../geometry/lib/index",
@@ -23,7 +24,6 @@ test("import restrictions distinguish private paths from public or similarly nam
     assert.ok(restricted(specifier), specifier);
   for (const specifier of [
     "../testing/helpers",
-    "../test/fixtures",
     "../../gallery/GalleryAddress",
     "../geometry/library",
     "./src/local",
@@ -59,10 +59,7 @@ test("a published package reaches no private member by name or by path, and a pr
   }
   const [, { elements, rules }]: [string, IElementTypes] =
     buildLintConfig(undefined, members, "packages/shape").rules!["boundaries/element-types"] as unknown as [string, IElementTypes];
-  assert.deepEqual(rules, [
-    { from: "package", disallow: ["private", "test"] },
-    { from: "tool", disallow: ["private"] },
-  ]);
+  assert.deepEqual(rules, [{ from: "package", disallow: ["private", "test"] }]);
   assert.deepEqual(
     elements.filter(({ type }: IElement): boolean => type === "private").map(({ pattern }: IElement): string => pattern),
     ["bench/**", "site/**"],

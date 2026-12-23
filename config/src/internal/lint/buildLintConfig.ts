@@ -29,8 +29,6 @@ export function buildLintConfig(
   const published: boolean = members.some(
     ({ folder, private: unpublished }: IWorkspaceMember): boolean => folder === current && !unpublished,
   );
-  // Other packages enter a package through its root, its build scripts too.
-  const entry: string = "*/src/index.ts";
   const elements: readonly ITtscLintBoundariesElement[] = [
     ...hidden.map(({ folder }: IWorkspaceMember): ITtscLintBoundariesElement => ({ type: "private", pattern: `${folder}/**` })),
     ...groups.flatMap((group: string): ITtscLintBoundariesElement[] => [
@@ -40,9 +38,8 @@ export function buildLintConfig(
       })),
       { type: "test", pattern: `${group}/src/internal/test/**` },
       { type: "test", pattern: `${group}/test/integration/**` },
-      { type: "tool", pattern: `${group}/scripts/**`, entry },
-      { type: "tool", pattern: `${group}/src/executable/**`, entry },
-      { type: "package", pattern: `${group}/**`, entry },
+      // Build tools and source share one package. Other packages enter through its root.
+      { type: "package", pattern: `${group}/**`, entry: "*/src/index.ts" },
     ]),
   ];
   return {
@@ -94,10 +91,7 @@ export function buildLintConfig(
         {
           elements,
           default: "allow",
-          rules: [
-            { from: "package", disallow: ["private", "test"] },
-            { from: "tool", disallow: ["private"] },
-          ],
+          rules: [{ from: "package", disallow: ["private", "test"] }],
         },
       ],
       "no-restricted-imports": [
@@ -113,8 +107,12 @@ export function buildLintConfig(
                 ]
               : []),
             {
-              // A folder of the package may be named like a member, so the path
-              // must enter a folder that only the member has.
+              regex: "^(\\.\\./)+(packages|test|website)/",
+              message: "Import the workspace by its package name instead.",
+            },
+            {
+              // A folder of the package may be named like another member, so the
+              // path must enter a folder that only the member has.
               regex: `^(\\.\\./)+(${[
                 ...groups.map((group: string): string => escapePattern(group.replace(/\/\*$/u, ""))),
                 ...hidden.map(({ folder }: IWorkspaceMember): string => `${escapePattern(folder)}/(src|lib|scripts)`),
