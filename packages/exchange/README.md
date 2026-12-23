@@ -99,3 +99,18 @@ export async function deliver(props: AutoMovieExport.IProps) {
 For external resources, pass a resolver to `prepare` that returns the requested bytes or `null`. Admission checks the request against the captured generation. Preparation checks the conversion and exposes a preview in `prepared.value.report`. If you stop before consuming a successful admission or prepared writer, call its `dispose()`.
 
 On failure, inspect `errors` and the partial report in `value`. On success, keep `value.report` with the project and save `value.files` using their relative names. For a production, read `timeline.json` to locate the shot documents. Check `value.cleanupError` for a failure to release the source after writing.
+
+## Upgrade
+
+These changes ask for an edit in code that was written against an earlier version:
+
+- `IAutoMovieMotionImport.IReading` has no `version`. Compare `receipt.key` to learn whether an imported motion changed.
+- `readGltf` and `readVrma` report what they repair or leave out in `source.reading.findings`, where they used to refuse the file. Check that list if your code relied on the error.
+- `AutoMovieIngestFont.decode` refuses a composite glyph with more points than `maxCompositePoints` of the font declares.
+- The source format of a WAVE file may be of any encoding, channel count and speaker layout. Code that took it for 16-bit PCM in one or two channels must test its fields.
+- A surface whose mesh changes its triangles in time is written as several meshes that switch. The first keeps the id of the surface, and the next ones are named `<id>#2`, `<id>#3` and so on.
+
+These changes need no edit:
+
+- `schema` of `IAutoMovieExportTimeline` is optional, deprecated and ignored.
+- `garmentSurfaces` takes the seconds of the record when you pass none.

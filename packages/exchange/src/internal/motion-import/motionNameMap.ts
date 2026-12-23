@@ -12,9 +12,9 @@ import { proposeJoints } from "../joint-names/proposeJoints";
  * Proposes the human bones that the names of the nodes give, for a person to
  * confirm. Another body's joints come from `proposeJoints` with its own rig.
  *
- * @todo `IAutoMovieImportedNodeBoneMapping.bone` in `@automovie/interface` names
- *   human bones alone. Once it takes any joint name, the readers take the rig from
- *   their options and this function goes.
+ * @todo Waits for the engine to take a rig with joints of any name, which
+ *   `IAutoMovieImportedNodeBoneMapping.bone` then holds; then the readers take the
+ *   rig from their options and this function goes.
  */
 export function motionNameMap(
   nodes: readonly IAutoMovieExternalMotionNodeInspection[],

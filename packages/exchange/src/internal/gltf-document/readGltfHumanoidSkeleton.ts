@@ -17,9 +17,9 @@ import { readGltfNodeTransform } from "./readGltfNodeTransform";
  * The first claimant wins. Rest transforms include intervening helpers below
  * the mapped root. Returns `null` if no joint maps to hips.
  *
- * @todo `IAutoMovieSkeleton` names its joints by human bones only. Once a rig names
- *   its own joints, this becomes `readGltfSkeletons` with the joints bound by
- *   `AutoMovieIngestJoints`, and the test for hips and its `null` go.
+ * @todo Waits for the engine to take a rig with joints of any name, which
+ *   `IAutoMovieSkeleton` then holds; then this becomes `readGltfSkeletons` with the
+ *   joints bound by `AutoMovieIngestJoints`, and the test for hips and its `null` go.
  */
 export function readGltfHumanoidSkeleton(
   doc: Document,

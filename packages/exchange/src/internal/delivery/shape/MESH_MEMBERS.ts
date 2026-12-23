@@ -7,8 +7,9 @@ import type { MeshStreamName } from "./MeshStreamName";
  * shared as it is. A member that the contract gains fails the type check until it is
  * entered here, so a copy cannot lose it silently.
  *
- * @todo `geometry` publishes no list of the arrays of a mesh. Once it does, that list
- *   replaces this table, since other packages copy and count the same arrays.
+ * @todo Waits for the geometry package to publish a list of the arrays of a mesh;
+ *   then that list replaces this table, since other packages copy and count the same
+ *   arrays.
  */
 export const MESH_MEMBERS: {
   readonly [K in keyof Required<IAutoMovieMesh>]: K extends MeshStreamName

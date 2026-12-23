@@ -88,9 +88,9 @@ export function prepareGltfRig(
   }
 
   /**
-   * @todo `IAutoMovieMeshSkin.rollHelpers` keeps joints of a rig in a skin. Once the
-   *   interface moves them to the skeleton's helpers, the tables above report them,
-   *   and this function, `IGltfRig.roll` and its use in `bindGltfSkin` go.
+   * @todo Waits for the engine to pose roll helpers as helpers of the skeleton, not
+   *   of `IAutoMovieMeshSkin.rollHelpers`; then the tables above report them, and
+   *   this function, `IGltfRig.roll` and its use in `bindGltfSkin` go.
    */
   function roll(
     helper: IAutoMovieSkinRollHelper,

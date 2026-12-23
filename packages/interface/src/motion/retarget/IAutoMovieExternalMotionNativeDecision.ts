@@ -21,7 +21,7 @@ export interface IAutoMovieExternalMotionNativeDecision {
   take: string;
 
   /**
-   * Source skeleton with a non-blank id, unique bones including `hips`, and,
+   * Source skeleton with a non-blank id, unique bones and,
    * for every mapped bone, the parent and rest the inspected hierarchy implies
    * with exact number equality.
    */

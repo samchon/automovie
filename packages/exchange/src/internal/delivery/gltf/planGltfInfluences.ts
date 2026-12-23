@@ -101,8 +101,8 @@ export function planGltfInfluences(
     }
     // The engine's own admission of a skin passes a miss of 1e-6 whatever the number
     // of weights, and what it admitted has to leave it again.
-    // @todo Geometry's `validateSkinInfluences` needs the allowance of each weight.
-    //   The 1e-6 then goes here as well.
+    // @todo Waits for `validateSkinInfluences` of the geometry package to allow each
+    //   weight the rounding of its storage; then the 1e-6 goes here as well.
     const complete: boolean =
       Math.abs(total - 1) <= Math.max(stored * step, 1e-6);
     if (!complete) return invalid(vertex);
