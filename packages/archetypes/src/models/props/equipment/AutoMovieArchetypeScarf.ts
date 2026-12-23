@@ -75,9 +75,10 @@ export namespace AutoMovieArchetypeScarf {
    *
    * A worn scarf adds, in metres, the `neckRadius` its roll goes round, the
    * roll's own `gatherDiameter`, the `tailWidth` its ends are folded to and how
-   * far the left end hangs below the roll's middle, `leftTailLength`. What the
-   * neck and that end leave of the length is `rightTailLength`. `knotSize` is the
-   * edge of a `parisKnot`'s knot.
+   * far the left end hangs below the roll, or below a `parisKnot`'s knot,
+   * `leftTailLength`. What the neck and that end leave of the length is
+   * `rightTailLength`. `knotSize` is the edge of the knot. Neither the roll nor
+   * the knot enters the neck.
    */
   export type Dimension =
     | "length"

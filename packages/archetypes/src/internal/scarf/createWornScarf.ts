@@ -65,9 +65,16 @@ export function createWornScarf(
     left: { operator: "*", left: width, right: quantity("thickness") },
     right: tailWidth,
   };
+  const half = scaled(0.5, knotSize);
+  // The knot's back is as far from the middle as the roll's inside, so neither
+  // enters the neck.
   const front: Amount = open
     ? scaled(END.z, round)
-    : round;
+    : knotted
+      ? sum(quantity("neckRadius"), half)
+      : round;
+  // The ends come out from under the roll, or from under the knot round it.
+  const under = scaled(-1, knotted ? half : roll);
   // The knot holds one tail behind the other; else they hang side by side.
   const tail = (side: "left" | "right", sign: 1 | -1) => ({
     part: {
@@ -84,11 +91,12 @@ export function createWornScarf(
       parent: {
         part: null,
         offset: knotted
-          ? { z: sum(front, scaled(0.5 * sign, tailDepth)) }
+          ? { y: under, z: sum(front, scaled(0.5 * sign, tailDepth)) }
           : {
               x: open
                 ? scaled(sign * END.x, round)
                 : scaled(0.5 * sign, tailWidth),
+              y: under,
               z: front,
             },
       },
@@ -109,7 +117,6 @@ export function createWornScarf(
     } satisfies Node<IAutoMovieModelSite<Affordance>>,
   });
   const tails = [tail("left", 1), tail("right", -1)];
-  const half = scaled(0.5, knotSize);
   const level = (y: Amount) =>
     chamferedSection("xz", y, half, half, scaled(0.125, knotSize));
   const gathers: Node<IAutoMovieModelSite<Affordance>>[] = knotted
@@ -179,7 +186,7 @@ export function createWornScarf(
       },
       constraints: [
         {
-          terms: { rightTailLength: 1, gatherDiameter: -0.5 },
+          terms: { rightTailLength: 1, thickness: -1 },
           minimum: 0,
           reason: "What the neck and the left end leave hangs below the roll.",
         },
@@ -218,6 +225,8 @@ export function createWornScarf(
             y: scaled(y, roll),
           })),
           segments: 24,
+          // The flats, not the corners between them, leave the neck its radius.
+          radii: "face",
           // The front, +Z, is a quarter turn from +X.
           ...(open ? { arc: { from: 90 + OPENING, to: 450 - OPENING } } : {}),
         },

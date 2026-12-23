@@ -39,6 +39,38 @@ const WORN: readonly IArchetypePromise[] = [
   facingPromise("rightTail", "y", 180),
 ];
 
+/**
+ * The ends begin where the roll or its knot ends, so they do not run through it.
+ */
+const hangsUnder = (part: "roll" | "knot"): IArchetypePromise[] =>
+  ["left-tail", "right-tail"].map((tail) => ({
+    name: `the ${tail} begins under the ${part}`,
+    read: { type: "distance", from: { parts: [part], align: { y: "min" } }, to: { parts: [tail], align: { y: "max" } }, along: "y" },
+    equals: 0,
+  }));
+
+/** The ends touch at most: the left one lies wholly past the right one. */
+const endsApart = (along: "x" | "z"): IArchetypePromise => ({
+  name: `the ends do not run through each other along ${along}`,
+  read: { type: "distance", from: { parts: ["right-tail"], align: { [along]: "max" } }, to: { parts: ["left-tail"], align: { [along]: "min" } }, along },
+  least: -1e-9,
+});
+
+/** Almost the whole neck: a chord to here meets whatever enters it. */
+const NECK: number = 0.999 * singleLoop.neckRadius;
+
+/**
+ * Nothing enters the neck toward `x` and `z`, a unit direction from its middle.
+ */
+const neckClear = (toward: string, x: number, z: number): IArchetypePromise => ({
+  name: `the wrap leaves the neck its radius toward ${toward}`,
+  read: { type: "crossings", from: { site: "wear" }, to: { site: "wear", offset: { x: x * NECK, z: z * NECK } } },
+  equals: 0,
+});
+
+/** The middle of the closed roll's first flat, 7.5 degrees from `+X`. */
+const FLAT_SIDE = neckClear("the middle of a flat", 0.991445, 0.130526);
+
 const scarf = (changes: { width?: number; thickness?: number } = {}) =>
   AutoMovieArchetypeScarf.create({
     location: {
@@ -77,11 +109,15 @@ export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "distance", from: { site: "rightTail" }, to: { site: "leftTail" }, along: "x" },
         least: { read: { type: "dimension", id: "tailWidth" } },
       },
+      ...hangsUnder("roll"),
+      endsApart("x"),
+      // The open roll's flats are 12.5 degrees; one is centred 6.25 past the nape.
+      neckClear("the middle of a flat", 0.108867, -0.994056),
     ],
   },
   "scarf-single-loop": {
     create: () => loop(),
-    promises: [...WORN, facingPromise("neckFront", "z", 0)],
+    promises: [...WORN, facingPromise("neckFront", "z", 0), ...hangsUnder("roll"), endsApart("x"), FLAT_SIDE],
   },
   "scarf-paris-knot": {
     create: () => knot(),
@@ -94,6 +130,10 @@ export const scarfCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "distance", from: { site: "rightTail" }, to: { site: "leftTail" }, along: "z" },
         least: 0.001,
       },
+      ...hangsUnder("knot"),
+      endsApart("z"),
+      FLAT_SIDE,
+      neckClear("the knot", 0, 1),
     ],
   },
   ...refusalCases(open, {
