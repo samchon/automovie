@@ -59,4 +59,70 @@ describe("readOccludedPoints", (): void => {
     parented.scene.updateMatrixWorld(true);
     assert.deepEqual(readOccludedPoints(parented.scene, parented.camera, [{ x: 0, y: 0, z: -1 }], 0.01), [false]);
   });
+
+  test("sees through glass and past lines, and is stopped by a wall", (): void => {
+    const { scene, camera, wall } = stage();
+    const points = [{ x: 0, y: 0, z: -1 }];
+    const glass: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({ transmission: 0.9 });
+    wall.material = glass;
+    assert.deepEqual(readOccludedPoints(scene, camera, points), [false]);
+    glass.transmission = 0.4;
+    assert.deepEqual(readOccludedPoints(scene, camera, points), [true]);
+    wall.material = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.3 });
+    assert.deepEqual(readOccludedPoints(scene, camera, points), [false]);
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-1, 0.1, 1), new THREE.Vector3(1, 0.1, 1),
+    ])));
+    scene.updateMatrixWorld(true);
+    assert.deepEqual(readOccludedPoints(scene, camera, points), [false]);
+  });
+
+  test("answers alike for a scene at any size without a stated tolerance", (): void => {
+    for (const scale of [0.01, 1, 100]) {
+      const { scene, camera } = stage();
+      scene.scale.setScalar(scale);
+      scene.updateMatrixWorld(true);
+      // On the wall, a thousandth of its size behind it, and off to a side.
+      assert.deepEqual(
+        readOccludedPoints(scene, camera, [
+          { x: 0.1 * scale, y: 0, z: 0 },
+          { x: 0.1 * scale, y: 0, z: -0.002 * scale },
+          { x: 3 * scale, y: 0, z: -1 * scale },
+        ]),
+        [false, true, false],
+        `scale ${scale}`,
+      );
+    }
+  });
+
+  test("looks along the parallel sight lines of an orthographic camera", (): void => {
+    const { scene } = stage();
+    const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
+    camera.position.set(0, 0, 5);
+    camera.updateMatrixWorld(true);
+    // A line from the eye to the second point would meet the wall.
+    assert.deepEqual(
+      readOccludedPoints(scene, camera, [{ x: 0.5, y: 0, z: -5 }, { x: 1.5, y: 0, z: -5 }]),
+      [true, false],
+    );
+  });
+
+  test("lets the parts a point belongs to pass and not the rest of the body", (): void => {
+    const { scene, camera, wall } = stage();
+    const body: THREE.Group = new THREE.Group();
+    const other: THREE.Group = new THREE.Group();
+    scene.add(body, other);
+    body.add(wall);
+    scene.updateMatrixWorld(true);
+    const points = [{ x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: -1 }];
+    assert.deepEqual(
+      readOccludedPoints(scene, camera, points, undefined, [{ object: body }, { object: other }, undefined]),
+      [false, true, true],
+    );
+    // A rigid surface is bound to no joint.
+    assert.deepEqual(
+      readOccludedPoints(scene, camera, points.slice(0, 1), undefined, [{ object: body, joints: ["elbow"] }]),
+      [true],
+    );
+  });
 });

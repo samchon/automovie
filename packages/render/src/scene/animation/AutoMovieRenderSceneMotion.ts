@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { readOccludedPoints } from "../../internal/raster-processing/readOccludedPoints";
 import { applySceneExpression } from "../../internal/skeletal-pose/applySceneExpression";
 import { applySceneLightMotion } from "../../internal/skeletal-pose/applySceneLightMotion";
 import { applySceneObjectTransform } from "../../internal/skeletal-pose/applySceneObjectTransform";
@@ -18,7 +19,6 @@ import { applySceneRigLocals } from "../../internal/skeletal-pose/applySceneRigL
 import { createScenePhysicalPoseAdapter } from "../../internal/skeletal-pose/createScenePhysicalPoseAdapter";
 import { invalidateSkinnedPose as invalidateSkinnedPoseInternal } from "../../internal/skeletal-pose/invalidateSkinnedPose";
 import { isObjectInSceneFrame } from "../../internal/skeletal-pose/isObjectInSceneFrame";
-import { occluded as occludedInternal } from "../../internal/skeletal-pose/occluded";
 import { prepareSceneObjectMotion } from "../../internal/skeletal-pose/prepareSceneObjectMotion";
 import { prepareSceneObjectMotions } from "../../internal/skeletal-pose/prepareSceneObjectMotions";
 import { readSceneExpressionChannels } from "../../internal/skeletal-pose/readSceneExpressionChannels";
@@ -130,20 +130,37 @@ export namespace AutoMovieRenderSceneMotion {
     return isObjectInSceneFrame(camera, points);
   }
 
+  /** What a tested point belongs to, whose surfaces do not hide it. */
+  export interface IPointOwner {
+    /** Root of the drawn object the point is part of, clothing included. */
+    readonly object: THREE.Object3D;
+
+    /**
+     * Names of the joints whose bound surfaces do not hide the point, such as
+     * the elbow for a point inside the arm. Other parts of the same object
+     * then still hide it, as a chest hides a hand behind the back. Absent, no
+     * surface of the object hides the point.
+     */
+    readonly joints?: readonly string[];
+  }
+
   /**
-   * Report which world points something hides from a camera: a visible mesh,
-   * the signer's own body included, crosses the sight line from the camera to
-   * the point before the point itself. A hit within olerance of the point is
-   * its own surface, such as the skin of the hand whose pad is the point.
-   * Skinned meshes are hit as displayed. Pose the scene, update its world
-   * matrices and the camera's, then read the hand and face points a signed
-   * exchange needs; a hidden one is not legible in that shot.
+   * Report which world points something hides from a camera: a visible mesh
+   * that stops at least half of the light behind it crosses the sight line
+   * before the point itself. Clear glass hides nothing.
+   *
+   * A joint lies inside its body, behind the skin that is bound to it: name
+   * what it belongs to in `owners`. Skinned meshes are hit as displayed. Pose
+   * the scene, update its world matrices and the camera's, then read the hand
+   * and face points a signed exchange needs; a hidden one is not legible in
+   * that shot.
    *
    * @param scene The posed scene.
    * @param camera The delivery camera.
    * @param points The world points, metres.
-   * @param tolerance Depth around each point that counts as its own surface,
-   *   metres; 0.01 when absent.
+   * @param tolerance Depth before each point that counts as its own surface,
+   *   metres; the rounding of the coordinates when absent.
+   * @param owners What each point belongs to, in the order of the points.
    * @returns One flag per point, in order: true when it is hidden.
    */
   export function occluded(
@@ -151,8 +168,9 @@ export namespace AutoMovieRenderSceneMotion {
     camera: THREE.Camera,
     points: readonly IAutoMovieVector3[],
     tolerance?: number,
+    owners?: readonly (IPointOwner | undefined)[],
   ): boolean[] {
-    return occludedInternal(scene, camera, points, tolerance);
+    return readOccludedPoints(scene, camera, points, tolerance, owners);
   }
 
   /**
