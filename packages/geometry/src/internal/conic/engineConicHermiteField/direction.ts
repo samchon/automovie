@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieAlgebra,
-  IAutoMovieConicHermite,
-  IAutoMovieConicHermiteField,
-} from "@automovie/interface";
+import type { IAutoMovieAlgebra, IAutoMovieConicHermite } from "@automovie/interface";
 
 import { norm } from "../engineConicArcField/norm";
 import { logSum } from "./logSum";
+import type { IAutoMovieConicHermiteField } from "../../../geometry/curve/IAutoMovieConicHermiteField";
 
 /** Unit tangent from positive projective pair sums. */
 export function direction<T>(

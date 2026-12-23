@@ -17,12 +17,10 @@ import type {
   IAutoMovieSurfaceCoordinate,
   IAutoMovieSurfaceLocation,
   IAutoMovieSurfaceNetwork,
-  IAutoMovieSurfaceRegistry,
   IAutoMovieSurfaceRig,
   IAutoMovieSweep,
   IAutoMovieSweepRig,
   IAutoMovieSweepSurface,
-  IAutoMovieSweepTransport,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -41,6 +39,8 @@ import {
 import {
   sweepTransitionTube,
 } from "../../internal/test/engine/sweepTransitionTube";
+import type { IAutoMovieSurfaceRegistry } from "../surface/IAutoMovieSurfaceRegistry";
+import type { IAutoMovieSweepTransport } from "./IAutoMovieSweepTransport";
 
 type Corner = { s: number; t: number };
 

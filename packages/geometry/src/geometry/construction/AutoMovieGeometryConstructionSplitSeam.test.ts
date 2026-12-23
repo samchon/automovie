@@ -6,7 +6,6 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionRealization,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitSeam,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -16,6 +15,7 @@ import {
 import {
   ConstructionSplitSeam as S,
 } from "../../internal/test/engine/construction/ConstructionSplitSeam";
+import type { IAutoMovieConstructionSplitSeam } from "./IAutoMovieConstructionSplitSeam";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

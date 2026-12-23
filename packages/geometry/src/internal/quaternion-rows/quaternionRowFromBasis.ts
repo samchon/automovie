@@ -1,7 +1,7 @@
-import type { IAutoMovieSweepRotation } from "@automovie/interface";
 
 import { readBasisQuaternion } from "../rotation/readBasisQuaternion";
 import { writeBasisQuaternionRow } from "./writeBasisQuaternionRow";
+import type { ISweepRotation } from "./ISweepRotation";
 
 /**
  * Write the unit quaternion of the rotation taking `+X`, `+Y`, `+Z` to three
@@ -12,7 +12,7 @@ export function quaternionRowFromBasis(
   xi: number,
   yi: number,
   zi: number,
-  out: IAutoMovieSweepRotation.IFromBasisOut,
+  out: ISweepRotation.IFromBasisOut,
   oi: number,
 ): void {
   readBasisQuaternion(

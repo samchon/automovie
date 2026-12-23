@@ -3,8 +3,6 @@ import type {
   AutoMovieBernsteinPolynomial64,
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlas64,
-  IAutoMovieBicubicAtlasPlan64,
-  IAutoMovieBicubicAtlasRegistry64,
   IAutoMovieBicubicAtlasTessellation64,
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
@@ -22,6 +20,10 @@ import { scale as scale64 } from "../engineCurveMath64/scale";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IEmitCursor } from "./IEmitCursor";
 import type { IEmitJetResult } from "./IEmitJetResult";
+import type {
+  IAutoMovieBicubicAtlasRegistry64,
+} from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 
 /** Emit a planned, registered bicubic atlas in chunks, then its summary. */
 export function* emit(

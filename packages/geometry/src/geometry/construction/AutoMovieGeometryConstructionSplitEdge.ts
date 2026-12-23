@@ -1,6 +1,5 @@
 import type {
   IAutoMovieConstructionBandEdge,
-  IAutoMovieConstructionSkinCut,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -8,6 +7,7 @@ import type {
 
 import { carriedConstructionSplitEdge } from "../../internal/construction-split/carriedConstructionSplitEdge";
 import { carrySurfaceConstructionSplitEdge } from "../../internal/construction-split/carrySurfaceConstructionSplitEdge";
+import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
 
 /**
  * A split band whose end edge is its child's rail curve at every clock, not

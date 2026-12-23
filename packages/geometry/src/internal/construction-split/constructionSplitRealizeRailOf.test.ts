@@ -1,6 +1,5 @@
 import type {
   IAutoMovieConstructionRealization,
-  IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
   IAutoMovieLoftChain,
 } from "@automovie/interface";
@@ -15,6 +14,9 @@ import { ConstructionSplitSeam } from "../test/engine/construction/ConstructionS
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import { constructionSplitRealizeRailOf } from "./constructionSplitRealizeRailOf";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
 
 describe("constructionSplitRealizeRailOf", (): void => {
   const chain: IAutoMovieLoftChain = ConstructionNativeContinuation.chain(

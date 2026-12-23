@@ -9,7 +9,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieAxis,
   IAutoMovieConstruction,
-  IAutoMovieConstructionBridgeRealize,
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionCurve,
   IAutoMovieConstructionKnownPortSource,
@@ -18,14 +17,12 @@ import type {
   IAutoMovieConstructionPort,
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionProfile,
-  IAutoMovieConstructionProfileBody,
   IAutoMovieConstructionProfileLoop,
   IAutoMovieConstructionProfilePiece,
   IAutoMovieConstructionProfileRealize,
   IAutoMovieConstructionProfileSource,
   IAutoMovieConstructionRealization,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionState,
   IAutoMovieFairSolidMesh,
   IAutoMovieGeometryError,
   IAutoMovieGridSolidMeshGrid,
@@ -42,10 +39,8 @@ import type {
   IAutoMovieSolidBody,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshIncidence,
   IAutoMovieSolidMeshPlan,
   IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceTrialTrial,
   IAutoMovieViewAxis,
   IAutoMovieViewHermite,
   IAutoMovieViewLoftInputsInputs,
@@ -93,6 +88,11 @@ import { solidTraceTrial as solidTraceTrialImplementation } from "../../internal
 import { viewHermiteDerivativeRange as viewHermiteDerivativeRangeImplementation } from "../../internal/view-loft-inputs/viewHermiteDerivativeRange";
 import { viewLoftInputs as viewLoftInputsImplementation } from "../../internal/view-loft-inputs/viewLoftInputs";
 import type { AutoMovieGeometrySolidTraceSolve } from "../solid/AutoMovieGeometrySolidTraceSolve";
+import type { IAutoMovieConstructionBridgeRealize } from "./IAutoMovieConstructionBridgeRealize";
+import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstructionProfileBody";
+import type { IAutoMovieConstructionState } from "./IAutoMovieConstructionState";
+import type { IAutoMovieSolidMeshIncidence } from "../solid/IAutoMovieSolidMeshIncidence";
+import type { IAutoMovieSolidTraceTrialTrial } from "../solid/IAutoMovieSolidTraceTrialTrial";
 
 const constructionPortAddressImplementation = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;
 const constructionProfileSurfaceImplementation = AutoMovieGeometryConstructionProfileOperations.constructionProfileSurface;

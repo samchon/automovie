@@ -1,7 +1,6 @@
 import type {
   AutoMovieSurfaceTier,
   IAutoMovieSubdivisionCrease,
-  IAutoMovieSurfaceLayout,
   IAutoMovieSurfaceNetwork,
 } from "@automovie/interface";
 
@@ -9,6 +8,7 @@ import { powBinary64 } from "../binary64/binary64Operations";
 import { prepareSketchSection } from "../mesh-sweep/prepareSketchSection";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { SURFACE_NETWORK_KEY_DIGITS } from "./SURFACE_NETWORK_KEY_DIGITS";
+import type { IAutoMovieSurfaceLayout } from "../../geometry/surface/IAutoMovieSurfaceLayout";
 
 /** Metadata carried from a network into its cage and subdivision table. */
 interface ISurfaceRigMetadata {

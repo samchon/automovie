@@ -2,7 +2,6 @@ import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieConstructionSeed,
-  IAutoMovieConstructionSeedTrace,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidIntersection,
@@ -11,6 +10,9 @@ import type {
 
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import { createConstructionSeedsAlong } from "./createConstructionSeedsAlong";
+import type {
+  IAutoMovieConstructionSeedTrace,
+} from "../../geometry/construction/IAutoMovieConstructionSeedTrace";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;

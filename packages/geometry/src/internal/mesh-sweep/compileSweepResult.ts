@@ -1,15 +1,11 @@
 import type {
-  IAutoMovieCompileSweepFeatureOutput,
-  IAutoMovieCompileSweepGuideOutput,
   IAutoMovieGeometryError,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieSweep,
   IAutoMovieSweepFrame,
-  IAutoMovieSweepOrientation,
   IAutoMovieSweepPath,
   IAutoMovieSweepSection,
-  IAutoMovieSweepTransport,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -40,6 +36,14 @@ import { pathSweepTransport } from "./pathSweepTransport";
 import { prepareGuideCorrection } from "./prepareGuideCorrection";
 import { prepareSweepFeature } from "./prepareSweepFeature";
 import { sampleSweepSection } from "./sampleSweepSection";
+import type {
+  IAutoMovieCompileSweepFeatureOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
+import type {
+  IAutoMovieCompileSweepGuideOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepGuideOutput";
+import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Compile an evaluable sweep in metres. */
 export function compileSweepResult(

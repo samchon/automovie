@@ -1,7 +1,9 @@
-import type { IAutoMovieCompileSweepGuideOutput } from "@automovie/interface";
 
 import { SWEEP_GUIDE_DIRECTIONS } from "./SWEEP_GUIDE_DIRECTIONS";
 import { fitSweepSpline } from "./fitSweepSpline";
+import type {
+  IAutoMovieCompileSweepGuideOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepGuideOutput";
 
 /**
  * Correct a row of section radii by the guides.

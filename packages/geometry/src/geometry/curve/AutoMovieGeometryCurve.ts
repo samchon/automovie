@@ -1,12 +1,8 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieAdmitContourEvents64,
   IAutoMovieBernsteinCurvePiece64,
   IAutoMovieBicubicAtlas64,
-  IAutoMovieBicubicAtlasPlan64,
-  IAutoMovieBicubicAtlasRegistry64,
   IAutoMovieBicubicAtlasTessellation64,
-  IAutoMovieBicubicAtlasVertex64,
   IAutoMovieCanonicalBoundaryPhase64,
   IAutoMovieContourLoft64,
   IAutoMovieContourLoftCurves64,
@@ -24,30 +20,36 @@ import type {
   IAutoMovieGenerateSupportCurve64,
   IAutoMovieGeometryError,
   IAutoMovieLocalHermiteStream64,
-  IAutoMovieMeasureContourFace64,
   IAutoMovieMeasureCurveLength64,
   IAutoMovieNearestContourIntervals64,
-  IAutoMovieObservation,
-  IAutoMoviePlanContourSlabs64Props,
-  IAutoMoviePlanContourSlabs64Slab,
-  IAutoMoviePlanContourWalks64Plans,
-  IAutoMoviePlanContourWalks64Ring,
   IAutoMoviePlanLocalHermite64,
   IAutoMoviePrepareBicubicAtlasBoundary64,
-  IAutoMoviePrepareContourBoundaries64,
-  IAutoMoviePrepareContourBoundaries64Group,
-  IAutoMoviePrepareContourBoundaries64Ring,
-  IAutoMoviePrepareContourDocument64Document,
-  IAutoMovieRefineContourInteractions64,
-  IAutoMovieRefineContourInteractions64Ring,
   IAutoMovieResult,
   IAutoMovieSampleContourRing64,
-  IAutoMovieSplitContourLeaf64,
   IAutoMovieTessellateContourPath64,
   IAutoMovieTessellateParametricAtlas64,
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/curve/engineCurve";
+import type {
+  IAutoMoviePrepareContourDocument64Document,
+} from "./IAutoMoviePrepareContourDocument64Document";
+import type { IAutoMovieAdmitContourEvents64 } from "./IAutoMovieAdmitContourEvents64";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../surface/IAutoMovieBicubicAtlasPlan64";
+import type { IAutoMovieBicubicAtlasRegistry64 } from "../surface/IAutoMovieBicubicAtlasRegistry64";
+import type { IAutoMovieBicubicAtlasVertex64 } from "../surface/IAutoMovieBicubicAtlasVertex64";
+import type { IAutoMovieMeasureContourFace64 } from "./IAutoMovieMeasureContourFace64";
+import type { IAutoMovieObservation } from "./IAutoMovieObservation";
+import type { IAutoMoviePlanContourSlabs64Props } from "./IAutoMoviePlanContourSlabs64Props";
+import type { IAutoMoviePlanContourSlabs64Slab } from "./IAutoMoviePlanContourSlabs64Slab";
+import type { IAutoMoviePlanContourWalks64Plans } from "./IAutoMoviePlanContourWalks64Plans";
+import type { IAutoMoviePlanContourWalks64Ring } from "./IAutoMoviePlanContourWalks64Ring";
+import type { IAutoMoviePrepareContourBoundaries64 } from "./IAutoMoviePrepareContourBoundaries64";
+import type { IAutoMoviePrepareContourBoundaries64Group } from "./IAutoMoviePrepareContourBoundaries64Group";
+import type { IAutoMoviePrepareContourBoundaries64Ring } from "./IAutoMoviePrepareContourBoundaries64Ring";
+import type { IAutoMovieRefineContourInteractions64 } from "./IAutoMovieRefineContourInteractions64";
+import type { IAutoMovieRefineContourInteractions64Ring } from "./IAutoMovieRefineContourInteractions64Ring";
+import type { IAutoMovieSplitContourLeaf64 } from "./IAutoMovieSplitContourLeaf64";
 
 /** Public operations for Auto Movie Engine Curve. */
 export namespace AutoMovieGeometryCurve {

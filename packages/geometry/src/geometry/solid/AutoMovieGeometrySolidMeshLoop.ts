@@ -1,14 +1,11 @@
-import type {
-  IAutoMovieSolidMesh,
-  IAutoMovieSolidMeshLoop,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { solidMeshLoopAligned } from "../../internal/solid-mesh/solidMeshLoopAligned";
 import { solidMeshLoopArc } from "../../internal/solid-mesh/solidMeshLoopArc";
 import { solidMeshLoopKeeps } from "../../internal/solid-mesh/solidMeshLoopKeeps";
 import { solidMeshLoopNearest } from "../../internal/solid-mesh/solidMeshLoopNearest";
 import { solidMeshLoopPrepare } from "../../internal/solid-mesh/solidMeshLoopPrepare";
+import type { IAutoMovieSolidMeshLoop } from "./IAutoMovieSolidMeshLoop";
 
 /**
  * The trim-loop readings of a face's tessellation

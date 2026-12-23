@@ -1,7 +1,6 @@
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionSplitSeam,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -17,6 +16,9 @@ import type { ICreateConstructionSplitSeamSpanResult } from "./ICreateConstructi
 import { endpointBasis } from "./endpointBasis";
 import { endpointCorrection } from "./endpointCorrection";
 import { endpointSlope } from "./endpointSlope";
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
 
 export function createConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.ICreateInput,

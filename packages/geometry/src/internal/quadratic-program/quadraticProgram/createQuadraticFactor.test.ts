@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieCreateQuadraticFactor, IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
+import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
 import { assembleQuadraticProgram } from "./assembleQuadraticProgram";
 import { createQuadraticConicProgram } from "./createQuadraticConicProgram";
 import { createQuadraticFactor } from "./createQuadraticFactor";
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 /**
  * Minimize x0^2 + 4 x1^2 subject to x0 + x1 = 3. The KKT system [[2, 0, 1],

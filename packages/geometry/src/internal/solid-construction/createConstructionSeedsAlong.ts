@@ -1,7 +1,6 @@
 import { AutoMovieGeometrySolidJoinOperations } from "../../operations/AutoMovieGeometrySolidJoinOperations";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionSeedTrace,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidFoot,
@@ -16,6 +15,9 @@ import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import { createConstructionSeedsMeet } from "./createConstructionSeedsMeet";
 import { createConstructionSeedsNearest } from "./createConstructionSeedsNearest";
 import { emitConstructionSeedTrace } from "./emitConstructionSeedTrace";
+import type {
+  IAutoMovieConstructionSeedTrace,
+} from "../../geometry/construction/IAutoMovieConstructionSeedTrace";
 
 type ISolidFootJet = AutoMovieGeometrySolidJoinOperations.ISolidFootJet;
 const solidFootOf = AutoMovieGeometrySolidJoinOperations.solidFootOf;

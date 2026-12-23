@@ -1,6 +1,5 @@
 export type * from "./AutoMovieMeshDepthAxis";
 export type * from "./IAutoMovieBicubicAtlasTessellation64";
-export type * from "./IAutoMovieBicubicAtlasVertex64";
 export type * from "./IAutoMovieCreateMeshDepthSampler";
 export type * from "./IAutoMovieFitSubdivisionDomain";
 export type * from "./IAutoMovieFitSubdivisionLimit";
@@ -45,7 +44,6 @@ export type * from "./IAutoMovieRefineSubdivisionUvs";
 export type * from "./IAutoMovieSelectTriangleRegion";
 export type * from "./IAutoMovieSignedMeshQueryHit";
 export type * from "./IAutoMovieSignedMeshQueryOptions";
-export type * from "./IAutoMovieSolveSubdivisionLimit";
 export type * from "./IAutoMovieSubdivideSurface";
 export type * from "./IAutoMovieSubdivisionCage";
 export type * from "./IAutoMovieSubdivisionCrease";

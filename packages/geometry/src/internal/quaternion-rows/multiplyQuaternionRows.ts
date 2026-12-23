@@ -1,4 +1,5 @@
-import type { IAutoMovieSweepRotation } from "@automovie/interface";
+import type { ISweepRotation } from "./ISweepRotation";
+
 
 /** Write the product `a b`. */
 export function multiplyQuaternionRows(
@@ -6,7 +7,7 @@ export function multiplyQuaternionRows(
   ai: number,
   b: ArrayLike<number>,
   bi: number,
-  out: IAutoMovieSweepRotation.IMultiplyOut,
+  out: ISweepRotation.IMultiplyOut,
   oi: number,
 ): void {
   const ax: number = a[ai]!;

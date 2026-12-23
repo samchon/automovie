@@ -3,16 +3,16 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieLoftSectionConnectSpanMixed,
   IAutoMovieLoftSectionJet,
-  IAutoMovieLoftSectionLegacy,
   IAutoMovieLoftSectionNative,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { jet as legacyJet } from "../engineLoftSectionLegacy/jet";
+import { jet as basisJet } from "../engineLoftSectionBasis/jet";
 import { jet as nativeJet } from "../engineLoftSectionNative/jet";
 
 import { withSectionReading } from "../withSectionReading";
 import { extension } from "./extension";
+import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
 
 const jets = AutoMovieGeometryLoftViewReadOperations.jets;
 
@@ -23,7 +23,7 @@ export function otherJet(
 ): IAutoMovieResult<IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionJet>, IAutoMovieGeometryError, null> {
   if (span.basis.kind === "view")
     return withSectionReading(jets(span.basis, station), nativeJet);
-  const basis: IAutoMovieLoftSectionLegacy.IPrepared = extension(
+  const basis: ILoftSectionBasis.IPrepared = extension(
     span,
     station,
     2,
@@ -33,6 +33,6 @@ export function otherJet(
     value: (
       phi: number,
     ): IAutoMovieResult<IAutoMovieLoftSectionJet, IAutoMovieGeometryError, null> =>
-      ({ success: true, value: legacyJet(basis, phi) }),
+      ({ success: true, value: basisJet(basis, phi) }),
   };
 }

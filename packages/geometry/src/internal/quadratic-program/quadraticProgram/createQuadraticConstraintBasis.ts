@@ -1,7 +1,7 @@
-import {
-  type IAutoMovieQuadraticConstraintBasis,
-  type IAutoMovieQuadraticRow,
-} from "@automovie/interface";
+import { type IAutoMovieQuadraticRow } from "@automovie/interface";
+import type {
+  IAutoMovieQuadraticConstraintBasis,
+} from "../../../math/algebra/IAutoMovieQuadraticConstraintBasis";
 
 /**
  * Factor a working transpose by column-pivoted Householder QR.

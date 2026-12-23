@@ -7,8 +7,6 @@ import type {
   IAutoMovieSolidIntersection,
   IAutoMovieSolidRail,
   IAutoMovieSolidRailPartWidth,
-  IAutoMovieSolidRailSolve,
-  IAutoMovieSolidRailSolveAtlasSection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -28,6 +26,8 @@ import { solidRailSection } from "./solidRailSection";
 import { solidRailSolveAtlas } from "./solidRailSolveAtlas";
 import { solidRailSolveProject } from "./solidRailSolveProject";
 import { solidRailSquare } from "./solidRailSquare";
+import type { ISolidRailSolve } from "./ISolidRailSolve";
+import type { ISolidRailSolveAtlasSection } from "./ISolidRailSolveAtlasSection";
 
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
@@ -372,7 +372,7 @@ export function solidRailExplain(
   }
   quantities.acrossY = across[0];
   quantities.acrossTheta = across[1];
-  let settled: IAutoMovieSolidRailSolveAtlasSection | null;
+  let settled: ISolidRailSolveAtlasSection | null;
   let cachedHostJet: IAutoMovieSolidSurface.IJet | null = null;
   let freshHostReportNumbers: Record<string, number> | undefined;
   const atlasJet: ISolidRailAtlasJet = { jet: null, warned: false };
@@ -388,7 +388,7 @@ export function solidRailExplain(
       for (const [key, value] of Object.entries(activeContact.hostRailNumbers))
         quantities["atlas." + key] = value;
   } else {
-    const report: IAutoMovieSolidRailSolve.IAtlasReport = {
+    const report: ISolidRailSolve.IAtlasReport = {
       reason: "",
       numbers: {},
     };

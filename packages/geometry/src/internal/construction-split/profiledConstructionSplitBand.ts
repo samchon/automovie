@@ -1,7 +1,6 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieConstructionBandProfile64,
-  IAutoMovieConstructionSplitBand,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -12,6 +11,9 @@ import { AutoMovieGeometrySolidBlendChain } from "../../geometry/solid/AutoMovie
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import type { IProfiledConstructionSplitBandMade } from "./IProfiledConstructionSplitBandMade";
 import { constructionSplitBandSections } from "./constructionSplitBandSections";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

@@ -2,12 +2,12 @@ import type {
   IAutoMovieRigSurfaceCurve,
   IAutoMovieSurfaceCurveRig,
   IAutoMovieSurfacePoint,
-  IAutoMovieSweepTransport,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { transportSweepSpine } from "../mesh-sweep/transportSweepSpine";
 import { RIG_SURFACE_CURVE_FLAT } from "./RIG_SURFACE_CURVE_FLAT";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Compile a network curve for per-pose evaluation. */
 export function rigSurfaceCurve(

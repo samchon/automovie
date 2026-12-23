@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitCompose,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplit } from "@automovie/interface";
 
 import { readGeometryRefusal } from "../test/engine/geometry/readGeometryRefusal";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { cutConstructionSplitCompose } from "./cutConstructionSplitCompose";
+import type {
+  IAutoMovieConstructionSplitCompose,
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
 
 /*
  * A cylinder of radius 9 mm straight down the z axis, its stations -12 to 60

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
 
 import { readQuadraticRefinementIntervals } from "./readQuadraticRefinementIntervals";
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 describe("readQuadraticRefinementIntervals", () => {
   test("groups rows by sorted normal and keeps the tightest endpoints", () => {

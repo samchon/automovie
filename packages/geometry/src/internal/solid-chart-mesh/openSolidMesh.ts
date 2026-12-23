@@ -6,12 +6,12 @@ import type {
   IAutoMovieResult,
   IAutoMovieSolidMesh,
   IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshIncidence,
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
 import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
 import type { IOpenSolidMeshEdge } from "./IOpenSolidMeshEdge";
+import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

@@ -4,11 +4,11 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { probeSolidMeshCorridor } from "./probeSolidMeshCorridor";
+import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

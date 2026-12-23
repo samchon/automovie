@@ -22,3 +22,8 @@ export * from "./AutoMovieGeometrySolidSplit";
 export * from "./AutoMovieGeometrySolidTraceSolve";
 export * from "./AutoMovieGeometrySolidTrim";
 export * from "./AutoMovieGeometrySolidVector";
+export type * from "./IAutoMovieSolidClip";
+export type * from "./IAutoMovieSolidMeshIncidence";
+export type * from "./IAutoMovieSolidMeshLoop";
+export type * from "./IAutoMovieSolidTraceLaw";
+export type * from "./IAutoMovieSolidTraceTrialTrial";

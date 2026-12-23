@@ -1,11 +1,9 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionSkinCut,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
 
 /**
  * Prepared skin cut together with lower-order root readers that avoid

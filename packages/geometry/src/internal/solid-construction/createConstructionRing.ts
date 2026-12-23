@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieConstructionRing,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidBody,
@@ -8,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
+import type { IAutoMovieConstructionRing } from "../../geometry/construction/IAutoMovieConstructionRing";
 
 export function createConstructionRing(
   body: IAutoMovieSolidBody.IBody,

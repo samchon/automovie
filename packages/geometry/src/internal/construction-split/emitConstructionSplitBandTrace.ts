@@ -1,7 +1,7 @@
+import type { IAutoMovieBlendColumn } from "@automovie/interface";
 import type {
-  IAutoMovieBlendColumn,
   IAutoMovieConstructionSplitBandTrace,
-} from "@automovie/interface";
+} from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
 
 export function emitConstructionSplitBandTrace(
   sink: IAutoMovieConstructionSplitBandTrace.Sink | undefined,

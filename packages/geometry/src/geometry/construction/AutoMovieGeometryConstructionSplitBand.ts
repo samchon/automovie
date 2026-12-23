@@ -5,8 +5,6 @@ import type {
   IAutoMovieBlendCrossJet,
   IAutoMovieConstructionBandProfile64,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitBand,
-  IAutoMovieConstructionSplitBandTrace,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -19,6 +17,8 @@ import { profiledConstructionSplitBand } from "../../internal/construction-split
 
 import { stripConstructionSplitBand } from "../../internal/construction-split/stripConstructionSplitBand";
 import { weightConstructionSplitBand } from "../../internal/construction-split/weightConstructionSplitBand";
+import type { IAutoMovieConstructionSplitBand } from "./IAutoMovieConstructionSplitBand";
+import type { IAutoMovieConstructionSplitBandTrace } from "./IAutoMovieConstructionSplitBandTrace";
 
 const railAtConstructionSplitBand = AutoMovieGeometryConstructionSplitOperations.railAtConstructionSplitBand;
 

@@ -1,11 +1,13 @@
 import type {
   IAutoMovieContourLoft64,
   IAutoMovieGeometryError,
-  IAutoMoviePlanContourSlabs64Props,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import type {
+  IAutoMoviePlanContourSlabs64Props,
+} from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Props";
 
 /** Address explicit intervals and events in the retained adjacent cuts. */
 export function admitContourBrackets64(

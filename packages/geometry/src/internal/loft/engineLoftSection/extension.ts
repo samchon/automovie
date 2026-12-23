@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieLoftSectionConnectSpanMixed,
-  IAutoMovieLoftSectionLegacy,
-} from "@automovie/interface";
+import type { IAutoMovieLoftSectionConnectSpanMixed } from "@automovie/interface";
 
-import { extend } from "../engineLoftSectionLegacy/extend";
+import { extend } from "../engineLoftSectionBasis/extend";
+import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
 
 /**
  * Prepare the basis law's quadratic station extension over a receiving span.
@@ -12,7 +10,7 @@ export function extension(
   span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
   order: 0 | 2,
-): IAutoMovieLoftSectionLegacy.IPrepared {
+): ILoftSectionBasis.IPrepared {
   const endpoint: IAutoMovieLoftSectionConnectSpanMixed["basis"] = span.basis;
   if (endpoint.kind !== "endpoint" || endpoint.field.kind !== "basis")
     throw new Error("The mixed extension has no actual basis endpoint2.");

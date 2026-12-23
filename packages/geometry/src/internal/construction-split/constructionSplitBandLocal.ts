@@ -3,8 +3,6 @@ import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeom
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBlendColumn,
-  IAutoMovieConstructionLocalScaleMinorant,
-  IAutoMovieConstructionSplitBandTrace,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -16,6 +14,12 @@ import { constructionSplitBandMonotone } from "./constructionSplitBandMonotone";
 import { emitConstructionSplitBandTrace } from "./emitConstructionSplitBandTrace";
 import { largestConstructionSplitBand } from "./largestConstructionSplitBand";
 import { targetsConstructionSplitBandTrace } from "./targetsConstructionSplitBandTrace";
+import type {
+  IAutoMovieConstructionLocalScaleMinorant,
+} from "../../geometry/construction/IAutoMovieConstructionLocalScaleMinorant";
+import type {
+  IAutoMovieConstructionSplitBandTrace,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

@@ -1,9 +1,9 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieConstructionSplitCompose,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type {
+  IAutoMovieConstructionSplitCompose,
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
 
 export function basisConstructionSplitCompose(
   frame: IAutoMovieConstructionSplitCompose.IBasisFrame,

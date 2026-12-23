@@ -2,7 +2,6 @@ import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovi
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionSeedTrace,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -15,6 +14,9 @@ import { CONSTRUCTION_SEEDS_STEPS } from "./CONSTRUCTION_SEEDS_STEPS";
 import { CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS } from "./CREATE_CONSTRUCTION_SEEDS_BACKTRACKINGS";
 import { CREATE_CONSTRUCTION_SEEDS_DECREASE } from "./CREATE_CONSTRUCTION_SEEDS_DECREASE";
 import { emitConstructionSeedTrace } from "./emitConstructionSeedTrace";
+import type {
+  IAutoMovieConstructionSeedTrace,
+} from "../../geometry/construction/IAutoMovieConstructionSeedTrace";
 
 const solidDomainContains = AutoMovieGeometrySolidTraceOperations.solidDomainContains;
 

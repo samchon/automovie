@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieCompileSweepGuideOutput } from "@automovie/interface";
 
 import { prepareGuideCorrection } from "./prepareGuideCorrection";
+import type {
+  IAutoMovieCompileSweepGuideOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepGuideOutput";
 
 /** A guide at `angle` whose radius is `radius(u)`. */
 function guide(

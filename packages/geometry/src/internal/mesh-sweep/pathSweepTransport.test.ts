@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieSweepPath,
-  IAutoMovieSweepTransport,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieSweepPath, IAutoMovieVector3 } from "@automovie/interface";
 
 import { pathSweepTransport } from "./pathSweepTransport";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** A transport writing `u` plus each slot's index into its output. */
 function counting(): IAutoMovieSweepTransport {

@@ -1,12 +1,12 @@
-import type { IAutoMovieSolidZip } from "@automovie/interface";
 
 import { solidCycleReduce } from "../solid-cycle/solidCycleReduce";
 import { SOLID_ZIP_TWO_PI } from "./SOLID_ZIP_TWO_PI";
 import { solidZipWrap } from "./solidZipWrap";
+import type { ISolidZip } from "./ISolidZip";
 
 export function solidZipIncreasing(
-  s: IAutoMovieSolidZip.ISequence,
-): IAutoMovieSolidZip.ISequence {
+  s: ISolidZip.ISequence,
+): ISolidZip.ISequence {
   const n: number = s.vertices.length;
 
   // The turning sense from the summed wrapped steps.

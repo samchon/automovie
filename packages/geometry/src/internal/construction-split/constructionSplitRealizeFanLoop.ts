@@ -1,13 +1,12 @@
 import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type {
-  IAutoMovieConstructionBandEdge,
-  IAutoMovieConstructionSplitBand,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionBandEdge, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { constructionSplitRealizeOnRing } from "./constructionSplitRealizeOnRing";
 import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieConicArcField,
-  IAutoMovieConicFieldJet,
-  IAutoMovieViewSectionField,
-} from "@automovie/interface";
+import type { IAutoMovieConicFieldJet, IAutoMovieViewSectionField } from "@automovie/interface";
 
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { curvatureProduct } from "./curvatureProduct";
+import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
 
 /** Remove the material clock by the normal shape-derivative formula. */
 export function lift(

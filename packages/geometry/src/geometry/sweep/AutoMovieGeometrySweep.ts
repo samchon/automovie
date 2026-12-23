@@ -1,9 +1,6 @@
 import {
   IAutoMovieMesh,
   type IAutoMovieBoneBuffer,
-  type IAutoMovieCompileSweepFeature,
-  type IAutoMovieCompileSweepFeatureOutput,
-  type IAutoMovieCompileSweepGuideOutput,
   type IAutoMovieFitSubdivisionLimit,
   type IAutoMovieGeometryError,
   type IAutoMovieHoldSurfaceGirths,
@@ -14,37 +11,26 @@ import {
   type IAutoMovieLocateSweepPoint,
   type IAutoMovieMapSurfaceTier,
   type IAutoMovieMeshSweep,
-  type IAutoMovieOrientSweep,
   type IAutoMovieParameterizeSweepSection,
-  type IAutoMoviePlanSurfaceRigPatches,
-  type IAutoMoviePlanSurfaceRigPatchesOutput,
   type IAutoMoviePoseSurfaceNetwork,
   type IAutoMoviePoseSweep,
-  type IAutoMoviePrepareSurfaceConstruction,
-  type IAutoMoviePreserveSweepVolume,
   type IAutoMovieResolvedBone,
   type IAutoMovieResult,
-  type IAutoMovieRigSurfaceBridge,
   type IAutoMovieRigSurfaceCurve,
   type IAutoMovieRigSurfaceNetwork,
   type IAutoMovieRigSweep,
-  type IAutoMovieSampleParameterSweep,
   type IAutoMovieSampleSurfaceNetwork,
   type IAutoMovieSampleSweepSection,
-  type IAutoMovieSolveSubdivisionLimit,
   type IAutoMovieSubdivisionParameter,
   type IAutoMovieSubdivisionStencil,
   type IAutoMovieSurfaceCage,
   type IAutoMovieSurfaceConstruction,
   type IAutoMovieSurfaceCoordinate,
   type IAutoMovieSurfaceCurveRig,
-  type IAutoMovieSurfaceLayout,
   type IAutoMovieSurfaceLocation,
   type IAutoMovieSurfaceNetwork,
-  type IAutoMovieSurfaceRegistry,
   type IAutoMovieSurfaceRig,
   type IAutoMovieSweep,
-  type IAutoMovieSweepOrientation,
   type IAutoMovieSweepPath,
   type IAutoMovieSweepRig,
   type IAutoMovieSweepSection,
@@ -52,7 +38,6 @@ import {
   type IAutoMovieSweepSectionSketch,
   type IAutoMovieSweepSpine,
   type IAutoMovieSweepSurface,
-  type IAutoMovieSweepTransport,
 } from "@automovie/interface";
 
 import { bufferBones as bufferBonesImplementation } from "../../internal/mesh-sweep/bufferBones";
@@ -100,6 +85,21 @@ import { measureSweepVolume as measureSweepVolumeImplementation } from "../../in
 import { momentSweepSections as momentSweepSectionsImplementation } from "../../internal/sweep-volume/momentSweepSections";
 import { preserveSweepVolume as preserveSweepVolumeImplementation } from "../../internal/sweep-volume/preserveSweepVolume";
 import { settleSweepVolume as settleSweepVolumeImplementation } from "../../internal/sweep-volume/settleSweepVolume";
+import type { IAutoMovieCompileSweepFeature } from "./IAutoMovieCompileSweepFeature";
+import type { IAutoMovieCompileSweepFeatureOutput } from "./IAutoMovieCompileSweepFeatureOutput";
+import type { IAutoMovieCompileSweepGuideOutput } from "./IAutoMovieCompileSweepGuideOutput";
+import type { IAutoMovieOrientSweep } from "./IAutoMovieOrientSweep";
+import type { IAutoMoviePlanSurfaceRigPatches } from "../surface/IAutoMoviePlanSurfaceRigPatches";
+import type { IAutoMoviePlanSurfaceRigPatchesOutput } from "../surface/IAutoMoviePlanSurfaceRigPatchesOutput";
+import type { IAutoMoviePrepareSurfaceConstruction } from "../surface/IAutoMoviePrepareSurfaceConstruction";
+import type { IAutoMoviePreserveSweepVolume } from "./IAutoMoviePreserveSweepVolume";
+import type { IAutoMovieRigSurfaceBridge } from "../surface/IAutoMovieRigSurfaceBridge";
+import type { IAutoMovieSampleParameterSweep } from "./IAutoMovieSampleParameterSweep";
+import type { IAutoMovieSolveSubdivisionLimit } from "./IAutoMovieSolveSubdivisionLimit";
+import type { IAutoMovieSurfaceLayout } from "../surface/IAutoMovieSurfaceLayout";
+import type { IAutoMovieSurfaceRegistry } from "../surface/IAutoMovieSurfaceRegistry";
+import type { IAutoMovieSweepOrientation } from "./IAutoMovieSweepOrientation";
+import type { IAutoMovieSweepTransport } from "./IAutoMovieSweepTransport";
 
 /** Public operations for Auto Movie Engine Sweep. */
 export namespace AutoMovieGeometrySweep {

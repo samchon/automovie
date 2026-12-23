@@ -1,6 +1,5 @@
 import { AutoMovieGeometrySolidMeshTessellate } from "../../geometry/solid/AutoMovieGeometrySolidMeshTessellate";
 import type {
-  IAutoMovieConstructionState,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieResult,
@@ -11,6 +10,7 @@ import type {
 
 import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
 import { closeConstructionSkinOwnedPoint } from "./closeConstructionSkinOwnedPoint";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 
 export function closeConstructionSkin(
   body: IAutoMovieSolidBody.IBody,

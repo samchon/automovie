@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { requireLoftSample } from "../../test/engine/geometry/requireLoftSample";
 import { describe, test } from "vitest";
-import type { IAutoMovieLoftSectionLegacy } from "@automovie/interface";
 
-import { jet as legacyJet } from "../engineLoftSectionLegacy/jet";
+import { jet as basisJet } from "../engineLoftSectionBasis/jet";
 import { jet as nativeJet } from "../engineLoftSectionNative/jet";
 import type { Family } from "./Family";
 import { familyJet } from "./familyJet";
+import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
 
 describe("familyJet", () => {
   test("reads a native family through the native section owner", () => {
@@ -20,7 +20,7 @@ describe("familyJet", () => {
     assert.deepEqual(requireLoftSample(familyJet(field), 0.7), requireLoftSample(nativeJet(field.inputs), 0.7));
   });
 
-  test("reads a basis family as a prepared legacy jet of its rows", () => {
+  test("reads a basis family as a prepared basis jet of its rows", () => {
     // An order-1 circle of radius 2: coefficient, slope and curvature rows.
     const rows: readonly [number[], number[], number[]] = [
       [2, 0],
@@ -28,7 +28,7 @@ describe("familyJet", () => {
       [0, 0],
     ];
     const field: Family = { kind: "basis", order: 1, rows };
-    const prepared: IAutoMovieLoftSectionLegacy.IPrepared = { kind: "jet", order: 1, rows };
-    assert.deepEqual(requireLoftSample(familyJet(field), 0.7), legacyJet(prepared, 0.7));
+    const prepared: ILoftSectionBasis.IPrepared = { kind: "jet", order: 1, rows };
+    assert.deepEqual(requireLoftSample(familyJet(field), 0.7), basisJet(prepared, 0.7));
   });
 });

@@ -1,6 +1,6 @@
-import { type IAutoMovieQuadraticState } from "@automovie/interface";
 
 import type { QuadraticData } from "./QuadraticData";
+import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 
 /** Allocate a zero search direction for a program's sizes. */
 export function createQuadraticDirection(

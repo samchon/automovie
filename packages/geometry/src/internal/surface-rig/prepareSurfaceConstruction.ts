@@ -1,5 +1,4 @@
 import type {
-  IAutoMoviePrepareSurfaceConstruction,
   IAutoMovieSurfaceConstruction,
   IAutoMovieSurfaceCurveRig,
   IAutoMovieSweepRig,
@@ -8,6 +7,9 @@ import type {
 import type { ISweepDomainPoint } from "../mesh-sweep/ISweepDomainPoint";
 import type { ISurfaceConstructionEntry } from "./ISurfaceConstructionEntry";
 import type { SurfaceConstructionWriter } from "./SurfaceConstructionWriter";
+import type {
+  IAutoMoviePrepareSurfaceConstruction,
+} from "../../geometry/surface/IAutoMoviePrepareSurfaceConstruction";
 
 /** Register observation writers and read them after the final rest solve. */
 export function prepareSurfaceConstruction(

@@ -1,11 +1,6 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  IAutoMovieConstructionSplitSeam,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { IPrepareSplitForkSkinFork } from "./IPrepareSplitForkSkinFork";
@@ -20,6 +15,9 @@ import { prepareSplitForkSkinMultiply } from "./prepareSplitForkSkinMultiply";
 import { prepareSplitForkSkinPlaneWindow } from "./prepareSplitForkSkinPlaneWindow";
 import { replaceConstructionSurfaceJet } from "./replaceConstructionSurfaceJet";
 import { stationWindow } from "./stationWindow";
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 

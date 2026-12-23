@@ -9,11 +9,11 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieResult,
   IAutoMovieBlendColumn,
-  IAutoMovieConstructionSplitBand,
-  IAutoMovieConstructionSplitBandTrace,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
+import type { IAutoMovieConstructionSplitBand } from "./IAutoMovieConstructionSplitBand";
+import type { IAutoMovieConstructionSplitBandTrace } from "./IAutoMovieConstructionSplitBandTrace";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

@@ -1,12 +1,9 @@
 import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
-import type {
-  IAutoMovieSolidBody,
-  IAutoMovieSolidClip,
-  IAutoMovieSolidCycle,
-} from "@automovie/interface";
+import type { IAutoMovieSolidBody, IAutoMovieSolidCycle } from "@automovie/interface";
 
 import type { ISolidClipPlaceBest } from "./ISolidClipPlaceBest";
 import { SOLID_CLIP_SNAP } from "./SOLID_CLIP_SNAP";
+import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
 
 const solidCycleDivide = AutoMovieGeometrySolidCycleOperations.solidCycleDivide;
 const solidCycleFoot = AutoMovieGeometrySolidCycleOperations.solidCycleFoot;

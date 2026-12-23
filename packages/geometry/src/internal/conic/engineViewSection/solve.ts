@@ -1,9 +1,4 @@
-import type {
-  IAutoMovieQuarters,
-  IAutoMovieRootSearch,
-  IAutoMovieViewSection,
-  IAutoMovieViewSectionRange,
-} from "@automovie/interface";
+import type { IAutoMovieQuarters, IAutoMovieRootSearch, IAutoMovieViewSection } from "@automovie/interface";
 
 import { searchIllinoisRoot } from "../../numeric-search/searchIllinoisRoot";
 import { fault } from "../engineViewSectionConic/fault";
@@ -13,6 +8,7 @@ import { ITERATIONS } from "./ITERATIONS";
 import type { Measured } from "./Measured";
 import { completed } from "./completed";
 import { range } from "./range";
+import type { IViewSectionRange } from "../engineViewSectionRange/IViewSectionRange";
 
 /** Solve the source section of a requested girth, or its reach diagnostic. */
 export function solve(
@@ -24,7 +20,7 @@ export function solve(
   const e: IAutoMovieQuarters<number> = box.extents;
   const W: number = e[0] + e[2];
   const D: number = e[1] + e[3];
-  const family: IAutoMovieViewSectionRange.IFamily =
+  const family: IViewSectionRange.IFamily =
     nearby(box, departures, girth);
   if (family.accepted !== undefined)
     return { section: completed(family.accepted.source), diagnostics: [] };
@@ -66,7 +62,7 @@ export function solve(
     // shoulder to read.
     const found: IAutoMovieRootSearch = searchIllinoisRoot(
       (x: number): number | null => {
-        const trial: IAutoMovieViewSectionRange.ITrial = family.at(x);
+        const trial: IViewSectionRange.ITrial = family.at(x);
         if (local && trial.fault !== null) return null;
         return trial.source.girth - girth;
       },

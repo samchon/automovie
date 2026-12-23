@@ -1,14 +1,10 @@
-import type {
-  IAutoMovieConicArc,
-  IAutoMovieConicHermite,
-  IAutoMovieConicHermiteField,
-  IAutoMoviePolarSector,
-} from "@automovie/interface";
+import type { IAutoMovieConicArc, IAutoMovieConicHermite, IAutoMoviePolarSector } from "@automovie/interface";
 
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { direction } from "./direction";
 import { logSum } from "./logSum";
 import { polarGeometry } from "./polarGeometry";
+import type { IAutoMovieConicHermiteField } from "../../../geometry/curve/IAutoMovieConicHermiteField";
 
 /**
  * Read the numeric phase geometry of a shared projective reading.

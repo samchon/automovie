@@ -1,7 +1,9 @@
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interface";
 
 import { createConstructionLocalScaleMinorantRefuse } from "./createConstructionLocalScaleMinorantRefuse";
+import type {
+  IAutoMovieConstructionLocalScaleMinorant,
+} from "../../geometry/construction/IAutoMovieConstructionLocalScaleMinorant";
 
 export function createConstructionLocalScaleMinorant(
   lastField: readonly number[],

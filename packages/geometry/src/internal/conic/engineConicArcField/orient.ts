@@ -1,7 +1,5 @@
-import type {
-  IAutoMovieAlgebra,
-  IAutoMovieConicArcField,
-} from "@automovie/interface";
+import type { IAutoMovieAlgebra } from "@automovie/interface";
+import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
 
 /** Reflect a selected end back to its original quarter chart. */
 export function orient<T>(

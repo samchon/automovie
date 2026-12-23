@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieSource,
-  IAutoMovieViewSection,
-  IAutoMovieViewSectionRange,
-} from "@automovie/interface";
+import type { IAutoMovieSource, IAutoMovieViewSection } from "@automovie/interface";
 
 import { ELLIPSE } from "../engineViewSection/ELLIPSE";
 import { fault } from "../engineViewSectionConic/fault";
 import { TOLERANCE } from "./TOLERANCE";
 import { measure } from "./measure";
+import type { IViewSectionRange } from "./IViewSectionRange";
 
 /**
  * Find a section near a requested girth.
@@ -19,18 +16,18 @@ export function nearby(
   box: IAutoMovieViewSection.IBox,
   departures: IAutoMovieViewSection.ISection["shoulders"],
   girth: number,
-): IAutoMovieViewSectionRange.IFamily {
-  const trials: Map<number, IAutoMovieViewSectionRange.ITrial> = new Map();
+): IViewSectionRange.IFamily {
+  const trials: Map<number, IViewSectionRange.ITrial> = new Map();
 
   /**
    * Read the family at a station.
    *
    * Public generic algebra callbacks never enter this numeric preparation.
    */
-  const at: IAutoMovieViewSectionRange.IFamily["at"] = (
+  const at: IViewSectionRange.IFamily["at"] = (
     shoulder: number,
-  ): IAutoMovieViewSectionRange.ITrial => {
-    const previous: IAutoMovieViewSectionRange.ITrial | undefined =
+  ): IViewSectionRange.ITrial => {
+    const previous: IViewSectionRange.ITrial | undefined =
       trials.get(shoulder);
     if (previous !== undefined) return previous;
     const source: IAutoMovieSource = measure(
@@ -39,7 +36,7 @@ export function nearby(
         (d: number): number => shoulder + d,
       ) as IAutoMovieViewSection.ISection["shoulders"],
     );
-    const result: IAutoMovieViewSectionRange.ITrial = {
+    const result: IViewSectionRange.ITrial = {
       source,
       fault: fault(source),
     };
@@ -51,19 +48,19 @@ export function nearby(
       (d: number): boolean => shoulder + d > 0 && shoulder + d < 1,
     );
   }
-  let range: IAutoMovieViewSectionRange.IFamily["range"] = null;
+  let range: IViewSectionRange.IFamily["range"] = null;
   if (allowed(ELLIPSE)) {
-    const anchor: IAutoMovieViewSectionRange.ITrial = at(ELLIPSE);
+    const anchor: IViewSectionRange.ITrial = at(ELLIPSE);
     if (anchor.fault === null) {
       if (Math.abs(anchor.source.girth - girth) <= TOLERANCE)
         return { range: null, accepted: anchor, at };
       const probe: number =
         girth < anchor.source.girth ? ELLIPSE / 2 : (ELLIPSE + 1) / 2;
       if (allowed(probe)) {
-        const other: IAutoMovieViewSectionRange.ITrial = at(probe);
-        const low: IAutoMovieViewSectionRange.ITrial =
+        const other: IViewSectionRange.ITrial = at(probe);
+        const low: IViewSectionRange.ITrial =
           probe < ELLIPSE ? other : anchor;
-        const high: IAutoMovieViewSectionRange.ITrial =
+        const high: IViewSectionRange.ITrial =
           probe < ELLIPSE ? anchor : other;
         if (
           other.fault === null &&

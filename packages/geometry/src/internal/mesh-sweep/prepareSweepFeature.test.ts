@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieCompileSweepFeatureOutput, IAutoMovieSweep } from "@automovie/interface";
+import type { IAutoMovieSweep } from "@automovie/interface";
 
 import { prepareSweepFeature } from "./prepareSweepFeature";
+import type {
+  IAutoMovieCompileSweepFeatureOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
 
 const UNIT = { length: 1, radius: 1 };
 const FLAT = (): number => 0;

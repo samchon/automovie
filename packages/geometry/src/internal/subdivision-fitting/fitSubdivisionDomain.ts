@@ -7,7 +7,6 @@ import { refineSubdivisionStencils } from "./refineSubdivisionStencils";
 import type {
   IAutoMovieFitSubdivisionDomain,
   IAutoMovieQuadraticRow,
-  IAutoMovieSolveQuadraticProgram,
   IAutoMovieSubdivisionLevel,
   IAutoMovieSubdivisionStencil,
 } from "@automovie/interface";
@@ -15,6 +14,7 @@ import type {
 import type { IFitSubdivisionDomainEquality } from "./IFitSubdivisionDomainEquality";
 
 import { subdivisionBendingRows } from "./subdivisionBendingRows";
+import type { IAutoMovieSolveQuadraticProgram } from "../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 export function fitSubdivisionDomain(
   props: IAutoMovieFitSubdivisionDomain.IProps,

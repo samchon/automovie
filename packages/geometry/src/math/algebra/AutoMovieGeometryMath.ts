@@ -6,23 +6,13 @@ import {
   type IAutoMovieClosestSegmentPoints,
   type IAutoMovieColor,
   type IAutoMovieCreateQuadraticFactor,
-  type IAutoMovieCreateQuadraticMemory,
   type IAutoMovieError,
   type IAutoMovieFitRigidMeshTransform,
   type IAutoMovieHullEdge,
   type IAutoMovieJacobianCofactor,
-  type IAutoMovieMeasureQuadraticState,
   type IAutoMovieQrDesignBudget,
   type IAutoMovieQrDesignReduction,
-  type IAutoMovieQuadraticConicProgram,
-  type IAutoMovieQuadraticConstraintBasis,
-  type IAutoMovieQuadraticPolishingResult,
-  type IAutoMovieQuadraticRefinementInterval,
-  type IAutoMovieQuadraticRefinementOptions,
-  type IAutoMovieQuadraticRefinementResult,
   type IAutoMovieQuadraticRow,
-  type IAutoMovieQuadraticState,
-  type IAutoMovieQuadraticWorkingSetStep,
   type IAutoMovieQuaternion,
   type IAutoMovieResolvedPhysicalVertices,
   type IAutoMovieResult,
@@ -34,8 +24,6 @@ import {
   type IAutoMovieSingularDecomposition,
   type IAutoMovieSingularMatrixBudget,
   type IAutoMovieSolveBoundedDisplacement,
-  type IAutoMovieSolveQuadraticKernel,
-  type IAutoMovieSolveQuadraticProgram,
   type IAutoMovieSubjectBox,
   type IAutoMovieSwingTwistResult,
   type IAutoMovieTetrahedralizedMesh,
@@ -162,6 +150,18 @@ import {
   segmentSegmentDistance as segmentSegmentDistanceImplementation,
 } from "../../internal/segment-geometry/segmentDistanceOperations";
 import { kaiserBesselI0 as kaiserBesselI0Implementation } from "../../internal/special-functions/bessel";
+import type { IAutoMovieCreateQuadraticMemory } from "./IAutoMovieCreateQuadraticMemory";
+import type { IAutoMovieMeasureQuadraticState } from "./IAutoMovieMeasureQuadraticState";
+import type { IAutoMovieQuadraticConicProgram } from "./IAutoMovieQuadraticConicProgram";
+import type { IAutoMovieQuadraticConstraintBasis } from "./IAutoMovieQuadraticConstraintBasis";
+import type { IAutoMovieQuadraticPolishingResult } from "./IAutoMovieQuadraticPolishingResult";
+import type { IAutoMovieQuadraticRefinementInterval } from "./IAutoMovieQuadraticRefinementInterval";
+import type { IAutoMovieQuadraticRefinementOptions } from "./IAutoMovieQuadraticRefinementOptions";
+import type { IAutoMovieQuadraticRefinementResult } from "./IAutoMovieQuadraticRefinementResult";
+import type { IAutoMovieQuadraticState } from "./IAutoMovieQuadraticState";
+import type { IAutoMovieQuadraticWorkingSetStep } from "./IAutoMovieQuadraticWorkingSetStep";
+import type { IAutoMovieSolveQuadraticKernel } from "./IAutoMovieSolveQuadraticKernel";
+import type { IAutoMovieSolveQuadraticProgram } from "./IAutoMovieSolveQuadraticProgram";
 
 /** Public operations for Auto Movie Engine Math. */
 export namespace AutoMovieGeometryMath {

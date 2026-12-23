@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieSampleParameterSweep,
-  IAutoMovieSweepSection,
-  IAutoMovieSweepSurface,
-} from "@automovie/interface";
+import type { IAutoMovieSweepSection, IAutoMovieSweepSurface } from "@automovie/interface";
 
 import { sampleParameterSweep } from "./sampleParameterSweep";
+import type { IAutoMovieSampleParameterSweep } from "../../geometry/sweep/IAutoMovieSampleParameterSweep";
 
 /** A sweep whose unscaled shape at (u, v) is (2 u + 1, v). */
 function linear(reads: Array<[number, number]> = []): IAutoMovieSweepSurface {

@@ -4,13 +4,7 @@ import {
   type IAutoMovieContourLoftCurves64,
   type IAutoMovieContourLoftEmission64,
   type IAutoMovieContourLoftSink64,
-  type IAutoMovieContourLoftWork64,
-  type IAutoMovieMeasureContourFace64,
-  type IAutoMoviePlanContourWalks64Plans,
-  type IAutoMoviePrepareContourBoundaries64,
-  type IAutoMoviePrepareContourDocument64Document,
   type IAutoMovieSampleContourRing64,
-  type IAutoMovieSplitContourLeaf64,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
@@ -31,6 +25,18 @@ import { prepareContourDocument64 } from "./prepareContourDocument64";
 import { sampleContourRing64 } from "./sampleContourRing64";
 import { splitContourLeaf64 } from "./splitContourLeaf64";
 import { tessellateContourStrip64 } from "./tessellateContourStrip64";
+import type {
+  IAutoMoviePlanContourWalks64Plans,
+} from "../../../geometry/curve/IAutoMoviePlanContourWalks64Plans";
+import type {
+  IAutoMoviePrepareContourBoundaries64,
+} from "../../../geometry/curve/IAutoMoviePrepareContourBoundaries64";
+import type {
+  IAutoMoviePrepareContourDocument64Document,
+} from "../../../geometry/curve/IAutoMoviePrepareContourDocument64Document";
+import type { IAutoMovieMeasureContourFace64 } from "../../../geometry/curve/IAutoMovieMeasureContourFace64";
+import type { IAutoMovieSplitContourLeaf64 } from "../../../geometry/curve/IAutoMovieSplitContourLeaf64";
+import type { IContourLoftWork64 } from "./IContourLoftWork64";
 
 /**
  * Generate indexed loft strips from cubic sections and declared topology.
@@ -70,12 +76,12 @@ export function generateContourLoft64(
     IAutoMovieContourLoft64.IResult["stripObservations"]
   > = [];
   const vertexMap: Map<string, number> = new Map();
-  const owners: Map<AutoMovieVector3Tuple, IAutoMovieContourLoftWork64.IRing> = new Map();
+  const owners: Map<AutoMovieVector3Tuple, IContourLoftWork64.IRing> = new Map();
   const keys: Map<AutoMovieVector3Tuple, string> = new Map();
   const phases: Map<Readonly<AutoMovieVector3Tuple>, number> = new Map();
   const leaves: Map<AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64.ILeaf> = new Map();
   function register(
-    ring: IAutoMovieContourLoftWork64.IRing,
+    ring: IContourLoftWork64.IRing,
     knot: IAutoMovieContourLoftCurves64.IKnot,
   ): void {
     owners.set(knot.p, ring);
@@ -84,22 +90,22 @@ export function generateContourLoft64(
     if (knot.leaf !== undefined) leaves.set(knot.p, knot.leaf);
   }
   const sampleToleranceMm: number = input.chordToleranceMm;
-  const allRings: IAutoMovieContourLoftWork64.IRing[][] = document.slices.map(
+  const allRings: IContourLoftWork64.IRing[][] = document.slices.map(
     (
       slice: GenerateContourLoft64Slice,
       si: number,
-    ): IAutoMovieContourLoftWork64.IRing[] =>
+    ): IContourLoftWork64.IRing[] =>
       slice.loops.map((
         loop: GenerateContourLoft64Observation,
         li: number,
-      ): IAutoMovieContourLoftWork64.IRing => {
+      ): IContourLoftWork64.IRing => {
         const sampled: IAutoMovieSampleContourRing64.IResult =
           sampleContourRing64(loop.curve, sampleToleranceMm);
         const { knots, unsupported }: typeof sampled = sampled;
         const points: AutoMovieVector3Tuple[] = knots.map(
           (knot: IAutoMovieContourLoftCurves64.IKnot): AutoMovieVector3Tuple => knot.p,
         );
-        const ring: IAutoMovieContourLoftWork64.IRing = {
+        const ring: IContourLoftWork64.IRing = {
           id: `${sampled.name || "unresolved"}.section.${si}.loop.${li}`,
           points: loop.winding < 0 ? [...points].reverse() : points,
           winding: loop.winding,
@@ -144,7 +150,7 @@ export function generateContourLoft64(
     b: AutoMovieVector3Tuple,
     t: number,
   ): void {
-    const owner: IAutoMovieContourLoftWork64.IRing | undefined = owners.get(a);
+    const owner: IContourLoftWork64.IRing | undefined = owners.get(a);
     if (!owner || owners.get(b) !== owner)
       throw new Error(
         "A branch slit selected an artificial bridge instead of a generating contour",
@@ -259,16 +265,16 @@ export function generateContourLoft64(
       keys.set(p, key);
     }
   }
-  const walks: IAutoMoviePlanContourWalks64Plans<IAutoMovieContourLoftWork64.IRing> = planContourWalks64(
+  const walks: IAutoMoviePlanContourWalks64Plans<IContourLoftWork64.IRing> = planContourWalks64(
     (
       point: AutoMovieVector3Tuple,
-    ): IAutoMovieContourLoftWork64.IRing | undefined =>
+    ): IContourLoftWork64.IRing | undefined =>
       owners.get(point),
     (point: AutoMovieVector3Tuple): string | undefined => keys.get(point),
     inserted,
   );
   const sourceOrdinalBySlab: Map<number, number> = new Map();
-  const plans: IAutoMovieContourLoftWork64.ISlab[] = planContourSlabs64(
+  const plans: IContourLoftWork64.ISlab[] = planContourSlabs64(
     {
       slices: document.slices,
       rings: allRings,
@@ -280,7 +286,7 @@ export function generateContourLoft64(
     document.intervalSlabs,
   );
 
-  const prepared: IAutoMoviePrepareContourBoundaries64.IResult<IAutoMovieContourLoftWork64.IGroup> =
+  const prepared: IAutoMoviePrepareContourBoundaries64.IResult<IContourLoftWork64.IGroup> =
     prepareContourBoundaries64(
       plans,
       allRings,
@@ -300,8 +306,8 @@ export function generateContourLoft64(
   contourMutable = false;
   for (const plan of plans)
     for (const [groupIndex, group] of plan.groups.entries()) {
-      const a: IAutoMovieContourLoftWork64.IRing[] = allRings[plan.k - 1],
-        b: IAutoMovieContourLoftWork64.IRing[] = allRings[plan.k];
+      const a: IContourLoftWork64.IRing[] = allRings[plan.k - 1],
+        b: IContourLoftWork64.IRing[] = allRings[plan.k];
       function reportUnresolved(reason?: string): void {
       const interval: number | undefined = sourceOrdinalBySlab.get(plan.k);
       unresolved.push({
@@ -392,12 +398,12 @@ export function generateContourLoft64(
                 ? e.upperLinkComponents === 0
                 : e.lowerLinkComponents === 0),
           );
-          const rings: IAutoMovieContourLoftWork64.IRing[] = upward
+          const rings: IContourLoftWork64.IRing[] = upward
             ? group.a.map(
-                (i: number): IAutoMovieContourLoftWork64.IRing => a[i],
+                (i: number): IContourLoftWork64.IRing => a[i],
               )
             : group.b.map(
-                (i: number): IAutoMovieContourLoftWork64.IRing => b[i],
+                (i: number): IContourLoftWork64.IRing => b[i],
               );
           if (extrema.length === 1 && rings.length === 1) {
             const p: AutoMovieVector3Tuple = extrema[0].point!;

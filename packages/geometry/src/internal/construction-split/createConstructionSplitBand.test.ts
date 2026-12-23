@@ -1,10 +1,13 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplitBand, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { createConstructionSplitBand } from "./createConstructionSplitBand";
 import { createConstructionSplitBandBuild } from "./createConstructionSplitBandBuild";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

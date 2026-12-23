@@ -1,8 +1,9 @@
-import type { IAutoMovieSweepRotation } from "@automovie/interface";
+import type { ISweepRotation } from "./ISweepRotation";
+
 
 /** Scale a quaternion to unit length in place; a zero quaternion becomes the identity. */
 export function normalizeQuaternionRow(
-  q: IAutoMovieSweepRotation.INormalizeQ,
+  q: ISweepRotation.INormalizeQ,
   i: number,
 ): void {
   const size: number = Math.hypot(q[i]!, q[i + 1]!, q[i + 2]!, q[i + 3]!);

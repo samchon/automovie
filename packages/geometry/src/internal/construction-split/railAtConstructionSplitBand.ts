@@ -1,8 +1,7 @@
+import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 import type {
   IAutoMovieConstructionSplitBand,
-  IAutoMovieGeometryError,
-  IAutoMovieResult,
-} from "@automovie/interface";
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 
 export function railAtConstructionSplitBand(
   side: IAutoMovieConstructionSplitBand.ISide,

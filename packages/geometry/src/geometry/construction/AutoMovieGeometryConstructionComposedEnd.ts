@@ -1,6 +1,5 @@
 import type {
   IAutoMovieConstructionComposedEnd,
-  IAutoMovieConstructionSkinCut,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -8,6 +7,7 @@ import type {
 
 import { createConstructionComposedEnd } from "../../internal/construction-split/createConstructionComposedEnd";
 import { sectionConstructionComposedEnd } from "../../internal/construction-split/sectionConstructionComposedEnd";
+import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
 
 /**
  * An end composed of its children's sections in one plane

@@ -1,7 +1,6 @@
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionWidths,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidIntersection,
@@ -9,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
 
 /*
  * The turn between the outward normals of the result's two faces at a traced

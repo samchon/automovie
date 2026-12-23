@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IAutoMovieConicArcField } from "@automovie/interface";
 
 import { lift } from "./lift";
+import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
 
 const phi: number = 0.6;
 const c: number = Math.cos(phi);

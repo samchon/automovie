@@ -10,9 +10,6 @@ import type {
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitCompose,
-  IAutoMovieConstructionSplitSeam,
-  IAutoMovieConstructionState,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
@@ -57,6 +54,13 @@ import { createConstructionSplitBand } from "./createConstructionSplitBand";
 import { prepareSplitRailVertices } from "./prepareSplitRailVertices";
 import { profileKnotFromValley } from "./profileKnotFromValley";
 import { publishChildRail } from "./publishChildRail";
+import type {
+  IAutoMovieConstructionSplitCompose,
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;

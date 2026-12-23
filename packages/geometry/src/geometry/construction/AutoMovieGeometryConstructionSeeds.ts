@@ -1,6 +1,5 @@
 import type {
   IAutoMovieConstructionSeed,
-  IAutoMovieConstructionSeedTrace,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidIntersection,
@@ -10,6 +9,7 @@ import type {
 import { CONSTRUCTION_SEEDS_GRID } from "../../internal/solid-construction/CONSTRUCTION_SEEDS_GRID";
 import { CONSTRUCTION_SEEDS_STEPS } from "../../internal/solid-construction/CONSTRUCTION_SEEDS_STEPS";
 import { createConstructionSeeds } from "../../internal/solid-construction/createConstructionSeeds";
+import type { IAutoMovieConstructionSeedTrace } from "./IAutoMovieConstructionSeedTrace";
 
 /**
  * A join's seed record as the trace's seed

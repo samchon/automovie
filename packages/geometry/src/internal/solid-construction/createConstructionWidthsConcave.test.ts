@@ -3,12 +3,12 @@ import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionWidths,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { createConstructionWidthsConcave } from "./createConstructionWidthsConcave";
+import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
 
 describe("createConstructionWidthsConcave", () => {
   const R: number = 4;

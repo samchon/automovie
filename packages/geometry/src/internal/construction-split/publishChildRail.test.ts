@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { ISplitRailVertices } from "./ISplitRailVertices";
-import type {
-  IAutoMovieConstructionState,
-  IAutoMovieLoftChain,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieLoftChain, IAutoMovieSolidBody, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
 import { publishChildRail } from "./publishChildRail";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 
 describe("publishChildRail", () => {
   const turn: number = 2 * Math.PI;

@@ -1,13 +1,11 @@
 import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
-import type {
-  IAutoMovieConicHermite,
-  IAutoMovieConicHermiteField,
-} from "@automovie/interface";
+import type { IAutoMovieConicHermite } from "@automovie/interface";
 
 import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { projective } from "../engineConicHermiteField/projective";
 import type { Located } from "./Located";
+import type { IAutoMovieConicHermiteField } from "../../../geometry/curve/IAutoMovieConicHermiteField";
 
 const LN3: number = Math.log(3);
 const LOG_RANGE: number = Math.log(Number.MAX_VALUE) -

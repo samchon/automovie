@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBoneBuffer,
-  IAutoMoviePlanSurfaceRigPatchesOutput,
   IAutoMovieResolvedBone,
   IAutoMovieRigSurfaceNetwork,
   IAutoMovieSubdivisionStencil,
@@ -11,9 +10,7 @@ import type {
   IAutoMovieSurfaceCurveRig,
   IAutoMovieSurfaceNetwork,
   IAutoMovieSurfacePoint,
-  IAutoMovieSurfaceRegistry,
   IAutoMovieSurfaceRig,
-  IAutoMovieSurfaceSample,
   IAutoMovieSweepBinding,
   IAutoMovieSweepRig,
   IAutoMovieVector3,
@@ -36,6 +33,11 @@ import { prepareSurfaceConstruction } from "./prepareSurfaceConstruction";
 import { reachSurfaceCell } from "./reachSurfaceCell";
 import { registerSurfaceVertices } from "./registerSurfaceVertices";
 import { rigSurfaceCurve } from "./rigSurfaceCurve";
+import type {
+  IAutoMoviePlanSurfaceRigPatchesOutput,
+} from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatchesOutput";
+import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
+import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
 
 /** Compile a tier's rest cage and fixed topology for repeated posing. */
 export function rigSurfaceNetwork(

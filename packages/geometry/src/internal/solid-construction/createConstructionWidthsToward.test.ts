@@ -3,12 +3,12 @@ import { describe, test } from "vitest";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionWidths,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
 import { createConstructionWidthsToward } from "./createConstructionWidthsToward";
+import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
 
 describe("createConstructionWidthsToward", () => {
   const surface = (jet: IAutoMovieSolidSurface.IJet, orientation: 1 | -1): IAutoMovieSolidSurface => ({

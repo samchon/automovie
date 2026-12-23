@@ -4,10 +4,10 @@ import { describe, test } from "vitest";
 import { createConstructionWidths } from "./createConstructionWidths";
 import type {
   IAutoMovieConstructionWidth,
-  IAutoMovieConstructionWidths,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
+import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

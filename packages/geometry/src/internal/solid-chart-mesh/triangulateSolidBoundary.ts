@@ -5,7 +5,6 @@ import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
   IAutoMovieResult,
-  IAutoMovieSolidMeshIncidence,
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
@@ -16,6 +15,7 @@ import { triangulateSolidBoundaryIdentity } from "./triangulateSolidBoundaryIden
 import { triangulateSolidBoundaryLocality } from "./triangulateSolidBoundaryLocality";
 import { triangulateSolidBoundaryRepresented } from "./triangulateSolidBoundaryRepresented";
 import { triangulateSolidBoundarySeparable } from "./triangulateSolidBoundarySeparable";
+import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 type IBinaryMinHeap<T> = AutoMovieGeometryPriorityQueueOperations.IBinaryMinHeap<T>;

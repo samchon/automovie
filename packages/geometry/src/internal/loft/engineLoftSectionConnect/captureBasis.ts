@@ -1,17 +1,15 @@
-import type {
-  IAutoMovieLoftChain,
-  IAutoMovieLoftSectionLegacy,
-} from "@automovie/interface";
+import type { IAutoMovieLoftChain } from "@automovie/interface";
 
-import { prepare } from "../engineLoftSectionLegacy/prepare";
+import { prepare } from "../engineLoftSectionBasis/prepare";
 import type { Basis } from "./Basis";
+import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
 
 /** Capture a complete basis endpoint as functions, not phase samples. */
 export function captureBasis(
   chain: IAutoMovieLoftChain,
   station: number,
 ): Basis {
-  const prepared: IAutoMovieLoftSectionLegacy.IPrepared = prepare(
+  const prepared: ILoftSectionBasis.IPrepared = prepare(
     chain,
     station,
     2,

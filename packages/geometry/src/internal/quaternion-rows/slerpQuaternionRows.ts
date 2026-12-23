@@ -1,7 +1,7 @@
-import type { IAutoMovieSweepRotation } from "@automovie/interface";
 
 import { QUATERNION_NLERP_DOT_THRESHOLD } from "../rotation/QUATERNION_NLERP_DOT_THRESHOLD";
 import { normalizeQuaternionRow } from "./normalizeQuaternionRow";
+import type { ISweepRotation } from "./ISweepRotation";
 
 /** Write the spherical interpolation from `a` to `b` at `t`, along the shorter arc. */
 export function slerpQuaternionRows(
@@ -10,7 +10,7 @@ export function slerpQuaternionRows(
   b: ArrayLike<number>,
   bi: number,
   t: number,
-  out: IAutoMovieSweepRotation.ISlerpOut,
+  out: ISweepRotation.ISlerpOut,
   oi: number,
 ): void {
   const ax: number = a[ai]!;

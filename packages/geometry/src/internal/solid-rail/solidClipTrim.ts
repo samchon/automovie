@@ -4,13 +4,13 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidBody,
-  IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
 } from "@automovie/interface";
 
 import type { SolidClipDisposition } from "./SolidClipDisposition";
 import { solidClipClip } from "./solidClipClip";
 import { solidClipClipPair } from "./solidClipClipPair";
+import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const nearestCycle = AutoMovieGeometryScalarArithmeticOperations.nearestCycle;

@@ -1,9 +1,6 @@
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceLaw,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
 
 /*
  * The 4 by 4 Jacobian by rows: the meeting's three, then the parameter's.

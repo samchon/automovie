@@ -1,6 +1,6 @@
-import type { IAutoMovieSolveSubdivisionLimit } from "@automovie/interface";
 
 import { SOLVE_SUBDIVISION_LIMIT_TOLERANCE } from "./SOLVE_SUBDIVISION_LIMIT_TOLERANCE";
+import type { IAutoMovieSolveSubdivisionLimit } from "../../geometry/sweep/IAutoMovieSolveSubdivisionLimit";
 
 /**
  * Fit Catmull-Clark controls in place while keeping pinned targets.

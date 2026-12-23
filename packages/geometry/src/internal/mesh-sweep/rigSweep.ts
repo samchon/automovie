@@ -4,11 +4,9 @@ import type {
   IAutoMovieRigSweep,
   IAutoMovieSweep,
   IAutoMovieSweepFrame,
-  IAutoMovieSweepOrientation,
   IAutoMovieSweepRig,
   IAutoMovieSweepSection,
   IAutoMovieSweepSurface,
-  IAutoMovieSweepTransport,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -27,6 +25,8 @@ import { compileSweep } from "./compileSweep";
 import { orientSweep } from "./orientSweep";
 import { sampleParameterSweep } from "./sampleParameterSweep";
 import { transportSweepSpine } from "./transportSweepSpine";
+import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Prepare a sweep rig open for sample registration. */
 export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {

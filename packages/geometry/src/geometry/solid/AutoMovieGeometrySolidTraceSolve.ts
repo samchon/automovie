@@ -5,7 +5,6 @@ import type {
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceLaw,
 } from "@automovie/interface";
 
 import { SOLID_TRACE_SOLVE_HALVINGS } from "../../internal/solid-trace/SOLID_TRACE_SOLVE_HALVINGS";
@@ -14,6 +13,7 @@ import { SOLID_TRACE_SOLVE_SWITCHES } from "../../internal/solid-trace/SOLID_TRA
 import { solidTraceSolveAdvance } from "../../internal/solid-trace/solidTraceSolveAdvance";
 import { solidTraceSolveShifted } from "../../internal/solid-trace/solidTraceSolveShifted";
 import { solidTraceSolveSolve } from "../../internal/solid-trace/solidTraceSolveSolve";
+import type { IAutoMovieSolidTraceLaw } from "./IAutoMovieSolidTraceLaw";
 
 /**
  * The meeting points of an intersection trace

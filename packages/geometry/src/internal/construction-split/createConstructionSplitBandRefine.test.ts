@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplitBand, IAutoMovieConstructionSplitSeam, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieSolidSurface } from "@automovie/interface";
 
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { createConstructionSplitBandRefine } from "./createConstructionSplitBandRefine";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
 
 const circle = (r: number): IAutoMovieSolidSurface =>
   ({

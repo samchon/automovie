@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64, IAutoMovieRefineContourInteractions64Ring } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64 } from "@automovie/interface";
 
 import { refineContourInteractions64 } from "./refineContourInteractions64";
+import type {
+  IAutoMovieRefineContourInteractions64Ring,
+} from "../../../geometry/curve/IAutoMovieRefineContourInteractions64Ring";
 
 type Ring = IAutoMovieRefineContourInteractions64Ring;
 // Rings in the plane y = 0, given by (x, z).

@@ -1,10 +1,7 @@
-import type {
-  IAutoMovieAlgebra,
-  IAutoMovieConicHermite,
-  IAutoMovieConicHermiteField,
-} from "@automovie/interface";
+import type { IAutoMovieAlgebra, IAutoMovieConicHermite } from "@automovie/interface";
 
 import { sumAtMaximum } from "./sumAtMaximum";
+import type { IAutoMovieConicHermiteField } from "../../../geometry/curve/IAutoMovieConicHermiteField";
 
 /**
  * Read the rational cubic point at a log-odds clock or an endpoint.

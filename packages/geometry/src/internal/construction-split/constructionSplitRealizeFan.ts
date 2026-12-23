@@ -11,10 +11,6 @@ import type {
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitBand,
-  IAutoMovieConstructionSplitCompose,
-  IAutoMovieConstructionSplitSeam,
-  IAutoMovieConstructionState,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
@@ -58,6 +54,16 @@ import { fanConstructionSplitBand } from "./fanConstructionSplitBand";
 import { prepareSplitRailVertices } from "./prepareSplitRailVertices";
 import { profileKnotFromValley } from "./profileKnotFromValley";
 import { publishChildRail } from "./publishChildRail";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type {
+  IAutoMovieConstructionSplitCompose,
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const nearestCycle = AutoMovieGeometryScalarArithmeticOperations.nearestCycle;

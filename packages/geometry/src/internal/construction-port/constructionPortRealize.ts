@@ -16,8 +16,6 @@ import type {
   IAutoMovieConstructionPortCurve,
   IAutoMovieConstructionPortField,
   IAutoMovieConstructionPortLoop,
-  IAutoMovieConstructionSplitBand,
-  IAutoMovieConstructionState,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieResult,
@@ -45,6 +43,10 @@ import { collarConstructionPortRings } from "./collarConstructionPortRings";
 import { createConstructionPortBand } from "./createConstructionPortBand";
 
 import { shearConstructionPortHost } from "./shearConstructionPortHost";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;

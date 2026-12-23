@@ -17,7 +17,6 @@ import type {
   IAutoMovieSolidMeshConstraints,
   IAutoMovieSolidRail,
   IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceLaw,
   IAutoMovieSolidTrim,
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
@@ -51,6 +50,7 @@ import { solidTrimCreate } from "../solid-rail/solidTrimCreate";
 import { requireGeometryValue } from "../test/engine/geometry/requireGeometryValue";
 import { solidIntersectionTraceCreate } from "./solidIntersectionTraceCreate";
 import { solidTraceSolveSolveOn } from "./solidTraceSolveSolveOn";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
 
 const controls0 = AutoMovieGeometryLoftSectionNativeOperations.controls0;
 const solidMeshTessellatePoint = AutoMovieGeometrySolidMeshOperations.solidMeshTessellatePoint;

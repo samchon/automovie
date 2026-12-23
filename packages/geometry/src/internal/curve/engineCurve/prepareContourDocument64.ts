@@ -1,10 +1,10 @@
-import type {
-  IAutoMovieContourLoft64,
-  IAutoMoviePrepareContourDocument64Document,
-} from "@automovie/interface";
+import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
 import { admitContourDocument64 } from "./admitContourDocument64";
+import type {
+  IAutoMoviePrepareContourDocument64Document,
+} from "../../../geometry/curve/IAutoMoviePrepareContourDocument64Document";
 
 /** Prepare the section document required by a contour geometry reader. */
 export function prepareContourDocument64(

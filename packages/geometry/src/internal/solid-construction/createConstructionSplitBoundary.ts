@@ -7,9 +7,7 @@ import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovi
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitCompose,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieResult,
@@ -19,6 +17,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
+import type {
+  IAutoMovieConstructionSplitCompose,
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 const createConstructionSkinCut = AutoMovieGeometryConstructionSkinOperations.createConstructionSkinCut;

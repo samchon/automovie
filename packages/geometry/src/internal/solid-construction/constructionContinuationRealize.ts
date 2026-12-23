@@ -3,7 +3,6 @@ import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/A
 import type {
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionNode,
-  IAutoMovieConstructionState,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieResult,
@@ -18,6 +17,7 @@ import { constructionBridgeRealize } from "./constructionBridgeRealize";
 import { createConstructionRing } from "./createConstructionRing";
 
 import { signConstructionContinuation } from "./signConstructionContinuation";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;

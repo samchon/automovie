@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieConstructionSplitSeam } from "@automovie/interface";
 
 import { constructionSplitRealizeOnSeam } from "./constructionSplitRealizeOnSeam";
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
 
 describe("constructionSplitRealizeOnSeam", () => {
   // A seam 10 mm long whose unit-speed tangent is +x and whose bend is +y.

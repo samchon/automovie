@@ -1,10 +1,7 @@
-import type {
-  IAutoMovieConstructionState,
-  IAutoMovieSolidBody,
-  IAutoMovieSolidCycle,
-} from "@automovie/interface";
+import type { IAutoMovieSolidBody, IAutoMovieSolidCycle } from "@automovie/interface";
 
 import { solidCycleCopy } from "../solid-cycle/solidCycleCopy";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 
 export function snapConstructionState(
   body: IAutoMovieSolidBody.IBody,

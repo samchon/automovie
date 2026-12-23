@@ -11,12 +11,9 @@ import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
   IAutoMovieConstructionRealization,
-  IAutoMovieConstructionSharedLoop,
   IAutoMovieConstructionSource,
-  IAutoMovieConstructionState,
   IAutoMovieConstructionTrim,
   IAutoMovieConstructionView,
-  IAutoMovieConstructionWidths,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieLoftContract,
@@ -82,6 +79,11 @@ import { resolveConstructionLoft } from "./resolveConstructionLoft";
 
 import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
 import { tracedConstructionWidths } from "./tracedConstructionWidths";
+import type {
+  IAutoMovieConstructionSharedLoop,
+} from "../../geometry/construction/IAutoMovieConstructionSharedLoop";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
+import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

@@ -1,9 +1,4 @@
-import {
-  type IAutoMovieCreateQuadraticFactor,
-  type IAutoMovieMeasureQuadraticState,
-  type IAutoMovieQuadraticState,
-  type IAutoMovieSolveQuadraticKernel,
-} from "@automovie/interface";
+import { type IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
 import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IQuadraticFactor } from "../IQuadraticFactor";
@@ -23,6 +18,9 @@ import { readQuadraticInteriorConvergence } from "./readQuadraticInteriorConverg
 import { readQuadraticInteriorStepLength } from "./readQuadraticInteriorStepLength";
 import { shiftQuadraticInterior } from "./shiftQuadraticInterior";
 import { solveQuadraticStepWithSchur } from "./solveQuadraticStepWithSchur";
+import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
+import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
+import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
 
 interface IInteriorSolveBuffers {
   n: number;

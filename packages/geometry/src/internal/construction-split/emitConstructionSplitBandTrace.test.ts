@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieConstructionSplitBandTrace } from "@automovie/interface";
 
 import { emitConstructionSplitBandTrace } from "./emitConstructionSplitBandTrace";
+import type {
+  IAutoMovieConstructionSplitBandTrace,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
 
 describe("emitConstructionSplitBandTrace", () => {
   const collect = (): [IAutoMovieConstructionSplitBandTrace.IEvent[], IAutoMovieConstructionSplitBandTrace.Sink] => {

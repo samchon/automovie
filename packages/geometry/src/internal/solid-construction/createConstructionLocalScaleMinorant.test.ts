@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createConstructionLocalScaleMinorant } from "./createConstructionLocalScaleMinorant";
-import type { IAutoMovieConstructionLocalScaleMinorant } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionLocalScaleMinorant,
+} from "../../geometry/construction/IAutoMovieConstructionLocalScaleMinorant";
 
 type Cap = IAutoMovieConstructionLocalScaleMinorant.ICap;
 type Result = IAutoMovieConstructionLocalScaleMinorant.IResult;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftSectionConnectSpanMixed } from "@automovie/interface";
 
-import { extend } from "../engineLoftSectionLegacy/extend";
+import { extend } from "../engineLoftSectionBasis/extend";
 import { extension } from "./extension";
 
 describe("extension", () => {

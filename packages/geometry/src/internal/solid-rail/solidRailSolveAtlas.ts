@@ -7,8 +7,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidAtlas,
-  IAutoMovieSolidRailSolve,
-  IAutoMovieSolidRailSolveAtlasSection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -22,6 +20,8 @@ import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 
 import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
 import { solidRailSolveProject } from "./solidRailSolveProject";
+import type { ISolidRailSolve } from "./ISolidRailSolve";
+import type { ISolidRailSolveAtlasSection } from "./ISolidRailSolveAtlasSection";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const searchBracketedCrossing = AutoMovieGeometryNumericSearchOperations.searchBracketedCrossing;
@@ -39,9 +39,9 @@ export function solidRailSolveAtlas(
   steps: number,
   rounding: number,
   switches: number,
-  report?: IAutoMovieSolidRailSolve.IAtlasReport,
+  report?: ISolidRailSolve.IAtlasReport,
   outJet?: ISolidRailAtlasJet,
-): IAutoMovieSolidRailSolveAtlasSection | null {
+): ISolidRailSolveAtlasSection | null {
   const visited: number[] = [face];
   let triedErrors: readonly IAutoMovieGeometryError[] | undefined;
   const trialWarning: ISolidTraceTrialWarning | undefined =

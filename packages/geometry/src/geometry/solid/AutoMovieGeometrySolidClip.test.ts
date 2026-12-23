@@ -8,7 +8,6 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieResult,
   IAutoMovieSolidBody,
-  IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
   IAutoMovieSolidSurface,
   IAutoMovieGeometryError,
@@ -17,6 +16,7 @@ import type {
 import {
   ConstructionBlendFixture as Fixture,
 } from "../../internal/test/engine/construction/ConstructionBlendFixture";
+import type { IAutoMovieSolidClip } from "./IAutoMovieSolidClip";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

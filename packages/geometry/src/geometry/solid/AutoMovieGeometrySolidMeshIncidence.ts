@@ -3,10 +3,10 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
 
 import { solidMeshIncidenceWalks } from "../../internal/solid-mesh/solidMeshIncidenceWalks";
+import type { IAutoMovieSolidMeshIncidence } from "./IAutoMovieSolidMeshIncidence";
 
 /**
  * Native-chart halfedge incidence after shared constraint subdivision.

@@ -1,4 +1,5 @@
-import type { IAutoMovieSweepRotation } from "@automovie/interface";
+import type { ISweepRotation } from "./ISweepRotation";
+
 
 /** Write a vector rotated by a unit quaternion. */
 export function rotateVectorByQuaternionRow(
@@ -6,7 +7,7 @@ export function rotateVectorByQuaternionRow(
   qi: number,
   v: ArrayLike<number>,
   vi: number,
-  out: IAutoMovieSweepRotation.IRotateOut,
+  out: ISweepRotation.IRotateOut,
   oi: number,
 ): void {
   const qx: number = q[qi]!;

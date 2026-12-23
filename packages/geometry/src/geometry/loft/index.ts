@@ -22,3 +22,4 @@ export * from "./AutoMovieGeometryLoftViewFullSource";
 export * from "./AutoMovieGeometryLoftViewRead";
 export * from "./AutoMovieGeometryLoftViewSource";
 export * from "./AutoMovieGeometryViewLoft";
+export type * from "./IAutoMovieLoftPhaseSource";

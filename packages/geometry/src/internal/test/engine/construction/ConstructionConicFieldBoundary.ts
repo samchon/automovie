@@ -12,7 +12,6 @@ import {
 } from "../../../../geometry/surface/AutoMovieGeometryViewSectionField";
 import type {
   IAutoMovieConicArc,
-  IAutoMovieConicArcField,
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
   IAutoMovieViewConic,
@@ -22,6 +21,7 @@ import type {
 import { evaluate } from "../../../conic/engineConicArcField/evaluate";
 import { weight } from "../../../conic/engineConicArcField/weight";
 import { readGeometryFailureReason } from "../../../geometry-result/readGeometryFailureReason";
+import type { IAutoMovieConicArcField } from "../../../../geometry/curve/IAutoMovieConicArcField";
 
 /** Actual regular-station scalar tuple. */
 type Scalar = IAutoMovieViewSectionField.IStationJet;

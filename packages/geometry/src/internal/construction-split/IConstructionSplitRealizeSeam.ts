@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionSplitSeam } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+
 
 export interface IConstructionSplitRealizeSeam {
   curve: IAutoMovieConstructionSplitSeam.ISeam;

@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMoviePlanContourWalks64Ring } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { planContourWalks64 } from "./planContourWalks64";
+import type {
+  IAutoMoviePlanContourWalks64Ring,
+} from "../../../geometry/curve/IAutoMoviePlanContourWalks64Ring";
 
 function prepare() {
   const rings: IAutoMoviePlanContourWalks64Ring[] = [

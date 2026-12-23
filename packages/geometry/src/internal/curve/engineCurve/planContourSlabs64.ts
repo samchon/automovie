@@ -1,12 +1,16 @@
-import type {
-  IAutoMovieContourLoft64,
-  IAutoMoviePlanContourSlabs64Props,
-  IAutoMoviePlanContourSlabs64Ring,
-  IAutoMoviePlanContourSlabs64Slab,
-} from "@automovie/interface";
+import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
 import { admitContourIntervals64 } from "./admitContourIntervals64";
 import { explicitContourGroups64 } from "./explicitContourGroups64";
+import type {
+  IAutoMoviePlanContourSlabs64Props,
+} from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Props";
+import type {
+  IAutoMoviePlanContourSlabs64Ring,
+} from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Ring";
+import type {
+  IAutoMoviePlanContourSlabs64Slab,
+} from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Slab";
 
 /**
  * Plan contour slabs from the declared incidence.

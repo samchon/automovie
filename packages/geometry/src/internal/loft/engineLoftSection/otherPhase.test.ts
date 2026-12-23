@@ -6,8 +6,8 @@ import { readGeometryRefusal } from "../../test/engine/geometry/readGeometryRefu
 import { describe, test } from "vitest";
 import type { IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
-import { extend } from "../engineLoftSectionLegacy/extend";
-import { phase as legacyPhase } from "../engineLoftSectionLegacy/phase";
+import { extend } from "../engineLoftSectionBasis/extend";
+import { phase as basisPhase } from "../engineLoftSectionBasis/phase";
 import { phase } from "../engineLoftSectionNative/phase";
 
 import { requireGeometryValue as admitted } from "../../test/engine/geometry/requireGeometryValue";
@@ -49,8 +49,8 @@ describe("otherPhase", () => {
 
   test("reads a basis endpoint as its value extension to the station", () => {
     for (const phi of [0.3, 2.2, 4.4]) {
-      assert.deepEqual(requireLoftSample(otherPhase(span(endpoint), 7), phi), legacyPhase(extend(rows, 1, 3, 0), phi));
-      assert.deepEqual(requireLoftSample(otherPhase(span(endpoint), 1), phi), legacyPhase(extend(rows, 1, -3, 0), phi));
+      assert.deepEqual(requireLoftSample(otherPhase(span(endpoint), 7), phi), basisPhase(extend(rows, 1, 3, 0), phi));
+      assert.deepEqual(requireLoftSample(otherPhase(span(endpoint), 1), phi), basisPhase(extend(rows, 1, -3, 0), phi));
     }
   });
 

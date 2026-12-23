@@ -6,7 +6,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
 
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
@@ -14,6 +13,7 @@ import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIn
 import { probeSolidMesh } from "../solid-chart-mesh/probeSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import { solidMeshPlanCentroid } from "./solidMeshPlanCentroid";
+import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const pointInTupleRing = AutoMovieGeometryPlanarIntersectionOperations.pointInTupleRing;

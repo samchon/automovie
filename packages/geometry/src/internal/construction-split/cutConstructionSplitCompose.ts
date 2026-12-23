@@ -1,7 +1,5 @@
 import type {
-  IAutoMovieConstructionSkinCut,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitCompose,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -12,6 +10,12 @@ import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureR
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CONSTRUCTION_VIEWS_SCALE } from "../solid-construction/CONSTRUCTION_VIEWS_SCALE";
 import { planeConstructionSplitCompose } from "./planeConstructionSplitCompose";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
+import type {
+  IAutoMovieConstructionSplitCompose,
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
 
 export function cutConstructionSplitCompose(
   declared: IAutoMovieConstructionSplit.ICut,

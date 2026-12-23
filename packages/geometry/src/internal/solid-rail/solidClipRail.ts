@@ -6,7 +6,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidBody,
-  IAutoMovieSolidClip,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
@@ -15,6 +14,7 @@ import type { AutoMovieGeometrySolidClip } from "../../geometry/solid/AutoMovieG
 import { SOLID_CLIP_BISECTIONS } from "./SOLID_CLIP_BISECTIONS";
 import { SOLID_CLIP_CROSSING } from "./SOLID_CLIP_CROSSING";
 import { solidClipSeam } from "./solidClipSeam";
+import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;

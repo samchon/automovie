@@ -6,8 +6,6 @@ import type {
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceLaw,
-  IAutoMovieSolidTraceTrialTrial,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
@@ -26,6 +24,8 @@ import { rejectSolidTraceTrial } from "./rejectSolidTraceTrial";
 import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
 import { solidTraceSolvePoint } from "./solidTraceSolvePoint";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import type { IAutoMovieSolidTraceTrialTrial } from "../../geometry/solid/IAutoMovieSolidTraceTrialTrial";
 
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 

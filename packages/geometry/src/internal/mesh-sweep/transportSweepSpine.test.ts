@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieSweepTransport } from "@automovie/interface";
 
 import { transportSweepSpine } from "./transportSweepSpine";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 function load(
   points: number[][],

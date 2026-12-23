@@ -1,9 +1,5 @@
-import type {
-  IAutoMovieSweepFrame,
-  IAutoMovieSweepPath,
-  IAutoMovieSweepTransport,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieSweepFrame, IAutoMovieSweepPath, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Expose an updated, framed transport as a path reader. */
 export function pathSweepTransport(

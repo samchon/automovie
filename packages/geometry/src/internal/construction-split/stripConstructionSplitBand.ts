@@ -9,8 +9,6 @@ import type {
   IAutoMovieBlendCrossJet,
   IAutoMovieConstructionBandProfile64,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitBand,
-  IAutoMovieConstructionSplitBandTrace,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -31,6 +29,12 @@ import { emitConstructionSplitBandTrace } from "./emitConstructionSplitBandTrace
 import { largestConstructionSplitBand } from "./largestConstructionSplitBand";
 
 import { weightConstructionSplitBand } from "./weightConstructionSplitBand";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type {
+  IAutoMovieConstructionSplitBandTrace,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
 
 const correspondenceConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.correspondenceConstructionPortCurve;
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;

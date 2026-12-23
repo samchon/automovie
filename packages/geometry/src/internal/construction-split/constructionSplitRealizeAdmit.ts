@@ -5,8 +5,6 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitCompose,
-  IAutoMovieConstructionState,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieResult,
@@ -17,6 +15,10 @@ import type {
 import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
 
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
+import type {
+  IAutoMovieConstructionSplitCompose,
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;

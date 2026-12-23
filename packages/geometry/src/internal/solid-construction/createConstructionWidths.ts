@@ -1,7 +1,6 @@
 import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
 import type {
   IAutoMovieConstructionWidth,
-  IAutoMovieConstructionWidths,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidJoin,
@@ -10,6 +9,7 @@ import type {
 import type { CreateConstructionWidthsWidthLaw } from "./CreateConstructionWidthsWidthLaw";
 import { createConstructionWidthsFailure } from "./createConstructionWidthsFailure";
 import { createConstructionWidthsLaw } from "./createConstructionWidthsLaw";
+import type { IAutoMovieConstructionWidths } from "../../geometry/construction/IAutoMovieConstructionWidths";
 
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
 

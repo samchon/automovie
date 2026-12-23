@@ -1,7 +1,6 @@
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieConstructionSplit,
-  IAutoMovieConstructionSplitCompose,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -10,6 +9,9 @@ import type {
 import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
 import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
 import { deriveConstructionSplitCompose } from "./deriveConstructionSplitCompose";
+import type {
+  IAutoMovieConstructionSplitCompose,
+} from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

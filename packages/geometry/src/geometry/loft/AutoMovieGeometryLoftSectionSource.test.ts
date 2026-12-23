@@ -12,7 +12,6 @@ import { requireLoftSample } from "../../internal/test/engine/geometry/requireLo
 import { describe, test } from "vitest";
 import type {
   IAutoMovieLoftChain,
-  IAutoMovieLoftPhaseSource,
   IAutoMovieLoftSectionPhase,
   IAutoMovieLoftSectionSourceFamily,
   IAutoMovieLoftViewRead,
@@ -21,6 +20,7 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+import type { IAutoMovieLoftPhaseSource } from "./IAutoMovieLoftPhaseSource";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

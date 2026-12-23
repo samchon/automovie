@@ -10,7 +10,6 @@ import type {
   IAutoMovieConicArc,
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
-  IAutoMovieConicHermiteField,
   IAutoMoviePolarSector,
   IAutoMovieGeometryError,
 } from "@automovie/interface";
@@ -18,6 +17,7 @@ import type {
 import {
   ConstructionConicOracle,
 } from "../../internal/test/engine/construction/ConstructionConicOracle";
+import type { IAutoMovieConicHermiteField } from "./IAutoMovieConicHermiteField";
 
 describe("AutoMovieGeometryConicHermiteField.projective", (): void => {
   /**

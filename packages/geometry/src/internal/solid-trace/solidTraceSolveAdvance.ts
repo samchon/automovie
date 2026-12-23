@@ -3,7 +3,6 @@ import type {
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
@@ -11,6 +10,7 @@ import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/Auto
 import { SOLID_TRACE_SOLVE_HALVINGS } from "./SOLID_TRACE_SOLVE_HALVINGS";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
 
 export function solidTraceSolveAdvance(
   part: IAutoMovieSolidSurface,

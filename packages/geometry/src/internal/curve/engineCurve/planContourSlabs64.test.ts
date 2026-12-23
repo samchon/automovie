@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieContourLoft64, IAutoMoviePlanContourSlabs64Props, IAutoMoviePlanContourSlabs64Ring } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieContourLoft64 } from "@automovie/interface";
 
 import { admitContourIntervals64 } from "./admitContourIntervals64";
 import { explicitContourGroups64 } from "./explicitContourGroups64";
 import { planContourSlabs64 } from "./planContourSlabs64";
+import type {
+  IAutoMoviePlanContourSlabs64Props,
+} from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Props";
+import type {
+  IAutoMoviePlanContourSlabs64Ring,
+} from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Ring";
 
 // A unit square in the plane y, offset along x.
 const square = (x: number, y: number): IAutoMoviePlanContourSlabs64Ring => ({

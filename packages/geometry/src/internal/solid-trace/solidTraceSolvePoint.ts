@@ -3,7 +3,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
@@ -11,6 +10,7 @@ import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/Auto
 import { preparePivotGate } from "../dense-linear-algebra/preparePivotGate";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
 
 /*
  * The point's jets from the two surfaces' jets at a solution.

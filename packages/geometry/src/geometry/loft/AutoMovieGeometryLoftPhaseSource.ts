@@ -1,11 +1,7 @@
-import type {
-  IAutoMovieGeometryError,
-  IAutoMovieLoftPhaseSource,
-  IAutoMovieResult,
-  IAutoMovieViewConic,
-} from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieResult, IAutoMovieViewConic } from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineLoftPhaseSource";
+import type { IAutoMovieLoftPhaseSource } from "./IAutoMovieLoftPhaseSource";
 
 /**
  * Candidate function-valued station interpolation of native polar sections.

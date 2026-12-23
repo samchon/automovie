@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieCompileSweepFeature,
-  IAutoMovieCompileSweepFeatureOutput,
-  IAutoMovieSweep,
-} from "@automovie/interface";
+import type { IAutoMovieSweep } from "@automovie/interface";
 
 import { powBinary64 } from "../binary64/binary64Operations";
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
@@ -12,6 +8,10 @@ import { COMPILE_SWEEP_FEATURE_NEWTON } from "./COMPILE_SWEEP_FEATURE_NEWTON";
 import type { ICompileSweepFeaturePoint } from "./ICompileSweepFeaturePoint";
 import type { ISweepDomainPoint } from "./ISweepDomainPoint";
 import { interpolateSpline } from "./interpolateSpline";
+import type {
+  IAutoMovieCompileSweepFeatureOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
+import type { IAutoMovieCompileSweepFeature } from "../../geometry/sweep/IAutoMovieCompileSweepFeature";
 
 /** Prepare one displacement feature against a sweep's scale. */
 export function prepareSweepFeature(

@@ -8,9 +8,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
-  IAutoMovieSolidIntersectionWalk,
   IAutoMovieSolidSurface,
-  IAutoMovieSolidTraceLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
@@ -25,6 +23,8 @@ import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidTraceLawArc } from "./solidTraceLawArc";
 import { solidTraceSolveSolve } from "./solidTraceSolveSolve";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import type { ISolidIntersectionWalk } from "./ISolidIntersectionWalk";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -39,7 +39,7 @@ export function solidIntersectionWalkCreate(
   walkSteps: number,
   walkPoints: number,
   _closingSteps: number,
-): IAutoMovieResult<IAutoMovieSolidIntersectionWalk.IWalk, IAutoMovieGeometryError, null> {
+): IAutoMovieResult<ISolidIntersectionWalk.IWalk, IAutoMovieGeometryError, null> {
   /*
    * Read the two original surface jets and consistently orient their
    * cross-normal tangent.

@@ -1,4 +1,5 @@
-import type { IAutoMovieSolidMeshIncidence } from "@automovie/interface";
+import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
+
 
 /** A kept left boundary, classified in its own finite native cover. */
 export interface ISolidMeshPlanComponent {

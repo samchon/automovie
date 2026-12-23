@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieConicArcField,
   IAutoMovieConicFieldJet,
   IAutoMovieConicHermite,
   IAutoMovieViewConic,
@@ -10,6 +9,7 @@ import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { read as arcFieldRead } from "../engineConicArcField/read";
 import { read as hermiteFieldRead } from "../engineConicHermiteField/read";
 import { lift } from "./lift";
+import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
 
 /** Evaluate one descriptor after validating this preparation's metadata. */
 export function evaluate(

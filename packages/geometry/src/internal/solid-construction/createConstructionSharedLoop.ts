@@ -4,7 +4,6 @@ import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeo
 import type {
   IAutoMovieConstructionJoin,
   IAutoMovieConstructionPortCurve,
-  IAutoMovieConstructionSharedLoop,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidAtlas,
@@ -17,6 +16,9 @@ import type {
 import { AutoMovieGeometrySolidSharedCurve } from "../../geometry/solid/AutoMovieGeometrySolidSharedCurve";
 
 import { createConstructionWidths } from "./createConstructionWidths";
+import type {
+  IAutoMovieConstructionSharedLoop,
+} from "../../geometry/construction/IAutoMovieConstructionSharedLoop";
 
 const curveConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.curveConstructionPortCurve;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

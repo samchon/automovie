@@ -1,11 +1,9 @@
-import type {
-  IAutoMovieLoftPhaseSource,
-  IAutoMovieStationHermite,
-} from "@automovie/interface";
+import type { IAutoMovieStationHermite } from "@automovie/interface";
 
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
 import { locateSpan } from "../../sorted-search/locateSpan";
 import { finiteWeights } from "./finiteWeights";
+import type { IAutoMovieLoftPhaseSource } from "../../../geometry/loft/IAutoMovieLoftPhaseSource";
 
 /**
  * Interpolate the native phase weights at an in-domain station.

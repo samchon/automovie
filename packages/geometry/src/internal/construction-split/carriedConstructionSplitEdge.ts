@@ -5,7 +5,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionBandEdge,
   IAutoMovieConstructionPortField,
-  IAutoMovieConstructionSkinCut,
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidSurface,
@@ -16,6 +15,9 @@ import { invertConstructionRailPhase } from "../solid-construction/invertConstru
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { ISplitEdgeLoopJet1 } from "./ISplitEdgeLoopJet1";
 import { carrySurfaceConstructionSplitEdge } from "./carrySurfaceConstructionSplitEdge";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
 
 const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

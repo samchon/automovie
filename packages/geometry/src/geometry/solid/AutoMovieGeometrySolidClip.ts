@@ -3,7 +3,6 @@ import type {
   IAutoMovieResult,
   IAutoMovieSolidBlendChain,
   IAutoMovieSolidBody,
-  IAutoMovieSolidClip,
   IAutoMovieSolidCycle,
   IAutoMovieSolidRail,
 } from "@automovie/interface";
@@ -14,6 +13,7 @@ import { SOLID_CLIP_SIDE } from "../../internal/solid-rail/SOLID_CLIP_SIDE";
 import { SOLID_CLIP_SNAP } from "../../internal/solid-rail/SOLID_CLIP_SNAP";
 import { solidClipRail } from "../../internal/solid-rail/solidClipRail";
 import { solidClipTrim } from "../../internal/solid-rail/solidClipTrim";
+import type { IAutoMovieSolidClip } from "./IAutoMovieSolidClip";
 
 /**
  * A host rail laid onto the faces of a body: its points with the crossings

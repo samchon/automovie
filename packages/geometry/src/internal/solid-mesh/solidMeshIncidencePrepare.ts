@@ -3,7 +3,6 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
   IAutoMovieSolidMeshConstraints,
-  IAutoMovieSolidMeshIncidence,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -11,6 +10,7 @@ import type { ISolidMeshIncidenceHalfedge } from "./ISolidMeshIncidenceHalfedge"
 import type { ISolidMeshIncidenceState } from "./ISolidMeshIncidenceState";
 import { solidMeshIncidenceOrder } from "./solidMeshIncidenceOrder";
 import { solidMeshIncidenceTrace } from "./solidMeshIncidenceTrace";
+import type { IAutoMovieSolidMeshIncidence } from "../../geometry/solid/IAutoMovieSolidMeshIncidence";
 
 /**
  * Read the halfedges and boundary walks of a split constraint graph.

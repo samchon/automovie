@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieQuadraticState } from "@automovie/interface";
 
 import { readQuadraticInteriorStepLength } from "./readQuadraticInteriorStepLength";
+import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 
 describe("readQuadraticInteriorStepLength", () => {
   // Row 0 is a zero-cone row, so its decreasing entries never limit the step.

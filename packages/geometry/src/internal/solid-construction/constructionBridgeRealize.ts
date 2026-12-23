@@ -2,10 +2,7 @@ import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import type {
-  IAutoMovieConstructionBridgeRealize,
   IAutoMovieConstructionNode,
-  IAutoMovieConstructionSplitBand,
-  IAutoMovieConstructionState,
   IAutoMovieGeometryError,
   IAutoMovieLoftChain,
   IAutoMovieSolidBody,
@@ -18,6 +15,13 @@ import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometr
 import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
 import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
 import { fanConstructionSplitBand } from "../construction-split/fanConstructionSplitBand";
+import type {
+  IAutoMovieConstructionBridgeRealize,
+} from "../../geometry/construction/IAutoMovieConstructionBridgeRealize";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;

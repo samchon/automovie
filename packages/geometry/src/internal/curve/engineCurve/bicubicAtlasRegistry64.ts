@@ -1,7 +1,5 @@
 import {
   type IAutoMovieBicubicAtlas64,
-  type IAutoMovieBicubicAtlasPlan64,
-  type IAutoMovieBicubicAtlasRegistry64,
   type IAutoMovieBicubicAtlasTessellation64,
   type IAutoMovieCanonicalBoundary64,
   type IAutoMovieCanonicalBoundaryPhase64,
@@ -10,6 +8,10 @@ import {
 import { partition as partitionCanonicalBoundary64 } from "../engineCanonicalBoundary64/partition";
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
 import type { IBicubicAtlasRegistry64Part } from "./IBicubicAtlasRegistry64Part";
+import type {
+  IAutoMovieBicubicAtlasRegistry64,
+} from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 
 /**
  * Register shared corners, edge phases and incidence.
