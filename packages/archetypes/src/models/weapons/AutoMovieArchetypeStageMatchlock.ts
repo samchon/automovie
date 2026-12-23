@@ -14,10 +14,9 @@ export namespace AutoMovieArchetypeStageMatchlock {
    *
    * The gun lies along `+Z` from its butt plate to its muzzle. Its lock is a
    * serpentine, the S-shaped arm that lowers the glowing match into the pan, on
-   * the right of the breech, and a coil of match cord hangs from it. The
-   * `serpentine` is the thumb's place on the arm and the `match` the cord's
-   * burning end over the `pan`. No mechanism moves: the prop is exterior
-   * geometry for the camera.
+   * the right of the breech. The `serpentine` is the thumb's place on the arm
+   * and the `match` the cord's burning end over the `pan`. The trigger pulls and
+   * the serpentine turns back from the pan; the prop holds no charge.
    *
    * @param params The optional scene id.
    * @returns The inert model and its contact frames, metres.
@@ -32,10 +31,10 @@ export namespace AutoMovieArchetypeStageMatchlock {
   }
 
   /**
-   * The lock's contacts: the pan, the serpentine's thumb place and the match's
-   * burning end.
+   * The lock's contacts: the pan, the serpentine's thumb place, the match's
+   * burning end and the hinge that turns both.
    */
-  export type Lock = "pan" | "serpentine" | "match";
+  export type Lock = "pan" | "serpentine" | "match" | "cock";
 
   /**
    * The affordance ids. The gun lies along `+Z` from its butt plate at the
@@ -57,6 +56,8 @@ export namespace AutoMovieArchetypeStageMatchlock {
    *   and the butt's toe, sockets whose `+Y` points down.
    * - `pan`, `serpentine`, `match`: the lock's pan, the serpentine's thumb place
    *   and the match's burning end (see `Lock`).
+   * - `cock`: the serpentine's hinge, its `+Y` along `-X`; 0 lowers the match to
+   *   the pan and its travel draws it back.
    */
   export type Affordance = StagePeriodGunConstructionContact | Lock;
 

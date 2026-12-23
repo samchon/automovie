@@ -14,8 +14,8 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
    *
    * The gun lies along `+Z` from its butt plate to its muzzle. Its lock is a
    * side hammer on the right of the breech that falls on the `nipple`, the cone
-   * a percussion cap sits on; the `hammer` is the thumb's place on its spur. No
-   * mechanism moves: the prop is exterior geometry for the camera.
+   * a percussion cap sits on; the `hammer` is the thumb's place on its spur. The
+   * trigger pulls and the hammer cocks; the prop holds no charge.
    *
    * @param params The optional scene id.
    * @returns The inert model and its contact frames, metres.
@@ -29,8 +29,11 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
     return createStagePercussionRifleArchetype(params);
   }
 
-  /** The lock's contacts: the nipple a cap sits on and the hammer's spur. */
-  export type Lock = "nipple" | "hammer";
+  /**
+   * The lock's contacts: the nipple a cap sits on, the hammer's spur and the
+   * hammer's hinge.
+   */
+  export type Lock = "nipple" | "hammer" | "cock";
 
   /**
    * The affordance ids. The rifle lies along `+Z` from its butt plate at the
@@ -52,6 +55,8 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
    *   and the butt's toe, sockets whose `+Y` points down.
    * - `nipple`, `hammer`: the nipple a percussion cap sits on and the hammer's
    *   spur (see `Lock`).
+   * - `cock`: the hammer's hinge, its `+Y` along `-X`; 0 rests the nose on the
+   *   nipple and its travel is full cock.
    */
   export type Affordance = StagePeriodGunConstructionContact | Lock;
 

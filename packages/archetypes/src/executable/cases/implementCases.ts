@@ -18,6 +18,7 @@ import { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovie
 import { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
 import { AutoMovieArchetypeTrebuchet } from "../../models/siege/AutoMovieArchetypeTrebuchet";
 import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -39,6 +40,24 @@ function apart(
     ...bound,
     within: 1e-9,
   };
+}
+
+/** A period gun's trigger, sling and lock sit on the wood and to the right. */
+function periodGun(lock: string): IArchetypePromise[] {
+  return [
+    {
+      name: "the front sling hangs from the fore-stock's underside",
+      read: {
+        type: "distance",
+        from: { parts: ["fore-stock"], align: { y: "min" } },
+        to: { site: "slingFront" },
+        along: "y",
+      },
+      equals: 0,
+      within: 1e-9,
+    },
+    apart(null, lock, "x", { most: -0.01 }),
+  ];
 }
 
 /** The model spans its length along one axis. */
@@ -445,6 +464,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         },
       }),
     promises: [
+      ...periodGun("pan"),
       {
         name: "the trigger's face looks ahead, for a finger that pulls back",
         read: { type: "angle", from: { site: "trigger", axis: "y" }, to: "z" },
@@ -487,6 +507,43 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "implement-stage-matchlock-cocked": {
+    create: () =>
+      AutoMovieArchetypeStageMatchlock.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 505,
+          column: 7,
+        },
+      }),
+    state: travelEndState({ cock: "travel", trigger: "travel" }),
+    promises: [
+      travelPromise("cock"),
+      travelPromise("trigger"),
+      {
+        name: "the drawn serpentine lifts the match a centimetre off the pan",
+        read: {
+          type: "distance",
+          from: { site: "pan" },
+          to: { parts: ["match"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0.01,
+      },
+    ],
+  },
+  "implement-stage-matchlock-past-full-cock": {
+    create: () =>
+      AutoMovieArchetypeStageMatchlock.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 505,
+          column: 7,
+        },
+      }),
+    state: { cock: 90 },
+    refused: "Coordinate outside travel on cock",
+  },
   "implement-stage-percussion-rifle": {
     create: () =>
       AutoMovieArchetypeStagePercussionRifle.create({
@@ -497,6 +554,17 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         },
       }),
     promises: [
+      ...periodGun("nipple"),
+      {
+        name: "the fallen hammer reaches down to the nipple",
+        read: {
+          type: "distance",
+          from: { site: "nipple" },
+          to: { parts: ["hammer-nose"], align: { y: "min" } },
+          along: "y",
+        },
+        most: 0,
+      },
       {
         name: "the trigger's face looks ahead, for a finger that pulls back",
         read: { type: "angle", from: { site: "trigger", axis: "y" }, to: "z" },
@@ -532,6 +600,43 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-6,
       },
     ],
+  },
+  "implement-stage-percussion-rifle-cocked": {
+    create: () =>
+      AutoMovieArchetypeStagePercussionRifle.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 590,
+          column: 7,
+        },
+      }),
+    state: travelEndState({ cock: "travel", trigger: "travel" }),
+    promises: [
+      travelPromise("cock"),
+      travelPromise("trigger"),
+      {
+        name: "at full cock a cap fits between the hammer's nose and the nipple",
+        read: {
+          type: "distance",
+          from: { site: "nipple" },
+          to: { parts: ["hammer-nose"], align: { y: "min" } },
+          along: "y",
+        },
+        least: 0.01,
+      },
+    ],
+  },
+  "implement-stage-percussion-rifle-past-full-cock": {
+    create: () =>
+      AutoMovieArchetypeStagePercussionRifle.create({
+        location: {
+          file: "src/executable/cases/implementCases.ts",
+          line: 590,
+          column: 7,
+        },
+      }),
+    state: { cock: 90 },
+    refused: "Coordinate outside travel on cock",
   },
   "implement-stage-bayonet": {
     create: () =>

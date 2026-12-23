@@ -2,9 +2,13 @@ import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/Auto
 import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry/StagePeriodGunConstructionDimension";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
+/** Authored turn of the serpentine from the pan back to its cock, degrees. */
+const FULL_COCK: number = 40;
+
 /**
- * A matchlock's lock on the right of the breech: the pan, the serpentine behind
- * it and the match, which its upper jaw holds over the pan.
+ * A matchlock's lock on the right of the breech, toward `-X`: the pan, the
+ * serpentine that turns behind it and the match in the serpentine's upper jaw,
+ * which rests lowered to the pan.
  *
  * @param breech The breech's place along the gun.
  */
@@ -15,6 +19,10 @@ export function declareMatchlock(
   StagePeriodGunConstructionDimension
 > {
   const steel: string = "#55595f";
+  const pivot = {
+    part: null,
+    offset: { x: -0.025, z: breech - 0.04 },
+  } as const;
   return {
     parts: [
       {
@@ -34,7 +42,7 @@ export function declareMatchlock(
           type: "strut",
           radius: 0.004,
           from: { part: "serpentine", align: { y: "max" } },
-          to: { part: "pan", offset: { x: 0.002, y: 0.007 } },
+          to: { part: "pan", offset: { x: -0.002, y: 0.007 } },
         },
       },
     ],
@@ -42,19 +50,25 @@ export function declareMatchlock(
       {
         parent: {
           part: null,
-          offset: { x: 0.02, y: 0.005, z: breech + 0.02 },
+          offset: { x: -0.02, y: 0.005, z: breech + 0.02 },
         },
         child: { part: "pan" },
       },
+      { parent: pivot, child: { part: "serpentine" } },
+    ],
+    joints: [
       {
-        parent: {
-          part: null,
-          offset: { x: 0.025, z: breech - 0.04 },
+        id: "cock",
+        kind: "hinge",
+        at: {
+          ...pivot,
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        child: { part: "serpentine" },
+        travel: FULL_COCK,
+        carries: ["serpentine", "match"],
+        rides: null,
       },
     ],
-    joints: [],
     sites: [
       { id: "pan", kind: "socket", at: { part: "pan", align: { y: "max" } } },
       {
@@ -63,16 +77,21 @@ export function declareMatchlock(
         direction: "normal",
         at: {
           part: "serpentine",
-          align: { x: "max" },
+          align: { x: "min" },
           offset: { y: -0.03 },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
       },
       {
         id: "match",
         kind: "surface",
         direction: "along",
-        at: { part: "pan", offset: { x: 0.002, y: 0.007 } },
+        at: {
+          part: "match",
+          align: { y: "max" },
+          axes: "model",
+          facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
+        },
       },
     ],
   };

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IStagePeriodGunConstructionProfile } from "../stage-prop-geometry/IStagePeriodGunConstructionProfile";
 import type { StagePeriodGunConstructionContact } from "../stage-prop-geometry/StagePeriodGunConstructionContact";
 import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry/StagePeriodGunConstructionDimension";
@@ -105,7 +106,6 @@ export function declarePeriodGun<Id extends string>(
     ],
     joints: [
       {
-        // The silhouette's trigger has no travel.
         id: "trigger",
         kind: "trigger",
         at: {
@@ -113,6 +113,7 @@ export function declarePeriodGun<Id extends string>(
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
+        travel: LONG_GUN_TRIGGER,
         carries: ["trigger"],
         rides: null,
       },
@@ -172,10 +173,9 @@ export function declarePeriodGun<Id extends string>(
         id: "slingFront",
         kind: "socket",
         at: {
-          part: "barrel",
-          align: { y: "max" },
-          axes: "model",
-          offset: { y: -0.04, z: -0.15 },
+          part: "fore-stock",
+          align: { y: "min", z: "max" },
+          offset: { z: -0.07 },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },

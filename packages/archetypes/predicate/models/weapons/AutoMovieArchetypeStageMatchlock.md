@@ -2,12 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An inert matchlock silhouette shows stock, barrel, pan, serpentine and match. The trigger and serpentine are places to hold or look at and do not travel.
+A matchlock for the screen has a pan, a serpentine that turns on its hinge with the match in its jaw, and a trigger that pulls. The match runs from the serpentine's top to the pan by declaration. The sear between trigger and serpentine and the cord behind the jaw are not modelled.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A single museum record fixes overall length, barrel and mass. The breech's place is the difference of the first two, worked out from the constants.
+A single museum record fixes the overall length, the barrel and the stock's depth and width. Mass, barrel radius, pull, the lock's places and both travels are authored, and the breech lies the barrel's length behind the muzzle.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests hold the match's burning end over the pan and run the barrel its whole length to the muzzle above the fore-stock. The named case faces butt and muzzle in opposite directions. The trigger's face looks ahead on the lever's front.
+A test holds the match's burning end over the pan's footprint and above its socket. Named cases hold the lock to the right of the barrel and the sling on the fore-stock's underside, lift the match a centimetre off the pan when the serpentine is drawn, and refuse a turn past its stop.
+
+- satisfied: true
