@@ -29,6 +29,9 @@ export function pitchFoot(hip: Vector, foot: Frame, thigh: number, shin: number,
     Math.atan2(lean, along * Math.sqrt((1 - lateral) * (1 + lateral)));
   const bound: number = limit * Q.DEG2RAD;
   if (flexion <= bound) return foot;
+  // About the ankle itself the leg keeps its length, so the flexion falls by the turn.
+  if (kept.x === 0 && kept.y === 0 && kept.z === 0)
+    return { ...foot, rotation: Q.multiply(foot.rotation, Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(flexion / Q.DEG2RAD - limit)) };
   const cosine: number = Math.cos(bound), sine: number = Math.sin(bound);
   const h: Vector = V.subtract(entered, kept);
   let rise: number = 0;

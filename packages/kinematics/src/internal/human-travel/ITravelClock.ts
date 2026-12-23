@@ -15,6 +15,8 @@ export interface ITravelClock {
   readonly duty?: number;
   /** Direction in the chest frame for a leading step and closing step. */
   readonly together?: { x: number; z: number };
+  /** The body keeps moving while both feet bear, and shifts its weight before the first step and after the last contact. */
+  readonly continuous?: boolean;
   readonly armSwing?: number;
   readonly elbows?: number;
   /** Mean pelvis drop in metres for a crouched walk (positive lowers root). */

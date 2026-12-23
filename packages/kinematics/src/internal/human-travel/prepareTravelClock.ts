@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryHumanoidRomOperations as Rom,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -18,6 +19,7 @@ import { motionFailure } from "../motion/motionFailure";
 import { motionFinding } from "../motion/motionFinding";
 import type { ITravelClock } from "./ITravelClock";
 import type { ITravelInput } from "./ITravelInput";
+import { PRESSURE_INSIDE } from "./PRESSURE_INSIDE";
 import { scaleTravelClock } from "./scaleTravelClock";
 import { travelBearingWait } from "./travelBearingWait";
 
@@ -27,6 +29,12 @@ const PREFERRED = 0.25;
 const WALK_LIMIT = 1.72 ** 2 / (Gravity.STANDARD * 0.93);
 // Perry & Burnfield sagittal excursions and Winter segment proportions.
 const LONGEST = Math.sin(28 * Math.PI / 180) + Math.sin(20 * Math.PI / 180);
+// The hip extends by 20 degrees behind the body before the foot leaves (Perry & Burnfield 2010, ch. 6).
+const TRAILING = Math.sin(20 * Math.PI / 180);
+// A stopping body shortens its last step to this share of the others. The share is an estimate.
+const CLOSING = 0.6;
+// The ball of the foot lies at this share of its length from the heel (Hawes and Sovak 1994, Ergonomics 37:1213).
+const BALL = 0.73;
 const LIFT = ((0.53 - 0.285) * (1 - Math.cos(20 * Math.PI / 180)) +
   (0.285 - 0.039) * (1 - Math.cos(Math.PI / 8))) / 0.53;
 
@@ -329,10 +337,10 @@ export function prepareTravelClock(
       const together = fixed !== undefined && (direction - fixed) % 360 !== 0
         ? Q.rotateVector(Q.inverse(current.rotation), V.scale(offset, 1 / length)) : undefined;
       const result = straight(current, point, offset, length, route, measure, hip, fr, undefined, together, {
-      ...(pelvisDrop !== undefined && { pelvisDrop }),
-      ...(heels !== undefined && { heels }),
-      ...(arms !== undefined && { arms }),
-    });
+        ...(pelvisDrop !== undefined && { pelvisDrop }),
+        ...(heels !== undefined && { heels }),
+        ...(arms !== undefined && { arms }),
+      });
       if (!result.success) return result;
       spans.push(result.value);
       current = result.value.exit;
@@ -410,19 +418,52 @@ export function prepareTravelClock(
     ...(heels !== undefined && { heels }),
     ...(arms !== undefined && { arms }),
   };
-  return straight(entry, goal, delta, distance, route, measure, hip, fr, agreed, undefined, extras);
+  return straight(entry, goal, delta, distance, route, measure, hip, fr, agreed, undefined, extras, true);
+}
+
+/**
+ * How long both feet must bear before the first step of a walk or after its last.
+ *
+ * A resting body leaves its place only by moving the pressure off its middle,
+ * back to the heels for the way ahead and onto the leaving foot for the way
+ * across. Held there at r, the capture point leaves rest as r (e^(w t) - 1),
+ * so the first single support, which needs it at s, comes after
+ * ln(1 + s / r) / w. The steps to come give s. Ahead their pressure runs on by
+ * one advance a beat, and starts under the middle of the sole in the middle of
+ * the swing, which a stop leaves as a reserve. Across it alternates, and each counts q = e^(-w T) as much as the
+ * one before it. A walk stops as it starts with time turned back, on the front
+ * of the feet.
+ *
+ * @reference Englsberger, Ott and Albu-Schaeffer 2015, IEEE T-RO 31:355.
+ */
+function weightShift(
+  hip: number, lever: number, middle: number, advance: number, count: number, period: number, swing: number,
+): number {
+  const frequency: number = Math.sqrt(Gravity.STANDARD / hip);
+  const q: number = Math.exp(-frequency * period);
+  const ahead: number = advance * ((1 - q ** count) / (frequency * period) - swing / 2) + middle;
+  return Math.log1p(Math.max(ahead / lever, (1 - q) / (1 + q))) / frequency;
 }
 
 function straight(
   entry: ITravelInput["entry"], goal: IAutoMovieVector3, delta: IAutoMovieVector3, distance: number,
   route: ITravelInput["part"]["props"], measure: ITravelInput["measure"], hip: number | undefined,
   fr: number | undefined, agreed?: number, together?: ITravelClock["together"],
-  extras?: Pick<ITravelClock, "pelvisDrop" | "heels" | "arms">,
+  extras?: Pick<ITravelClock, "pelvisDrop" | "heels" | "arms">, whole = false,
 ): IAutoMovieResult<ITravelClock, Registry.IRelative<string>, null> {
   const owner = "motion.travel";
   const { steps: authored, stride = 1, pace } = route;
   const duty = pace?.duty;
   let count: number;
+  // Seconds of both feet bearing beyond those the first step has of its own,
+  // and those after the last contact.
+  let shift = 0, rest = 0;
+  const { heel: rear = 0, footLength = 0 } = measure ?? {};
+  const back = rear - PRESSURE_INSIDE, front = BALL * footLength - rear;
+  // A whole route straight ahead moves over its pressure. The parts of a turning
+  // route, a way back or to the side and authored steps halt over every foothold.
+  const continuous: boolean = whole && !authored && duty === undefined && back > 0 && front > 0 &&
+    V.dot(delta, Q.rotateVector(entry.rotation, { x: 0, y: 0, z: 1 })) > 0;
   let steps = authored;
   let delayedLift = false;
   if (steps) count = Math.ceil(distance / steps.length);
@@ -458,7 +499,12 @@ function straight(
         const bound = duty + 2 * (1 - duty) * wait;
         count = Math.max(count, Math.ceil(distance * (2 * bound) / flat.length));
       } else {
-        count = Math.max(count, Math.ceil(distance / flat.length));
+        // A heel that rises about its ball frees the trailing ankle, so the hip
+        // bounds the step. The pelvis lies half a step ahead of the trailing
+        // foot when the other lands and moves on until the trailing foot leaves.
+        const rolling = continuous && !extras?.pelvisDrop;
+        const longest = rolling ? hip! * TRAILING / (1.5 - (route.gait?.swing ?? 0.8)) : flat.length;
+        count = Math.max(count, Math.ceil(distance / Math.max(longest, flat.length)));
         if (extras?.pelvisDrop && extras.pelvisDrop > 0) {
           const crouchLen = crouchStep(thigh!, shank!, extras.pelvisDrop);
           if (crouchLen > 0 && crouchLen < Infinity)
@@ -471,16 +517,39 @@ function straight(
         delayedLift = true;
       }
     }
-    const period = agreed === undefined ? distance / count / speed
+    let period = agreed === undefined ? distance / count / speed
       : duty !== undefined ? agreed / (count + 2 * duty) : agreed / (count + 1);
     if (agreed !== undefined && duty === undefined && distance / count / period > Math.sqrt(WALK_LIMIT * Gravity.STANDARD * hip!))
       return motionFailure(owner, "timing", agreed, "an attainable walking duration",
         "The shared clock requires a speed beyond fast walking.");
-    steps = { length, period, swing: route.gait?.swing ?? 0.8, lift, lead: together && together.x > 0 ? "left" : "right" };
+    const swing = route.gait?.swing ?? 0.8;
+    if (continuous) {
+      const middle = (front - back) / 2;
+      const starting = (beat: number): number =>
+        Math.max(0, weightShift(hip!, back, middle, distance / count, count, beat, swing) - (1 - swing) * beat);
+      const stopping = (beat: number): number => weightShift(hip!, front, 0, distance / count, count, beat, swing);
+      if (agreed !== undefined) {
+        // The shift comes out of the agreed time, as far as the fastest walk leaves any.
+        const fastest = distance / count / Math.sqrt(WALK_LIMIT * Gravity.STANDARD * hip!);
+        const over = (beat: number): number => starting(beat) + stopping(beat) + (count + 1) * beat - agreed;
+        if (over(period) > 0) {
+          period = over(fastest) >= 0 ? fastest
+            : Math3.bracketedCrossing({ f: over, past: (value) => value >= 0, low: fastest, high: period, tolerance: 1e-9 }).low;
+        }
+      }
+      shift = starting(period);
+      rest = stopping(period);
+      if (agreed !== undefined) {
+        const share = (agreed - (count + 1) * period) / (shift + rest);
+        shift *= share;
+        rest *= share;
+      }
+    }
+    steps = { length, period, swing, lift, lead: together && together.x > 0 ? "left" : "right" };
   }
   const advance: number = distance / count;
   const contacts = together ? count * 2 : count + 1;
-  const seconds: number = agreed ?? (contacts - (duty ? 1 - 2 * duty : 0)) * steps.period;
+  const seconds: number = agreed ?? shift + (contacts - (duty ? 1 - 2 * duty : 0)) * steps.period + rest;
   // The closing contact occupies one more array element.
   if (!(count > 0 && contacts < 0x1_0000_0000 && advance > 0 && seconds <= Number.MAX_VALUE))
     return motionFailure(owner, "range", count, "a representable list of steps and closing time",
@@ -488,15 +557,18 @@ function straight(
   const footfalls: ITravelClock["footfalls"][number][] = [];
   // Keep an exact subdivision when double support occupies one beat.
   const divisions = Math.round(1 / (1 - steps.swing));
-  const subdivided = !duty && Number.isSafeInteger(divisions * contacts) && 1 - 1 / divisions === steps.swing;
+  const even: boolean = !duty && !continuous;
+  const subdivided = even && Number.isSafeInteger(divisions * contacts) && 1 - 1 / divisions === steps.swing;
+  // Stations count in steps of full length.
+  const stations: number = continuous && count > 1 ? count - 1 + CLOSING : count;
   let side: AutoMovieHumanSide = steps.lead;
   for (let i = 0; i < contacts; ++i) {
-    const start: number = i * steps.period;
-    const timeFraction: readonly [number, number] | undefined = duty ? undefined : [i + 1, contacts];
+    const start: number = shift + i * steps.period;
+    const timeFraction: readonly [number, number] | undefined = even ? [i + 1, contacts] : undefined;
     const leaveFraction: readonly [number, number] | undefined = subdivided
-      ? [divisions * i + 1, divisions * contacts] : !duty && steps.swing === 1 ? [i, contacts] : undefined;
-    const time: number = i + 1 === contacts ? seconds
-      : agreed !== undefined && timeFraction ? seconds * timeFraction[0] / timeFraction[1] : (i + 1) * steps.period;
+      ? [divisions * i + 1, divisions * contacts] : even && steps.swing === 1 ? [i, contacts] : undefined;
+    const time: number = i + 1 === contacts ? seconds - rest
+      : agreed !== undefined && timeFraction ? seconds * timeFraction[0] / timeFraction[1] : shift + (i + 1) * steps.period;
     const leave: number = duty ? i === 0 ? 0 : (i - 1 + 2 * duty) * steps.period
       : agreed !== undefined && leaveFraction ? seconds * leaveFraction[0] / leaveFraction[1]
       : start + (1 - steps.swing) * steps.period;
@@ -507,7 +579,7 @@ function straight(
         "The step clock cannot distinguish the authored phases.", ["props", "steps", "swing"]);
     const station = together ? Math.floor(i / 2) + 1 : i + 1;
     const flat: IAutoMovieVector3 = station >= count ? V.copy(goal)
-      : V.addScaled(entry.position, { x: delta.x, y: 0, z: delta.z }, station / count);
+      : V.addScaled(entry.position, { x: delta.x, y: 0, z: delta.z }, station / stations);
     const point: IAutoMovieVector3 = { x: flat.x, y: goal.y, z: flat.z };
     footfalls.push({
       leave, time, side, point,
@@ -524,6 +596,7 @@ function straight(
     ...(extras?.arms !== undefined && { arms: extras.arms }),
     ...(duty && { duty }),
     ...(together && { together }),
+    ...(continuous && { continuous }),
     seconds, period: steps.period, lift: steps.lift, advance, footfalls, ...(delayedLift && { delayedLift }),
   } };
 }

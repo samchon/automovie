@@ -76,8 +76,9 @@ export function readSupport(
   if (!material && !(support.kind === "ground" && support.point) &&
       (contact.kind === "plant" || contact.kind === "pivot") &&
       (part === "leftFoot" || part === "rightFoot") && !frame.rotation.x && !frame.rotation.z) {
-    const sole = signature.sockets(side);
-    if (sole) {
+    const sockets = signature.sockets(side);
+    if (sockets) {
+      const sole = [...sockets, ...signature.foot(side)];
       const floorY = frame.position.y;
       let projected: Vector[] | undefined;
       for (let i = 0; i < sole.length; ++i) {

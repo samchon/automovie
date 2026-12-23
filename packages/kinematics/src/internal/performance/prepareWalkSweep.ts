@@ -8,6 +8,7 @@ import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieEnvironmentCollisionShape as Shape,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieVector3 as Vector,
   IAutoMovieWorldBounds as Bounds,
 } from "@automovie/interface";
 
@@ -17,22 +18,27 @@ import type { IRig } from "./retainedRigs";
 /** The straight knee has no bounded angular rate. Enclose its solids by
  * distance to the translating hip or ankle instead of differentiating IK. */
 export function prepareWalkSweep(
-  { clock, drop }: NonNullable<ITravelTrack["sweep"]>, entry: Reader.ISubject, rig: IRig,
+  { clock, drop, rise, pelvis }: NonNullable<ITravelTrack["sweep"]>, entry: Reader.ISubject, rig: IRig,
 ) {
   const { bones } = entry;
   if (!bones) return;
   const world = Rigid.preparePoint(entry.root);
   const axes = ["x", "y", "z"] as const;
-  const low = { x: 0, y: 0, z: 0 }, high = { ...low };
-  // The ankles follow convex combinations of two stations. The pelvis
-  // travels over their midpoint, by at most the measured drop below it.
-  for (const { point } of clock.footfalls) {
-    const delta = V.subtract(point, entry.root.position);
-    for (const axis of axes) {
-      low[axis] = Math.min(low[axis], delta[axis]);
-      high[axis] = Math.max(high[axis], delta[axis]);
+  function hull(points: readonly Vector[]): { low: Vector; high: Vector } {
+    const low = { x: 0, y: 0, z: 0 }, high = { ...low };
+    for (const point of points) {
+      const delta = V.subtract(point, entry.root.position);
+      for (const axis of axes) {
+        low[axis] = Math.min(low[axis], delta[axis]);
+        high[axis] = Math.max(high[axis], delta[axis]);
+      }
     }
+    return { low, high };
   }
+  // The ankles follow convex combinations of two stations. A linear pendulum
+  // that starts and ends at rest stays in the hull of the pressures under it,
+  // and the pelvis in that hull less the share of the legs.
+  const stations = hull(clock.footfalls.map(({ point }) => point)), root = hull(pelvis);
   const swing = Math.abs(clock.armSwing ?? 0) * 15;
   return function sweep(bone: Bone, shape: Shape): Bounds | undefined {
     const box = structuredClone(shape.bounds);
@@ -50,6 +56,7 @@ export function prepareWalkSweep(
       }
     }
     let margin = 0;
+    const { low, high } = pivot?.endsWith("Foot") ? stations : root;
     if (pivot) {
       const joint = bones![Index[pivot]];
       if (!joint) return;
@@ -62,7 +69,7 @@ export function prepareWalkSweep(
       } else {
         // Both endpoint positions admit the one-millimetre exact fit
         // error of prepareLimbFit. The ankle is common to shin and foot.
-        margin = radius + (pivot.endsWith("Foot") ? 2 * 0.001 : 0);
+        margin = radius + (pivot.endsWith("Foot") ? 2 * 0.001 + rise : 0);
         for (const axis of axes) {
           box.min[axis] = center[axis];
           box.max[axis] = center[axis];

@@ -149,6 +149,7 @@ export function prepareSubject(
     part.type === "bearPerson" || part.type === "support" && !!part.props.keys?.length &&
       (part.props.balance !== "free" ||
         (!!part.props.flights?.length && part.props.contacts?.some((c) => c.effector.type === "hand")))));
+  const walks = ownActions.some((action) => !!action.travel?.continuous);
   const steps = ownActions.flatMap((action) => action.step ? [{ action: action.row, clock: action.step }] : []);
   if (steps.length || ownActions.some((item) => item.climb)) for (const site of ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"])
     names.add(site);
@@ -279,10 +280,11 @@ export function prepareSubject(
       const declared = new Map(skeleton.bones.map(({ bone, parent }) => [bone, parent]));
       let standing: ReturnType<typeof standingArms>;
       if (human && resting) {
-        if (mass || physical) {
-          const body = request.model.product(human, { type: "humanSegments" });
-          if (!body.success) return body;
-          standingBody = body.value;
+        const weighed = mass || physical || walks ? request.model.product(human, { type: "humanSegments" }) : undefined;
+        // A walk weighs its legs where it can. A body without a mass walks on published shares.
+        if (weighed && !weighed.success && (mass || physical)) return weighed;
+        if (weighed?.success) {
+          standingBody = weighed.value;
           standingGeometry = standingBody;
         } else {
           const solids = request.model.product(human, { type: "solids" });
@@ -448,6 +450,7 @@ export function prepareSubject(
   // Closing each digit or avoiding trunk collisions during animated actions
   // requires segment capsules even when the caller requests no collision output.
   if ((animated || shaped || mass || physical || hip || floor || ladder || goals.skin || row.clothed) && retained && human && bones) {
+    const weight = walks && !standingGeometry && !physical && !mass ? request.model.product(human, { type: "humanSegments" }) : undefined;
     if (physical) {
       const profile = request.model.product(human, { type: "profile" });
       if (!profile.success) return profile;
@@ -458,6 +461,8 @@ export function prepareSubject(
       const body = request.model.product(human, { type: "humanSegments" });
       if (!body.success) return body;
       retained = { ...retained, segments: body.value };
+    } else if (weight?.success) {
+      retained = { ...retained, segments: weight.value };
     } else if (!marker || hip || floor || ladder || goals.skin || row.clothed) {
       const solids = request.model.product(human, { type: "solids" });
       if (!solids.success) return solids;

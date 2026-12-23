@@ -192,6 +192,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       travelers.add(actor);
       need("hipHeight");
       need("legLength");
+      need("heel");
+      need("footLength");
       if (part.props.within) {
         need("stature");
         need("shoulderHalfWidth");
@@ -203,6 +205,8 @@ export function clockSources(context: Context, selection: IAutoMovieCompilerSele
       if (!part.props.steps) {
         need("hipHeight");
         need("legLength");
+        need("heel");
+        need("footLength");
       }
       if (part.props.gap !== undefined) {
         needSocket(actor, "sternum");

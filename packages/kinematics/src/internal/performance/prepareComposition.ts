@@ -352,6 +352,8 @@ export function prepareComposition(
       hipHeight: steps ? undefined : measure("hipHeight"),
       thigh: steps ? undefined : measure("thigh"),
       shank: steps ? undefined : measure("shank"),
+      heel: steps ? undefined : measure("heel"),
+      footLength: steps ? undefined : measure("footLength"),
       stature: "kind" in target && target.kind === "point" && target.frame === "stature"
         ? measure("stature") : undefined,
       upperArm: typeof activeRoute.props.gap?.distance === "object" ? measure("upperArm") : undefined,
@@ -658,6 +660,7 @@ export function prepareComposition(
     const travelContext = timed.type === "travel" ? resolveTravelContext(timed) : undefined;
     const bound = prepareWindowTravel(timed, phases.value, entry?.(), {
       hipHeight: measure("hipHeight"), thigh: measure("thigh"), shank: measure("shank"),
+      heel: measure("heel"), footLength: measure("footLength"),
       stature: measure("stature"), shoulderHalfWidth: measure("shoulderHalfWidth"),
       upperArmRadius: measure("upperArmRadius"),
       ...(timed.type === "travel" && typeof timed.props.gap?.distance === "object"

@@ -12,7 +12,7 @@ export interface ITravelInput {
   /** Shared walking span when the route leaves cadence to the group. */
   readonly seconds?: number;
   readonly entry: IAutoMovieRigidTransform;
-  readonly measure?: Partial<Pick<IAutoMovieBodyMeasure, "hipHeight" | "stature" | "thigh" | "shank" | "upperArm" | "forearm">>;
+  readonly measure?: Partial<Pick<IAutoMovieBodyMeasure, "hipHeight" | "stature" | "thigh" | "shank" | "heel" | "footLength" | "upperArm" | "forearm">>;
   readonly resolved?: {
     /** World point and optional upright orientation of a person, prop, site or root target. */
     readonly target?: { readonly position: IAutoMovieVector3; readonly rotation?: IAutoMovieQuaternion };

@@ -30,6 +30,13 @@ import { sameJointFrames } from "./sameJointFrames";
 
 // HUMAN_AUDIT_PLANT_SPEED at c86e551ac2^, metres per second in the support frame.
 const PLANT_SPEED = 0.05;
+// Seconds to each side over which the pressure is averaged, and the least a side
+// can offer. A second difference over h weighs the pressure by a triangle, so its
+// mean stays in the hull of the supports of those seconds. The exact fit's
+// millimetre moves the mean by 2 mm / (h² g / height), 2 cm at a tenth of a
+// second but 12 cm over one film frame.
+const PRESSURE_SPAN = 0.1;
+const PRESSURE_LEAST = 1 / 24;
 
 export function prepareHumanAudit(
   reader: Reader, id: string, full: boolean, interval: Reader["interval"],
@@ -84,6 +91,10 @@ export function prepareHumanAudit(
   let secant: Vector | undefined;
   let baseline = 0;
   let previousMass: Vector | null = null;
+  // The mass path since the last flight, and the bearing instants on it that
+  // still wait for a later sample.
+  let trail: { time: number; center: Vector; supports: typeof previousSupports }[] = [];
+  let pending: { time: number; center: Vector; velocity: Vector; supports: typeof previousSupports }[] = [];
   let previousSole: ReturnType<typeof humanSignature>["sockets"] | undefined;
   let floor: { contact: Reader.IContact; local: ReturnType<typeof Rigid.prepareLocalPoint> } | undefined;
   // The ground under each foot's own last contact. Feet can bear on two treads.
@@ -146,12 +157,44 @@ export function prepareHumanAudit(
     }
   }
   function capture(time: number, center: Vector, velocity: Vector, supports: typeof previousSupports): void {
-    const outside = balanceSample(center, velocity, supports);
+    const rest = velocity.x === 0 && velocity.y === 0 && velocity.z === 0;
+    if (rest || time === interval.end) place(time, "capture point", balanceSample.capture(center, velocity, supports));
+    else pending.push({ time, center, velocity, supports });
+  }
+  function place(time: number, where: string, outside: number | null): void {
     if (outside === null) unresolved("balance", time, "A horizontal support polygon and mass height are required.");
     else {
       samples.push(time);
-      record("balance", time, "capture point", outside, 0);
+      record("balance", time, where, outside, 0);
     }
+  }
+  /** Judge the bearing instants that now have a neighbour on both sides. */
+  function press(closed: boolean): void {
+    const waiting: typeof pending = [];
+    for (const row of pending) {
+      const { time, center } = row;
+      let before = trail[0] && trail[0].time <= time - PRESSURE_LEAST ? 0 : -1;
+      for (let i = 0; i < trail.length && trail[i]!.time <= time - PRESSURE_SPAN; ++i) before = i;
+      let after = trail.findIndex((mass) => mass.time >= time + PRESSURE_SPAN);
+      if (after < 0 && !closed) {
+        waiting.push(row);
+        continue;
+      }
+      if (after < 0 && trail.length && trail.at(-1)!.time >= time + PRESSURE_LEAST) after = trail.length - 1;
+      if (before < 0 || after < 0) {
+        // A path that opens or breaks here has one sided evidence. It has to
+        // hold the body the way an end does.
+        place(time, "capture point", balanceSample.capture(center, row.velocity, row.supports));
+        continue;
+      }
+      const a = trail[before]!, b = trail[after]!;
+      const supports = [...new Set([...row.supports, ...trail.slice(before, after + 1).flatMap((mass) => mass.supports)])];
+      const incoming = V.scale(V.subtract(center, a.center), 1 / (time - a.time));
+      const outgoing = V.scale(V.subtract(b.center, center), 1 / (b.time - time));
+      place(time, "centre of pressure",
+        balanceSample.pressure(center, V.scale(V.subtract(outgoing, incoming), 2 / (b.time - a.time)), supports));
+    }
+    pending = waiting;
   }
   function observe(
     sample: Reader.ISample, row: Reader.ISubject, bearing: Reader.IContact[],
@@ -325,6 +368,11 @@ export function prepareHumanAudit(
       }
     }
     previousSole = signature.sockets;
+    if (solved || !center || airborneCrossed) {
+      press(true);
+      trail = [];
+    }
+    if (!solved && center && (!trail.length || time > trail.at(-1)!.time)) trail.push({ time, center, supports });
     // Grip loads participate in statics only. At a contact handoff the
     // inclusive windows can overlap, so never extend a secant across it.
     if (!solved && hasGrip && supports.length !== external.length)
@@ -388,6 +436,9 @@ export function prepareHumanAudit(
       }
       if (!excused) unresolved("balance", time, "The performance has no resolved bearing contacts.");
     }
+    press(false);
+    const oldest = (pending[0]?.time ?? time) - PRESSURE_SPAN;
+    while (trail.length > 1 && trail[1]!.time <= oldest) trail.shift();
     if (rates && previousJoints && priorTime !== undefined) rates(previousJoints, signature.joints, priorTime, time);
     priorFeet = covered ? feet : [];
     touched = !!touch;
@@ -483,6 +534,7 @@ export function prepareHumanAudit(
     return signature;
   }
   function finish(): Motion.ICheck {
+    press(true);
     if (firstCenter && priorTime !== undefined)
       unresolved("balance", priorTime, "The capture point needs a neighbouring mass observation.");
     const failure = worst.get("balance");
