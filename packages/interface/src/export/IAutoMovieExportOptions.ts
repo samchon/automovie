@@ -13,6 +13,12 @@ export interface IAutoMovieExportOptions {
   /** Output format and recipient capabilities. */
   readonly target: IAutoMovieExportOptions.ITarget;
 
+  /**
+   * Level of detail of every imported model with several levels. Omit it for the
+   * first level, which is the finest.
+   */
+  readonly detail?: IAutoMovieExportOptions.Detail;
+
   /** Positive integer limits. Reaching a limit never licenses a quality cut. */
   readonly limits: IAutoMovieExportOptions.ILimits;
 
@@ -31,6 +37,35 @@ export interface IAutoMovieExportOptions {
 }
 
 export namespace IAutoMovieExportOptions {
+  /** How a level of an imported model is chosen. */
+  export type Detail = IDetailLevel | IDetailTriangles;
+
+  /** The level of a name. A model without it is refused. */
+  export interface IDetailLevel {
+    /** Discriminator. */
+    readonly type: "level";
+
+    /**
+     * Name of the level.
+     *
+     * @minLength 1
+     */
+    readonly level: string;
+  }
+
+  /** The first level within a limit. A model without one is refused. */
+  export interface IDetailTriangles {
+    /** Discriminator. */
+    readonly type: "triangles";
+
+    /**
+     * Most triangles of one model.
+     *
+     * @type uint
+     */
+    readonly maximum: number;
+  }
+
   /** Capabilities of one version of a recipient. */
   export interface ITarget {
     /** JSON and relative resources, or one self-contained binary. */
@@ -55,6 +90,15 @@ export namespace IAutoMovieExportOptions {
      * @minimum 1
      */
     readonly influences: number;
+
+    /**
+     * Color spaces in which the recipient reads one image with one sampler. `one` is a
+     * recipient that keeps a single texture for such a pair, as Three.js r187 does. An
+     * image that holds both color and data then gets a second, equal sampler. `any` is a
+     * recipient that follows glTF, where the slot of a texture decides its space. Omit it
+     * for `one`, which every recipient reads.
+     */
+    readonly samplerColorSpaces?: "one" | "any";
 
     /**
      * Fraction of a spot's cone occupied by the transition.

@@ -126,6 +126,7 @@ export function inspectExportSubjects(
     generation.resources,
     errors,
     catalog,
+    request.detail,
   );
 
   function missing(path: string, id: string): void {

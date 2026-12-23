@@ -99,6 +99,7 @@ export function prepareGltfAsset(
     catalog.appearances,
     `scene.${request.target.format}`,
     evaluation.images,
+    request.target.samplerColorSpaces,
   );
   const levelled: Map<IAutoMovieModel, IAutoMovieModelPart[]> = new Map();
   const notes: Map<IAutoMovieTransform, IAutoMovieExportObservation[]> =

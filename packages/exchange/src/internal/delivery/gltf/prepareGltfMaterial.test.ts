@@ -30,7 +30,7 @@ interface ISurface {
   bind: ReturnType<typeof prepareGltfMaterial>;
 }
 
-function surface(models: IAutoMovieModel[], extensions: string[] = []): ISurface {
+function surface(models: IAutoMovieModel[], extensions: string[] = [], spaces: "one" | "any" = "one"): ISurface {
   const asset: IGltfAsset = {
     buffer: { length: 0, limit: 65536, views: [], streams: [], accessors: [] },
     roots: [], nodes: [], meshes: [], materials: [], images: [], cameras: [], lights: [],
@@ -44,7 +44,7 @@ function surface(models: IAutoMovieModel[], extensions: string[] = []): ISurface
       materials: new Map(model.materials.map((entry: IAutoMovieMaterial): [string, IAutoMovieMaterial] => [entry.id, entry])),
       images: new Map(model.images?.map((entry: IAutoMovieImage): [string, IAutoMovieImage] => [entry.id, entry])),
     });
-  return { asset, errors, bind: prepareGltfMaterial(asset, new Map(), new Map(), errors, extensions, table, "scene.glb") };
+  return { asset, errors, bind: prepareGltfMaterial(asset, new Map(), new Map(), errors, extensions, table, "scene.glb", undefined, spaces) };
 }
 
 /** Members that the material lost or changed, with the kind of the change. */
@@ -368,4 +368,8 @@ test("shares a sampler between color and data unless one picture is both", (): v
   const both: ISurface = surface([model]);
   both.bind(model, "mat-1", true);
   assert.deepEqual([both.asset.samplers.length, both.asset.textures.length, both.asset.images.length], [2, 2, 1]);
+  // A recipient that reads the space from the slot needs one sampler and one texture.
+  const exact: ISurface = surface([model], [], "any");
+  exact.bind(model, "mat-1", true);
+  assert.deepEqual([exact.asset.samplers.length, exact.asset.textures.length, exact.asset.images.length], [1, 1, 1]);
 });

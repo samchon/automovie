@@ -7,6 +7,7 @@ import {
 import type {
   AutoMovieTextureBinding,
   IAutoMovieExportError,
+  IAutoMovieExportOptions,
   IAutoMovieExportOutcome,
   IAutoMovieExportResource,
   IAutoMovieImage,
@@ -59,6 +60,7 @@ export function prepareGltfMaterial(
   table: ReadonlyMap<IAutoMovieModel, IExportAppearance>,
   file: string,
   payloads?: IGltfEvaluation["images"],
+  samplerColorSpaces: IAutoMovieExportOptions.ITarget["samplerColorSpaces"] = "one",
 ): (
   model: IAutoMovieModel,
   id: string | null,
@@ -347,8 +349,9 @@ export function prepareGltfMaterial(
       if (input === undefined || input === null) return undefined;
       const binding: IAutoMovieTextureReference =
         AutoMovieGeometryRenderTexture.normalizeBinding(input, space);
-      // @todo `IAutoMovieMesh` holds one coordinate set. Once the interface gives it
-      //   more, the number goes to `coordinates` with the map.
+      // @todo Waits for `validateTextureReference` of the geometry package to admit a
+      //   further coordinate set, which `IAutoMovieMesh` then holds. The number then goes
+      //   to `coordinates` with the map.
       if (binding.texCoord !== 0 || binding.colorSpace !== space) {
         refuse(
           binding.asset,
@@ -423,14 +426,13 @@ export function prepareGltfMaterial(
       equal = [];
       samplers.set(key, equal);
     }
-    // Three.js r187 keeps one texture for a picture with its sampler, and a texture
-    // has one color space. Only a picture that is read in both spaces with one filter
+    // A recipient may keep one texture for a picture with its sampler, and a texture has
+    // one color space. Only a picture that is read in both spaces with one filter then
     // gets a second sampler.
-    // @todo `IAutoMovieExportOptions.ITarget` needs a limit that states this fault of a
-    //   recipient. Then a file without the statement keeps one sampler here too.
     const content: string = contents.get(source)!;
     let sampling: number | undefined = equal.find(
       (index: number): boolean =>
+        samplerColorSpaces === "any" ||
         (spaces.get(`${content}/${index}`) ?? space) === space,
     );
     if (sampling === undefined) {

@@ -8,9 +8,10 @@ import { MESH_STREAM_NAMES } from "./MESH_STREAM_NAMES";
  * Compose a mesh from edited members, prepared arrays and the members it had. A prepared
  * array is read through its view, never through the accessor that would box it.
  *
- * @todo `IAutoMovieMesh` admits ordinary arrays only, so typed arrays travel beside it
- *   under a hidden property that `geometry` reads. Once the interface admits typed
- *   arrays, `buffers` goes and the streams of the mesh are used as they are.
+ * @todo Waits for the mesh functions of the geometry package to take and return typed
+ *   arrays, which now travel beside `IAutoMovieMesh` under a hidden property that
+ *   `readPreparedMeshBuffers` reads. Then `IAutoMovieMesh` admits them, `buffers` goes and
+ *   the streams of the mesh are used as they are.
  */
 export function detachShapeMesh(
   mesh: IAutoMovieMesh,

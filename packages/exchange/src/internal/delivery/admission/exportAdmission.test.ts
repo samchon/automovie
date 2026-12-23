@@ -10,6 +10,7 @@ import type {
   IAutoMovieExportRequest,
   IAutoMovieExportResource,
   IAutoMovieExportSource,
+  IAutoMovieImportedModelLod,
   IAutoMovieModel,
   IAutoMovieResult,
   IAutoMovieSceneDisplay,
@@ -18,6 +19,7 @@ import type {
 import { describe, test } from "vitest";
 
 import { AutoMovieExport } from "../../../index";
+import { chooseImportedLevel } from "./chooseImportedLevel";
 
 type IGeneration = IAutoMovieExportSource.IGeneration;
 type IResult = IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport>;
@@ -351,6 +353,32 @@ describe("capture portable delivery", (): void => {
     };
     refuse(sceneRequest, { ...input, resources: [...input.resources, resource] }, "resource [\"model\",\"__proto__\"].imported");
     accept(sceneRequest, { ...input, resources: [...input.resources, { ...resource, digest }] });
+  });
+
+  test("chooses the level of an imported model by its name or its triangles", (): void => {
+    const levels: IAutoMovieImportedModelLod[] = [["near", 9000], ["far", 300], ["card", undefined]].map(
+      ([level, triangles]): IAutoMovieImportedModelLod => ({
+        level: level as string, triangles: triangles as number | undefined, asset: level + ".glb",
+        digest: "sha256:" + "b".repeat(64), profile: "gltf-static-v1", humanoidBones: [],
+      }),
+    );
+    const choose = (detail: IAutoMovieExportOptions.Detail): string | undefined =>
+      chooseImportedLevel(levels, detail)?.asset;
+    assert.equal(choose({ type: "level", level: "far" }), "far.glb");
+    assert.equal(choose({ type: "level", level: "middle" }), undefined);
+    assert.equal(choose({ type: "triangles", maximum: 9000 }), "near.glb");
+    assert.equal(choose({ type: "triangles", maximum: 8999 }), "far.glb");
+    assert.equal(choose({ type: "triangles", maximum: 299 }), undefined);
+    const input: IGeneration = generation();
+    const [model] = input.models;
+    Object.assign(model!, {
+      origin: "imported", asset: "near.glb",
+      imported: { profile: "gltf-static-v1", humanoidBones: [], lod: levels, assets: [{ path: "near.glb", digest: levels[0]!.digest }] },
+    });
+    refuse({ ...sceneRequest, detail: { type: "triangles", maximum: 1 } }, {
+      ...input,
+      resources: [...input.resources, { ...input.resources[0]!, id: "near.glb", mimeType: "model/gltf-binary", digest: levels[0]!.digest }],
+    }, "resource detail");
   });
 
   test("refuses invalid addresses, scopes, limits, clocks and duplicate policies", (): void => {

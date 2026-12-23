@@ -5,8 +5,10 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
+  IAutoMovieExportOptions,
   IAutoMovieExportResource,
   IAutoMovieImage,
+  IAutoMovieImportedModelLod,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -15,6 +17,7 @@ import type {
 
 import type { IExportCatalog } from "./IExportCatalog";
 import type { IExportSelection } from "./IExportSelection";
+import { chooseImportedLevel } from "./chooseImportedLevel";
 import { exportError } from "./exportError";
 import { indexExportRecords } from "./indexExportRecords";
 
@@ -26,6 +29,7 @@ export function collectExportResources(
   resources: readonly IAutoMovieExportResource[],
   errors: IAutoMovieExportError[],
   catalog: IExportCatalog,
+  detail?: IAutoMovieExportOptions.Detail,
 ): IAutoMovieExportResource[] {
   const available: Map<string, IAutoMovieExportResource> = indexExportRecords(
     resources,
@@ -51,12 +55,20 @@ export function collectExportResources(
     );
     const selectedParts: IAutoMovieModelPart[] | undefined =
       selection && selection.size < parts.size ? [] : undefined;
-    /**
-     * @todo Waits for the interface: `triangles` in `IAutoMovieImportedModelLod` and
-     *   `detail` in `IAutoMovieExportOptions`. Then the request chooses the level by its
-     *   triangles or its label. Until then the finest one is taken.
-     */
-    const externalAsset: string | null | undefined = model.asset ?? props.get(model.id)?.modelRef
+    const levels: readonly IAutoMovieImportedModelLod[] =
+      model.imported?.lod ?? [];
+    const level: IAutoMovieImportedModelLod | null =
+      detail === undefined || levels.length === 0
+        ? null
+        : chooseImportedLevel(levels, detail);
+    if (detail !== undefined && levels.length > 0 && level === null)
+      errors.push(exportError("resource", "detail",
+        detail.type === "level" ? detail.level : detail.maximum,
+        detail.type === "level" ? "A level that the model has." : "A limit that a level of the model keeps.",
+        `The model "${model.id}" has the levels ${levels.map((entry: IAutoMovieImportedModelLod): string =>
+          `${entry.level} (${entry.triangles ?? "uncounted"} triangles)`).join(", ")}.`,
+        "Choose one of them or ingest a further level."));
+    const externalAsset: string | null | undefined = level?.asset ?? model.asset ?? props.get(model.id)?.modelRef
       ?? model.imported?.lod[0]?.asset
       ?? (model.origin === "imported" || model.imported ? null : undefined);
     catalog.appearances.set(model, {
@@ -69,7 +81,10 @@ export function collectExportResources(
       // A collision proxy cannot stand in for the sealed appearance. Until
       // decoding, the ledger is the only complete source of sidecar identities.
       const sealed: Map<string, string> = new Map();
-      for (const member of model.imported?.assets ?? []) {
+      for (const member of [
+        ...(model.imported?.assets ?? []),
+        ...(level === null ? [] : [{ path: level.asset, digest: level.digest }]),
+      ]) {
         sealed.set(member.path, member.digest);
         external.add(member.path);
         if (
