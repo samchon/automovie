@@ -1,6 +1,7 @@
 /**
  * Sizes of the still rings' frame, cables and straps that hold until the author
- * states others, metres.
+ * states others, metres, and
+ * how far a ring swings and sways either way, degrees.
  *
  * The norm gives the floor anchors and the greatest floor cable. The other sizes
  * are authored within what it allows.
@@ -25,4 +26,6 @@ export const STILL_RINGS_REFERENCE = {
   guySpan: 5.5,
   guyDepth: 4,
   guyDiameter: 0.01,
+  swing: 80,
+  sway: 80,
 } as const;

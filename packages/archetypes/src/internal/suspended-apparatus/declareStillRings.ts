@@ -195,8 +195,8 @@ export function declareStillRings(
       )),
     joints: rings.flatMap(({ name, x }) =>
       ([
-        { id: `${name}Pivot`, out: { x: 1, y: 0, z: 0 }, travel: 80, rides: null },
-        { id: `${name}Sway`, out: { x: 0, y: 0, z: 1 }, travel: 80, rides: `${name}Pivot` },
+        { id: `${name}Pivot`, out: { x: 1, y: 0, z: 0 }, travel: quantity<AutoMovieArchetypeStillRings.Dimension>("swing"), rides: null },
+        { id: `${name}Sway`, out: { x: 0, y: 0, z: 1 }, travel: quantity<AutoMovieArchetypeStillRings.Dimension>("sway"), rides: `${name}Pivot` },
         { id: `${name}Twist`, out: { x: 0, y: 1, z: 0 }, travel: 180, rides: `${name}Sway` },
       ] as const).map(
         ({ id, out, travel, rides }): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeStillRings.Affordance>, AutoMovieArchetypeStillRings.Dimension> => ({

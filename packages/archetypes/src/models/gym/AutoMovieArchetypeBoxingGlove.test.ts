@@ -13,7 +13,7 @@ const gym = GYM_INPUTS.boxing;
 /** An author's own large sparring glove for the right hand. */
 const sparring = {
   length: 0.24, height: 0.19, width: 0.16, cuff: 0.12, cuffShare: 0.9,
-  thumb: 0.05, thumbLength: 0.11, hand: "right", weight: "12oz",
+  thumb: 0.05, thumbLength: 0.11, swell: 0.2, knuckles: 0.7, hand: "right", weight: "12oz",
 } as const;
 
 describe("AutoMovieArchetypeBoxingGlove", (): void => {
@@ -34,9 +34,10 @@ describe("AutoMovieArchetypeBoxingGlove", (): void => {
       assertNear((thumb.low + thumb.high) / 2, inner * params.width / 2, "the thumb's side");
       assertNear(archetypeExtent(reader, "z", ["thumb"]).size, size.thumbLength!, "thumb length");
       assertNear(site("face").z, size.length!, "the face at the knuckles");
-      assert.ok(affordance("face").width! < params.width, "the knuckles round off");
+      assertNear(affordance("face").width!, size.knuckles! * params.width, "the knuckles round off");
+      assert.ok(size.knuckles! < 1, "to less than the fist");
       if (seed === undefined)
-        for (const key of ["length", "height", "cuff", "cuffShare", "thumb", "thumbLength"] as const)
+        for (const key of ["length", "height", "cuff", "cuffShare", "thumb", "thumbLength", "swell", "knuckles"] as const)
           assertNear(size[key]!, sparring[key], key);
     }
   });
@@ -53,10 +54,11 @@ describe("AutoMovieArchetypeBoxingGlove", (): void => {
     }
   });
 
-  test("refuses a cuff or a thumb that would lie under the floor", (): void => {
+  test("refuses a cuff or a thumb under the floor and a fist that never swells", (): void => {
     const create = (params: Partial<AutoMovieArchetypeBoxingGlove.IParams>) =>
       AutoMovieArchetypeBoxingGlove.create({ location, ...sparring, ...params });
     assertArchetypeRefused(create({ cuffShare: 1.2 }), /The cuff lies above the floor/);
+    assertArchetypeRefused(create({ swell: 0.6 }), /swells before its middle/);
     assertArchetypeRefused(create({ height: 0.04 }), /The thumb lies above the floor/);
   });
 });

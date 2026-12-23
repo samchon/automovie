@@ -16,12 +16,23 @@ type Dimension = AutoMovieArchetypeBoxingGlove.Dimension;
 const THUMB: number = 0.35;
 const THUMB_LENGTH: number = 0.55;
 
+/**
+ * Authored form where none is stated: the full section begins this share of the
+ * fist's length from the cuff and ends as far from the knuckles, where the padding
+ * rounds off to `KNUCKLES` of it.
+ */
+const SWELL: number = 0.3;
+const KNUCKLES: number = 0.85;
+
 /** Declare a boxing glove. */
 export function createBoxingGloveArchetype(
   params: AutoMovieArchetypeBoxingGlove.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBoxingGlove.Affordance, Dimension> {
-  const { length, height, width, cuff, cuffShare = BOXING_GLOVE_CUFF, thumb, thumbLength } = params;
+  const {
+    length, height, width, cuff, cuffShare = BOXING_GLOVE_CUFF, thumb, thumbLength,
+    swell = SWELL, knuckles = KNUCKLES,
+  } = params;
   const { bands, limits } = statedOrPublished<Dimension>(
     BOXING_GLOVE_BANDS, BOXING_GLOVE_UNITS, { length, height, cuff },
   );
@@ -29,12 +40,16 @@ export function createBoxingGloveArchetype(
     family: "boxingGlove",
     units: BOXING_GLOVE_UNITS,
     seed,
-    fixed: { length, height, width, cuff, cuffShare, thumb, thumbLength },
+    fixed: { length, height, width, cuff, cuffShare, thumb, thumbLength, swell, knuckles },
     bands,
     limits: {
       ...limits,
       width: authoredLimit("m", "Measured fist width across the knuckles."),
       cuffShare: { ...authoredLimit<Dimension>("", "The cuff lies above the floor the fist lies on."), maximum: 1 },
+      swell: {
+        ...authoredLimit<Dimension>("", "The fist swells before its middle."), maximum: 0.5, open: "both",
+      },
+      knuckles: { ...authoredLimit<Dimension>("", "The padding rounds off at the knuckles."), maximum: 1 },
       ...(thumb === undefined ? {} : { thumb: authoredLimit<Dimension>("m", "The thumb has a thickness.") }),
       ...(thumbLength === undefined ? {} : { thumbLength: authoredLimit<Dimension>("m", "The thumb has a length.") }),
     },

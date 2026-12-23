@@ -19,13 +19,6 @@ const CORNERS = [
 ] as const;
 
 /**
- * The fist's full section begins this share of its length from the cuff and ends
- * as far from the knuckles, where the padding rounds off to `KNUCKLES` of it.
- */
-const SWELL: number = 0.3;
-const KNUCKLES: number = 0.85;
-
-/**
  * A glove lying on its palm, the fist toward `+Z` and the cuff back along
  * `-Z`, the thumb along the inner side of the fist.
  */
@@ -38,6 +31,11 @@ export function declareBoxingGlove(
   const width = quantity<Dimension>("width");
   const cuff = quantity<Dimension>("cuff");
   const share = quantity<Dimension>("cuffShare");
+  const knuckles = quantity<Dimension>("knuckles");
+  /** From the fist's middle to either end of its full section. */
+  const full: Length = {
+    operator: "*", left: difference(0.5, quantity<Dimension>("swell")), right: length,
+  };
   const thumb = scaled(0.5, quantity<Dimension>("thumb"));
   // Its round ends lie within its length.
   const straight = difference(quantity<Dimension>("thumbLength"), quantity<Dimension>("thumb"));
@@ -64,9 +62,9 @@ export function declareBoxingGlove(
           type: "loft",
           outer: [
             section(scaled(-0.5, length), share),
-            section(scaled(SWELL - 0.5, length), 1),
-            section(scaled(0.5 - SWELL, length), 1),
-            section(scaled(0.5, length), KNUCKLES),
+            section(scaled(-1, full), 1),
+            section(full, 1),
+            section(scaled(0.5, length), knuckles),
           ],
         },
         ...padding,
@@ -115,8 +113,8 @@ export function declareBoxingGlove(
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along },
         },
-        width: scaled(KNUCKLES, width),
-        depth: scaled(KNUCKLES, height),
+        width: { operator: "*", left: knuckles, right: width },
+        depth: { operator: "*", left: knuckles, right: height },
       },
     ],
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },

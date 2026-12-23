@@ -38,9 +38,9 @@ export namespace AutoMovieArchetypeStillRings {
    *   `+X` and `-X` half the `spacing` from the middle, the lower inner edge's
    *   height plus the `suspension` above the floor. Each is a hinge whose `+Y`
    *   axis runs along `X`, so the cable, strap and ring swing fore and aft, up
-   *   to 80 degrees either way.
+   *   to `swing` degrees either way.
    * - `leftSway`, `rightSway`: the hinge sideways at the same place, positive
-   *   toward `+X`, up to 80 degrees either way.
+   *   toward `+X`, up to `sway` degrees either way.
    * - `leftTwist`, `rightTwist`: the turn of the ring about its cable.
    * - `leftGrip`, `rightGrip`: the bottom of each ring, the tube's axis at the
    *   ring's lowest point, where a hand closes round the tube's diameter
@@ -69,7 +69,8 @@ export namespace AutoMovieArchetypeStillRings {
    * diameter of a slanting brace, `braceReach` its place on the foot from the post
    * and `braceHeight` its place up the post. `guySpan` and `guyDepth` set the floor
    * anchors apart along the beam and across it, and `guyDiameter` is a floor
-   * cable's thickness.
+   * cable's thickness. `swing` and `sway` are a ring's travel to either side,
+   * degrees.
    */
   export type Dimension =
     | "opening"
@@ -87,7 +88,8 @@ export namespace AutoMovieArchetypeStillRings {
     | "beamLength" | "beamHeight" | "beamDepth"
     | "post" | "footWidth" | "footHeight" | "footDepth"
     | "brace" | "braceReach" | "braceHeight"
-    | "guySpan" | "guyDepth" | "guyDiameter";
+    | "guySpan" | "guyDepth" | "guyDiameter"
+    | "swing" | "sway";
 
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {

@@ -59,6 +59,23 @@ describe("AutoMovieArchetypeStillRings", (): void => {
     }
   });
 
+  test("lets a ring swing and sway as far as its author states", (): void => {
+    const { joints } = AutoMovieArchetypeStillRings.create({ location, ...low, swing: 60, sway: 25 });
+    const { model } = prepareArchetype(AutoMovieArchetypeStillRings.create({ location, ...low, swing: 60, sway: 25 }));
+    const size = model.dimensions as Record<string, number>;
+    assertNear(size.swing!, 60, "swing");
+    assertNear(size.sway!, 25, "sway");
+    for (const side of ["left", "right"])
+      for (const [id, dimension] of [["Pivot", "swing"], ["Sway", "sway"]]) {
+        const joint = joints!.find((one) => one.id === `${side}${id}`)!;
+        assert.deepEqual("travel" in joint && joint.travel, { dimension }, joint.id);
+      }
+    assertArchetypeRefused(
+      AutoMovieArchetypeStillRings.create({ location, ...low, swing: 120 }),
+      /stays below the beam/,
+    );
+  });
+
   test("refuses a ring without a weight", (): void => {
     assertArchetypeRefused(
       AutoMovieArchetypeStillRings.create({ location, ...low, ringMass: 0 }),

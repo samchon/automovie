@@ -31,5 +31,7 @@ export const STILL_RINGS_UNITS: Readonly<
   guySpan: "m",
   guyDepth: "m",
   guyDiameter: "m",
+  swing: "degrees",
+  sway: "degrees",
   mass: "kg",
 };

@@ -8,12 +8,12 @@ A fist swells from the cuff to its full section and rounds off at the knuckles, 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The mass follows the chosen ounces, and the fist's width is the author's. The rules draw the length, the height and the cuff. The cuff's share is read off the rules' figure, and the thumb's shares in `src/internal/training-apparatus/createBoxingGloveArchetype.ts` are authored; the author may state each instead. Inequalities written by hand there keep the thumb along the fist and above the floor; geometry's relation between parts replaces them.
+The mass follows the chosen ounces, and the fist's width is the author's. The rules draw the length, the height and the cuff. The cuff's share is read off the rules' figure, and the shares of the thumb, the swelling and the knuckles in `src/internal/training-apparatus/createBoxingGloveArchetype.ts` are authored; the author may state each instead. Inequalities written by hand there keep the thumb along the fist and above the floor; geometry's relation between parts replaces them.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit tests shape a glove of the rules and a large one for the right hand at an author's own sizes, read a measured squeeze back in the fist and the thumb, and refuse a cuff or a thumb under the floor. The training cases weigh 8, 10 and 12 ounces, measure the 20 cm fist ahead of the origin and the cuff behind it, and turn the face forward. Until continuous integration runs them on this source, the section stays open.
+The unit tests shape a glove of the rules and a large one for the right hand at an author's own sizes, read a measured squeeze back in the fist and the thumb, and refuse a cuff or a thumb under the floor and a fist that never swells. The training cases weigh 8, 10 and 12 ounces, measure the 20 cm fist ahead of the origin and the cuff behind it, and turn the face forward. Until continuous integration runs them on this source, the section stays open.
 
 - satisfied: false

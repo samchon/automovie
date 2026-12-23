@@ -14,4 +14,6 @@ export const BOXING_GLOVE_UNITS: Readonly<
   cuffShare: "",
   thumb: "m",
   thumbLength: "m",
+  swell: "",
+  knuckles: "",
 };
