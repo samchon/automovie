@@ -1,12 +1,20 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionTrailChannel,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { JSX } from "react";
 
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorReports } from "../../../inspector/IAutoMovieViewerInspectorReports";
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
+import { describeTrailChannel } from "../../inspection/describeTrailChannel";
+import { formatQuantity } from "../../inspection/formatQuantity";
 import { useInspectorReport } from "../useInspectorReport";
 
-/** Read the selected trail at the exact second of the painted picture. */
+/**
+ * Read the selected trails at the exact second of the painted picture: where
+ * each object is, and one row for each quantity an owner reads of it.
+ */
 export function InspectorMotionTrailPanel(
   props: IInspectorMotionTrailPanelProps,
 ): JSX.Element | null {
@@ -15,20 +23,14 @@ export function InspectorMotionTrailPanel(
   const rows: JSX.Element[] = [];
   for (const trail of drawn?.trails ?? []) {
     const at: number = trail.times.indexOf(drawn!.seconds);
-    const sample = trail.motion?.samples[at];
+    const sample = trail.samples?.[at];
     if (sample === undefined) continue;
-    const route = trail.motion?.route;
-    const { time, entry, baseline, phase, forward, projection, support } =
-      sample;
-    const origin = {
+    const { time, entry, projection } = sample;
+    const origin: IAutoMovieVector3 = {
       x: trail.positions[at * 3]!,
       y: trail.positions[at * 3 + 1]!,
       z: trail.positions[at * 3 + 2]!,
     };
-    const heading: number | undefined =
-      forward === undefined || (forward.x === 0 && forward.z === 0)
-        ? undefined
-        : (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
     rows.push(
       <li key={trail.path}>
         <strong>{trail.path || "Scene root"}</strong>
@@ -41,44 +43,24 @@ export function InspectorMotionTrailPanel(
           {entry === null ? "" : `, entry ${entry}`}
         </div>
         <div>
-          World origin {vector(origin)} m ·{" "}
+          World origin {vector(origin, "m")} ·{" "}
           {trail.stationary ? "sampled stationary" : "moved across samples"}
         </div>
-        {route === undefined ? null : (
-          <div>
-            Route {route.id} · requested {number(route.requestedSpeed)} m/s ·
-            effective {number(route.effectiveSpeed)} m/s
-          </div>
-        )}
-        {baseline === undefined ? null : (
-          <div>
-            World route baseline {vector(baseline.position)} m · heading{" "}
-            {number(baseline.yawDeg)}°
-          </div>
-        )}
-        {forward === undefined ? null : (
-          <div>
-            World forward {vector(forward)}
-            {heading === undefined ? "" : ` · heading ${number(heading)}°`}
-          </div>
-        )}
-        {phase === undefined ? null : (
-          <div>Gait phase {number(phase)} cycles</div>
-        )}
         <div>
           Delivery projection {projection.status}
           {projection.status === "in-frame" ||
           projection.status === "outside" ||
           projection.status === "depth-clipped"
-            ? ` · NDC ${vector(projection.ndc)}` : ""}
+            ? ` · NDC ${vector(projection.ndc, "")}`
+            : ""}
         </div>
-        <div>
-          {support === undefined
-            ? "No support binding supplied"
-            : !support.success
-              ? "Selected support unavailable"
-              : `Support ${support.path || "scene root"} · local ${vector(support.local)} m · gap ${number(support.gap)} m · slip ${number(support.slip)} m`}
-        </div>
+        {trail.channels.map(
+          (channel: IAutoMovieInspectionTrailChannel): JSX.Element => (
+            <div key={channel.id}>
+              {channel.label} {describeTrailChannel(channel, at, trail.times[at]!)}
+            </div>
+          ),
+        )}
       </li>,
     );
   }
@@ -89,17 +71,8 @@ export function InspectorMotionTrailPanel(
   );
 }
 
-const DISPLAY_NUMBER: Intl.NumberFormat = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 6,
-  useGrouping: false,
-});
-
-function number(value: number): string {
-  return DISPLAY_NUMBER.format(value);
-}
-
-function vector(value: IAutoMovieVector3): string {
-  return `(${number(value.x)}, ${number(value.y)}, ${number(value.z)})`;
+function vector({ x, y, z }: IAutoMovieVector3, unit: string): string {
+  return `(${[x, y, z].map((part: number): string => formatQuantity(part, { unit })).join(", ")})`;
 }
 
 interface IInspectorMotionTrailPanelProps {

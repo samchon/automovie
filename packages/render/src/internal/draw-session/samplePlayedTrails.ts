@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
+import type { IAutoMovieRenderTrailChannel } from "../../draw/IAutoMovieRenderTrailChannel";
 import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessCompilerFilm";
 import { statelessFilm } from "../compiler-services/statelessFilm";
 import { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionTrails";
@@ -13,6 +15,7 @@ import { planInspectionTrailTimes } from "../inspection-identity/planInspectionT
 import { placePlannedLayer } from "./placePlannedLayer";
 import { planDrawPicture } from "./planDrawPicture";
 import { readMotionTrailSample } from "./readMotionTrailSample";
+import { selectTrailChannels } from "./selectTrailChannels";
 
 /**
  * Sample world-origin trails for the paths matching the drawn pose.
@@ -20,10 +23,10 @@ import { readMotionTrailSample } from "./readMotionTrailSample";
  * declared playback breaks and missing samples separate segments. An object
  * or ancestor change also starts a segment unless the producer authorizes the
  * same supported origin within that occurrence. Positions are sampled world
- * metres. Stationary segments describe only sampled positions. With
- * `inspectMotionTrail`, each sample can also carry the source route, exact
- * shot clock, placed forward, delivery-camera projection and selected support
- * observation. Changes in route or support identity split segments.
+ * metres. Stationary segments describe only sampled positions. Each sample
+ * carries its exact shot clock and its delivery-camera projection. With
+ * `motionTrails`, a trail also carries every channel registered for its path,
+ * and changes in what the object does or in its support split segments.
  *
  * An empty trail request takes no placements. Invalid time rejects before
  * placement. Selection first places the drawn second; sampling then
@@ -45,7 +48,19 @@ export async function samplePlayedTrails(
     seconds,
     durationSeconds: scene.durationSeconds,
   });
-  const producer = scene.inspectMotionTrail;
+  const source: IAutoMovieRenderMotionTrailSource | undefined =
+    scene.motionTrails;
+  const registered: Map<string, readonly IAutoMovieRenderTrailChannel[]> =
+    new Map();
+  function channelsOf(path: string): readonly IAutoMovieRenderTrailChannel[] {
+    let channels: readonly IAutoMovieRenderTrailChannel[] | undefined =
+      registered.get(path);
+    if (channels === undefined) {
+      channels = selectTrailChannels(source?.channels ?? [], path);
+      registered.set(path, channels);
+    }
+    return channels;
+  }
   const {
     production,
     trailDiscontinuities,
@@ -67,43 +82,40 @@ export async function samplePlayedTrails(
           const boundary = relation.value?.boundary;
           return boundary !== "continuous";
         };
-  let rate: IAutoMovieProductionFrameRate | null = null;
-  let time: IAutoMovieInspectionDiagnostics.ITime;
+  const rate: IAutoMovieProductionFrameRate | null =
+    production?.rate ?? film.clock.rate(scene.fps).value;
+  if (!rate) throw new RangeError("Invalid presentation rate");
+  const clock: IAutoMovieProductionFrameRate = rate;
+  let time: IAutoMovieInspectionDiagnostics.ITime = { filmTime: seconds };
   let entryIndex: number | null = null;
   async function seek(at: number): Promise<number | null> {
     const plan = planDrawPicture(name, scene, at);
     await placePlannedLayer(scene, plan.placed, at);
     entryIndex = plan.placed?.entry ?? null;
-    if (producer !== undefined && rate !== null) {
-      const entry = plan.placed;
-      const index: number | null = at === 0 ? 0 :
-        film.clock.frameCount(at, rate, "exact").value;
-      time = {
-        filmTime: at,
-        ...(index !== null && at < scene.durationSeconds
-          ? { outputFrame: index }
-          : {}),
-        ...(entry === null
-          ? {}
-          : {
-              shot: {
-                path: entry.shot,
-                time: entry.time,
-              },
-            }),
-      };
-      const aspect: number = scene.width / scene.height;
-      if (scene.camera.aspect !== aspect) {
-        scene.camera.aspect = aspect;
-        scene.camera.updateProjectionMatrix();
-      }
-      scene.camera.updateWorldMatrix(true, false);
+    const entry = plan.placed;
+    const index: number | null = at === 0 ? 0 :
+      film.clock.frameCount(at, clock, "exact").value;
+    time = {
+      filmTime: at,
+      ...(index !== null && at < scene.durationSeconds
+        ? { outputFrame: index }
+        : {}),
+      ...(entry === null
+        ? {}
+        : {
+            shot: {
+              path: entry.shot,
+              time: entry.time,
+            },
+          }),
+    };
+    const aspect: number = scene.width / scene.height;
+    if (scene.camera.aspect !== aspect) {
+      scene.camera.aspect = aspect;
+      scene.camera.updateProjectionMatrix();
     }
+    scene.camera.updateWorldMatrix(true, false);
     return entryIndex;
-  }
-  if (producer !== undefined) {
-    rate = production?.rate ?? film.clock.rate(scene.fps).value;
-    if (!rate) throw new RangeError("Invalid presentation rate");
   }
   await seek(seconds);
   if (current?.() === false) return [];
@@ -113,19 +125,21 @@ export async function samplePlayedTrails(
     times,
     seek,
     ...(interrupted === undefined ? {} : { interrupted }),
-    ...(producer === undefined
-      ? {}
-      : {
-          inspect: (path, object, origin) => {
-            const query = { time, entry: entryIndex, path, object };
-            return readMotionTrailSample(
-              scene,
-              query,
-              origin,
-              producer.read(query),
-            );
-          },
-        }),
+    inspect: (path, object, origin) => {
+      const query: IAutoMovieRenderMotionTrailSource.ISample = {
+        time,
+        entry: entryIndex,
+        path,
+        object,
+      };
+      return readMotionTrailSample(
+        scene,
+        query,
+        origin,
+        channelsOf(path),
+        source?.continuity?.(query),
+      );
+    },
     ...(current === undefined ? {} : { current }),
   });
 }

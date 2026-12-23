@@ -120,8 +120,9 @@ test("admits kinds declared before they appear without seeking or inventing mark
   let sourceReads: number = 0;
   const authored = describeDrawScene("authored", {
     ...initial,
-    inspectMotionTrail: {
-      read: () => {
+    markKinds: ["trail/route"],
+    motionTrails: {
+      continuity: () => {
         ++sourceReads;
         return undefined;
       },

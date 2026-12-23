@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { IInspectionTrailRead } from "./IInspectionTrailRead";
+import type { ITrailSupport } from "./ITrailSupport";
 import { sameInspectionPoint } from "./sameInspectionPoint";
 
 /** Both sampled nodes must occupy the same supported anchor at this handoff. */
@@ -11,12 +12,12 @@ export function compatibleRemount(
   current: IInspectionTrailRead | undefined,
 ): boolean {
   const k: number = positions.length - 3;
-  const before = previous?.sample.support;
-  const after = current?.sample.support;
+  const before: ITrailSupport | undefined = previous?.support;
+  const after: ITrailSupport | undefined = current?.support;
   return (
     previous?.compatibleRemount !== undefined &&
     previous.compatibleRemount === current?.compatibleRemount &&
-    previous.route === current.route &&
+    previous.segment === current.segment &&
     previous.supportFrame !== undefined &&
     previous.supportFrame === current.supportFrame &&
     before?.success === true &&

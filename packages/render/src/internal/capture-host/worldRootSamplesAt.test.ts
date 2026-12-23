@@ -12,13 +12,14 @@ describe("worldRootSamplesAt", (): void => {
   }
 
   /** A trail of `path` sampled at the film seconds, each root at (s, 2s, 3s). */
-  function trail(path: string, seconds: number[], motion: boolean = true): IAutoMovieInspectionTrail {
+  function trail(path: string, seconds: number[], clocked: boolean = true): IAutoMovieInspectionTrail {
     return {
       path,
       times: seconds,
       positions: seconds.flatMap((s: number): number[] => [s, 2 * s, 3 * s]),
       stationary: false,
-      ...(motion ? { motion: { samples: seconds.map(sample) } } : {}),
+      ...(clocked ? { samples: seconds.map(sample) } : {}),
+      channels: [],
     };
   }
 
@@ -26,11 +27,11 @@ describe("worldRootSamplesAt", (): void => {
     const trails: IAutoMovieInspectionTrail[] = [trail("anna/root", [0, 0.5, 1])];
     const found: readonly IWorldRootSample[] = worldRootSamplesAt(trails, "anna/root", 0.5);
     assert.deepEqual(found, [
-      { detail: trails[0]?.motion?.samples[1], root: { x: 0.5, y: 1, z: 1.5 } },
+      { detail: trails[0]?.samples?.[1], root: { x: 0.5, y: 1, z: 1.5 } },
     ]);
   });
 
-  test("skips other paths, trails without motion and inexact seconds", (): void => {
+  test("skips other paths, trails without clocks and inexact seconds", (): void => {
     const trails: IAutoMovieInspectionTrail[] = [
       trail("ben/root", [0.5]),
       trail("anna/root", [0.5], false),

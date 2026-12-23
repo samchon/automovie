@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type {
-  IAutoMovieInspectionTrail,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
 import {
@@ -135,14 +132,13 @@ function expectSeeks(
 
 /**
  * Both draw hosts use the authoritative motion-trail sampler. It records the
- * real played clock, author baseline and actual placed forward separately. A
- * changed support ends a segment. An ordinary sample keeps its original shape
- * without an opted-in source. Authored breaks split played samples and explicit
- * same-entry continuity can preserve a measured supported origin across a
- * remount.
+ * real played clock and every channel registered for the path. A changed
+ * support ends a segment. A subject without a source still gives the clock and
+ * the projection. Authored breaks split played samples and explicit same-entry
+ * continuity can preserve a measured supported origin across a remount.
  *
  */
-test("records the played clock, author baseline and placed forward of an authored trail", async (): Promise<void> => {
+test("records the played clock and what the owners read of the placed object", async (): Promise<void> => {
   const { subject: stock, calls } = createRecordedFilmSubject({
     transition: null,
     seekShot: true,
@@ -158,19 +154,6 @@ test("records the played clock, author baseline and placed forward of an authore
   stock.scene.add(deck);
   const detached = new THREE.Group();
   detached.name = "detached";
-  function point(x: number, y: number, z: number): IAutoMovieVector3 {
-    return {
-      x,
-      y,
-      z,
-    };
-  }
-  const route: IAutoMovieInspectionTrail.IAuthoredRoute = {
-    id: "walk",
-    points: [point(0, 0, -5), point(3, 0, -5)],
-    requestedSpeed: 1.2,
-    effectiveSpeed: 1,
-  };
   const seek = stock.seek;
   let reads: number = 0;
   const subject: IAutoMovieRenderDrawScene<never> = {
@@ -184,20 +167,46 @@ test("records the played clock, author baseline and placed forward of an authore
       stock.camera.position.copy(hero.position).add(new THREE.Vector3(0, 2, 4));
       stock.camera.lookAt(hero.position);
     },
-    inspectMotionTrail: {
-      read(sample) {
+    motionTrails: {
+      channels: [
+        {
+          owner: "the cycle",
+          path: "hero",
+          id: "phase",
+          label: "Phase",
+          unit: "cycle",
+          type: "scalar",
+          read: ({ time }): number | null =>
+            time.shot!.time === 0 ? null : time.shot!.time / 10,
+        },
+        {
+          owner: "the body",
+          path: "hero",
+          id: "forward",
+          label: "Forward",
+          unit: "1",
+          type: "vector",
+          space: "world",
+          read: ({ object }): IAutoMovieVector3 =>
+            new THREE.Vector3(0, 0, 1).transformDirection(object.matrixWorld),
+        },
+        {
+          owner: "a check",
+          path: "deck",
+          id: "phase",
+          label: "Of another object",
+          unit: "1",
+          type: "scalar",
+          read: (): never => {
+            throw new Error("the deck is not selected");
+          },
+        },
+      ],
+      continuity(sample) {
         reads++;
         assert.strictEqual(sample.object, hero);
         return {
-          route,
-          baseline: {
-            time: sample.time.shot!.time,
-            position: point(sample.time.filmTime, 0, -5),
-            yawDeg: 90,
-            tangent: point(1, 0, 0),
-          },
-          phase: 0.25,
-          forwardAxis: point(0, 0, 1),
+          segment: "walk",
           support: {
             socket,
             support: sample.time.filmTime <= 2 ? deck : detached,
@@ -232,7 +241,7 @@ test("records the played clock, author baseline and placed forward of an authore
       [2.5, 0.2, -5],
     ],
   );
-  const sampled = trails.flatMap(({ motion }) => motion!.samples);
+  const sampled = trails.flatMap(({ samples }) => samples!);
   assert.deepEqual(
     sampled.map(({ time, entry }) => [time.outputFrame, entry, time.shot]),
     [
@@ -242,39 +251,30 @@ test("records the played clock, author baseline and placed forward of an authore
     ],
   );
   for (const element of sampled) {
-    assert.equal(element.baseline?.yawDeg, 90);
-    assert.equal(element.baseline?.position.y, 0);
-    assert.equal(element.phase, 0.25);
-    assertNear(element.forward?.x, 0.5);
-    assertNear(element.forward?.z, Math.sqrt(3) / 2);
     assert.equal(element.projection.status, "in-frame");
     if (element.projection.status === "in-frame") {
       assertNear(element.projection.ndc.x, 0);
       assertNear(element.projection.ndc.y, 0);
     }
   }
-  assert.strictEqual(trails[1]?.motion?.route, route);
-  const contact = sampled[1]?.support;
-  assert.equal(contact?.success, true);
-  assert.equal(contact.path, "deck");
-  assertNear(contact.local.x, anchor.x);
-  assertNear(contact.local.z, anchor.z);
-  assertNear(contact.gap, 0);
-  assertNear(contact.slip, 0);
-  assert.deepEqual(sampled[2]?.support, { success: false });
-  const authored = AutoMovieRenderInspection.markTrails(trails, 2).filter(
-    ({ kind }) => kind === "trail/route",
-  );
+  // The second trail is the one sample whose phase its owner does not know.
   assert.deepEqual(
-    authored.map(({ shape }) => shape),
-    [
-      {
-        type: "polyline",
-        points: [0, 0, -5, 3, 0, -5],
-        closed: false,
-      },
-    ],
+    trails.map(({ channels }) => channels.map(({ id }) => id)),
+    [["phase", "forward"], ["forward"], ["phase", "forward"]],
   );
+  assert.deepEqual(trails[0]?.channels[0], {
+    type: "scalar",
+    id: "phase",
+    label: "Phase",
+    unit: "cycle",
+    values: [0.25],
+  });
+  for (const { channels } of trails) {
+    const forward = channels.find(({ id }) => id === "forward");
+    assert(forward?.type === "vector" && forward.space === "world");
+    assertNear(forward.values[0]?.x, 0.5);
+    assertNear(forward.values[0]?.z, Math.sqrt(3) / 2);
+  }
 
   calls.length = 0;
   assert.deepEqual(
@@ -298,11 +298,22 @@ test("records the played clock, author baseline and placed forward of an authore
     request,
     2,
   );
-  assert(earlier.every((trail) => !("motion" in trail)));
-  assert(
-    AutoMovieRenderInspection.markTrails(earlier, 2).every(
-      ({ kind }) => kind !== "trail/route",
+  // A thing nobody registered anything for still has its clock and projection.
+  assert.deepEqual(earlier.map(({ channels }) => channels), [[], []]);
+  assert.deepEqual(earlier.flatMap(({ samples }) => samples), sampled);
+  await assert.rejects(
+    AutoMovieRenderDraw.samplePlayedTrails(
+      "two shots",
+      {
+        ...subject,
+        motionTrails: {
+          channels: [0, 1].map(() => subject.motionTrails!.channels![0]!),
+        },
+      },
+      request,
+      2,
     ),
+    /"phase" of "hero" is registered by the cycle and by the cycle/u,
   );
   await checkAuthoredBoundaries();
 });
@@ -394,8 +405,8 @@ async function checkAuthoredBoundaries(): Promise<void> {
         );
         stock.scene.add(actor);
       },
-      inspectMotionTrail: {
-        read({ object }) {
+      motionTrails: {
+        continuity({ object }) {
           return {
             ...(fixture === "unproven"
               ? {}
@@ -435,7 +446,7 @@ async function checkAuthoredBoundaries(): Promise<void> {
     );
     assert(
       trails.every(
-        (trail) => trail.times.length === trail.motion?.samples.length,
+        (trail) => trail.times.length === trail.samples?.length,
       ),
     );
     return trails.map((trail) => trail.times);

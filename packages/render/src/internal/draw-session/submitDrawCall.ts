@@ -244,7 +244,7 @@ export async function submitDrawCall(
         );
     },
     (trails): void => {
-      const sourceTrails = trails.filter((trail) => trail.motion !== undefined);
+      const sourceTrails = trails.filter((trail) => trail.samples !== undefined);
       if (sourceTrails.length !== 0) motionTrails = sourceTrails;
     },
     picture.placed,

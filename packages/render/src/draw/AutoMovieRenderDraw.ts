@@ -192,10 +192,10 @@ export namespace AutoMovieRenderDraw {
    * declared playback breaks and missing samples separate segments. An object
    * or ancestor change also starts a segment unless the producer authorizes the
    * same supported origin within that occurrence. Positions are sampled world
-   * metres. Stationary segments describe only sampled positions. With
-   * `inspectMotionTrail`, each sample can also carry the source route, exact
-   * shot clock, placed forward, delivery-camera projection and selected support
-   * observation. Changes in route or support identity split segments.
+   * metres. Stationary segments describe only sampled positions. Each sample
+   * carries its exact shot clock and its delivery-camera projection. With
+   * `motionTrails`, a trail also carries every channel registered for its path,
+   * and changes in what the object does or in its support split segments.
    *
    * An empty trail request takes no placements. Invalid time or more than 16
    * patterns rejects before placement, and more than 64 selected paths rejects

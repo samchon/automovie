@@ -16,7 +16,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
   IAutoMovieMotionError,
-  IAutoMoviePathLocomotion,
+
   IAutoMoviePerformanceReader,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalOwnershipEvent,
@@ -29,6 +29,7 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawView } from "../draw/IAutoMovieRenderDrawView";
+import type { IAutoMovieRenderMotionTrailSource } from "../draw/IAutoMovieRenderMotionTrailSource";
 import type { AutoMovieRenderInspection } from "../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionCamera } from "../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
@@ -315,11 +316,10 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   marks?: (seconds: number) => readonly IAutoMovieMark[];
 
   /**
-   * Supply played path walks and the clocks of the nodes they move.
-   *
-   * Inspection trails can then compare authored routes and pace with placement.
+   * Register what the owners of the film's motions read of its objects along a
+   * trail, such as a phase, an angle or a distance from an authored route.
    */
-  pathWalks?: readonly IAutoMovieRenderFilmProduction.IPathWalk[];
+  motionTrails?: IAutoMovieRenderMotionTrailSource;
 
   /** Places every displayed object and the camera for an exact film second. */
   seek(seconds: number): void;
@@ -337,7 +337,7 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   dispose(): void;
 }
 
-/** The support, verdict, camera and path-walk records a film reports. */
+/** The support, verdict and camera records a film reports. */
 export namespace IAutoMovieRenderFilmProduction {
   /** The film's worn garments and the rule that chooses their levels. */
   export interface IGarments {
@@ -455,26 +455,5 @@ export namespace IAutoMovieRenderFilmProduction {
      * not checked for near surfaces.
      */
     readonly nearSurface?: AutoMovieRenderInspectionCamera.INearSurfaceLimit;
-  }
-
-  /** One baked path walk whose route and baseline inspection trails read. */
-  export interface IPathWalk {
-    /** Stable route identity within its played occurrence. */
-    readonly id: string;
-
-    /** Inspection path of the node the locomotion moves, such as an actor root. */
-    readonly path: string;
-
-    /** Shot id whose local clock the clip runs on; absent for the film clock. */
-    readonly shot?: string;
-
-    /** Second on that clock at which the clip's time zero plays. */
-    readonly startSeconds: number;
-
-    /** Pace requested from `followPathMotion`, metres per second. */
-    readonly requestedSpeed: number;
-
-    /** The baked walk `followPathMotion` returned. */
-    readonly locomotion: IAutoMoviePathLocomotion;
   }
 }

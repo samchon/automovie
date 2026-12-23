@@ -7,7 +7,7 @@ import { INSPECTION_KINDS } from "../../internal/inspection-identity/INSPECTION_
  * colour each is drawn in, in the order a list of kinds shows them.
  *
  * `edge` and the `defect/<kind>` kinds are measured on the drawn meshes. The
- * trail kinds show sampled origins, the drawn second and an authored route. The
+ * trail kinds show sampled origins and the drawn second. The
  * grid kinds show the request's metre grid on the stage floor. Each producer
  * reads its label and colour here, and `listInspectionKinds` lists them, so a
  * panel, a capture plan and the drawing agree. Supplied kinds are not listed:
@@ -23,7 +23,6 @@ import { INSPECTION_KINDS } from "../../internal/inspection-identity/INSPECTION_
  * | `defect/sliver`       | `sliver triangle`           | Orange `ff9500`      |
  * | `trail`               | `trail`                     | Chocolate `d2691e`   |
  * | `trail/now`           | `trail at the drawn second` | Dodger blue `1e90ff` |
- * | `trail/route`         | `Authored route`            | Teal `4fc5bb`        |
  * | `grid`                | `floor grid line`           | Cyan `26c6da`        |
  * | `grid/axis`           | `floor grid axis`           | Green `00c853`       |
  * | `grid/origin`         | `floor grid origin`         | Black `000000`       |

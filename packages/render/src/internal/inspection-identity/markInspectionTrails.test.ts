@@ -27,12 +27,14 @@ test("marks inspection trails", (): void => {
       times: [0, 1],
       positions: [1, 2, 3, 4, 5, 6],
       stationary: false,
+      channels: [],
     },
     {
       path: "",
       times: [0, 1],
       positions: [7, 8, 9, 7, 8, 9],
       stationary: true,
+      channels: [],
     },
   ];
   const marks: IAutoMovieMark[] = AutoMovieRenderInspection.markTrails(

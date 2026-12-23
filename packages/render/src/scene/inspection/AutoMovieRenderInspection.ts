@@ -407,8 +407,7 @@ export namespace AutoMovieRenderInspection {
    * tick per sample, and a points mark of kind `trail/now` while `seconds` lies
    * in the sampled segment. Inside a segment the closest sample is highlighted,
    * favoring the earlier one on a tie. A stationary sample sequence has one
-   * tick. The marks use world metres. At the exact drawn sample, its optional
-   * authored route is a separate `trail/route` polyline.
+   * tick. The marks use world metres.
    *
    * | Kind        | Label                       | Colour               |
    * | ----------- | --------------------------- | -------------------- |
@@ -418,8 +417,8 @@ export namespace AutoMovieRenderInspection {
    * @param trails The trails, as `AutoMovieRenderInspection.sampleTrails`
    *   returns them.
    * @param seconds The drawn film second.
-   * @returns Each available authored route for the drawn sample, its observed
-   *   line and ticks, and the emphasized current tick.
+   * @returns Each trail's observed line and ticks, and the emphasized current
+   *   tick.
    */
   export function markTrails(
     trails: readonly IAutoMovieInspectionTrail[],

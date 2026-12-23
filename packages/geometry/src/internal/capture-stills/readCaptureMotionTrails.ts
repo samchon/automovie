@@ -6,12 +6,13 @@ import type {
 import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 import { readCaptureValues } from "../capture-journal/readCaptureValues";
-import { isTrailMotionSample } from "./isTrailMotionSample";
-import { isTrailRoute } from "./isTrailRoute";
+import { isTrailChannels } from "./isTrailChannels";
+import { isTrailSample } from "./isTrailSample";
 
 /**
- * Admit only complete source-backed numeric traces from a stored still row, of
- * any number of paths and sample times.
+ * Admit only complete clocked numeric traces from a stored still row, of any
+ * number of paths, sample times and channels. A row stored before trails had
+ * channels has none of them and is refused.
  */
 export function readCaptureMotionTrails(
   value: unknown,
@@ -35,22 +36,17 @@ export function readCaptureMotionTrails(
       )
     )
       return null;
-    const motion: ICaptureRecordFields | null = readCaptureRecordFields(
-      trail.motion,
-    );
+    const times: readonly unknown[] = trail.times;
     if (
-      motion === null ||
-      !Array.isArray(motion.samples) ||
-      motion.samples.length !== trail.times.length ||
-      (motion.route !== undefined && !isTrailRoute(motion.route))
+      !Array.isArray(trail.samples) ||
+      trail.samples.length !== times.length ||
+      !isTrailChannels(trail.channels, times)
     )
       return null;
-    const times: readonly unknown[] = trail.times;
-    const routed: boolean = motion.route !== undefined;
     let previous: number = 0;
     const samples: readonly IAutoMovieInspectionTrail.ISample[] | null =
       readCaptureValues(
-        motion.samples,
+        trail.samples,
         function readSample(
           value: unknown,
           index: number,
@@ -62,7 +58,7 @@ export function readCaptureMotionTrails(
             typeof time !== "number" ||
             time < previous ||
             fields === null ||
-            !isTrailMotionSample(fields, routed)
+            !isTrailSample(fields)
           )
             return null;
           const clock: IAutoMovieInspectionDiagnostics.ITime | null =
@@ -77,8 +73,6 @@ export function readCaptureMotionTrails(
     if (samples === null) return null;
     const admitted: IAutoMovieInspectionTrail =
       item as IAutoMovieInspectionTrail;
-    return samples === motion.samples
-      ? admitted
-      : { ...admitted, motion: { ...admitted.motion, samples } };
+    return samples === trail.samples ? admitted : { ...admitted, samples };
   });
 }

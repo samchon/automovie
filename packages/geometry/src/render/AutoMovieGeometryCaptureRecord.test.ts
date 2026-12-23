@@ -55,16 +55,15 @@ test("checks capture time against its cell address and retained clock", (): void
               stationary: false,
               times: [1, 1.5],
               positions: [0, 0, 0, 1, 0.25, 0],
-              motion: {
-                samples: [
-                  {
-                    time: first,
-                    entry: 0,
-                    projection: { status: "unprojectable" },
-                  },
-                  { time: last, entry: 0, projection: { status: "behind" } },
-                ],
-              },
+              samples: [
+                {
+                  time: first,
+                  entry: 0,
+                  projection: { status: "unprojectable" },
+                },
+                { time: last, entry: 0, projection: { status: "behind" } },
+              ],
+              channels: [],
             },
           ],
         },
@@ -155,8 +154,8 @@ test("checks capture time against its cell address and retained clock", (): void
 
   const drawn = current.rows[0]!;
   const trail = drawn.motionTrails[0]!;
-  const firstSample = trail.motion.samples[0]!;
-  const secondSample = trail.motion.samples[1]!;
+  const firstSample = trail.samples[0]!;
+  const secondSample = trail.samples[1]!;
   assert.equal(legacyComparison.rows[0]?.time, legacy.rows[0]?.time);
   const legacyRow = legacyComparison.rows[0];
   assert(legacyRow?.success);
@@ -180,9 +179,7 @@ test("checks capture time against its cell address and retained clock", (): void
           motionTrails: [
             {
               ...trail,
-              motion: {
-                samples: [{ ...firstSample, time: sampleTime }, secondSample],
-              },
+              samples: [{ ...firstSample, time: sampleTime }, secondSample],
             },
           ],
         },
@@ -198,7 +195,7 @@ test("checks capture time against its cell address and retained clock", (): void
           {
             ...trail,
             times: [1.5, 1],
-            motion: { samples: [secondSample, firstSample] },
+            samples: [secondSample, firstSample],
           },
         ],
       },

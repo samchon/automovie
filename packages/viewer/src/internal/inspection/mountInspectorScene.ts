@@ -532,7 +532,7 @@ export function mountInspectorScene(
           now.applied = traced.request;
           if (report.motionTrails !== undefined)
             paintedTrails = traced.trails.filter(
-              (trail) => trail.motion !== undefined,
+              (trail) => trail.samples !== undefined,
             );
         }
       } else {

@@ -9,8 +9,8 @@ export function worldRootSamplesAt(
 ): readonly IWorldRootSample[] {
   const matches: IWorldRootSample[] = [];
   for (const trail of trails) {
-    if (trail.path !== path || trail.motion === undefined) continue;
-    for (const [index, detail] of trail.motion.samples.entries()) {
+    if (trail.path !== path || trail.samples === undefined) continue;
+    for (const [index, detail] of trail.samples.entries()) {
       if (detail.time.filmTime !== seconds) continue;
       const at: number = index * 3;
       matches.push({

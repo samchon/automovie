@@ -63,59 +63,56 @@ describe("motion trails", (): void => {
       times: [1.25, 1.5, 1.75],
       positions: [1, 0.01, 0.25, 1.5, 0.02, 0.25, 1.75, 0, 0.5],
       stationary: false,
-      motion: {
-        route: {
-          id: "corner",
-          points: [
-            { x: 1, y: 0, z: 0.25 },
-            { x: 1.75, y: 0, z: 0.5 },
-          ],
-          requestedSpeed: 1,
-          effectiveSpeed: 0.75,
+      samples: [
+        {
+          time: { filmTime: 1.25, outputFrame: 30 },
+          entry: null,
+          projection: { status: "behind" },
         },
-        samples: [
-          {
-            time: { filmTime: 1.25, outputFrame: 30 },
-            entry: null,
-            projection: { status: "behind" },
+        {
+          time: {
+            filmTime: 1.5,
+            outputFrame: 36,
+            shot: { path: "turn", time: 0.625 },
           },
-          {
-            time: {
-              filmTime: 1.5,
-              outputFrame: 36,
-              shot: { path: "turn", time: 0.625 },
-            },
-            entry: 2,
-            baseline: {
-              time: 0.625,
+          entry: 2,
+          projection: {
+            status: "in-frame",
+            ndc: { x: 0.25, y: -0.5, z: 0.75 },
+          },
+        },
+        {
+          time: { filmTime: 1.75, outputFrame: 42 },
+          entry: null,
+          projection: { status: "unprojectable" },
+        },
+      ],
+      channels: [
+        {
+          type: "scalar",
+          id: "phase",
+          label: "Phase",
+          unit: "cycle",
+          values: [null, 0.375, null],
+          invalid: [1.75],
+        },
+        {
+          type: "frame",
+          id: "baseline",
+          label: "Place on the route",
+          unit: "m",
+          values: [
+            null,
+            {
               position: { x: 1.5, y: 0, z: 0.25 },
-              yawDeg: 90,
-              tangent: { x: 1, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
             },
-            forward: { x: 1, y: 0, z: 0 },
-            phase: 0.375,
-            projection: {
-              status: "in-frame",
-              ndc: { x: 0.25, y: -0.5, z: 0.75 },
-            },
-            support: {
-              success: true,
-              path: "deck",
-              local: { x: 0.25, y: 0.005, z: -0.5 },
-              gap: 0.005,
-              slip: 0.02,
-            },
-          },
-          {
-            time: { filmTime: 1.75, outputFrame: 42 },
-            entry: null,
-            projection: { status: "unprojectable" },
-            support: { success: false },
-          },
-        ],
-      },
+            null,
+          ],
+        },
+      ],
     };
-    const { motion: _source, ...providerless } = trail;
+    const { samples: _clocks, ...providerless } = trail;
     let tracks: readonly IAutoMovieInspectionTrail[] | undefined;
     const times: number[] = [];
     const page: IAutoMovieRenderDrawPage = {
@@ -168,31 +165,26 @@ describe("motion trails", (): void => {
 
       for (const value of [
         [],
-        [{ ...trail, motion: undefined }],
+        [{ ...trail, samples: undefined }],
+        [{ ...trail, channels: undefined }],
         [{ ...trail, times: [1, 1.5, 1.75] }],
         [{ ...trail, positions: [1, 2, 3] }],
         [
           {
             ...trail,
-            motion: {
-              ...trail.motion,
-              route: { ...trail.motion!.route, effectiveSpeed: 0 },
-            },
+            channels: [{ ...trail.channels[0], values: [0.25, 0.375] }],
           },
         ],
         [
           {
             ...trail,
-            motion: {
-              ...trail.motion,
-              samples: [
-                {
-                  ...trail.motion!.samples[0],
-                  projection: { status: "behind", ndc: point },
-                },
-                ...trail.motion!.samples.slice(1),
-              ],
-            },
+            samples: [
+              {
+                ...trail.samples![0],
+                projection: { status: "behind", ndc: point },
+              },
+              ...trail.samples!.slice(1),
+            ],
           },
         ],
       ]) {

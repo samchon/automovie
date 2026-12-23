@@ -302,7 +302,7 @@ export async function run(
           ? undefined
           : drawing.motionTrails?.filter(
               (trail: IAutoMovieInspectionTrail): boolean =>
-                trail.motion !== undefined &&
+                trail.samples !== undefined &&
                 patterns.some((pattern: string): boolean =>
                   matchInspectionPath(trail.path, pattern),
                 ),

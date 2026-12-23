@@ -163,7 +163,8 @@ async function capture(props: ICapture): Promise<Root.IInput> {
             stationary: true,
             times: [second],
             positions: [props.position, 1, -2],
-            motion: { samples: [sample] },
+            samples: [sample],
+            channels: [],
           }),
         ),
       };

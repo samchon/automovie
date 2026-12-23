@@ -457,11 +457,21 @@ describe("scene mount motion trails", () => {
   test("reads a selected trail across the cut, discards it for a late request and plays only the pose", async (): Promise<void> => {
     const { subject, calls } = createRecordedFilmSubject({ transition: null, seekShot: true, optics: false });
     const reads: number[] = [];
-    subject.inspectMotionTrail = {
-      read(query) {
-        reads.push(query.time.filmTime);
-        return { forwardAxis: { x: 0, y: 0, z: 1 } };
-      },
+    subject.motionTrails = {
+      channels: [
+        {
+          owner: "the test",
+          path: "hero",
+          id: "second",
+          label: "Second read",
+          unit: "s",
+          type: "scalar",
+          read(query): number {
+            reads.push(query.time.filmTime);
+            return query.time.filmTime;
+          },
+        },
+      ],
     };
     const seek = subject.seek;
     let hold: Promise<void> | undefined;
@@ -549,9 +559,10 @@ describe("scene mount motion trails", () => {
       assert.equal(reports[0]!.seconds, 2);
       assert.equal(reports[0]!.paints, 2);
       assert.deepEqual(
-        reports[0]!.trails.map(({ motion, positions }) => ({
+        reports[0]!.trails.map(({ samples, channels, positions }) => ({
           positions,
-          samples: motion?.samples.map(({ time, entry, forward, support }) => ({ time, entry, forward, support })),
+          samples: samples?.map(({ time, entry }) => ({ time, entry })),
+          values: channels.map(({ id, values }) => [id, values]),
         })),
         [
           {
@@ -559,22 +570,24 @@ describe("scene mount motion trails", () => {
             samples: [
               {
                 time: { filmTime: 1.5, outputFrame: 36, shot: { path: "shot:a", time: 2.5 } },
-                entry: 0, forward: { x: 0, y: 0, z: 1 }, support: undefined,
+                entry: 0,
               },
             ],
+            values: [["second", [1.5]]],
           },
           {
             positions: [1, 0, -5, 1, 0, -5],
             samples: [
               {
                 time: { filmTime: 2, outputFrame: 48, shot: { path: "shot:b", time: 0 } },
-                entry: 1, forward: { x: 0, y: 0, z: 1 }, support: undefined,
+                entry: 1,
               },
               {
                 time: { filmTime: 2.5, outputFrame: 60, shot: { path: "shot:b", time: 0.5 } },
-                entry: 1, forward: { x: 0, y: 0, z: 1 }, support: undefined,
+                entry: 1,
               },
             ],
+            values: [["second", [2, 2.5]]],
           },
         ],
       );
@@ -632,8 +645,8 @@ describe("scene mount motion trails", () => {
           void subject.create();
           await subject.arrive();
           return Object.assign(subject.instance!, {
-            inspectMotionTrail: {
-              read: (): never => {
+            motionTrails: {
+              continuity: (): never => {
                 throw new Error("no shaft angle");
               },
             },

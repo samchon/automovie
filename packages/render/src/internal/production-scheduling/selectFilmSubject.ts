@@ -38,7 +38,7 @@ import { describeFilmEvent } from "./describeFilmEvent";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
 import { readFilmRaster } from "./readFilmRaster";
 import { refuseFilmMount } from "./refuseFilmMount";
-import { traceFilmPath } from "./traceFilmPath";
+
 
 /**
  * Wrap a named film for playback, capture and delivery through the same draw
@@ -260,10 +260,9 @@ export function selectFilmSubject<VerdictSource>(
             }),
         ...(playedCues === undefined ? {} : { playedCues }),
         ...(events === undefined ? {} : { events }),
-        // Every film reads its trails through the source, so a selected trail
-        // keeps its exact clocks and projection for retained comparison even
-        // without path walks.
-        inspectMotionTrail: traceFilmPath(production.pathWalks ?? []),
+        ...(production.motionTrails === undefined
+          ? {}
+          : { motionTrails: production.motionTrails }),
         markKinds: [
           ...(production.markKinds ?? []),
           ...listPerformanceMarks(production.performance).map(

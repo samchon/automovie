@@ -5,10 +5,9 @@ import type {
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
 
-import { isTrailMotionSample } from "./isTrailMotionSample";
+import { isTrailSample } from "./isTrailSample";
 import { readCaptureMotionTrails } from "./readCaptureMotionTrails";
 
-const P = { x: 0, y: 0, z: 0 };
 const SAMPLE = { entry: 0, projection: { status: "behind" } };
 
 /** A stored clock is the film time it states, here `{ filmTime }`. */
@@ -24,20 +23,19 @@ function trail(path: string, times: number[], over: Record<string, unknown> = {}
     stationary: false,
     times,
     positions: times.flatMap((): number[] => [0, 0, 0]),
-    motion: { samples: times.map((filmTime) => ({ ...SAMPLE, time: { filmTime } })) },
+    samples: times.map((filmTime) => ({ ...SAMPLE, time: { filmTime } })),
+    channels: [],
     ...over,
   };
 }
 
-describe("isTrailMotionSample", (): void => {
-  test("checks entry, phase, forward, projection and support; a baseline needs a route", (): void => {
-    const baseline = { time: 0, yawDeg: 0, position: P, tangent: P };
-    assert.equal(isTrailMotionSample({ ...SAMPLE, entry: null, phase: 0, forward: P }, false), true);
-    assert.equal(isTrailMotionSample({ ...SAMPLE, baseline }, true), true);
-    assert.equal(isTrailMotionSample({ ...SAMPLE, baseline }, false), false);
-    assert.equal(isTrailMotionSample({ ...SAMPLE, entry: 1.5 }, false), false);
-    assert.equal(isTrailMotionSample({ ...SAMPLE, phase: 1 }, false), false);
-    assert.equal(isTrailMotionSample({ ...SAMPLE, support: { success: true } }, false), false);
+describe("isTrailSample", (): void => {
+  test("checks the entry and the projection", (): void => {
+    assert.equal(isTrailSample(SAMPLE), true);
+    assert.equal(isTrailSample({ ...SAMPLE, entry: null }), true);
+    assert.equal(isTrailSample({ ...SAMPLE, entry: 1.5 }), false);
+    assert.equal(isTrailSample({ ...SAMPLE, entry: -1 }), false);
+    assert.equal(isTrailSample({ ...SAMPLE, projection: { status: "in-frame" } }), false);
   });
 });
 
@@ -60,7 +58,7 @@ describe("readCaptureMotionTrails", (): void => {
 
   test("refuses a clock that disagrees with its time or runs backwards", (): void => {
     const wrong = trail("a", [0]);
-    wrong.motion.samples[0]!.time.filmTime = 0.25;
+    wrong.samples[0]!.time.filmTime = 0.25;
     assert.equal(readCaptureMotionTrails([wrong], clock), null);
     assert.equal(readCaptureMotionTrails([trail("a", [0.5, 0.25])], clock), null);
   });
@@ -69,7 +67,17 @@ describe("readCaptureMotionTrails", (): void => {
     assert.equal(readCaptureMotionTrails([], clock), null);
     assert.equal(readCaptureMotionTrails([trail("a", [0], { stationary: 1 })], clock), null);
     assert.equal(readCaptureMotionTrails([trail("a", [0], { positions: [0, 0] })], clock), null);
-    assert.equal(readCaptureMotionTrails([trail("a", [0], { motion: { samples: [] } })], clock), null);
+    assert.equal(readCaptureMotionTrails([trail("a", [0], { samples: [] })], clock), null);
+  });
+
+  test("refuses a trail stored without channels or with one that does not fit its times", (): void => {
+    const phase = { type: "scalar", id: "phase", label: "Phase", unit: "cycle", values: [0.25, null] };
+    const rows = [trail("a", [0, 1], { channels: [phase] })];
+    assert.equal(readCaptureMotionTrails(rows, clock), rows);
+    assert.equal(readCaptureMotionTrails([trail("a", [0, 1, 2], { channels: [phase] })], clock), null);
+    assert.equal(readCaptureMotionTrails([trail("a", [0], { channels: undefined })], clock), null);
+    const { samples, channels: _none, ...old } = trail("a", [0]);
+    assert.equal(readCaptureMotionTrails([{ ...old, motion: { samples } }], clock), null);
   });
 
   test("admits a crowd of paths and a path sampled through a long take", (): void => {

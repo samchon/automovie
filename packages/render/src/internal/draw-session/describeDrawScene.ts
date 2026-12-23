@@ -12,7 +12,7 @@ import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMo
 import type { IAutoMovieRenderInspectionPath } from "../../scene/inspection/IAutoMovieRenderInspectionPath";
 import { INSPECTION_NAMED_VIEWPOINTS } from "../camera-inspection/INSPECTION_NAMED_VIEWPOINTS";
 import type { IInspectionIdentities } from "../inspection-identity/IInspectionIdentities";
-import type { IInspectionKind } from "../inspection-identity/IInspectionKind";
+
 import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
 import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
@@ -31,8 +31,7 @@ import { readInspectionIdentities } from "../inspection-identity/readInspectionI
  * a pattern that names the object by its id.
  * Mark kinds are the subject's declared `markKinds` and the undeclared ones it
  * supplies at second 0, then the kinds the inspection samples and measures, the grid kinds
- * among them, which the drawing still refuses without a `grid`. A registered
- * motion source also makes `trail/route` available for the capture request. A subject
+ * among them, which the drawing still refuses without a `grid`. A subject
  * with `prepareMarks` is not asked for the marks of declared kinds, which may need an
  * object that only a placement adds to the scene, such as a garment. Declaring a
  * later kind admits its capture without seeking through the film or inventing a
@@ -73,10 +72,7 @@ export function describeDrawScene(
   const supplied: string[] = (readMarks?.(0) ?? []).map(
     (mark: IAutoMovieMark): string => mark.kind,
   );
-  const measured: string[] = Object.entries(INSPECTION_KINDS).flatMap(
-    ([kind, { subject }]: [string, IInspectionKind]): string[] =>
-      subject === undefined || scene[subject] !== undefined ? [kind] : [],
-  );
+
 
   return {
     name,
@@ -113,7 +109,7 @@ export function describeDrawScene(
       ...new Set<string>([
         ...(scene.markKinds ?? []),
         ...supplied,
-        ...measured,
+        ...Object.keys(INSPECTION_KINDS),
       ]),
     ],
     ...(scene.instants === undefined

@@ -7,6 +7,7 @@ import type { ISampleInspectionTrailsProps } from "./ISampleInspectionTrailsProp
 import type { ITrack } from "./ITrack";
 import { TRAIL_STILL_DISTANCE } from "./TRAIL_STILL_DISTANCE";
 import { ancestors } from "./ancestors";
+import { collectTrailChannels } from "./collectTrailChannels";
 import { compatibleRemount } from "./compatibleRemount";
 import { sameAncestors } from "./sameAncestors";
 import { selectTracks } from "./selectTracks";
@@ -81,7 +82,7 @@ export async function sampleInspectionTrails(
       if (
         track.active !== undefined &&
         (boundary ||
-          track.active.motion?.route?.id !== reading?.route?.id ||
+          track.previous?.segment !== reading?.segment ||
           track.previous?.supportFrame !== reading?.supportFrame ||
           (remounted &&
             (nextScope === null ||
@@ -94,20 +95,7 @@ export async function sampleInspectionTrails(
       )
         track.active = undefined;
       if (track.active === undefined) {
-        track.active = {
-          times: [],
-          positions: [],
-          ...(reading === undefined
-            ? {}
-            : {
-                motion: {
-                  ...(reading.route === undefined
-                    ? {}
-                    : { route: reading.route }),
-                  samples: [],
-                },
-              }),
-        };
+        track.active = { times: [], positions: [], reads: [] };
         track.segments.push(track.active);
       }
       if (remounted) track.parents = ancestors(track.object);
@@ -115,13 +103,20 @@ export async function sampleInspectionTrails(
       track.previous = reading;
       track.active.times.push(seconds);
       track.active.positions.push(at.x, at.y, at.z);
-      if (reading !== undefined)
-        track.active.motion?.samples.push(reading.sample);
+      if (reading !== undefined) track.active.reads.push(reading);
     }
   }
   return tracks.flatMap(({ path, segments }) =>
-    segments.map(({ times, positions, motion }): IAutoMovieInspectionTrail => {
-      const source = motion === undefined ? {} : { motion };
+    segments.map(({ times, positions, reads }): IAutoMovieInspectionTrail => {
+      const source: Pick<IAutoMovieInspectionTrail, "samples" | "channels"> = {
+        ...(reads.length === 0
+          ? {}
+          : { samples: reads.map(({ sample }) => sample) }),
+        channels: collectTrailChannels(
+          reads.map(({ channels }) => channels),
+          times,
+        ),
+      };
       for (let k: number = 3; k < positions.length; k += 3)
         if (
           Math.hypot(

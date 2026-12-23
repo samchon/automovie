@@ -144,11 +144,13 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   ) => NonNullable<IAutoMovieRenderDrawScene["marks"]>;
 
   /**
-   * Read source observations after a trail seek.
+   * What the owners of the subject's motions, checks and declarations read of
+   * its objects along a trail.
    *
-   * Read once per object and second. With no trail paths, skip these reads.
+   * Read once per object and second. With no trail paths, skip these reads. A
+   * line to draw beside the trail, such as an authored route, is a mark.
    */
-  inspectMotionTrail?: IAutoMovieRenderMotionTrailSource;
+  motionTrails?: IAutoMovieRenderMotionTrailSource;
 
   /**
    * Values an inspector shows beside the picture, such as the pressure in a

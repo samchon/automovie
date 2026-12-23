@@ -37,12 +37,7 @@ export const INSPECTION_KINDS: Readonly<
     color: 0x1e90ff,
     request: "trail",
   },
-  "trail/route": {
-    label: "Authored route",
-    color: 0x4fc5bb,
-    request: "trail",
-    subject: "inspectMotionTrail",
-  },
+
   grid: { label: "floor grid line", color: 0x26c6da, request: "grid" },
   "grid/axis": { label: "floor grid axis", color: 0x00c853, request: "grid" },
   "grid/origin": { label: "floor grid origin", color: 0x000000, request: "grid" },
