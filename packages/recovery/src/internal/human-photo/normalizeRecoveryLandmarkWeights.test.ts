@@ -4,66 +4,77 @@ import { describe, test } from "vitest";
 import { normalizeRecoveryLandmarkWeights } from "./normalizeRecoveryLandmarkWeights";
 
 describe("normalizeRecoveryLandmarkWeights", (): void => {
-  test("preserves exact relative weights under uniform detector scaling and scales by 1 / D_bbox^2", (): void => {
-    const points2d: Float64Array = new Float64Array([10, 20, 110, 20, 10, 120, 110, 120]);
-    const weights: Float64Array = new Float64Array([1, 4, 16, 64]);
-    const base = normalizeRecoveryLandmarkWeights({ points2d, weights });
-    assert.ok(base.success);
-    assert.equal(base.value.validCount, 4);
-    assert.equal(base.value.diagSq, 20_000);
-    assert.equal(base.value.degenerate, false);
+  // The box of these landmarks has sides of 30 and 40 pixels, so its diagonal
+  // is 50, and an error of 2 percent of it is one pixel.
+  const points2d: Float64Array = new Float64Array([10, 20, 40, 20, 10, 60, 40, 60, 25, 40]);
+  const weights: Float64Array = new Float64Array([1, 4, 16, 64, 16]);
 
-    // Uniform rescaling of detector weights by 1e6 leaves normalized weights invariant.
-    const rescaled = normalizeRecoveryLandmarkWeights({
-      points2d,
-      weights: Float64Array.from(weights, (w: number): number => w * 1e6),
+  test("gives the inverse variance of each landmark in pixels", (): void => {
+    const inverse = normalizeRecoveryLandmarkWeights({ points2d, weights, relativeError: 0.02, power: 1 });
+    assert.ok(inverse.success);
+    assert.equal(inverse.value.validCount, 5);
+    assert.equal(inverse.value.diagSq, 2500);
+    assert.ok(Math.abs(inverse.value.errorPx - 1) <= 1e-15);
+    // The middle score is 16 and stands for one pixel.
+    [1 / 16, 1 / 4, 1, 4, 1].forEach((expected: number, i: number): void =>
+      assert.ok(Math.abs(inverse.value.normalized[i]! - expected) <= 1e-13 * expected));
+    const equal = normalizeRecoveryLandmarkWeights({ points2d, weights, relativeError: 0.02, power: 0 });
+    assert.ok(equal.success);
+    for (const weight of equal.value.normalized) assert.ok(Math.abs(weight - 1) <= 1e-13);
+  });
+
+  test("does not depend on the unit of the scores and follows the size of the picture", (): void => {
+    const base = normalizeRecoveryLandmarkWeights({ points2d, weights, relativeError: 0.02, power: 0.25 });
+    const rescored = normalizeRecoveryLandmarkWeights({
+      points2d, weights: weights.map((weight: number): number => weight * 1e6), relativeError: 0.02, power: 0.25,
     });
-    assert.ok(rescaled.success);
-    for (let i: number = 0; i < weights.length; ++i)
-      assert.ok(Math.abs(base.value.normalized[i]! - rescaled.value.normalized[i]!) <= 1e-12);
-
-    // Doubling image resolution reduces normalized weights by 4x (1 / D_bbox^2).
     const doubled = normalizeRecoveryLandmarkWeights({
-      points2d: Float64Array.from(points2d, (v: number): number => v * 2),
-      weights,
+      points2d: points2d.map((value: number): number => 2 * value), weights, relativeError: 0.02, power: 0.25,
     });
-    assert.ok(doubled.success);
-    for (let i: number = 0; i < weights.length; ++i)
-      assert.ok(Math.abs(doubled.value.normalized[i]! * 4 - base.value.normalized[i]!) <= 1e-12);
+    assert.ok(base.success && rescored.success && doubled.success);
+    base.value.normalized.forEach((weight: number, i: number): void => {
+      assert.ok(Math.abs(rescored.value.normalized[i]! - weight) <= 1e-12 * weight);
+      // Twice the error in pixels is a quarter of the weight.
+      assert.ok(Math.abs(4 * doubled.value.normalized[i]! - weight) <= 1e-12 * weight);
+    });
   });
 
-  test("handles even-count medians near float64 max without overflow and excludes float32 subnormals", (): void => {
-    const points2d: Float64Array = new Float64Array([0, 0, 100, 0, 0, 100, 100, 100]);
-    const big: number = 1e308;
-    const weights: Float64Array = new Float64Array([big, big, 1e-40, 0]);
-    const result = normalizeRecoveryLandmarkWeights({ points2d, weights });
+  test("weighs the largest and the smallest scores and leaves zeros out", (): void => {
+    const result = normalizeRecoveryLandmarkWeights({
+      points2d: new Float64Array([0, 0, 100, 0, 900, 900, 50, 0]),
+      weights: new Float64Array([1e308, 1e308, 0, Number.MIN_VALUE]),
+      relativeError: 0.01,
+      power: 0,
+    });
     assert.ok(result.success);
-    assert.equal(result.value.validCount, 2);
-    assert.equal(result.value.normalized[2], 0);
-    assert.equal(result.value.normalized[3], 0);
-    // Only the two valid points (0, 0) and (100, 0) define diagSq = 10_000; targetScale = 25_000 => 2.5.
-    assert.ok(Math.abs(result.value.normalized[0]! - 2.5) <= 1e-12);
-    assert.ok(Math.abs(result.value.normalized[1]! - 2.5) <= 1e-12);
+    assert.equal(result.value.validCount, 3);
+    // The landmark that was left out does not widen the box.
+    assert.equal(result.value.diagSq, 10_000);
+    [1, 1, 0, 1].forEach((expected: number, i: number): void =>
+      assert.ok(Math.abs(result.value.normalized[i]! - expected) <= 1e-12));
   });
 
-  test("reports undecided with zero weights on degenerate bounding boxes or empty valid sets", (): void => {
-    const collapsed = normalizeRecoveryLandmarkWeights({
-      points2d: new Float64Array([50, 50, 50, 50]),
-      weights: new Float64Array([1, 2]),
-    });
-    assert.ok(!collapsed.success);
-    assert.equal(collapsed.value.degenerate, true);
-    assert.deepEqual([...collapsed.value.normalized], [0, 0]);
-    assert.equal(collapsed.errors[0]?.kind, "undecided");
-    assert.equal(collapsed.errors[0]?.value.termination, "singular");
-
+  test("stays undecided without landmarks, without a size or without an error", (): void => {
     const empty = normalizeRecoveryLandmarkWeights({
-      points2d: new Float64Array([0, 0, 10, 10]),
-      weights: new Float64Array([0, 1e-45]),
+      points2d: new Float64Array([0, 0, 10, 10]), weights: new Float64Array(2), relativeError: 0.01, power: 1,
     });
     assert.ok(!empty.success);
-    assert.equal(empty.value.validCount, 0);
-    assert.equal(empty.errors[0]?.kind, "undecided");
     assert.equal(empty.errors[0]?.value.termination, "missingEvidence");
+    const collapsed = normalizeRecoveryLandmarkWeights({
+      points2d: new Float64Array([50, 50, 50, 50]), weights: new Float64Array([1, 2]), relativeError: 0.01, power: 1,
+    });
+    assert.ok(!collapsed.success);
+    assert.equal(collapsed.errors[0]?.value.termination, "singular");
+    assert.deepEqual([...collapsed.value.normalized], [0, 0]);
+    assert.equal(collapsed.value.degenerate, true);
+    const unknown = normalizeRecoveryLandmarkWeights({ points2d, weights, relativeError: 0, power: 1 });
+    assert.ok(!unknown.success);
+    assert.equal(unknown.errors[0]?.value.termination, "invalidInput");
+    const overflow = normalizeRecoveryLandmarkWeights({
+      points2d: new Float64Array([0, 0, 1, 0, 2, 0]), weights: new Float64Array([1e-300, 1e-300, 1e300]), relativeError: 0.01, power: 1,
+    });
+    assert.ok(!overflow.success);
+    assert.equal(overflow.errors[0]?.path, "$input.weights[2]");
+    assert.deepEqual([...overflow.value.normalized], [0, 0, 0]);
   });
 });

@@ -4,69 +4,61 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import type { IRecoveryPhotoSharing } from "./IRecoveryPhotoSharing";
 import type { IRecoveryPhotoSharingSpec } from "./IRecoveryPhotoSharingSpec";
 
 /**
- * Validate canonical `(P, F, U)` parameter sharing invariants before building
- * multi-frame or multi-view photo recovery residuals.
+ * Admit how the unknowns of a fit are shared between subjects, frames and
+ * views, and number the blocks.
  *
- * Ported from google/GNM commit 786bc242b0c3 (Apache-2.0),
- * `gnm/prediction/fitter/parameters.py:34-490` and `camera.py:55-90`:
- * - Identity parameters are person-shared `(P, 1, 1)` (view- and frame-invariant).
- * - Pose/expression parameters are frame-shared `(P, F, 1)` (view-invariant).
- * - Camera extrinsics/intrinsics are person-invariant `(1, 1 | F, U)` (distinct per view).
+ * Every arrangement is legal in which an axis is either shared by all or
+ * separate for each. Whether the observations can settle it is a question for
+ * the fit: a shape of its own in each view, for example, is possible but seldom
+ * determined.
  */
 export function validateRecoveryPhotoSharing(
   spec: IRecoveryPhotoSharingSpec,
-): IAutoMovieResult<IRecoveryPhotoSharingSpec, IAutoMovieRecoveryError.IAdmission, null> {
+): IAutoMovieResult<IRecoveryPhotoSharing, IAutoMovieRecoveryError.IAdmission, null> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  function reject(path: string, value: unknown, expected: string, reason: string): void {
-    errors.push(
-      refuseRecoveryAdmission(
-        path,
-        value,
-        expected,
-        reason,
-        "Align the multi-view parameter sharing axes to (P, 1, 1) for identity, (P, F, 1) for frame pose, and (1, 1 | F, U) for cameras.",
-      ).errors[0]!,
-    );
-  }
-  const { persons, frames, views, identityAxes, frameAxes, cameraAxes } = spec;
-  if (!Number.isSafeInteger(persons) || persons < 1)
-    reject("$input.persons", persons, "A positive integer person count P.", "Person count P must be at least 1.");
-  if (!Number.isSafeInteger(frames) || frames < 1)
-    reject("$input.frames", frames, "A positive integer frame count F.", "Frame count F must be at least 1.");
-  if (!Number.isSafeInteger(views) || views < 1)
-    reject("$input.views", views, "A positive integer view count U.", "View count U must be at least 1.");
+  const axes: readonly ["persons", "frames", "views"] = ["persons", "frames", "views"];
+  for (const axis of axes)
+    if (!Number.isSafeInteger(spec[axis]) || spec[axis] < 1)
+      errors.push(...refuseRecoveryAdmission(
+        `$input.${axis}`,
+        spec[axis],
+        "A positive whole number.",
+        `The number of ${axis} is not a positive whole number.`,
+        `Count the ${axis} that the observations cover.`,
+      ).errors);
   if (errors.length > 0) return { success: false, value: null, errors };
-
-  if (identityAxes[0] !== persons || identityAxes[1] !== 1 || identityAxes[2] !== 1)
-    reject(
-      "$input.identityAxes",
-      identityAxes,
-      `[${persons}, 1, 1]`,
-      "Identity parameters must be shared across all frames and views (P, 1, 1).",
-    );
-  if (frameAxes[0] !== persons || frameAxes[1] !== frames || frameAxes[2] !== 1)
-    reject(
-      "$input.frameAxes",
-      frameAxes,
-      `[${persons}, ${frames}, 1]`,
-      "Frame pose and expression parameters must be shared across simultaneous views (P, F, 1).",
-    );
-  if (
-    cameraAxes[0] !== 1 ||
-    (cameraAxes[1] !== 1 && cameraAxes[1] !== frames) ||
-    cameraAxes[2] !== views
-  )
-    reject(
-      "$input.cameraAxes",
-      cameraAxes,
-      `[1, 1 | ${frames}, ${views}]`,
-      "Camera parameters must be person-invariant and unshared across views (1, 1 | F, U).",
-    );
-
+  const counts: Record<string, number> = {};
+  for (const [kind, shape] of Object.entries(spec.blocks)) {
+    axes.forEach((axis: (typeof axes)[number], at: number): void => {
+      if (shape[at] !== 1 && shape[at] !== spec[axis])
+        errors.push(...refuseRecoveryAdmission(
+          `$input.blocks.${kind}[${at}]`,
+          shape[at],
+          spec[axis] === 1 ? "1." : `1 or ${spec[axis]}.`,
+          `The blocks of ${kind} are neither shared by all ${axis} nor separate for each.`,
+          `Use 1 to share a block between all ${axis}, or ${spec[axis]} for one each.`,
+        ).errors);
+    });
+    counts[kind] = shape[0] * shape[1] * shape[2];
+  }
   return errors.length > 0
     ? { success: false, value: null, errors }
-    : { success: true, value: spec };
+    : {
+        success: true,
+        value: {
+          counts,
+          blockOf(kind: string, person: number, frame: number, view: number): number {
+            const shape: readonly [number, number, number] | undefined = spec.blocks[kind];
+            if (shape === undefined) throw new RangeError(`No unknown blocks are named "${kind}".`);
+            return (
+              ((shape[0] === 1 ? 0 : person) * shape[1] + (shape[1] === 1 ? 0 : frame)) * shape[2] +
+              (shape[2] === 1 ? 0 : view)
+            );
+          },
+        },
+      };
 }

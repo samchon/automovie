@@ -1,23 +1,23 @@
 /**
- * Multi-person, multi-frame, multi-view parameter sharing declaration `(P, F, U)`.
- *
- * Follows google/GNM commit 786bc242b0c3 (Apache-2.0),
- * `gnm/prediction/fitter/parameters.py:34-490`:
- * - `P` (person): identity/shape parameters shared across all frames and views.
- * - `F` (frame): pose/expression parameters shared across simultaneous views of one frame.
- * - `U` (unshared): camera intrinsics/extrinsics distinct per view (or per view and frame).
+ * Which observations share each block of unknowns in a fit over several
+ * subjects, frames and views.
  */
 export interface IRecoveryPhotoSharingSpec {
-  /** Number of distinct persons `P` (>= 1). */
+  /** Number of subjects, at least 1. */
   readonly persons: number;
-  /** Number of temporal frames `F` (>= 1). */
+  /** Number of frames, at least 1. */
   readonly frames: number;
-  /** Number of camera views `U` (>= 1). */
+  /** Number of views, at least 1. */
   readonly views: number;
-  /** Declared axis counts `[P, F, U]` for person-shared identity parameters (expected `[persons, 1, 1]`). */
-  readonly identityAxes: readonly [number, number, number];
-  /** Declared axis counts `[P, F, U]` for frame-shared pose/expression parameters (expected `[persons, frames, 1]`). */
-  readonly frameAxes: readonly [number, number, number];
-  /** Declared axis counts `[P, F, U]` for view-specific camera parameters (expected `[1, 1 | frames, views]`). */
-  readonly cameraAxes: readonly [number, number, number];
+  /**
+   * For each kind of unknown the number of its blocks over subjects, frames and
+   * views. An axis has 1, where one block serves all, or the full count, where
+   * each has its own.
+   *
+   * A shape that never changes is `[persons, 1, 1]`, and `[1, 1, 1]` if twins
+   * share it. A growing child is `[persons, frames, 1]`. A pose is
+   * `[persons, frames, 1]`. Fixed cameras are `[1, 1, views]`, moving ones
+   * `[1, frames, views]`, and one lens for all is `[1, 1, 1]`.
+   */
+  readonly blocks: Readonly<Record<string, readonly [number, number, number]>>;
 }

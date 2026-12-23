@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryMeshExtract } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform, type AutoMovieGeometryMeshExtract } from "@automovie/geometry";
 import type {
   AutoMovieHumanSex,
   AutoMovieVector2Tuple,
@@ -22,9 +22,9 @@ import type {
 
 import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
 import { comparePhotoSurface } from "../internal/human-photo/comparePhotoSurface";
-import { composeRecoveryHumanRootPose } from "../internal/human-photo/composeRecoveryHumanRootPose";
 import type { ILandmarkWeightNormalizationInput } from "../internal/human-photo/ILandmarkWeightNormalizationInput";
 import type { ILandmarkWeightNormalizationResult } from "../internal/human-photo/ILandmarkWeightNormalizationResult";
+import type { IRecoveryPhotoSharing } from "../internal/human-photo/IRecoveryPhotoSharing";
 import type { IRecoveryPhotoSharingSpec } from "../internal/human-photo/IRecoveryPhotoSharingSpec";
 import type { IRecoveryShapeMetric } from "../internal/human-photo/IRecoveryShapeMetric";
 import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
@@ -135,10 +135,10 @@ export namespace AutoMovieRecoveryHumanPhoto {
   }
 
   /**
-   * Normalize positive 2D landmark fitting weights in log space by tempered
-   * median and squared bounding-box diagonal for detector-scale and
-   * image-resolution invariance. Keep unweighted reprojection reporting in
-   * `project` separate from these fitting weights.
+   * Turn the scores of a landmark detector into weights of a fit: the inverse
+   * variance of each landmark in this picture. The caller states the detector's
+   * error relative to the subject's size and how far its scores measure errors.
+   * Keep the unweighted reprojection errors of `project` apart from these.
    */
   export function normalizeLandmarkWeights(
     input: ILandmarkWeightNormalizationInput,
@@ -151,13 +151,14 @@ export namespace AutoMovieRecoveryHumanPhoto {
   }
 
   /**
-   * Validate canonical `(P, F, U)` sharing invariants across persons, frames
-   * and camera views before assembling multi-view photo recovery residuals.
+   * Admit how the unknowns of a fit over several subjects, frames and views are
+   * shared, and number their blocks. Twins may share a shape, a child may grow
+   * and one lens may serve all views.
    */
   export function validateSharing(
     spec: IRecoveryPhotoSharingSpec,
   ): IAutoMovieResult<
-    IRecoveryPhotoSharingSpec,
+    IRecoveryPhotoSharing,
     IAutoMovieRecoveryError.IAdmission,
     null
   > {
@@ -177,16 +178,18 @@ export namespace AutoMovieRecoveryHumanPhoto {
   }
 
   /**
-   * Compose an external world transform on the left of an articulated root
-   * pose about its parameter-dependent bind-pose pelvis origin `bindPivot`,
-   * preserving exact vertex coordinates without pivot-offset drift.
+   * Move a posed subject by an outer transform, such as one found from a photo,
+   * when its root turns about `bindPivot` and not about the origin. The pivot
+   * can be a pelvis, a horse's root or the foot of a crane.
+   *
+   * @see AutoMovieGeometryRigidTransform.composeRootPivot
    */
   export function composeRootPose(
     root: IAutoMovieRigidTransform,
     external: IAutoMovieRigidTransform,
     bindPivot: IAutoMovieVector3,
   ): IAutoMovieRigidTransform {
-    return composeRecoveryHumanRootPose(root, external, bindPivot);
+    return AutoMovieGeometryRigidTransform.composeRootPivot(root, external, bindPivot);
   }
 
   /**
