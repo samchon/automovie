@@ -478,6 +478,23 @@ export function admitConstruction(
           ),
         };
       }
+      case "patch": {
+        const parts: (IAdmitConstructionNames | null)[] = node.parts.map(check);
+        if (!positive(node.deviation))
+          invalid(
+            `realizeAutoMovieConstruction: ${name}'s deviation ${node.deviation} m is not positive`,
+          );
+        const faces: Set<string> = new Set();
+        const views: Set<string> = new Set();
+        for (const part of parts) {
+          for (const face of part?.faces ?? []) faces.add(face);
+          for (const view of part?.views ?? []) views.add(view);
+        }
+        if (!parts.includes(null))
+          for (const { face } of node.boundaries)
+            need(faces, face, "boundary's face");
+        return errors.length === start ? { views, faces } : null;
+      }
       case "trim": {
         const host: IAdmitConstructionNames | null = check(node.host);
         if (host !== null) need(host.faces, node.face, "face");

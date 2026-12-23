@@ -25,6 +25,7 @@ import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieG
 import { AutoMovieGeometrySolidTrim } from "../../geometry/solid/AutoMovieGeometrySolidTrim";
 import { constructionPortRealize } from "../construction-port/constructionPortRealize";
 import { constructionProfileRealize } from "../construction-profile/constructionProfileRealize";
+import { realizeConstructionPatch } from "../construction-patch/realizeConstructionPatch";
 import { createConstructionLoft } from "../construction-profile/createConstructionLoft";
 import { realizeProfileSource } from "../construction-profile/realizeProfileSource";
 import { constructionProfileSkin } from "../construction-profile/constructionProfileSkin";
@@ -1051,6 +1052,12 @@ export function realizeConstruction(
           return profiler.measure("port", node.name, "port", (): void =>
             constructionPortRealize(node, body, state, walk, report),
           );
+        case "patch":
+          return profiler === undefined
+            ? realizeConstructionPatch(node, body, state, walk, report)
+            : profiler.measure("patch", node.name, "patch", (): void =>
+                realizeConstructionPatch(node, body, state, walk, report),
+              );
         case "trim":
           return trim(node);
       }

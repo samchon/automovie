@@ -1,6 +1,7 @@
 import type { IAutoMovieConstructionView } from "../chart/IAutoMovieConstructionView";
 import type { IAutoMovieConstructionContinuation } from "../join/IAutoMovieConstructionContinuation";
 import type { IAutoMovieConstructionJoin } from "../join/IAutoMovieConstructionJoin";
+import type { IAutoMovieConstructionPatch } from "../patch/IAutoMovieConstructionPatch";
 import type { IAutoMovieConstructionPort } from "../port/IAutoMovieConstructionPort";
 import type { IAutoMovieConstructionSplit } from "../split/IAutoMovieConstructionSplit";
 import type { IAutoMovieConstructionLoft } from "./IAutoMovieConstructionLoft";
@@ -14,8 +15,9 @@ import type { IAutoMovieConstructionTrim } from "./IAutoMovieConstructionTrim";
  * invocation-supplied complete view source (`source`), an
  * invocation-owned original piecewise family (`profile`), a merge or diff
  * (`join`), an end continuation (`continue`), an open end split into two
- * children (`split`), a part attached at a known port (`port`), or a
- * through-cut (`trim`).
+ * children (`split`), a part attached at a known port (`port`), a
+ * through-cut (`trim`), or a smooth surface between any closed curves on any
+ * parts (`patch`).
  *
  * A join's, a continuation's and a port's host and part, a split's host and
  * both children's parts, and a trim's host, are nodes themselves, so groups
@@ -33,4 +35,5 @@ export type IAutoMovieConstructionNode =
   | IAutoMovieConstructionContinuation
   | IAutoMovieConstructionSplit
   | IAutoMovieConstructionPort
+  | IAutoMovieConstructionPatch
   | IAutoMovieConstructionTrim;
