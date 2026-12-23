@@ -50,12 +50,13 @@ export namespace IAutoMovieRealizeConvexSupportLoft {
     maxVertices: number;
     /**
      * Finite minimum absolute direction determinant in (0, 1) for unit plane
-     * normals.
+     * normals: a section with a sharper corner refuses. Omit it to loft planes
+     * that meet at any angle.
      *
      * @exclusiveMinimum 0
      * @exclusiveMaximum 1
      */
-    minimumDirectionSine: number;
+    minimumDirectionSine?: number;
   }
 
   /**

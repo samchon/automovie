@@ -11,6 +11,7 @@ import { AutoMovieGeometryBernsteinAlgebra64 } from "../../geometry/curve/AutoMo
 import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { createSupportSectionQuery } from "../support-section/createSupportSectionQuery";
 import type {
   IAutoMovieSupportLoftCurve64,
@@ -31,7 +32,7 @@ import type { ISupportLoftEvent } from "./ISupportLoftEvent";
  */
 export function planSupportLoft64(
   loft: IAutoMovieConvexSupportLoft,
-  minimumDirectionSine: number,
+  minimumDirectionSine: number | undefined,
   tolerance: number,
   maxEvents: number,
   maxCells: number,
@@ -120,7 +121,11 @@ export function planSupportLoft64(
           0,
           1,
         ]);
-        if (Math.abs(determinant) < minimumDirectionSine) continue;
+        if (
+          determinant === 0 ||
+          Math.abs(determinant) < (minimumDirectionSine ?? 0)
+        )
+          continue;
         const x: number[] = [],
           z: number[] = [];
         for (let q: number = 0; q < 4; q++) {
@@ -133,6 +138,8 @@ export function planSupportLoft64(
               determinant,
           );
         }
+        // A pair that meets beyond the chart bounds no section inside it.
+        if ([...x, ...z].some(overflowsBinary64)) continue;
         span.curves.set(`${i}:${j}`, { pair: [i, j], determinant, x, z });
       }
     const excluded: Set<string> = new Set();
@@ -212,9 +219,18 @@ export function planSupportLoft64(
         for (let k: number = j + 1; k < normals.length; k++) {
           const keys: string[] = [`${i}:${j}`, `${i}:${k}`, `${j}:${k}`];
           if (keys.some((key: string): boolean => excluded.has(key))) continue;
-          const pair: string | undefined = keys.find((key: string): boolean =>
-            span.curves.has(key),
-          );
+          // The pair at the widest angle places the crossing best.
+          const pair: string | undefined = keys
+            .filter((key: string): boolean => span.curves.has(key))
+            .reduce(
+              (best: string | undefined, key: string): string =>
+                best !== undefined &&
+                Math.abs(span.curves.get(best)!.determinant) >=
+                  Math.abs(span.curves.get(key)!.determinant)
+                  ? best
+                  : key,
+              undefined as string | undefined,
+            );
           if (pair === undefined) continue;
           const slack: number[] = [0, 1, 2, 3].map((q: number): number =>
             determinantMatrix3([
@@ -325,6 +341,12 @@ export function planSupportLoft64(
         (vertex: IAutoMovieSupportSectionVertex): string =>
           vertex.pair.join(":"),
       );
+      const absent = pairs.find((key: string): boolean => !span.curves.has(key));
+      if (absent !== undefined)
+        return fail(
+          "overflowed-support-intersection: a corner leaves binary64 coordinates within the span",
+          absent,
+        );
       const faces: number[] = [];
       for (const [i, vertex] of polygon.entries()) {
         const next = polygon[(i + 1) % polygon.length]!;

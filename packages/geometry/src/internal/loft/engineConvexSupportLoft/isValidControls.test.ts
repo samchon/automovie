@@ -16,6 +16,7 @@ const valid: IAutoMovieRealizeConvexSupportLoft.IControls = {
 describe("isValidControls", () => {
   test("accepts positive budgets, a zero event budget and a sine inside (0, 1)", () => {
     assert.equal(isValidControls(valid), true);
+    assert.equal(isValidControls({ ...valid, minimumDirectionSine: undefined }), true);
   });
 
   test("rejects each control outside its domain", () => {

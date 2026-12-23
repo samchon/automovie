@@ -22,12 +22,13 @@ export namespace IAutoMovieEvaluateSupportSection {
 
     /**
      * Finite threshold in (0, 1), in absolute determinant units for unit
-     * directions. A feasible tight pair below this threshold refuses.
+     * directions. A feasible tight pair below this threshold refuses. Omit it to
+     * accept corners of any angle.
      *
      * @exclusiveMinimum 0
      * @exclusiveMaximum 1
      */
-    minimumDirectionSine: number;
+    minimumDirectionSine?: number;
   }
 
   /**
