@@ -2,11 +2,9 @@ import type { IShortestPathEntry } from "../shortest-path/IShortestPathEntry";
 import { searchShortestPaths } from "../shortest-path/searchShortestPaths";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IImplicitRegionIndexInput } from "./IImplicitRegionIndexInput";
-import type { IImplicitSheet } from "./IImplicitSheet";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 import { collectImplicitMembers } from "./collectImplicitMembers";
 import { prepareImplicitGrid } from "./prepareImplicitGrid";
-import { prepareImplicitSheet } from "./prepareImplicitSheet";
 import { prepareRegionSurface } from "./prepareRegionSurface";
 import { weldImplicitRegionVertices } from "./weldImplicitRegionVertices";
 
@@ -151,18 +149,6 @@ export function prepareImplicitRegionIndex(
   // is opaque to every consumer.
   let vToPhys: Int32Array | undefined;
   let physCount: number = 0;
-  function weldOf(): Int32Array {
-    if (vToPhys === undefined)
-      [vToPhys, physCount] = weldImplicitRegionVertices(restPositions, vertexRegions.length);
-    return vToPhys;
-  }
-
-  const sheets: (IImplicitSheet | null | undefined)[] = [];
-  function sheetOf(r: number): IImplicitSheet | null {
-    const triangles: Int32Array | null = regionTrisOf(r);
-    return sheets[r] ??=
-      triangles && prepareImplicitSheet(restPositions, triangles, weldOf());
-  }
 
   // Region-scoped welded-vertex bounded multi-source Dijkstra geodesic
   // distance from shared region seams (SciPy csgraph._shortest_path, BSD
@@ -222,7 +208,9 @@ export function prepareImplicitRegionIndex(
 
     // Weld through the shared whole-mesh table; phys ids are opaque labels
     // the relaxation order never compares.
-    const weld: Int32Array = weldOf();
+    if (vToPhys === undefined)
+      [vToPhys, physCount] = weldImplicitRegionVertices(restPositions, vertexRegions.length);
+    const weld: Int32Array = vToPhys!;
 
     // Build adjacency only over triangles inside `selfR`.
     const selfMembers: Int32Array = membersOf(selfR);
@@ -309,7 +297,6 @@ export function prepareImplicitRegionIndex(
     surfaceFactoryOf,
     restSurfaceOf,
     regionTrisOf,
-    sheetOf,
     geodesicToPartner,
   };
 }
