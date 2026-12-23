@@ -198,7 +198,7 @@ describe("staged file set", (): void => {
     }
   });
 
-  test.each(["asset", "lod", "prop", "imported"] as const)("refuses proxy substitution for a selected %s binding", async (kind: "asset" | "lod" | "prop" | "imported"): Promise<void> => {
+  test.each(["asset", "lod", "prop", "imported", "none"] as const)("refuses proxy substitution for a selected %s binding", async (kind: "asset" | "lod" | "prop" | "imported" | "none"): Promise<void> => {
     const model: IAutoMovieModel = createExportModel();
     const id: string = "registered.glb";
     const digest: string = "sha256:" + "1".repeat(64);
@@ -206,7 +206,11 @@ describe("staged file set", (): void => {
     if (kind === "imported") model.origin = "imported";
     if (kind === "lod" || kind === "imported") model.imported = {
       profile: "gltf-static-v1", assets: [{ path: id, digest }], humanoidBones: [],
-      lod: [{ level: "hero", asset: id, digest, profile: "gltf-static-v1", humanoidBones: [] }],
+      lod: [{ level: "near", asset: id, digest, profile: "gltf-static-v1", humanoidBones: [] }],
+    };
+    // An import without any file is refused for that. Its identifier is no path.
+    if (kind === "none") model.imported = {
+      profile: "gltf-static-v1", assets: [], humanoidBones: [], lod: [],
     };
     const calls: string[] = [];
     const admission: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
@@ -228,7 +232,7 @@ describe("staged file set", (): void => {
     );
     assert.ok(!plan.success);
     assert.deepEqual(plan.errors.map((error: IAutoMovieExportError): unknown[] => [error.kind, error.path, error.value]),
-      [["binding", JSON.stringify(["model", model.id]), id]]);
+      [["binding", JSON.stringify(["model", model.id]), kind === "none" ? null : id]]);
     assert.deepEqual(calls, ["release"]);
   });
 

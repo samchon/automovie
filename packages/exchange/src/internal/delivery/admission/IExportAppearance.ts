@@ -9,8 +9,11 @@ export interface IExportAppearance {
   /** Union of requested surfaces in model order. Omitted for the whole model. */
   readonly selectedParts?: IAutoMovieModelPart[];
 
-  /** An external appearance must never be replaced by its measurement proxy. */
-  readonly externalAsset?: string;
+  /**
+   * File of an external appearance, which must never be replaced by its measurement
+   * proxy. Null if the model is imported and names none. Omitted for authored geometry.
+   */
+  readonly externalAsset?: string | null;
 
   /** Materials keyed by their unique model-local IDs. */
   readonly materials: ReadonlyMap<string, IAutoMovieMaterial>;

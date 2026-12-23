@@ -184,8 +184,12 @@ export function prepareGltfAsset(
           JSON.stringify(path),
           appearance.externalAsset,
           "A resolved visible surface",
-          "An imported appearance cannot be replaced by its proxy.",
-          "Supply the authorized visible geometry at the selected detail level or omit this placement.",
+          appearance.externalAsset === null
+            ? "The imported model names no file and no detail level."
+            : "An imported appearance cannot be replaced by its proxy.",
+          appearance.externalAsset === null
+            ? "Bind the model to the file of its appearance or omit this placement."
+            : "Supply the authorized visible geometry at the selected detail level or omit this placement.",
         ),
       );
       return;

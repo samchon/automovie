@@ -51,9 +51,14 @@ export function collectExportResources(
     );
     const selectedParts: IAutoMovieModelPart[] | undefined =
       selection && selection.size < parts.size ? [] : undefined;
-    const externalAsset: string | undefined = model.asset ?? props.get(model.id)?.modelRef
+    /**
+     * @todo Waits for the interface: `triangles` in `IAutoMovieImportedModelLod` and
+     *   `detail` in `IAutoMovieExportOptions`. Then the request chooses the level by its
+     *   triangles or its label. Until then the finest one is taken.
+     */
+    const externalAsset: string | null | undefined = model.asset ?? props.get(model.id)?.modelRef
       ?? model.imported?.lod[0]?.asset
-      ?? (model.origin === "imported" || model.imported ? model.id : undefined);
+      ?? (model.origin === "imported" || model.imported ? null : undefined);
     catalog.appearances.set(model, {
       materials,
       images,

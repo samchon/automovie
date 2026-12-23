@@ -343,7 +343,7 @@ describe("capture portable delivery", (): void => {
     imported.asset = "object.glb";
     imported.imported = {
       profile: "gltf-static-v1", humanoidBones: [],
-      lod: [{ level: "hero", asset: imported.asset, digest, profile: "gltf-static-v1", humanoidBones: [] }],
+      lod: [{ level: "near", asset: imported.asset, digest, profile: "gltf-static-v1", humanoidBones: [] }],
       assets: [{ path: imported.asset, digest }],
     };
     const resource: IAutoMovieExportResource = {
