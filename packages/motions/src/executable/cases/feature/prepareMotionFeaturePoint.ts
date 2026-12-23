@@ -44,7 +44,7 @@ export namespace prepareMotionFeaturePoint {
         frames.push(frame);
     }
     for (const promise of promises) {
-      if (promise.type === "meet" || promise.type === "apart") {
+      if (promise.type === "meet" || promise.type === "apart" || promise.type === "touches") {
         add(promise.a);
         add(promise.b);
       } else if (promise.type === "past") {
@@ -54,7 +54,11 @@ export namespace prepareMotionFeaturePoint {
         add(promise.point);
         add(promise.of);
         add(promise.about.point);
-      } else if (promise.type === "travel") add(promise.point);
+      } else if (promise.type === "circles") {
+        add(promise.point);
+        if (promise.about !== undefined) add(promise.about);
+      } else if (promise.type === "lands") promise.points.forEach(add);
+      else if (promise.type === "travel" || promise.type === "extreme") add(promise.point);
       else if (promise.type === "aim") add(promise.at);
     }
     return frames;

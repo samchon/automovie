@@ -9,6 +9,7 @@ import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { judgeMotionFeatureCount } from "./judgeMotionFeatureCount";
 import { listMotionFeatureTimes } from "./listMotionFeatureTimes";
 import { prepareMotionFeaturePoint } from "./prepareMotionFeaturePoint";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
@@ -66,7 +67,9 @@ export function judgeMotionFeaturePromise(
       times.push(time);
     }
     return {
-      name, passed: times.length > 1 && times.every((time, i) => i === 0 || times[i - 1]! <= time),
+      name,
+      passed: times.length > 1 && times[0]! < times.at(-1)! &&
+        times.every((time, i) => i === 0 || times[i - 1]! <= time),
       detail: `${times.map((time) => time.toFixed(3)).join(", ")} s`,
     };
   }
@@ -123,6 +126,30 @@ export function judgeMotionFeaturePromise(
     if (base === null) return fail("missing support state");
     return { name, passed: base === promise.base, detail: base };
   }
+  /** Read a signed place along a direction of the world. */
+  function readPlace(point: IMotionFeaturePoint, along: IAutoMovieVector3): (filmSecond: number) => number | string {
+    return compare(plane(along), prepareMotionFeaturePoint(point, first!), "projection");
+  }
+  if (promise.type === "touches" || promise.type === "circles" || promise.type === "lands" || promise.type === "extreme") {
+    try {
+      return judgeMotionFeatureCount(name, promise, {
+        instant: (at) => required(instant(at)),
+        interval: film.interval,
+        place: (point, along) => {
+          const read = readPlace(point, along);
+          return (filmSecond) => required(read(filmSecond));
+        },
+        gap: (a, b, on) => {
+          const [from, to] = [prepareMotionFeaturePoint(a, first), prepareMotionFeaturePoint(b, first)];
+          const read = on === "surface" ? compare(to, from, "projection") : compare(from, to, "distance");
+          return (filmSecond) => Math.abs(required(read(filmSecond)));
+        },
+      });
+    } catch (error) {
+      if (error instanceof Unread) return fail(error.message);
+      throw error;
+    }
+  }
   const times = listMotionFeatureTimes(film, promise.during, first);
   if (typeof times === "string") return fail(times);
   switch (promise.type) {
@@ -130,7 +157,13 @@ export function judgeMotionFeaturePromise(
     case "apart": {
       const a = prepareMotionFeaturePoint(promise.a, first);
       const b = prepareMotionFeaturePoint(promise.b, first);
-      const gap = compare(a, b, promise.on === "floor" ? "horizontal" : "distance");
+      const off = compare(b, a, "projection");
+      const gap = promise.on === "surface"
+        ? (filmSecond: number) => {
+          const height = off(filmSecond);
+          return typeof height === "string" ? height : Math.abs(height);
+        }
+        : compare(a, b, promise.on === "floor" ? "horizontal" : "distance");
       if (promise.type === "apart") return judgeRange(name, "m", promise, times, gap);
       if (promise.flat && [a, b].some((frame) =>
         frame.type === "joint" || frame.type === "root" ||
@@ -213,6 +246,14 @@ export function judgeMotionFeaturePromise(
         : fail(`${promise.open ? "absent" : "open"} at ${wrong.toFixed(3)} s`);
     }
   }
+}
+
+/** A reading the film does not hold, with the reason it gave. */
+class Unread extends Error {}
+
+function required(value: number | string): number {
+  if (typeof value === "string") throw new Unread(value);
+  return value;
 }
 
 /** The plane through the world's origin from which a signed place along a direction is read. */

@@ -111,7 +111,7 @@ function listNamed(
       named.set(time, `${known}, ${label}`);
   }
   for (const promise of promises) {
-    if (promise.type === "order") promise.instants.forEach(add);
+    if (promise.type === "order" || promise.type === "extreme" || promise.type === "lands") promise.instants.forEach(add);
     else if (promise.type === "last" || promise.type === "travel")
       [promise.from, promise.to].forEach(add);
     else if (promise.type === "turned")

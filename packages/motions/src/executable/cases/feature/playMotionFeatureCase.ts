@@ -1,7 +1,9 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
+import type { IAutoMovieBodyMeasure, IAutoMovieVector3 } from "@automovie/interface";
 
+import { captureBody } from "../captureBody";
 import { capturePerformance } from "../capturePerformance";
 import { requireValue } from "../requireValue";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -41,7 +43,9 @@ export namespace playMotionFeatureCase {
         blocking.composition = placement.continueWith(blocking.composition, frame.translation);
       }
     }
-    const { source, bodies } = capturePerformance(blocking);
+    const { source, bodies } = capturePerformance({
+      ...blocking, performers: spaced(compiler, blocking),
+    });
     return {
       source: rig ? { ...source, performers: [...source.performers, rig] } : source,
       bodies,
@@ -49,4 +53,33 @@ export namespace playMotionFeatureCase {
       entry,
     };
   }
+}
+
+/** Set each person on their mark, with the shares of a body measured by the compiler. */
+function spaced(
+  compiler: AutoMovieCompiler,
+  { location, performers }: Pick<IMotionFeatureCase, "location" | "performers">,
+): capturePerformance.IStage["performers"] {
+  const measures: Map<string, IAutoMovieBodyMeasure> = new Map();
+  function measure(subject: string): IAutoMovieBodyMeasure {
+    const known = measures.get(subject);
+    if (known !== undefined) return known;
+    const person = performers.find((row) => row.subject === subject);
+    if (person === undefined) throw new Error(`A mark is measured on ${subject}, who is not in the case.`);
+    const found = requireValue(compiler.model.product(captureBody(person.body, location), { type: "measure" }));
+    measures.set(subject, found);
+    return found;
+  }
+  return performers.map(({ spaced: lengths, ...performer }) => {
+    if (lengths === undefined) return performer;
+    const at: IAutoMovieVector3 = { ...(performer.at ?? { x: 0, y: 0, z: 0 }) };
+    for (const axis of ["x", "y", "z"] as const) {
+      const length = lengths[axis];
+      if (length === undefined) continue;
+      at[axis] += length.metres ?? 0;
+      for (const [name, share] of Object.entries(length.shares ?? {}))
+        at[axis] += share * measure(length.person ?? performers[0]!.subject)[name as keyof IAutoMovieBodyMeasure];
+    }
+    return { ...performer, at };
+  });
 }

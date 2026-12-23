@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieHumanInput,
   IAutoMovieModelDeclaration,
+  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionPerformance,
   IAutoMoviePhysicalShape,
   IAutoMovieTransform,
@@ -68,6 +69,14 @@ export namespace IMotionFeatureCase {
     extends Partial<NonNullable<IAutoMovieMotionPerformance.IPerformer["profile"]>> {
     /** Entry floor mark in metres. */
     at?: IAutoMovieVector3;
+
+    /**
+     * What is added to `at` in body measures, so that people stand as far apart
+     * for every body as the act asks: an arm's length, or half a chest. The
+     * shares are of the first performer unless a length names its `person`.
+     */
+    spaced?: Partial<Record<"x" | "y" | "z", Pick<IAutoMovieMotionFrameTargetProportional.ILength, "person" | "shares" | "metres">>>;
+
     /** Entry heading in degrees. */
     yaw?: number;
     /** Their subject. */

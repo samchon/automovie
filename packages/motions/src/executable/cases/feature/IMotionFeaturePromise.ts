@@ -27,6 +27,10 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `height` | Both feet are off the floor at the apex |
  * | `contact` | The right hand holds the bottle from the grip on |
  * | `custody` | The receiver carries the ball after the catch |
+ * | `touches` | The hand comes down on the shoulder three times |
+ * | `circles` | The crown goes round twice in a neck roll |
+ * | `extreme` | The hips are lowest on every beat of a bounce |
+ * | `lands` | A foot comes to rest on every beat of a box step |
  * | `end` | The body ends standing |
  * | `refuse` | A leap past the body's power is refused on `to` |
  */
@@ -44,12 +48,19 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.IHeight
   | IMotionFeaturePromise.IContact
   | IMotionFeaturePromise.ICustody
+  | IMotionFeaturePromise.ITouches
+  | IMotionFeaturePromise.ICircles
+  | IMotionFeaturePromise.IExtreme
+  | IMotionFeaturePromise.ILands
   | IMotionFeaturePromise.IEnd
   | IMotionFeaturePromise.IRefuse;
 
 /** The variants of {@link IMotionFeaturePromise}. */
 export namespace IMotionFeaturePromise {
-  /** Every instant exists, and none comes before the one ahead of it. */
+  /**
+   * Every instant exists, none comes before the one ahead of it, and the last
+   * comes after the first, so an action whose events all fall together fails.
+   */
   export interface IOrder {
     /** An order of events. */
     type: "order";
@@ -94,9 +105,10 @@ export namespace IMotionFeaturePromise {
 
     /**
      * `floor` compares their places on the floor alone, such as hips over a
-     * mark. Heights count when absent.
+     * mark. `surface` compares only how far `a` stands off the surface of `b`,
+     * such as a palm that strokes along an arm. The whole distance when absent.
      */
-    on?: "floor";
+    on?: "floor" | "surface";
 
     /**
      * Whether the two surfaces also lie flat on each other, facing opposite
@@ -341,6 +353,123 @@ export namespace IMotionFeaturePromise {
     subject: string;
     prop: string;
     during: IMotionFeatureCase.Span;
+  }
+
+  /**
+   * One point comes down on another a number of times. It has come down when it
+   * lies within the limit after it was farther away than twice the limit, so a
+   * point that already lies there at the first instant has not come down, and one
+   * that rests there does so once.
+   */
+  export interface ITouches {
+    /** A count of touches. */
+    type: "touches";
+
+    /** The point that comes down, such as a palm. */
+    a: IMotionFeaturePoint;
+
+    /** Where it comes down. */
+    b: IMotionFeaturePoint;
+
+    /**
+     * How many times.
+     *
+     * @type uint
+     */
+    count: number;
+
+    /**
+     * Metres within which the two touch. Omission uses the compiler's site
+     * tolerance.
+     *
+     * @minimum 0
+     */
+    within?: number;
+
+    /** `surface` counts how far `a` stands off the surface of `b` alone. */
+    on?: "surface";
+
+    /** While they are counted. */
+    during: IMotionFeatureCase.IBetween;
+  }
+
+  /**
+   * A point goes round a number of times, seen along a direction: the turns of
+   * the line from the middle of its own path to it, the ways in and out included,
+   * rounded to a whole number.
+   */
+  export interface ICircles {
+    /** A count of circles. */
+    type: "circles";
+
+    /** The point that goes round. */
+    point: IMotionFeaturePoint;
+
+    /** What it is seen from; the world when absent, such as the hips of a walker. */
+    about?: IMotionFeaturePoint;
+
+    /** The direction it is seen along, a unit vector of the world. */
+    along: IAutoMovieVector3;
+
+    /**
+     * How many times, whichever way.
+     *
+     * @type uint
+     */
+    count: number;
+
+    /** While they are counted. */
+    during: IMotionFeatureCase.IBetween;
+  }
+
+  /**
+   * A point turns back at each of these instants: it is higher or lower along a
+   * direction than shortly before and after. A point that does not move fails.
+   */
+  export interface IExtreme {
+    /** A turning place. */
+    type: "extreme";
+
+    /** The point. */
+    point: IMotionFeaturePoint;
+
+    /** The direction, a unit vector of the world. */
+    along: IAutoMovieVector3;
+
+    /** Whether it lies highest or lowest along the direction, or either. */
+    which: "highest" | "lowest" | "either";
+
+    /** The instants, at least one. */
+    instants: readonly IMotionFeatureCase.Instant[];
+
+    /**
+     * Seconds the turn may come before or after its instant. Omission uses one
+     * frame of 24 a second.
+     *
+     * @minimum 0
+     */
+    within?: number;
+  }
+
+  /**
+   * One of these points comes to rest at each of these instants, and at no other
+   * second of the span: every step falls on its beat, and there is no other step.
+   */
+  export interface ILands {
+    /** A count of landings. */
+    type: "lands";
+
+    /** The points that come to rest, such as both balls of the feet. */
+    points: readonly IMotionFeaturePoint[];
+
+    /** The instants, at least one. */
+    instants: readonly IMotionFeatureCase.Instant[];
+
+    /** Seconds a landing may come before or after its instant. Omission uses one frame of 24 a second. */
+    within?: number;
+
+    /** The seconds that hold every landing. */
+    during: IMotionFeatureCase.IBetween;
   }
 
   /** What carries the body once its last action ends. */
