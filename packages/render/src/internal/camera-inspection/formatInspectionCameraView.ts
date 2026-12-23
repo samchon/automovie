@@ -2,6 +2,7 @@ import type { IAutoMovieInspectionCamera } from "@automovie/interface";
 
 import { formatInspectionView } from "../inspection-identity/formatInspectionView";
 import { SAME } from "./SAME";
+import { orthographicViewClips } from "./orthographicViewClips";
 
 /**
  * Write the view text that draws a resolved camera again: a fixed view at its
@@ -20,8 +21,8 @@ import { SAME } from "./SAME";
  * Given the delivery camera's clips, the text also states the camera's own as
  * `@clip=<near>,<far>` where a fixed view would take others. Without them a
  * perspective camera repeats with the subject's clips, and an orthographic one
- * by the fixed view's rule of a quarter and three and a half times the eye's
- * distance to the target, which are a fitted orthographic view's own clips.
+ * by the fixed view's rule for the eye's distance to the target, which gives a
+ * fitted orthographic view's own clips.
  */
 export function formatInspectionCameraView(
   camera: IAutoMovieInspectionCamera,
@@ -56,7 +57,7 @@ export function formatInspectionCameraView(
   // The clips a fixed view of this eye and target takes when it states none.
   const taken: Pick<IAutoMovieInspectionCamera, "near" | "far"> | undefined =
     camera.projection === "orthographic"
-      ? { near: length / 4, far: length * 3.5 }
+      ? orthographicViewClips(length)
       : delivery;
   function meets(value: number, own: number): boolean {
     return Math.abs(value - own) <= SAME * own;

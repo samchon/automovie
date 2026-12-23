@@ -152,8 +152,8 @@ test("resolves inspection views into cameras keyed by their projection", (): voi
   );
   assert.ok(AutoMovieRenderThreeKind.isOrthographicCamera(resized.camera) &&
       Math.abs(resized.camera.top - 10) < CAMERA_TOLERANCE &&
-      Math.abs(resized.camera.near - 2) < CAMERA_TOLERANCE &&
-      Math.abs(resized.camera.far - 28) < CAMERA_TOLERANCE &&
+      Math.abs(resized.camera.near - 8 / 1024) < CAMERA_TOLERANCE &&
+      Math.abs(resized.camera.far - 512) < CAMERA_TOLERANCE &&
       Math.abs(first.record.position.z - 5) < CAMERA_TOLERANCE &&
       Math.abs((first.record.projectionIdentity?.viewToClip[5] ?? 0) - 0.4) <
         CAMERA_TOLERANCE,
@@ -187,7 +187,7 @@ test("fits a centimetre-scale named orthographic subject and frames degenerate b
   // Looking from +X, 4 cm of width fits with a 1.25 margin.
   assert.ok(Math.abs(small.camera.top - 0.025) < CAMERA_TOLERANCE);
   assert.ok(Math.abs(small.record.metresPerPixel! * 960 - 0.05) < CAMERA_TOLERANCE);
-  assert.ok(Math.abs(small.camera.near - Math.hypot(0.01, 0.015, 0.02) / 2) < CAMERA_TOLERANCE);
+  assert.ok(Math.abs(small.camera.near - Math.hypot(0.01, 0.015, 0.02) / 512) < CAMERA_TOLERANCE);
   for (const x of [min.x, max.x])
     for (const y of [min.y, max.y])
       for (const z of [min.z, max.z]) {
@@ -196,10 +196,11 @@ test("fits a centimetre-scale named orthographic subject and frames degenerate b
         assert.ok(Math.abs(point.y) <= 0.8 + CAMERA_TOLERANCE);
         assert.ok(Math.abs(point.z) <= 1);
       }
-  // A point uses the half-metre default, and an end-on two-metre line its own radius.
+  // A point takes half the film picture's height at its distance, and an end-on two-metre line its own radius.
   const point = resolve({ min, max: min });
   const line = resolve({ min, max: { ...min, x: min.x + 2 } });
-  assert.ok(Math.abs(point.record.metresPerPixel! * 960 - 1.25) < CAMERA_TOLERANCE);
+  assert.ok(Math.abs(point.record.metresPerPixel! * 960 - 1.25 * Math.sqrt(14) * Math.tan(Math.PI / 9)) < CAMERA_TOLERANCE);
+  assert.throws((): unknown => resolve({ min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } }), /no size to frame/u);
   assert.ok(Math.abs(line.record.metresPerPixel! * 960 - 2.5) < CAMERA_TOLERANCE);
 });
 

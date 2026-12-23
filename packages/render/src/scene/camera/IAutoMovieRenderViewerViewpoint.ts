@@ -1,6 +1,6 @@
 /**
  * Named inspection direction: azimuth from +Z toward +X, elevation above the
- * world horizontal, and a positive multiplier on sphere-fit distance.
+ * world horizontal, roll about the line of sight and a margin.
  */
 export interface IAutoMovieRenderViewerViewpoint {
   /**
@@ -21,9 +21,16 @@ export interface IAutoMovieRenderViewerViewpoint {
   elevationDeg: number;
 
   /**
-   * Multiplier on the floored circumsphere-fit distance; values above one add
-   * distance. Finite input and clip conventions still govern whether the
-   * complete subject is actually visible.
+   * Margin around the subject, above zero: what its picture is multiplied by
+   * before it is fitted. One lets the box's outermost corner touch the picture's
+   * edge, and a smaller value crops it.
    */
   distanceFactor: number;
+
+  /**
+   * How far the camera turns counter-clockwise about its line of sight, as seen
+   * from behind it, degrees. Absent keeps it level, for a subject with an
+   * upright side.
+   */
+  rollDeg?: number;
 }

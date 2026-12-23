@@ -634,7 +634,7 @@ export namespace AutoMovieRenderInspectionCamera {
   /**
    * Write the fixed view that frames a box from the drawn camera's direction.
    *
-   * The box's bounding sphere fills the narrower side of the picture. When
+   * The box's outermost corner touches the picture's edge. When
    * neither the box nor any of `sizes` has a size, the camera turns to it.
    *
    * @returns The view text, or null when such a camera already stands there.

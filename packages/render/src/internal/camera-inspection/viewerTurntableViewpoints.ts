@@ -1,5 +1,6 @@
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMovieRenderViewerViewpoint";
 import type { IAutoMovieRenderViewerTurntableOptions } from "../../scene/viewer/IAutoMovieRenderViewerTurntableOptions";
+import { VIEWPOINT_MARGIN } from "./VIEWPOINT_MARGIN";
 import { degreeLabel } from "./degreeLabel";
 
 /**
@@ -17,7 +18,7 @@ export function viewerTurntableViewpoints(
     );
   if (options.elevationsDeg.length === 0)
     throw new RangeError("turntable plan needs at least one elevation ring");
-  const distanceFactor: number = options.distanceFactor ?? 1.25;
+  const distanceFactor: number = options.distanceFactor ?? VIEWPOINT_MARGIN;
   if (distanceFactor <= 0)
     throw new RangeError(
       `turntable distance factor must be positive, not ${distanceFactor}`,

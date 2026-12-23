@@ -10,7 +10,7 @@ import { resolveInspectionView } from "./resolveInspectionView";
  * | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
  * | `film`                                | The subject's own `camera`, returned unchanged                                                                                                                                                              |
  * | Fixed                                 | A perspective camera at the position looking at the target, with the subject camera's field of view and clips, rolled to the view's up when it states one                                                   |
- * | Fixed with a scale                    | An orthographic camera at the position looking at the target, the picture's height spanning the scale times its pixels, with clips at a quarter and three and a half times the eye's distance to the target |
+ * | Fixed with a scale                    | An orthographic camera at the position looking at the target, the picture's height spanning the scale times its pixels, with its stated clips, or those of a fitted orthographic view                                                       |
  * | A name the subject's `views` holds    | A perspective camera where that view places it at `seconds`, with the subject camera's field of view and clips                                                                                              |
  * | A named viewpoint                     | A perspective camera from the viewpoint's direction fitted to `bounds` by `frameViewerSubject`, with the subject camera's field of view                                                                     |
  * | A named viewpoint with `orthographic` | An orthographic camera from the same direction whose frame holds every corner of `bounds`, by the same margin                                                                                               |
@@ -21,13 +21,13 @@ import { resolveInspectionView } from "./resolveInspectionView";
  * knows its own staging. A vertical named view takes the up direction its
  * viewpoint documents, `-Z` from the top and `+Z` from the bottom; every
  * other view takes `+Y`. The record's `metresPerPixel` is the orthographic
- * frame's height over `height`.
+ * frame's height over `height`. A box that is one point is framed with the
+ * neighbourhood the subject's camera shows around it.
  *
  * `@follow` changes only which seconds a host measures `bounds` over, the
  * drawn second alone, so it resolves as the fit it modifies. A fixed camera
- * with a scale repeats a fitted orthographic view exactly, because that view
- * stands twice its frame's radius from its target with clips at half and
- * seven times the radius.
+ * with a scale repeats a fitted orthographic view exactly, because both take
+ * their clips from the eye's distance to the target.
  *
  * It throws for a size that is not positive, an unknown name with the
  * accepted names listed, a subject view asked to be orthographic, followed or

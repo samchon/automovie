@@ -27,6 +27,7 @@ import { unescapeInspectionText } from "./unescapeInspectionText";
  * | `<name>`                     | A subject's own view of that name, or a named viewpoint such as `front` fitted to what is drawn                     |
  * | `scene/<name>`               | The subject's own view alone, such as one named `film`                                                              |
  * | `viewpoint/<name>`           | The named viewpoint alone, also when the subject has a view of its name                                             |
+ * | `az<a>-el<e>`                | The viewpoint at azimuth `<a>` from `+Z` toward `+X` and elevation `<e>`, degrees; `-roll<r>` turns the camera          |
  * | `<name>@ortho`               | The same fit with an orthographic camera                                                                            |
  * | `<name>@follow`              | The same fit made at each drawn second alone instead of over every second a capture plans                           |
  * | `<name>@focus=<pattern>`     | The same fit framing only the drawn objects and marks the path pattern selects                                      |

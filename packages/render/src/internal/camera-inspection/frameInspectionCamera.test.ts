@@ -51,21 +51,22 @@ describe("frameInspectionCamera", (): void => {
   }
 
   test("fits a ring and a ship by the same rule", (): void => {
-    // Half diagonals sqrt(0.02^2 + 0.005^2 + 0.02^2) / 2 and
-    // sqrt(80^2 + 20^2 + 12^2) / 2; at 30 degrees the distance is twice them.
-    const cases: [IAutoMovieVector3, IAutoMovieVector3, number][] = [
-      [{ x: 0, y: 0, z: 0 }, { x: 0.02, y: 0.005, z: 0.02 }, 0.0143614],
-      [{ x: 500, y: 10, z: 0 }, { x: 80, y: 20, z: 12 }, 41.665333],
+    // The near face stands half the depth before the centre, and its half width
+    // fills tan(30 deg) * 16 / 9.
+    const cases: [IAutoMovieVector3, IAutoMovieVector3][] = [
+      [{ x: 0, y: 0, z: 0 }, { x: 0.02, y: 0.005, z: 0.02 }],
+      [{ x: 500, y: 10, z: 0 }, { x: 80, y: 20, z: 12 }],
     ];
-    for (const [centre, size, radius] of cases) {
+    for (const [centre, size] of cases) {
+      const gap: number = size.x / 2 / (Math.tan(Math.PI / 6) * (16 / 9));
       const view: IAutoMovieInspectionViewFixed = frame({ bounds: box(centre, size) });
       assert.ok(nclose(view.target.x, centre.x));
       assert.ok(nclose(view.target.y, centre.y));
-      assert.ok(Math.abs((view.position.z - centre.z) / (2 * radius) - 1) < 1e-5);
-      // The sphere lies between the clips.
+      assert.ok(Math.abs((view.position.z - centre.z) / (size.z / 2 + gap) - 1) < 1e-9);
+      // The box lies between the clips.
       assert.ok(view.clip != null);
-      assert.ok(view.clip.near < radius && view.clip.near > 0);
-      assert.ok(view.clip.far > 3 * radius);
+      assert.ok(view.clip.near < gap && view.clip.near > 0);
+      assert.ok(view.clip.far > gap + size.z);
     }
   });
 
@@ -76,10 +77,10 @@ describe("frameInspectionCamera", (): void => {
       ...{ width: 900, height: 1600 },
     });
     const angle: number = Math.atan(Math.tan(Math.PI / 6) * (9 / 16));
-    assert.ok(nclose(view.position.z, 1 / Math.sin(angle)));
+    assert.ok(nclose(view.position.z, 1 / Math.tan(angle)));
   });
 
-  test("spans the shorter side of an orthographic picture and keeps its own clips", (): void => {
+  test("spans the height of an orthographic picture and keeps its own clips", (): void => {
     const view: IAutoMovieInspectionViewFixed = frame({
       record: {
         ...record,
@@ -88,7 +89,7 @@ describe("frameInspectionCamera", (): void => {
       },
       bounds: box({ x: 0, y: 0, z: 0 }, { x: 0, y: 6, z: 8 }),
     });
-    assert.ok(nclose(view.metresPerPixel!, 10 / 900));
+    assert.ok(nclose(view.metresPerPixel!, 6 / 900));
     assert.ok(nclose(view.position.z, 10));
     assert.equal(view.clip, undefined);
   });
@@ -102,7 +103,11 @@ describe("frameInspectionCamera", (): void => {
       { x: 0, y: 0, z: 0 },
       { x: 2, y: 0, z: 0 },
     );
-    assert.ok(nclose(frame({ bounds: point, sizes: [point, owner] }).position.z, 6));
+    // One metre each side fills tan(30 deg) * 16 / 9 before z = 4.
+    assert.ok(nclose(
+      frame({ bounds: point, sizes: [point, owner] }).position.z,
+      4 + 1 / (Math.tan(Math.PI / 6) * (16 / 9)),
+    ));
     const turned: IAutoMovieInspectionViewFixed = frame({ bounds: point });
     assert.deepEqual(turned.position, record.position);
     assert.deepEqual(turned.target, { x: 4, y: 0, z: 4 });
