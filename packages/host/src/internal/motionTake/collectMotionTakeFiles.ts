@@ -1,5 +1,6 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import type * as Esbuild from "esbuild";
+import { existsSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import path from "node:path";
 
@@ -10,7 +11,8 @@ import { resolveMotionTakePath } from "./resolveMotionTakePath";
 
 /**
  * Fingerprint the runtime source graph without executing it. Installed package
- * edges remain external and are returned by name for version measurement.
+ * edges remain external and are returned by name for their identity. A dynamic
+ * import with a computed name is refused with its file and line.
  */
 export async function collectMotionTakeFiles(
   root: string,
@@ -34,7 +36,10 @@ export async function collectMotionTakeFiles(
         "unsupported-require-call": "error",
       },
     });
-  const references: Set<string> = new Set([source, "tsconfig.json"]);
+  const references: Set<string> = new Set([source]);
+  // The compiler options and path aliases of a TypeScript production.
+  if (existsSync(path.join(root, "tsconfig.json")))
+    references.add("tsconfig.json");
   const packages: { name: string; issuer: string }[] = [];
   for (const [file, input] of Object.entries(graph.metafile.inputs)) {
     references.add(file.split(path.sep).join("/"));

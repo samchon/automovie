@@ -47,7 +47,7 @@ function takeSource(
     seeds: [{ id: "human:B", value: "7" }],
     ...(branch === undefined ? {} : { branch }),
   };
-  return `export function createMotionTakeSource() { return ${JSON.stringify(recipe)}; }\n`;
+  return `export default function () { return ${JSON.stringify(recipe)}; }\n`;
 }
 
 const ANCHOR = {
@@ -104,7 +104,7 @@ describe("prepareMotionTake", () => {
       assert.deepEqual(saved.cut.anchor, ANCHOR);
       assert.deepEqual(saved.take.source, {
         module: "src/take.mjs",
-        export: "createMotionTakeSource",
+        export: "default",
       });
       assert.deepEqual(saved.take.provenance.seeds, [
         { id: "human:B", value: "7" },
@@ -322,7 +322,7 @@ async function publish(
   );
 }
 
-/** Run a case in a temporary production whose installed packages are identities only. */
+/** Run a case in a temporary production with only the bundler installed. */
 async function withProduction(
   run: (root: string) => Promise<void>,
 ): Promise<void> {
@@ -348,18 +348,7 @@ async function withProduction(
         source: "src/take.mjs",
       }),
     );
-    for (const name of ["@automovie/compiler", "@automovie/motions"]) {
-      const folder: string = path.join(
-        root,
-        "node_modules",
-        ...name.split("/"),
-      );
-      await fs.mkdir(folder, { recursive: true });
-      await fs.writeFile(
-        path.join(folder, "package.json"),
-        JSON.stringify({ name, version: "1.0.0" }),
-      );
-    }
+    await fs.mkdir(path.join(root, "node_modules"));
     await fs.symlink(
       await fs.realpath(ESBUILD),
       path.join(root, "node_modules", "esbuild"),

@@ -12,8 +12,8 @@ export interface IProductionPackage {
 export namespace IProductionPackage {
   /** The manifest fields that decide what a package is and where it starts. */
   export interface IManifest {
-    name: string;
-    version: string;
+    name?: string;
+    version?: string;
     main?: string;
     module?: string;
     types?: string;

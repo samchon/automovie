@@ -1,19 +1,19 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import * as path from "node:path";
 
-import { parseJsonFile } from "../../file/parseJsonFile";
 import type { IProductionPackage } from "./IProductionPackage";
+import { followProductionPackages } from "./followProductionPackages";
 import { listPackageFolders } from "./listPackageFolders";
-import { locateProductionPackage } from "./locateProductionPackage";
+import { listRuntimeDependencies } from "./listRuntimeDependencies";
+import { readProductionPackage } from "./readProductionPackage";
 
 /**
  * List every package a production's program can load, whoever published it.
  *
  * Start with the dependencies its nearest `package.json` declares and follow
- * the declarations of each package from its real folder, which also follows
- * pnpm's transitive links. A development dependency counts only when it belongs
- * to this SDK, whose host draws and encodes; the others are tools of the
- * author's editor and checks.
+ * the declarations of each package. A development dependency counts only when it
+ * belongs to this SDK, whose host draws and encodes; the others are tools of
+ * the author's editor and checks.
  *
  * The `process` scope adds the SDK packages Node's lookup finds undeclared, for
  * a draw that loads them from an enclosing workspace. The `production` scope
@@ -25,31 +25,21 @@ export function listProductionPackages(
   root: string,
   scope: "process" | "production" = "process",
 ): IProductionPackage[] {
-  const found: Map<string, IProductionPackage> = new Map();
-  function visit(from: string, names: readonly string[]): void {
-    for (const name of names) {
-      const folder: string | null = locateProductionPackage(from, name, scope);
-      if (folder === null || found.has(folder)) continue;
-      const pack: IProductionPackage = readPackage(folder);
-      found.set(folder, pack);
-      visit(folder, runtimeDependencies(pack.manifest));
-    }
-  }
   const owner: IProductionPackage | null = readOwner(root);
   const declared: string[] =
     owner === null
       ? []
       : [
-          ...runtimeDependencies(owner.manifest),
+          ...listRuntimeDependencies(owner.manifest),
           ...Object.keys(owner.manifest.devDependencies ?? {}).filter(isSdk),
         ];
-  visit(root, [
+  const names: string[] = [
     ...declared,
     ...(scope === "process" || !declared.some(isSdk)
       ? listPackageFolders(root, scope).flatMap(listSdk)
       : []),
-  ]);
-  return [...found.values()];
+  ];
+  return followProductionPackages([{ from: root, names }], scope);
 }
 
 /** The scope this SDK is published under. */
@@ -75,26 +65,5 @@ function readOwner(root: string): IProductionPackage | null {
     if (parent === folder) return null;
     folder = parent;
   }
-  return readPackage(folder);
-}
-
-function readPackage(folder: string): IProductionPackage {
-  const file: string = path.join(folder, "package.json");
-  const text: string = readFileSync(file, "utf8");
-  return {
-    folder,
-    text,
-    manifest: parseJsonFile(text, file) as IProductionPackage.IManifest,
-  };
-}
-
-/** The packages a manifest needs when its program runs. */
-function runtimeDependencies(manifest: IProductionPackage.IManifest): string[] {
-  return [
-    manifest.dependencies,
-    manifest.optionalDependencies,
-    manifest.peerDependencies,
-  ].flatMap((names: Record<string, string> | undefined): string[] =>
-    Object.keys(names ?? {}),
-  );
+  return readProductionPackage(folder);
 }

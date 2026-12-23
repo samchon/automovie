@@ -1,13 +1,13 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
 import { execFileSync } from "node:child_process";
-import { existsSync, type Dirent } from "node:fs";
-import * as fs from "node:fs/promises";
+import { existsSync } from "node:fs";
 import * as path from "node:path";
 
 import { hashInstalledFile } from "../../file/hashInstalledFile";
 import { hashText } from "../../file/hashText";
-import { readErrorCode } from "../../file/readErrorCode";
 import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
+import { hashPackageFiles } from "./hashPackageFiles";
+import { isPackageRuntimeFile } from "./isPackageRuntimeFile";
 import { readProductionSdkPackages } from "./readProductionSdkPackages";
 
 /**
@@ -57,7 +57,7 @@ export async function readProductionSdkIdentity(
         ),
       ),
       await Promise.all(
-        unversioned.map((folder: string) => readFiles(folder, "")),
+        unversioned.map((folder: string) => hashPackageFiles(folder, "")),
       ),
     ]),
   );
@@ -76,7 +76,7 @@ async function readRuntimeArtifacts(
   }
   extensions.add(".json");
   const admitted: ReadonlySet<string> = new Set(
-    hashed.map(([file]): string => path.normalize(file)),
+    hashed.map(([file]): string => file),
   );
   const directories: string[] = [
     ...new Set(entries.map(path.posix.dirname)),
@@ -94,11 +94,11 @@ async function readRuntimeArtifacts(
   return (
     await Promise.all(
       roots.map((directory: string) =>
-        readFiles(
+        hashPackageFiles(
           folder,
           directory,
           (file: string): boolean =>
-            extensions.has(path.extname(file)) && !admitted.has(file),
+            extensions.has(path.posix.extname(file)) && !admitted.has(file),
         ),
       ),
     )
@@ -129,7 +129,9 @@ async function readCheckout(
       "unrecorded",
       (
         await Promise.all(
-          selected.map((folder: string) => readFiles(checkout, folder)),
+          selected.map((folder: string) =>
+            hashPackageFiles(checkout, folder),
+          ),
         )
       ).flat(),
     ];
@@ -145,7 +147,8 @@ async function readCheckout(
     .split("\0")
     .filter(
       (record: string): boolean =>
-        record !== "" && isRuntimeFile(record.slice(record.indexOf("\t") + 1)),
+        record !== "" &&
+        isPackageRuntimeFile(record.slice(record.indexOf("\t") + 1)),
     )
     .join("\0");
   const changed: string[] = [
@@ -169,7 +172,9 @@ async function readCheckout(
       ]).split("\0"),
     ]),
   ]
-    .filter((file: string): boolean => file !== "" && isRuntimeFile(file))
+    .filter(
+      (file: string): boolean => file !== "" && isPackageRuntimeFile(file),
+    )
     .sort(AutoMovieGeometryText.compareCodeUnits);
   return [
     trees,
@@ -180,47 +185,6 @@ async function readCheckout(
       ),
     ),
   ];
-}
-
-/** Hash a package tree's regular files, optionally only of the runtime formats. */
-async function readFiles(
-  root: string,
-  folder: string,
-  accepts?: (file: string) => boolean,
-): Promise<readonly (readonly [string, string | null])[]> {
-  let files: Dirent[];
-  try {
-    files = await fs.readdir(path.join(root, folder), { withFileTypes: true });
-  } catch (error) {
-    if (readErrorCode(error) === "ENOENT") return [];
-    throw error;
-  }
-  files.sort((a: Dirent, b: Dirent): number =>
-    AutoMovieGeometryText.compareCodeUnits(a.name, b.name),
-  );
-  const rows: (readonly [string, string | null])[] = [];
-  for (const file of files) {
-    if (file.name === ".git" || file.name === "node_modules") continue;
-    const relative: string = path.join(folder, file.name);
-    if (file.isDirectory())
-      rows.push(...(await readFiles(root, relative, accepts)));
-    else if (
-      file.isFile() &&
-      isRuntimeFile(relative) &&
-      (accepts === undefined || accepts(relative))
-    )
-      rows.push([relative, await hashInstalledFile(path.join(root, relative))]);
-  }
-  return rows;
-}
-
-/** The package source and emitted trees omit unit tests and internal test fixtures. */
-function isRuntimeFile(file: string): boolean {
-  const relative: string = file.split(path.sep).join("/");
-  return (
-    !/\.test\.[cm]?[jt]sx?$/u.test(relative) &&
-    !/(?:^|\/)(?:src|lib)\/internal\/test\//u.test(relative)
-  );
 }
 
 /** Read Git's root-relative data without shell path interpolation. */

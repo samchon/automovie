@@ -16,7 +16,10 @@ export namespace AutoMovieHostMotionTake {
   export interface IOpenInput {
     /** Production root used to resolve the source, packages and artifact. */
     root: string;
-    /** Production-relative trusted module exporting `createMotionTakeSource`. */
+    /**
+     * Production-relative trusted module whose default export, or only exported
+     * function, builds the {@link IAutoMovieHostMotionTakeSource}.
+     */
     source: string;
     /** Production-relative path of the artifact to read or publish. */
     artifact: string;

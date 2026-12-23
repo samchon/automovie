@@ -56,7 +56,7 @@ describe("listProductionPackages", () => {
     await withFiles(FILES, async (root: string): Promise<void> => {
       assert.deepEqual(
         listProductionPackages(root, "production").map(
-          (pack: IProductionPackage): string => pack.manifest.name,
+          (pack: IProductionPackage): string | undefined => pack.manifest.name,
         ),
         ["dragon-body", "scales", "@automovie/host"],
       );
