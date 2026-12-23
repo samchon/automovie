@@ -29,8 +29,16 @@ export namespace AutoMovieArchetypeBarbell {
    * - `gripLeft`: where the left hand holds the shaft, on `+X`, taken from the
    *   `-Z` side.
    * - `gripRight`: where the right hand holds it, on `-X`.
+   * - `sleeveLeft`, `sleeveRight`: where the next loose plate goes on, against the
+   *   collar or the discs of `load`, `+Y` out of the bar. The plate's `bore` is
+   *   set here.
+   * - `spinLeft`, `spinRight`: the bearing each sleeve turns on with its discs and
+   *   its plates, without limit, while the hands hold the shaft still.
    */
-  export type Affordance = "gripLeft" | "gripRight";
+  export type Affordance =
+    | "gripLeft" | "gripRight"
+    | "sleeveLeft" | "sleeveRight"
+    | "spinLeft" | "spinRight";
 
   /**
    * The free dimensions, metres unless stated:

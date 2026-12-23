@@ -25,4 +25,5 @@ export * from "./AutoMovieArchetypeStilt";
 export * from "./AutoMovieArchetypeTightrope";
 export * from "./AutoMovieArchetypeTrampoline";
 export * from "./AutoMovieArchetypeUnevenBars";
+export * from "./AutoMovieArchetypeWeightPlate";
 export * from "./AutoMovieArchetypeWoodenDummy";

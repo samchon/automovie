@@ -23,6 +23,7 @@ import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetyp
 import { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
 import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
 import { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import { AutoMovieArchetypeWeightPlate } from "../../models/gym/AutoMovieArchetypeWeightPlate";
 import { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -190,6 +191,22 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: dimension("incline"),
       },
     ],
+  },
+  "gym-weight-plate": {
+    create: () => AutoMovieArchetypeWeightPlate.create({ location: { file: "src/executable/cases/gymCases.ts", line: 198, column: 56 }, ...GYM_INPUTS.weightPlate }),
+    promises: [
+      FLOOR,
+      spans("y", "diameter"),
+      spans("z", "thickness"),
+      atHeight("bore", scaled("diameter", 0.5)),
+      { name: "the plate weighs what it states", read: { type: "mass" }, equals: dimension("mass"), within: 1e-9 },
+      faces("bore", "z"),
+      faces("next", "z"),
+    ],
+  },
+  "gym-weight-plate-openings": {
+    create: () => AutoMovieArchetypeWeightPlate.create({ location: { file: "src/executable/cases/gymCases.ts", line: 210, column: 56 }, ...GYM_INPUTS.gripPlate }),
+    promises: [FLOOR, spans("y", "diameter"), spans("z", "thickness")],
   },
   "gym-dumbbell-light": {
     create: () =>

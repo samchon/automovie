@@ -51,6 +51,31 @@ describe("AutoMovieArchetypeBarbell", (): void => {
     }
   });
 
+  test("turns each sleeve with its discs and its seat, and leaves the hands' shaft alone", (): void => {
+    const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeBarbell.create({
+      ...GYM_INPUTS.barbell, location, kind: "mens", load: 20, disc: 0.45, stack: 0.05,
+    }, 3)));
+    const sites = ["gripLeft", "gripRight", "sleeveLeft", "sleeveRight"];
+    const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["pose"], sites }));
+    const frames = (state: Record<string, readonly number[]>) => {
+      const pose = requireArchetypeFixture(reader.read({ type: "pose", state }));
+      return sites.map((id) => pose.affordances.find((site) => site.id === id)!.frame);
+    };
+    const rest = frames({});
+    const turned = frames({ spinLeft: [90] });
+    // The quarter turn leaves every place and turns the left seat alone.
+    sites.forEach((id, index) => {
+      const { translation, rotation } = turned[index]!;
+      const before = rest[index]!;
+      assert.ok(Math.abs(translation.x - before.translation.x) <= 1e-12, `${id} place`);
+      const half = Math.abs(
+        rotation.x * before.rotation.x + rotation.y * before.rotation.y
+        + rotation.z * before.rotation.z + rotation.w * before.rotation.w,
+      );
+      assert.ok(Math.abs(half - (id === "sleeveLeft" ? Math.SQRT1_2 : 1)) <= 1e-9, `${id} turn`);
+    });
+  });
+
   test("names a grip outside the collars and refuses overlong stacks without clipping", (): void => {
     const params = { ...GYM_INPUTS.barbell, location, kind: "womens" } as const;
     const invalid = compiler.model.compile(AutoMovieArchetypeBarbell.create({

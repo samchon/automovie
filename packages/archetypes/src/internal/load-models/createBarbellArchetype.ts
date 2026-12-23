@@ -1,4 +1,3 @@
-import { BARBELL_DISC } from "./BARBELL_DISC";
 import { BARBELL_SLEEVE } from "./BARBELL_SLEEVE";
 import { BARBELL_SHOULDER } from "./BARBELL_SHOULDER";
 import { BARBELL_BETWEEN } from "./BARBELL_BETWEEN";
@@ -33,7 +32,7 @@ export function createBarbellArchetype(
         disc: { minimum: 0, maximum: 0, unit: "m", source: "Empty sleeve." },
       } as const : {
         stack: { minimum: 0, maximum: null, open: "minimum", required: true, unit: "m", source: "Total stack thickness." },
-        disc: { minimum: BARBELL_SLEEVE, maximum: BARBELL_DISC, open: "minimum", required: true, unit: "m", source: "Disc spanning the sleeve within the IWF diameter." },
+        disc: { minimum: BARBELL_SLEEVE, maximum: null, open: "minimum", required: true, unit: "m", source: "Disc spanning the sleeve." },
       } as const),
     },
     constraints: [

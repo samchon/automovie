@@ -39,6 +39,17 @@ export const GYM_INPUTS = {
   },
   dumbbell: { kind: "fixed", handle: 0.13, diameter: 0.03, squat: 0.8, mass: 8 },
   barbell: { grip: 0.6, hand: 0.1, load: 0 },
+  /**
+   * The 25 kg competition plate: 450 mm across, 58 mm thick, a 50.5 mm hole.
+   *
+   * @reference https://eleiko.com/equipment/plates/weightlifting/3085231-25-eleiko-iwf-weightlifting-competition-plate-25-kg,
+   *   specifications of the 25 kg plate, read 2026-12-23.
+   */
+  weightPlate: { diameter: 0.45, thickness: 0.058, bore: 0.0505, mass: 25, material: "rubber", color: "#b3262e" },
+  gripPlate: {
+    diameter: 0.45, thickness: 0.035, bore: 0.0505, mass: 20, material: "iron",
+    openings: { inner: 0.13, outer: 0.185, span: 50, rise: 25 },
+  },
   kettlebell: { kind: "competition", diameter: 0.21, window: 0.12 },
   rings: { mass: 147, ringMass: 0.3, strapMass: 0.15, cableMass: 0.3 },
   parallel: {

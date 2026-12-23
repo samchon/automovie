@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
+  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
@@ -37,12 +38,15 @@ export function declareBarbell(
   const stack = { dimension: "stack" } as const;
   type Dimension = AutoMovieArchetypeBarbell.Dimension;
   type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+  type Site = IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<AutoMovieArchetypeBarbell.Affordance>, Dimension
+  >;
   type Anchor = IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, Dimension>;
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
   const collar = BARBELL_BETWEEN / 2;
   const sides = [
-    { name: "left", site: "gripLeft", side: 1 },
-    { name: "right", site: "gripRight", side: -1 },
+    { name: "left", site: "gripLeft", sleeve: "sleeveLeft", spin: "spinLeft", side: 1 },
+    { name: "right", site: "gripRight", sleeve: "sleeveRight", spin: "spinRight", side: -1 },
   ] as const;
   const edge = (side: number, end: number): Anchor => ({
     part: null,
@@ -78,6 +82,10 @@ export function declareBarbell(
   ];
   const rim = { inner: BARBELL_SLEEVE / 2, outer: { operator: "*", left: 0.5, right: disc } } as const;
   const loaded = params.load === 0 ? [] : sides;
+  /** From the bar's middle to the outer face of what is on a sleeve. */
+  const seat = params.load === 0
+    ? collar + BARBELL_SHOULDER
+    : { operator: "+", left: collar + BARBELL_SHOULDER, right: stack } as const;
   return {
     type: "model", location: params.location, id: params.id ?? "barbell",
     name: params.kind === "mens" ? "men's barbell" : "women's barbell",
@@ -99,15 +107,38 @@ export function declareBarbell(
       },
       child: { part: `discs-${name}`, align: { y: "min" as const } },
     })),
-    sites: sides.map(({ site, side }) => ({
-      id: site, kind: "handle" as const, symmetry: "round" as const,
+    joints: sides.map(({ name, spin, side }) => ({
+      id: spin, kind: "crank" as const,
       at: {
         part: null,
-        offset: { x: { operator: "*" as const, left: 0.5 * side, right: grip } },
-        facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+        offset: { x: side * collar },
+        facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
-      grip: "power" as const, aperture: diameter, length: hand,
+      radius: BARBELL_SLEEVE / 2,
+      carries: [`sleeve-${name}`, ...(params.load === 0 ? [] : [`discs-${name}`])],
+      rides: null,
     })),
+    sites: sides.flatMap(({ site, sleeve, spin, side }): Site[] => [
+      {
+        id: site, kind: "handle", symmetry: "round",
+        at: {
+          part: null,
+          offset: { x: { operator: "*", left: 0.5 * side, right: grip } },
+          facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        grip: "power", aperture: diameter, length: hand,
+      },
+      {
+        id: sleeve, kind: "socket",
+        at: {
+          part: null,
+          offset: { x: { operator: "*", left: side, right: seat } },
+          facing: { out: { x: side, y: 0, z: 0 }, along: { x: 0, y: 0, z: -side } },
+        },
+        radius: BARBELL_SLEEVE / 2,
+        rides: spin,
+      },
+    ]),
     physics: { shares: [{ parts: pieces.map(({ id }) => id), mass }], material: "steel" },
   };
 }
