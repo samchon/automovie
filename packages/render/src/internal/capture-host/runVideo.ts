@@ -14,6 +14,7 @@ import type {
   IAutoMovieRunVideoCaptureProps,
 } from "@automovie/interface";
 
+import type { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
 import type { ICaptureFolder } from "../capture-evidence/ICaptureFolder";
 import { createCaptureFolderPort } from "../capture-evidence/createCaptureFolderPort";
 import { openCaptureFolder } from "../capture-evidence/openCaptureFolder";
@@ -159,25 +160,22 @@ export async function runVideo(
   const planned: IAutoMovieCapturePlan = replanned.value;
 
   // 4. Extract the planned frames, then capture them as cells.
-  const extracted: Map<number, string> = new Map(
-    planned.times.map(
-      (time: { frame: number | null }, index: number): [number, string] => [
-        time.frame!,
-        `s${String(index).padStart(5, "0")}.png`,
-      ],
-    ),
-  );
-  await folder.claim([...extracted.values()]);
-  const selectedFrames: number[] = [...extracted.keys()];
-  const extraction: string[] = planCaptureVideoFrames({
+  const {
+    arguments: extraction,
+    files: extracted,
+  }: AutoMovieRenderCapture.IVideoFramesPlan = planCaptureVideoFrames({
     file: props.file,
-    frames: selectedFrames,
+    frames: planned.times.map(
+      (time: { frame: number | null }): number => time.frame!,
+    ),
     directory: opened.directory,
     ...(props.streamIndex === undefined
       ? {}
       : { streamIndex: props.streamIndex }),
     presentation: props.extract !== undefined,
   });
+  await folder.claim([...extracted.values()]);
+  const selectedFrames: number[] = [...extracted.keys()];
   let presentation: IAutoMovieCaptureVideoSource.IPresentation | undefined;
   if (props.extract === undefined) await props.run(extraction);
   else presentation = await props.extract(extraction, selectedFrames);

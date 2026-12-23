@@ -180,6 +180,7 @@ function readReviewObservationPicks(
         typeof point.u === "number" &&
         typeof point.v === "number",
     ) &&
+    (!("view" in value) || readReviewObservationText(value.view)) &&
     readReviewObservationSecond(value.seconds) &&
     readReviewObservationText(value.module) &&
     (value.props === null || readReviewObservationText(value.props)) &&

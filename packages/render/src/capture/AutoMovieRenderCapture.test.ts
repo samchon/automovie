@@ -1720,7 +1720,9 @@ describe("video pairing", (): void => {
         const pattern: string = args.at(-1)!;
         for (const [k, n] of selected.entries())
           await memory.storage.writeFile(
-            pattern.replace("%05d", String(k).padStart(5, "0")),
+            pattern.replace(/%0(\d+)d/u, (_: string, width: string): string =>
+              String(k).padStart(Number(width), "0"),
+            ),
             await AutoMovieRenderPicture.encodeRasterPng(flat(n * 10)),
           );
       };
@@ -1822,7 +1824,7 @@ describe("video pairing", (): void => {
         "side-by-side",
         "side-by-side",
         "side-by-side",
-        "this capture did not draw it: clip.mp4 has no frame 15: ENOENT: no such file out/rounds/short/s00003.png",
+        "this capture did not draw it: clip.mp4 has no frame 15: ENOENT: no such file out/rounds/short/s3.png",
       ],
     );
 

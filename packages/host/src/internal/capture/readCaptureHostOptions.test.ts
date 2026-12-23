@@ -73,7 +73,6 @@ describe("readCaptureHostOptions", () => {
           ["subject", "clip"],
           ["video-sha256", digest],
           ["stream", "1"],
-          ["limit", "2"],
         ],
         {
           record: "record.json",
@@ -83,7 +82,6 @@ describe("readCaptureHostOptions", () => {
           pass: "beauty",
           fromFrame: 0,
           endFrame: 2,
-          limit: 2,
           source: { type: "video", fileSha256: digest, streamIndex: 1 },
         },
       ],
@@ -93,6 +91,25 @@ describe("readCaptureHostOptions", () => {
         readCaptureHostOptions(new Map(options)).retained,
         expected,
       );
+  });
+
+  test("leaves the range whole unless a positive limit is given", () => {
+    const lookup: ReadonlyArray<readonly [string, string]> = [
+      ["retained", "record.json"],
+      ["record-sha256", digest],
+      ["frames", "0:300"],
+      ["subject", "clip"],
+      ["projection-key", "key"],
+    ];
+    assert.equal(readCaptureHostOptions(new Map(lookup)).limit, null);
+    assert.equal(
+      readCaptureHostOptions(new Map([...lookup, ["limit", "100"]])).limit,
+      100,
+    );
+    assert.throws(
+      () => readCaptureHostOptions(new Map([...lookup, ["limit", "0"]])),
+      /--limit "0" is not a number of 1 or more/u,
+    );
   });
 
   test("keeps the review rate rational and retains the decisive frame intervals", () => {

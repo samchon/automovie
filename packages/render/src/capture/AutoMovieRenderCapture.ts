@@ -26,6 +26,7 @@ import type {
 import { assertCaptureClock } from "../internal/capture-host/assertCaptureClock";
 import { compareRounds as compareRoundsInternal } from "../internal/capture-host/compareRounds";
 import { compareWorldRoots as compareWorldRootsInternal } from "../internal/capture-host/compareWorldRoots";
+import { formatCapturePlanInspection } from "../internal/capture-host/formatCapturePlanInspection";
 import { formatCapturePlanRequest } from "../internal/capture-host/formatCapturePlanRequest";
 import { parseCapturePlanRequest } from "../internal/capture-host/parseCapturePlanRequest";
 import { planCaptureArtifactUrl } from "../internal/capture-host/planCaptureArtifactUrl";
@@ -195,14 +196,36 @@ export namespace AutoMovieRenderCapture {
   /**
    * Plan exact FFmpeg frame selection without constant-rate resampling.
    *
-   * Write 8-bit RGB stills as `s00000.png` and onward in ascending index order.
+   * Write 8-bit RGB stills under the file names the plan returns.
    * Default to the first video stream. With `presentation`, report each selected
    * frame's original PTS. Refuse an empty list or invalid frame or stream index.
    */
   export function planVideoFrames(
     props: IAutoMoviePlanVideoFramesProps,
-  ): string[] {
+  ): AutoMovieRenderCapture.IVideoFramesPlan {
     return planCaptureVideoFrames(props);
+  }
+
+  /** An FFmpeg extraction and the stills it writes. */
+  export interface IVideoFramesPlan {
+    /** The arguments FFmpeg runs with. */
+    arguments: string[];
+
+    /**
+     * File name of each distinct requested frame's still inside the folder, by
+     * native frame index in ascending order.
+     */
+    files: ReadonlyMap<number, string>;
+  }
+
+  /**
+   * Write what a request inspects besides the pass of each still, as the keys
+   * of the inspection grammar.
+   */
+  export function formatPlanInspection(
+    request: IAutoMovieCapturePlanRequest,
+  ): [key: string, value: string][] {
+    return formatCapturePlanInspection(request);
   }
 
   /**

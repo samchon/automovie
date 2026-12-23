@@ -100,9 +100,14 @@ describe("readReviewOptions", () => {
     );
     assert.ok(picked.type === "create");
     assert.deepEqual(
-      [picked.pick, picked.module, picked.props],
-      ["0.42:0.61,0.5:0.9", "src/subjects.ts", "case.json"],
+      [picked.pick, picked.view, picked.module, picked.props],
+      ["0.42:0.61,0.5:0.9", undefined, "src/subjects.ts", "case.json"],
     );
+    const side: AutoMovieHostReview.IOptions = readReviewOptions(
+      new Map([file, at, note, pick, module, ["view", "scene/side"]]),
+    );
+    assert.ok(side.type === "create");
+    assert.equal(side.view, "scene/side");
     const plain: AutoMovieHostReview.IOptions = readReviewOptions(
       new Map([file, at, note]),
     );
@@ -132,6 +137,7 @@ describe("readReviewOptions", () => {
         [[file, at, note, pick], /--module/u],
         [[file, at, note, pick, props], /--props needs --module/u],
         [[file, at, note, module], /add --pick/u],
+        [[file, at, note, ["view", "side"]], /--view places a pick/u],
         [[mark, pick], /--pick needs --file and --at/u],
       ];
     for (const [input, reason] of cases)

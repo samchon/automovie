@@ -38,6 +38,9 @@ export interface ICaptureCommandOptions {
     "root" | "render"
   > | null;
 
+  /** The most retained frames to print, or null for the whole range. */
+  limit: number | null;
+
   /** A native review cadence to plan and print instead of capturing, or null. */
   review: AutoMovieRenderCapture.INativeReviewFramePlanProps | null;
 

@@ -74,6 +74,12 @@ export const REVIEW_OPTIONS: readonly IHostOption[] = [
     text: "With --file and --at, points as fractions of the picture from its top-left corner. The mark records what lies under them, drawn from the production as it builds now.",
   },
   {
+    name: "view",
+    modes: [REVIEW_MODES.film],
+    value: "<view>",
+    text: "With --pick, the view its points lie in, spelled as in capture's --views. Omit it for film, or on a rebound mark to keep its view.",
+  },
+  {
     name: "module",
     modes: [REVIEW_MODES.film],
     value: "<file>",

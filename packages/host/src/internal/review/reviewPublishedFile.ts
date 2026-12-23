@@ -175,6 +175,7 @@ function readPick(
     );
   return {
     points,
+    view: options.view ?? earlier?.view ?? "film",
     module,
     props:
       options.module === undefined
@@ -184,7 +185,7 @@ function readPick(
 }
 
 /**
- * Draw the one capture cell of a pick: the `film` view of the subject at the
+ * Draw the one capture cell of a pick: the picked view of the subject at the
  * marked second, asking only the points, through `capture`; then take the
  * picks and the record's digest from the record it wrote.
  */
@@ -198,6 +199,7 @@ async function drawPicks(
     out: props.out,
     subject: props.subject,
     seconds: props.seconds,
+    view: pick.view,
     points: pick.points,
   });
   // The record keeps its request as text entries and each pick its own point.
@@ -232,6 +234,7 @@ async function drawPicks(
         ...result.point,
       }),
     ),
+    view: pick.view,
     seconds: props.seconds,
     module: pick.module,
     props: pick.props,
@@ -250,7 +253,7 @@ function describePicks(
   picks: IAutoMovieHostReviewObservation.IPicks,
 ): string {
   return [
-    `picks: ${picks.source}. They describe the production as it builds now at ${picks.seconds} s; that the same source drew the delivered file is not proven unless its render report proves it.`,
+    `picks: ${picks.source}. They describe the production as it builds now in the ${picks.view ?? "film"} view at ${picks.seconds} s; that the same source drew the delivered file is not proven unless its render report proves it.`,
     `pick record: ${path.join(root, picks.record)} sha256 ${picks.sha256}`,
     ...picks.results.map(
       (result: IAutoMovieInspectionPick, index: number): string =>
@@ -575,27 +578,29 @@ async function replay(props: IReplayProps): Promise<void> {
   await fs.mkdir(out, { recursive: true });
   const directory: string = await fs.mkdtemp(path.join(out, "frames-"));
   try {
-    await runFfmpeg(
-      ffmpeg,
+    const plan: Render.AutoMovieRenderCapture.IVideoFramesPlan =
       render.AutoMovieRenderCapture.planVideoFrames({
         file,
         frames,
         directory,
-      }),
-    );
+      });
+    await runFfmpeg(ffmpeg, plan.arguments);
     if ((await hashFile(file)) !== mark.sha256)
       throw new Error("The reviewed file changed during capture");
-    const paths: string[] = frames.map((_: number, index: number): string =>
-      path.join(directory, "s" + index.toString().padStart(5, "0") + ".png"),
-    );
-    for (const output of paths)
+    const stills: readonly (readonly [number, string])[] = [
+      ...plan.files,
+    ].map(([frame, name]: [number, string]): [number, string] => [
+      frame,
+      path.join(directory, name),
+    ]);
+    for (const [, output] of stills)
       if (!(await fs.stat(output)).isFile())
         throw new Error(`The decoder did not write ${output}`);
     process.stdout.write(
-      paths
+      stills
         .map(
-          (output: string, index: number): string =>
-            `frame ${frames[index]}: ${output}\n`,
+          ([frame, output]: readonly [number, string]): string =>
+            `frame ${frame}: ${output}\n`,
         )
         .join(""),
     );
@@ -723,6 +728,11 @@ interface IReviewPick {
    * The points as the `pick` request key spells them.
    */
   points: string;
+
+  /**
+   * The view the points lie in, as the `views` request key spells it.
+   */
+  view: string;
 
   /**
    * The subject module, production-relative.

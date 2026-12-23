@@ -134,6 +134,7 @@ function fileOptions(
 
   // A pick draws one instant of a subject module.
   const pick: string | undefined = values.get("pick");
+  const view: string | undefined = values.get("view");
   const module: string | undefined = values.get("module");
   const props: string | undefined = values.get("props");
   if (pick !== undefined && requested !== null && requested.to !== null)
@@ -148,19 +149,22 @@ function fileOptions(
     throw new Error(
       "Review --pick draws the subject; name its module with --module",
     );
-  if (
-    module !== undefined &&
-    pick === undefined &&
-    (mark === null || requested === null)
-  )
-    throw new Error(
-      "Review --module draws a pick; add --pick, or rebind a picked mark",
-    );
+  if (pick === undefined && (mark === null || requested === null)) {
+    if (module !== undefined)
+      throw new Error(
+        "Review --module draws a pick; add --pick, or rebind a picked mark",
+      );
+    if (view !== undefined)
+      throw new Error(
+        "Review --view places a pick; add --pick, or rebind a picked mark",
+      );
+  }
   const picked: Pick<
     AutoMovieHostReview.IFileOptions,
-    "pick" | "module" | "props"
+    "pick" | "view" | "module" | "props"
   > = {
     ...(pick === undefined ? {} : { pick }),
+    ...(view === undefined ? {} : { view }),
     ...(module === undefined ? {} : { module }),
     ...(props === undefined ? {} : { props }),
   };

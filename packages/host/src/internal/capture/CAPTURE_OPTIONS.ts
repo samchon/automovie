@@ -1,8 +1,6 @@
 import type { IHostOption } from "../command/IHostOption";
 import { PAGE_DRAW_OPTIONS } from "../page/PAGE_DRAW_OPTIONS";
 import { CAPTURE_MODES } from "./CAPTURE_MODES";
-import { RETAINED_FRAME_DEFAULT } from "./RETAINED_FRAME_DEFAULT";
-import { RETAINED_FRAME_MAXIMUM } from "./RETAINED_FRAME_MAXIMUM";
 
 /**
  * The options `automovie capture` takes for itself. Every other option is a
@@ -52,7 +50,7 @@ export const CAPTURE_OPTIONS: readonly IHostOption[] = [
   {
     name: "retained",
     value: "<record>",
-    text: "Read the stills a finished capture kept for its --subject and print them as one JSON line. Exits 1 when one is unavailable.",
+    text: "Read the stills a finished capture kept for its --subject and print them as one JSON line. Without --limit it prints the whole range. Exits 1 when one is unavailable.",
   },
   {
     name: "record-sha256",
@@ -70,8 +68,7 @@ export const CAPTURE_OPTIONS: readonly IHostOption[] = [
     name: "limit",
     modes: [CAPTURE_MODES.retained],
     value: "<n>",
-    text: `The most frames printed, from 1 to ${RETAINED_FRAME_MAXIMUM}.`,
-    default: String(RETAINED_FRAME_DEFAULT),
+    text: "Print only the first n frames of the range, and as next the first frame left.",
   },
   {
     name: "view",

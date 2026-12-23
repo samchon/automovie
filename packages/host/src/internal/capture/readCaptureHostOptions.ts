@@ -44,6 +44,9 @@ export function readCaptureHostOptions(
   const worldRoot: AutoMovieHostCapture.IWorldRootQuery | null = readWorldRoot(
     taken.get("world-root"),
   );
+  const limit: string | undefined = taken.get("limit");
+  if (limit !== undefined && whole(limit, "limit") < 1)
+    throw new Error(`Capture --limit "${limit}" is not a number of 1 or more`);
   return {
     module: taken.get("module") ?? null,
     file: taken.get("file") ?? null,
@@ -56,6 +59,7 @@ export function readCaptureHostOptions(
     ...readSupersample(taken.get("supersample")),
     retained:
       mode === CAPTURE_MODES.retained ? readRetained(taken, request) : null,
+    limit: limit === undefined ? null : whole(limit, "limit"),
     review: mode === CAPTURE_MODES["review-rate"] ? readReview(taken) : null,
     request,
   };
@@ -91,7 +95,6 @@ function readRetained(
     );
   if ((videoSha256 === undefined) !== (stream === undefined))
     throw new Error("Capture --video-sha256 and --stream go together");
-  const limit: string | undefined = taken.get("limit");
   return {
     record,
     recordSha256,
@@ -100,7 +103,6 @@ function readRetained(
     pass: readHostOption(taken.get("pass"), CAPTURE_OPTIONS, "pass"),
     fromFrame,
     endFrame,
-    ...(limit === undefined ? {} : { limit: whole(limit, "limit") }),
     source:
       projectionKey !== undefined
         ? { type: "drawn", projectionKey }

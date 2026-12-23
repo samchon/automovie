@@ -81,7 +81,7 @@ export namespace IAutoMovieHostReviewObservation {
    * The picks of one review mark: the points, the one capture cell that
    * answered them, and the scope of that answer.
    *
-   * The cell draws the `film` view of the production's current source at the
+   * The cell draws the marked view of the production's current source at the
    * marked instant. That the same source drew the delivered bytes is not
    * established: the render report proves the bytes, not the source behind
    * them, so `source` says the picks describe the current source only.
@@ -94,6 +94,8 @@ export namespace IAutoMovieHostReviewObservation {
     source: "current-source";
     /** The points asked, fractions of the picture from its top-left corner. */
     points: IAutoMovieInspectionPickPoint[];
+    /** The view the points lie in. Absent means `film`. */
+    view?: string;
     /**
      * The film second the cell drew: the presentation time of the first
      * observed frame, or the requested second without a native grid.

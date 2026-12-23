@@ -342,7 +342,7 @@ describe("reviewPublishedFile", () => {
     });
   });
 
-  test("draws one film cell at the first observed frame for a pick and binds its record to the receipt", async () => {
+  test("draws one cell of the picked view at the first observed frame for a pick and binds its record to the receipt", async () => {
     await withFilm(async ({ root, publish, review }) => {
       await publish("picked");
       // Points left of centre hit the actor until it moves; the others hit the floor.
@@ -355,7 +355,7 @@ describe("reviewPublishedFile", () => {
         const values: Map<string, string> = new Map([
           ["subject", args.subject],
           ["at", String(args.seconds)],
-          ["views", "film"],
+          ["views", args.view],
           ["pick", args.points],
         ]);
         const out: string = args.out!;
@@ -450,6 +450,7 @@ describe("reviewPublishedFile", () => {
           out: path.join(root, "picked", "pick"),
           subject: "scene",
           seconds,
+          view: "film",
           points,
         },
       ]);
@@ -551,6 +552,7 @@ describe("reviewPublishedFile", () => {
         out: path.join(root, "reproduced"),
         subject: new Map(recorded.request).get("subject")!,
         seconds: Number(new Map(recorded.request).get("at")),
+        view: marked.picks!.view!,
         points: new Map(recorded.request).get("pick")!,
       });
       assert.deepEqual(

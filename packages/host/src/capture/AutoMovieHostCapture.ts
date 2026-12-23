@@ -5,7 +5,6 @@ import type {
   IAutoMovieCaptureRequestSource,
   IAutoMovieConstraintError,
   IAutoMovieDeliveryContentAudit,
-  IAutoMovieInspectionRequest,
   IAutoMovieInspectionViewError,
   IAutoMovieResult,
   IAutoMovieRetainedFrameError,
@@ -123,7 +122,7 @@ export namespace AutoMovieHostCapture {
     height: number;
   }
 
-  /** Bounded exact lookup of existing pictures in a completed capture. */
+  /** Exact lookup of existing pictures in a completed capture. */
   export interface IReadRetainedFramesProps {
     /**
      * Production directory used to resolve the record and installed Render
@@ -156,9 +155,6 @@ export namespace AutoMovieHostCapture {
     /** End of the requested native range, exclusive. */
     readonly endFrame: number;
 
-    /** Maximum returned rows, 1–256 and 32 by default. */
-    readonly limit?: number;
-
     /** Exact source evidence the caller expects to reopen. */
     readonly source: IRetainedSource;
 
@@ -176,9 +172,6 @@ export namespace AutoMovieHostCapture {
 
     /** The recorded capture request grammar. */
     readonly AutoMovieRenderCapture: IRetainedRequestGrammar;
-
-    /** The inspection request formatter. */
-    readonly AutoMovieRenderInspectionRequest: IRetainedInspectionFormat;
   }
 
   /** Render's projection key of a recorded camera. */
@@ -187,19 +180,16 @@ export namespace AutoMovieHostCapture {
     recordedProjectionKey(camera: string | null): string | null;
   }
 
-  /** Render's capture request reader. */
+  /** Render's capture request reader and writer. */
   export interface IRetainedRequestGrammar {
     /** Read a recorded capture request. */
     parsePlanRequest(
       source: IAutoMovieCaptureRequestSource,
     ): IAutoMovieCapturePlanRequest;
-  }
 
-  /** Render's inspection request writer. */
-  export interface IRetainedInspectionFormat {
-    /** Write an inspection request as its non-default keys. */
-    formatRequest(
-      request: IAutoMovieInspectionRequest,
+    /** Write what a request inspects besides the pass of each still. */
+    formatPlanInspection(
+      request: IAutoMovieCapturePlanRequest,
     ): [key: string, value: string][];
   }
 
@@ -239,14 +229,12 @@ export namespace AutoMovieHostCapture {
     readonly picture: IRetainedPicture | null;
   }
 
-  /** Original retained PNG and its checked file identity. */
+  /** Checked identity of an original retained PNG. */
   export interface IRetainedPicture {
     /** Absolute path of the stored PNG. */
     readonly file: string;
-    /** SHA-256 of the bytes returned. */
+    /** SHA-256 the stored bytes were checked against. */
     readonly fileSha256: string;
-    /** PNG bytes from the record, including any stamped labels. */
-    readonly bytes: Uint8Array;
     /**
      * Empty for delivery-mode draws or decoded file frames. Otherwise records
      * the request that affected the pixels, with the pass omitted.
@@ -254,19 +242,6 @@ export namespace AutoMovieHostCapture {
     readonly inspection: string;
     /** Exact decoder timestamp when reopening an encoded source. */
     readonly presentation?: IAutoMovieDeliveryContentAudit.ITimestamp;
-  }
-
-  /** The admitted record and bounded native frame lookup results. */
-  export interface IRetainedFrames {
-    /** Number of native indices requested before the limit. */
-    readonly requested: number;
-    /** Whether the response limit omitted later indices. */
-    readonly truncated: boolean;
-    /** Every considered native index in ascending order. */
-    readonly frames: readonly IAutoMovieResult<
-      IRetainedFrameValue,
-      IAutoMovieRetainedFrameError
-    >[];
   }
 
   /** Capture a production subject or the frames of an encoded video file. */
@@ -286,17 +261,27 @@ export namespace AutoMovieHostCapture {
   }
 
   /**
-   * Read verified native PNGs from a complete capture.
+   * Find the verified native PNGs of a complete capture.
    *
    * Pin the record digest and check each frame's bytes, view, pass and source
    * identity. Empty inspection identifies a delivery-mode draw. Every result
    * includes its native frame address. A missing or ambiguous frame carries
    * its findings and a null picture. An invalid record or request rejects the
    * lookup.
+   *
+   * Pictures are read and checked one after another, and only their paths and
+   * digests are returned, so a range of any length costs no picture memory.
+   *
+   * @returns One result for each requested native frame, in ascending order.
    */
   export async function readRetainedFrames(
     props: AutoMovieHostCapture.IReadRetainedFramesProps,
-  ): Promise<AutoMovieHostCapture.IRetainedFrames> {
+  ): Promise<
+    readonly IAutoMovieResult<
+      IRetainedFrameValue,
+      IAutoMovieRetainedFrameError
+    >[]
+  > {
     return readCaptureRetainedFrames(props);
   }
 

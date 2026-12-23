@@ -1,5 +1,6 @@
 import type { IAutoMoviePlanVideoFramesProps } from "@automovie/interface";
 
+import type { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
 import { videoStreamMap } from "../encoded-media/videoStreamMap";
 
 /**
@@ -11,8 +12,8 @@ import { videoStreamMap } from "../encoded-media/videoStreamMap";
  * `-fps_mode passthrough` keeps each selected frame once with its own
  * timestamp instead of duplicating or dropping frames to a constant rate. The
  * k-th selected frame, counting from zero in ascending index order, is
- * written as `<directory>/s<k>.png` with `k` padded to five digits, in 8-bit
- * RGB.
+ * written in 8-bit RGB as `s<k>.png` with `k` padded to the digits of the
+ * last one, so the names sort in frame order. The plan returns each name.
  *
  * The caller may select an absolute stream index. Omitting it selects the
  * first video stream. Enable `presentation` to retain input PTS and emit
@@ -25,12 +26,13 @@ import { videoStreamMap } from "../encoded-media/videoStreamMap";
  *   frames: [57, 58, 59, 90],
  *   directory: "out",
  * });
- * // [..., "-vf", "select='between(n,57,59)+eq(n,90)'", "-fps_mode", "passthrough", ...]
+ * // arguments: [..., "-vf", "select='between(n,57,59)+eq(n,90)'", "-fps_mode", "passthrough", ...]
+ * // files: 57 => "s0.png", 58 => "s1.png", 59 => "s2.png", 90 => "s3.png"
  * ```
  */
 export function planCaptureVideoFrames(
   props: IAutoMoviePlanVideoFramesProps,
-): string[] {
+): AutoMovieRenderCapture.IVideoFramesPlan {
   if (props.frames.length === 0)
     throw new Error("A video extraction needs at least one frame");
   for (const frame of props.frames)
@@ -55,24 +57,33 @@ export function planCaptureVideoFrames(
     );
     start = end + 1;
   }
-  return [
-    "-hide_banner",
-    "-nostats",
-    "-y",
-    ...(props.presentation === true ? ["-copyts"] : []),
-    "-i",
-    props.file,
-    "-map",
-    videoStreamMap(props.streamIndex),
-    "-an",
-    "-vf",
-    `select='${terms.join("+")}'${props.presentation === true ? ",showinfo=checksum=0" : ""}`,
-    "-fps_mode",
-    "passthrough",
-    "-pix_fmt",
-    "rgb24",
-    "-start_number",
-    "0",
-    `${props.directory}/s%05d.png`,
-  ];
+  const digits: number = String(sorted.length - 1).length;
+  return {
+    arguments: [
+      "-hide_banner",
+      "-nostats",
+      "-y",
+      ...(props.presentation === true ? ["-copyts"] : []),
+      "-i",
+      props.file,
+      "-map",
+      videoStreamMap(props.streamIndex),
+      "-an",
+      "-vf",
+      `select='${terms.join("+")}'${props.presentation === true ? ",showinfo=checksum=0" : ""}`,
+      "-fps_mode",
+      "passthrough",
+      "-pix_fmt",
+      "rgb24",
+      "-start_number",
+      "0",
+      `${props.directory}/s%0${digits}d.png`,
+    ],
+    files: new Map(
+      sorted.map((frame: number, index: number): [number, string] => [
+        frame,
+        `s${String(index).padStart(digits, "0")}.png`,
+      ]),
+    ),
+  };
 }

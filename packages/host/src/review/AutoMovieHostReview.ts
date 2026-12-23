@@ -40,6 +40,12 @@ export namespace AutoMovieHostReview {
      */
     pick?: string;
     /**
+     * The view the points lie in, as the `views` request key spells one.
+     * Absent, a rebind takes the earlier mark's, and a new mark takes `film`,
+     * the picture that was delivered.
+     */
+    view?: string;
+    /**
      * The subject module a pick is drawn from. Absent, a rebind takes the
      * earlier mark's; a new mark with `pick` needs it.
      */
@@ -137,13 +143,15 @@ export namespace AutoMovieHostReview {
     capture?: IPickCapture;
   }
 
-  /** A single film-view pick requested by a mark. */
+  /** A single pick requested by a mark. */
   export interface IPickCaptureInput {
     module: string;
     props: string | null;
     out: string;
     subject: string;
     seconds: number;
+    /** The view the points lie in. */
+    view: string;
     points: string;
   }
 
