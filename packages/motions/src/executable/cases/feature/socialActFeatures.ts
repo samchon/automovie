@@ -19,6 +19,7 @@ import { actPromises as See } from "../internal/actPromises";
 import { socialActCase } from "../internal/socialActCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
+import { rescueFeatures } from "./rescueFeatures";
 
 const { ONE, FACING, BESIDE, at, bystander, fixture, inHand, siteOf, withPartner, world } = socialActCase;
 const { other } = AutoMovieMotionHumanSide;
@@ -345,6 +346,7 @@ export function socialActFeatures(): readonly IMotionFeatureCase[] {
         See.holds("b", "rightHand", "a", walking), See.holds("b", "leftHand", "a", walking),
       ] },
     )),
+    ...rescueFeatures(),
     pair("social-act-lift-child", () => Social.liftChild(CARRY), ["held", "setDown"], {
       performers: WITH_SMALL, seen: [
         ...carried(["b", "abdomen"], ["a", "sternum"]),

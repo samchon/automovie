@@ -10,7 +10,12 @@ import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring
 
 /** Getting a casualty out of danger. */
 export namespace AutoMovieMotionHumanEmergency {
-  /** A carry on the shoulders or a two-person seat, on the shared load keys. */
+  /**
+   * A carry on the shoulders or a two-person seat, on the shared load keys.
+   *
+   * @todo The compiler lacks a body that two others carry at once: it refuses `second` of the
+   *   partners. The two-person seat then plays as stated.
+   */
   export interface ICarriedRescue {
     style: "firemanCarry" | "twoPersonSeatCarry";
     carry: AutoMovieMotionHumanGroup.ICarry;
@@ -25,7 +30,12 @@ export namespace AutoMovieMotionHumanEmergency {
     sites: { left: string; right: string };
     /** The rescuer's backward route; `hold` is the dragging seconds. */
     route: IAutoMovieMotionHumanBase.IRoute;
-    /** Degrees the rescuer leans back against the weight. */
+    /**
+     * Degrees the rescuer leans back against the weight.
+     *
+     * @todo The compiler lacks the load of a grip on another body. The lean then follows from
+     *   the weight that the two grips pull along.
+     */
     leanDegrees: number;
   }
 
