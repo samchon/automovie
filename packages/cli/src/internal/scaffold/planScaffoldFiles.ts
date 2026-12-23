@@ -23,7 +23,7 @@ export function planScaffoldFiles(
     production: [],
     workspace: [],
   };
-  for (const file of [...scaffold].sort()) {
+  for (const file of [...scaffold].sort(compareCodeUnits)) {
     const [layer, ...rest]: string[] = file.split("/");
     if (!isLayer(layer!, layers))
       throw new Error(`scaffold/${file} belongs to no scaffold layer`);
@@ -43,7 +43,7 @@ export function planScaffoldFiles(
         (skill: string): boolean =>
           skill === item || skill.startsWith(`${item}/`),
       )
-      .sort();
+      .sort(compareCodeUnits);
     if (items.length === 0)
       throw new Error(`scaffold/${file} names no repository skill`);
     for (const skill of items)
@@ -53,6 +53,11 @@ export function planScaffoldFiles(
       });
   }
   return layers;
+}
+
+/** Order two paths by their UTF-16 code units. */
+function compareCodeUnits(a: string, b: string): number {
+  return Number(a > b) - Number(a < b);
 }
 
 /** Whether a top folder of `scaffold/` is a layer. */
