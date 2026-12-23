@@ -125,12 +125,21 @@ export namespace AutoMovieHostRender {
     height: number;
   }
 
-  /** The command-line part of a render checkpoint's identity. */
+  /** The command-line part of a render checkpoint. */
   export interface ICheckpointRequest {
-    /** Directory relative to the production root or absolute. */
+    /**
+     * Directory relative to the production root or absolute. With a given
+     * identity it holds the frames of that one. Otherwise each set of inputs
+     * has its own folder below it.
+     */
     directory: string;
-    /** SHA-256 of the source inputs, dependencies and assets. */
-    identity: string;
+    /**
+     * SHA-256 of the source inputs, dependencies and assets.
+     *
+     * @default read by the host from the production's files, the browser, the
+     *   packages and the request
+     */
+    identity?: string;
   }
 
   /** Inputs to the `automovie render` command operation. */

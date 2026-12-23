@@ -70,16 +70,16 @@ export function readRenderOptions(
     "checkpoint-identity",
   );
   let checkpoint: AutoMovieHostRender.ICheckpointRequest | null = null;
-  if (checkpointDir !== undefined && checkpointIdentity !== undefined) {
+  if (checkpointIdentity !== undefined) {
+    if (checkpointDir === undefined)
+      throw new Error("Render --checkpoint-identity needs --checkpoint-dir");
     if (!/^[a-f0-9]{64}$/u.test(checkpointIdentity))
       throw new Error(
         "Render --checkpoint-identity needs 64 lowercase SHA-256 digits",
       );
     checkpoint = { directory: checkpointDir, identity: checkpointIdentity };
-  } else if (checkpointDir !== undefined || checkpointIdentity !== undefined)
-    throw new Error(
-      "Render needs --checkpoint-dir and --checkpoint-identity together",
-    );
+  } else if (checkpointDir !== undefined)
+    checkpoint = { directory: checkpointDir };
   const track: string | undefined = taken.get("track");
   if (draft)
     request.set(

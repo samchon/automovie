@@ -99,6 +99,19 @@ describe("readRenderOptions", () => {
     );
   });
 
+  test("leaves the identity of a checkpoint to the host when none is given", () => {
+    assert.deepEqual(
+      readRenderOptions(
+        new Map([
+          ["module", "scene.ts"],
+          ["checkpoint-dir", "frames"],
+        ]),
+        AutoMovieRenderInspectionKeys,
+      ).checkpoint,
+      { directory: "frames" },
+    );
+  });
+
   test("identifies missing and invalid render options and checkpoint partners", () => {
     const module: readonly [string, string] = ["module", "scene.ts"];
     const cases: readonly [ReadonlyArray<readonly [string, string]>, RegExp][] =
@@ -114,8 +127,10 @@ describe("readRenderOptions", () => {
         [[module, ["track", "ball@1:0.5"]], /not <id>@<frame>:<u>:<v>/u],
         [[module, ["track", "ball@1:0.5:1.5"]], /u and v from 0 to 1/u],
         [[module, ["flow", "yes"]], /--flow is a switch/u],
-        [[module, ["checkpoint-dir", "frames"]], /together/u],
-        [[module, ["checkpoint-identity", "1".repeat(64)]], /together/u],
+        [
+          [module, ["checkpoint-identity", "1".repeat(64)]],
+          /--checkpoint-identity needs --checkpoint-dir/u,
+        ],
         [
           [
             module,
