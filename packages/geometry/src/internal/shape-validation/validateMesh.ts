@@ -58,6 +58,14 @@ export function validateMesh(
     );
   }
 
+  mesh.moreUvs?.forEach((uvs: number[], index: number): void => {
+    const at: string = `${path}.moreUvs[${index}]`;
+    if (index >= 3)
+      collector.push("range", at, "a mesh carries at most three coordinate sets beside uvs", index);
+    validateTupleBuffer(uvs, 2, at, collector);
+    validateBufferLength(uvs, vertexCount * 2, at, "a coordinate set must contain one uv pair per position vertex", collector);
+  });
+
   if (mesh.colors !== undefined) {
     validateTupleBuffer(mesh.colors, 3, `${path}.colors`, collector);
     validateBufferLength(

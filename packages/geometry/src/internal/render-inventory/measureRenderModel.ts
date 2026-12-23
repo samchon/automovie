@@ -117,7 +117,7 @@ export function measureRenderModel(
       bufferVertices *
         (AutoMovieGeometryPositionBytes +
           (normals === null ? 0 : AutoMovieGeometryNormalBytes) +
-          (uvs === null ? 0 : AutoMovieGeometryUvBytes) +
+          ((uvs === null ? 0 : 1) + (mesh.moreUvs?.length ?? 0)) * AutoMovieGeometryUvBytes +
           (colors === undefined ? 0 : 3 * Float32Array.BYTES_PER_ELEMENT) +
           (reliefWeights === undefined
             ? 0

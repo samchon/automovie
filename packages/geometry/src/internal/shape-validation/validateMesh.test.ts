@@ -20,7 +20,7 @@ function check(over: object): unknown[][] {
 
 describe("validateMesh", (): void => {
   test("one indexed triangle with matching attribute buffers is valid", (): void => {
-    assert.deepEqual(check({ normals: [0, 0, 1, 0, 0, 1, 0, 0, 1], uvs: [0, 0, 1, 0, 0, 1], colors: [1, 1, 1, 0, 0, 0, 0.5, 0.5, 0.5], reliefWeights: [0, 1, 2] }), []);
+    assert.deepEqual(check({ normals: [0, 0, 1, 0, 0, 1, 0, 0, 1], uvs: [0, 0, 1, 0, 0, 1], moreUvs: [[1, 1, 0, 1, 1, 0]], colors: [1, 1, 1, 0, 0, 0, 0.5, 0.5, 0.5], reliefWeights: [0, 1, 2] }), []);
   });
 
   test("a mesh with no vertex is refused", (): void => {
@@ -28,8 +28,8 @@ describe("validateMesh", (): void => {
   });
 
   test("attribute buffers must match the vertex count", (): void => {
-    const paths = check({ normals: [0, 0, 1], uvs: [0, 0, 1, 0], reliefWeights: [1] }).map((item) => item[1]);
-    assert.deepEqual(paths, ["$m.normals", "$m.uvs", "$m.reliefWeights"]);
+    const paths = check({ normals: [0, 0, 1], uvs: [0, 0, 1, 0], moreUvs: [[0, 0, 1, 0, 0, 1], [0, 0]], reliefWeights: [1] }).map((item) => item[1]);
+    assert.deepEqual(paths, ["$m.normals", "$m.uvs", "$m.moreUvs[1]", "$m.reliefWeights"]);
   });
 
   test("colour components lie in [0, 1] and relief weights are nonnegative", (): void => {

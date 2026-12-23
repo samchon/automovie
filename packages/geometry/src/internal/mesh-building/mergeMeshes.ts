@@ -12,6 +12,8 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
   let keepPhysical: boolean = false;
   let keepNormals: boolean = true;
   let keepUvs: boolean = true;
+  // A set keeps its number, so the sets end at the first one a member lacks.
+  let moreSets: number = meshes.length === 0 ? 0 : Infinity;
   let keepColors: boolean = false;
   let keepRelief: boolean = false;
   for (let member: number = 0; member < meshes.length; ++member) {
@@ -25,6 +27,9 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
       throw new Error(`${label} needs one normal per vertex`);
     if (mesh.uvs !== null && mesh.uvs.length !== count * 2)
       throw new Error(`${label} needs one uv pair per vertex`);
+    if (mesh.moreUvs?.some((set: number[]): boolean => set.length !== count * 2))
+      throw new Error(`${label} needs one uv pair per vertex in every set`);
+    moreSets = Math.min(moreSets, mesh.moreUvs?.length ?? 0);
     if (mesh.colors !== undefined && mesh.colors.length !== count * 3)
       throw new Error(`${label} needs one colour per vertex`);
     if (mesh.reliefWeights !== undefined && mesh.reliefWeights.length !== count)
@@ -48,6 +53,7 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
     ? new Array<number>(totalVertices * 3)
     : [];
   const uvs: number[] = keepUvs ? new Array<number>(totalVertices * 2) : [];
+  const moreUvs: number[][] = Array.from({ length: moreSets }, (): number[] => new Array<number>(totalVertices * 2));
   const colors: number[] = keepColors
     ? new Array<number>(totalVertices * 3)
     : [];
@@ -102,6 +108,11 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
       const uvLen: number = count * 2;
       for (let i: number = 0; i < uvLen; ++i) uvs[uvOffset + i] = srcUvs[i]!;
     }
+    for (let set: number = 0; set < moreSets; ++set) {
+      const source: number[] = mesh.moreUvs![set]!;
+      for (let i: number = 0; i < source.length; ++i)
+        moreUvs[set]![vertexBase * 2 + i] = source[i]!;
+    }
     if (keepColors) {
       const srcColors: number[] | undefined = mesh.colors;
       if (srcColors === undefined) {
@@ -136,6 +147,7 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
     positions,
     normals: keepNormals ? normals : null,
     uvs: keepUvs ? uvs : null,
+    ...(moreSets === 0 ? {} : { moreUvs }),
     ...(keepColors ? { colors } : {}),
     ...(keepRelief ? { reliefWeights } : {}),
     indices,

@@ -30,6 +30,15 @@ describe("mergeMeshes", (): void => {
     assert.equal(merged.uvs, null);
   });
 
+  test("keeps the further coordinate sets every member carries", (): void => {
+    const first: number[] = [0, 0, 0.5, 0, 0, 0.5];
+    const second: number[] = [1, 1, 0.5, 1, 1, 0.5];
+    const merged: IAutoMovieMesh = mergeMeshes([{ ...triangle(0), moreUvs: [first, first] }, { ...triangle(1), moreUvs: [second] }]);
+    assert.deepEqual(merged.moreUvs, [[...first, ...second]]);
+    assert.equal("moreUvs" in mergeMeshes([{ ...triangle(0), moreUvs: [first] }, triangle(1)]), false);
+    assert.throws((): void => void mergeMeshes([{ ...triangle(0), moreUvs: [[0, 0]] }]), /every set/);
+  });
+
   test("fills white colours and full relief for members without them", (): void => {
     const merged: IAutoMovieMesh = mergeMeshes([{ ...triangle(0), colors: [0, 0, 0, 0.5, 0.5, 0.5, 1, 0, 0], reliefWeights: [0, 0.5, 1] }, triangle(1)]);
     assert.deepEqual(merged.colors, [0, 0, 0, 0.5, 0.5, 0.5, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]);

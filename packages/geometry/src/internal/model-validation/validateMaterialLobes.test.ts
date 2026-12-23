@@ -55,6 +55,23 @@ describe("validateMaterialLobes", (): void => {
     );
   });
 
+  test("a part needs each further coordinate set its material reads", (): void => {
+    const material = {
+      baseColorTexture: "weave",
+      occlusionTexture: { asset: "baked", texCoord: 2, colorSpace: "linear" },
+    };
+    const cloth = { type: "mesh", mesh: { uvs: [0, 0], moreUvs: [[0, 0]] } };
+    assert.deepEqual(
+      paths(material, [
+        { material: "silk", geometry: cloth },
+        { material: "silk", geometry: { type: "mesh", mesh: { uvs: null, moreUvs: [[0, 0], [1, 1]] } } },
+        { material: "silk", geometry: { type: "primitive" } },
+        { material: "wool", geometry: cloth },
+      ]),
+      ["$p[0].geometry.mesh.moreUvs[1]", "$p[2].geometry"],
+    );
+  });
+
   test("zero anisotropy draws no highlight, so it asks for no tangent frame", (): void => {
     assert.deepEqual(paths({ anisotropy: { strength: 0, rotation: 0 } }, [meshPart(null)]), []);
   });

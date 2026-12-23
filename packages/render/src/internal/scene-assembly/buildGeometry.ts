@@ -108,10 +108,6 @@ export function buildGeometry(
             ? new THREE.BufferAttribute(normals, 3)
             : new THREE.Float32BufferAttribute(normals, 3),
         );
-      // One UV set, deliberately. `three.js` reads a map's `channel` to pick
-      // between `uv`, `uv1`, `uv2` and `uv3`, and the artifact admits `texCoord` 0
-      // alone (`validateModel`), so a mirrored `uv1` would be a second copy of the
-      // same buffer that no material could ever address.
       if (uvs !== null)
         geo.setAttribute(
           "uv",
@@ -119,6 +115,10 @@ export function buildGeometry(
             ? new THREE.BufferAttribute(uvs, 2)
             : new THREE.Float32BufferAttribute(uvs, 2),
         );
+      // A map's `channel` picks `uv`, `uv1`, `uv2` or `uv3`.
+      mesh.moreUvs?.forEach((set: number[], index: number): void => {
+        geo.setAttribute(`uv${index + 1}`, new THREE.Float32BufferAttribute(set, 2));
+      });
       if (colors !== undefined)
         geo.setAttribute(
           "color",

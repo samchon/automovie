@@ -13,11 +13,11 @@ export function validateTextureReference(
   expectedColorSpace: "srgb" | "linear",
   collector: IAutoMovieViolationAppendSink,
 ): void {
-  if (reference.texCoord !== 0)
+  if (![0, 1, 2, 3].includes(reference.texCoord))
     collector.push(
       "range",
       `${path}.texCoord`,
-      "a surface carries one coordinate set; a packed atlas and a second set are a decided exclusion, so only UV set 0 exists to select",
+      "a mesh carries up to four coordinate sets, numbered 0 to 3",
       reference.texCoord,
     );
   if (reference.colorSpace !== expectedColorSpace)

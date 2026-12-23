@@ -15,6 +15,7 @@ export const MESH_MEMBERS: {
   physicalVertices: "structure",
   normals: "stream",
   uvs: "stream",
+  moreUvs: "structure",
   colors: "stream",
   reliefWeights: "stream",
   indices: "stream",

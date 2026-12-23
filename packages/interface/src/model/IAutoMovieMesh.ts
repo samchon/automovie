@@ -53,6 +53,15 @@ export interface IAutoMovieMesh {
   uvs: number[] | null;
 
   /**
+   * Further coordinate sets, each aligned to `positions` as `uvs` is. A texture
+   * binding reads entry `i` as set `i + 1`, as glTF's `TEXCOORD_1` and up; a
+   * second set carries baked light or a label beside a repeating material.
+   *
+   * @maxItems 3
+   */
+  moreUvs?: number[][];
+
+  /**
    * Optional linear RGB multipliers `[r,g,b,...]`, one triple per vertex,
    * components finite in `[0,1]`. Omission means white, with no buffer. They
    * multiply material and texture base colour, never opacity or light.

@@ -26,7 +26,7 @@ import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
  *
  * Every piece copies each of its vertices whole: position, normal (taken from
  * the whole mesh, shaded there as an unsplit geometry draws when absent, so no
- * shading seam appears), UV, colour, relief weight, skin binding and physical
+ * shading seam appears), every UV set, colour, relief weight, skin binding and physical
  * vertex identity. Retained morphs keep their name, driver and source channel for
  * indexed playback. A sparse morph without entries on a contact subpiece
  * consumes no texture layer there; one that moves no drawn vertex stays on the
@@ -394,6 +394,8 @@ function gatherPiece(
   else if (rawUvs instanceof Float32Array)
     pieceBuffers.uvs = gatherFloat32(rawUvs, kept, 2);
   else draft.uvs = gather(rawUvs, kept, 2);
+  if (mesh.moreUvs !== undefined)
+    draft.moreUvs = mesh.moreUvs.map((set: number[]): number[] => gather(set, kept, 2));
   if (rawColors !== undefined) {
     if (rawColors instanceof Float32Array)
       pieceBuffers.colors = gatherFloat32(rawColors, kept, 3);

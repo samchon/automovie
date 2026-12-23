@@ -34,6 +34,16 @@ describe("buildGeometry", (): void => {
     return Array.from(attribute.array as ArrayLike<number>);
   }
 
+  test("gives each coordinate set the attribute a map's channel reads", (): void => {
+    const geometry: THREE.BufferGeometry = build({
+      type: "mesh",
+      mesh: { ...triangle, uvs: [0, 0, 1, 0, 0, 1], moreUvs: [[0, 0, 0.5, 0, 0, 0.5], [1, 1, 0, 1, 1, 0]] },
+    });
+    assert.deepEqual(array(geometry.getAttribute("uv")), [0, 0, 1, 0, 0, 1]);
+    assert.deepEqual(array(geometry.getAttribute("uv1")), [0, 0, 0.5, 0, 0, 0.5]);
+    assert.deepEqual(array(geometry.getAttribute("uv2")), [1, 1, 0, 1, 1, 0]);
+  });
+
   test("uploads a primitive's engine tessellation", (): void => {
     const shape = { type: "sphere", radius: 1 } as const;
     const expected: IAutoMovieTessellation = AutoMovieGeometryPrimitiveMeshingOperations.tessellate(shape);

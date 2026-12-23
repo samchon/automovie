@@ -12,14 +12,14 @@ function check(over: object, expected: "srgb" | "linear" = "srgb"): [unknown, un
 }
 
 describe("validateTextureReference", (): void => {
-  test("UV set 0 in the slot's colour space is valid, with any non-zero scale", (): void => {
-    assert.deepEqual(check({}), []);
+  test("each of the four UV sets in the slot's colour space is valid, with any non-zero scale", (): void => {
+    for (const texCoord of [0, 1, 2, 3]) assert.deepEqual(check({ texCoord }), []);
     assert.deepEqual(check({ transform: { scale: { x: -2, y: 0.5 } } }), []);
   });
 
-  test("reports another UV set, another colour space and each zero scale axis", (): void => {
-    assert.deepEqual(check({ texCoord: 1, colorSpace: "srgb", transform: { scale: { x: 0, y: 0 } } }, "linear"), [
-      ["range", "$r.texCoord", 1],
+  test("reports a UV set that cannot exist, another colour space and each zero scale axis", (): void => {
+    assert.deepEqual(check({ texCoord: 4, colorSpace: "srgb", transform: { scale: { x: 0, y: 0 } } }, "linear"), [
+      ["range", "$r.texCoord", 4],
       ["type", "$r.colorSpace", "srgb"],
       ["range", "$r.transform.scale.x", 0],
       ["range", "$r.transform.scale.y", 0],
