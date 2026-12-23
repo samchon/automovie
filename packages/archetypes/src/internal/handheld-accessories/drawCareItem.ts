@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
+import { openLaws } from "../authored-measures/openLaws";
+import { scaled } from "../authored-measures/scaled";
 import { GROOMING_PROP_DRAW_BANDS } from "./GROOMING_PROP_DRAW_BANDS";
 import { GROOMING_PROP_DRAW_MODELS } from "./GROOMING_PROP_DRAW_MODELS";
 import { GROOMING_PROP_DRAW_TUBE_LENGTHS } from "./GROOMING_PROP_DRAW_TUBE_LENGTHS";
@@ -69,7 +71,25 @@ export function drawCareItem(
         value: kind,
         options: {
           tissue: sheet,
-          comb: sheet,
+          comb: {
+            limits: {
+              ...sheet.limits,
+              ...(params.toothHeight === undefined ? {} : {
+                toothHeight: { ...span, maximum: "width", open: "both", source: "The spine stands over the teeth." },
+              }),
+              ...(params.toothThickness === undefined ? {} : {
+                toothThickness: { ...span, maximum: "thickness", source: "The teeth are no thicker than the spine." },
+              }),
+              ...(params.toothWidth === undefined ? {} : { toothWidth: span }),
+              ...(params.toothGap === undefined ? {} : { toothGap: span }),
+            },
+            laws: openLaws<GroomingPropDrawDimension>(params, {
+              toothHeight: scaled<GroomingPropDrawDimension>(0.6, { dimension: "width" }),
+              toothThickness: scaled<GroomingPropDrawDimension>(0.6, { dimension: "thickness" }),
+              toothWidth: scaled<GroomingPropDrawDimension>(0.6, { dimension: "thickness" }),
+              toothGap: scaled<GroomingPropDrawDimension>(0.4, { dimension: "thickness" }),
+            }),
+          },
           toothbrush: { limits: { ...head, length: span, width: span, mass } },
           tube: {
             ...option("tube"),

@@ -4,4 +4,5 @@
  */
 export type GroomingPropDrawDimension = "length" | "width" | "thickness" | "mass"
   | "capLength" | "capDiameter" | "capTravel" | "headLength" | "headHeight"
-  | "headWidth" | "caseLength" | "exposure" | "tipDiameter";
+  | "headWidth" | "caseLength" | "exposure" | "tipDiameter"
+  | "toothHeight" | "toothWidth" | "toothGap" | "toothThickness";

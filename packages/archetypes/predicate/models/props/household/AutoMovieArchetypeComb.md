@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A spine stands on one thinner solid block that takes the teeth's place; single teeth are not cut. The block's lower edge is a ledge facing down, along which the comb meets hair.
+Single teeth hang from a spine, one at each end and as many between them as leave the stated gap open; the compiler counts them. The line of their tips is a ledge facing down, along which the comb meets hair.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Spine and teeth share the width as 0.4 and 0.6, and the teeth are 0.6 as thick as the spine. Both proportions are authored, the four measurements are the caller's.
+The comb's four measurements are the caller's, and so are a tooth's height, width, thickness and gap. A tooth size left out is an authored share of the comb, declared as a law.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests hang the teeth below the spine, hold the spine sideways over its whole length, and face the tooth tips down at floor level.
+Tests hang the teeth below the spine, hold the spine sideways over its whole length, and face the tooth tips down at floor level. On a comb of an author's own teeth they count the row and measure every gap, and cases refuse teeth through the spine, thicker than it or without a gap. The tests of single teeth have not run.
 
-- satisfied: true
+- satisfied: false

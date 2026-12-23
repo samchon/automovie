@@ -6,6 +6,7 @@ import { AutoMovieArchetypeEasel } from "../../models/props/equipment/AutoMovieA
 import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
 import { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
+import { refusalCases } from "./internal/refusalCases";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -33,6 +34,39 @@ function measures(
     equals: { read: { type: "dimension", id: dimension } },
     within: 1e-9,
   };
+}
+
+/** Every tooth is as high as stated and leaves hair room to the next. */
+const TEETH: readonly IArchetypePromise[] = [
+  {
+    name: "a tooth hangs its height below the spine",
+    each: "tooth-",
+    read: { type: "extent", along: "y", parts: ["$"] },
+    equals: { read: { type: "dimension", id: "toothHeight" } },
+    within: 1e-9,
+  },
+  {
+    name: "hair passes between two teeth",
+    each: "tooth-",
+    read: { type: "gap", from: ["$"], to: ["$next"] },
+    least: { read: { type: "dimension", id: "toothGap" }, plus: -1e-9 },
+  },
+];
+
+/** A wide comb whose author states its teeth too. */
+function wideComb(change: Partial<AutoMovieArchetypeComb.IParams>) {
+  return AutoMovieArchetypeComb.create({
+    location: { file: "src/executable/cases/smallGoodsCases.ts", line: 64, column: 10 },
+    length: 0.18,
+    width: 0.05,
+    thickness: 0.004,
+    mass: 0.03,
+    toothHeight: 0.03,
+    toothWidth: 0.0022,
+    toothGap: 0.0028,
+    toothThickness: 0.002,
+    ...change,
+  });
 }
 
 /** The facts that make each small good right. */
@@ -66,8 +100,32 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
       measures("z", "length"),
       measures("y", "width"),
       measures("x", "thickness"),
+      ...TEETH,
     ],
   },
+  "goods-comb-with-its-own-teeth": {
+    create: () => wideComb({}),
+    promises: [
+      measures("z", "length"),
+      measures("y", "width"),
+      measures("x", "thickness"),
+      ...TEETH,
+    ],
+  },
+  ...refusalCases(wideComb, {
+    "goods-comb-with-teeth-through-its-spine-refused": [
+      { toothHeight: 0.05 },
+      "Value outside The spine stands over the teeth.",
+    ],
+    "goods-comb-with-teeth-over-its-spine-refused": [
+      { toothThickness: 0.005 },
+      "Value outside The teeth are no thicker than the spine.",
+    ],
+    "goods-comb-with-closed-teeth-refused": [
+      { toothGap: 0 },
+      "Value outside Measured specimen span.",
+    ],
+  }),
   "goods-tissue": {
     create: () => AutoMovieArchetypeTissue.create({ location: { file: "src/executable/cases/smallGoodsCases.ts", line: 72, column: 19 }, ...CARE_INPUTS.tissue }, 1),
     promises: [
