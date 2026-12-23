@@ -2,64 +2,91 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+
+type Dimension = AutoMovieArchetypeHammerThrow.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /**
- * A metal head on the floor with its wire upright and a two-hand handle across
- * the wire's end. The length runs from the handle's inside to the head's far
- * end.
+ * A metal head on the floor with its wire upright and a two-hand handle: a grip
+ * across the top, held by a brace from either end to the loop at the wire's end.
+ * The length runs from the grip's inside to the head's far end.
  */
 export function declareHammerThrow(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeHammerThrow.Dimension>,
+  draw: IAutoMovieModelDraw<Dimension>,
   params: AutoMovieArchetypeHammerThrow.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHammerThrow.Affordance,
-  AutoMovieArchetypeHammerThrow.Dimension
+  Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const diameter = { dimension: "diameter" } as const;
-  const mass = { dimension: "mass" } as const;
-  const x: number = params.handleWidth / 2;
-  // The handle lies across the wire's end, its inside on the end.
-  const across = (side: number): IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeHammerThrow.Dimension> => ({
-    part: "wire",
-    align: { y: "max" },
-    axes: "model",
-    offset: { x: side * x, y: params.handleDiameter / 2 },
+  const length = quantity<Dimension>("length");
+  const grip = quantity<Dimension>("handleDiameter");
+  const width = quantity<Dimension>("handleWidth");
+  /** Where the wire's loop takes the handle. */
+  const loop: Node<IAutoMovieModelAnchor> = {
+    part: null,
+    offset: { y: difference(length, quantity<Dimension>("handleDepth")) },
+  };
+  /** One end of the grip, whose inside is the length's end. */
+  const end = (side: number): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: { x: scaled(side / 2, width), y: sum(length, scaled(0.5, grip)) },
   });
-  const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "hammerThrow",
-    name: `${(params.kind)}'s hammer`,
+    name: `${params.kind}'s hammer`,
     draw,
     parts: [
       {
         id: "head",
         color: "#4a4d52",
-        shape: { type: "sphere", radius },
+        shape: {
+          type: "sphere",
+          radius: scaled(0.5, quantity<Dimension>("diameter")),
+        },
       },
       {
         id: "wire",
         color: "#8a8d91",
         shape: {
           type: "strut",
-          radius: params.wireDiameter / 2,
+          radius: scaled(0.5, quantity<Dimension>("wireDiameter")),
           from: { part: "head", align: { y: "max" } },
-          to: { part: null, offset: { y: length } },
+          to: loop,
         },
       },
+      ...([
+        ["brace-left", 1],
+        ["brace-right", -1],
+      ] as const).map(
+        ([id, side]): Node<IAutoMovieModelElement> => ({
+          id,
+          color: "#2c2f33",
+          shape: {
+            type: "strut",
+            radius: scaled(0.5, quantity<Dimension>("braceDiameter")),
+            from: loop,
+            to: end(side),
+          },
+        }),
+      ),
       {
         id: "handle",
         color: "#2c2f33",
         shape: {
           type: "strut",
-          radius: params.handleDiameter / 2,
-          from: across(-1),
-          to: across(1),
+          radius: scaled(0.5, grip),
+          from: end(-1),
+          to: end(1),
         },
       },
     ],
@@ -77,8 +104,8 @@ export function declareHammerThrow(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "two-hand",
-        aperture: params.handleDiameter,
-        length: params.handleWidth,
+        aperture: grip,
+        length: width,
       },
       {
         id: "head",
@@ -87,6 +114,10 @@ export function declareHammerThrow(
         at: { part: "head", facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

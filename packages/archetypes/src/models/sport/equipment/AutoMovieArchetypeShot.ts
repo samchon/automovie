@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { SHOT_BANDS } from "../../../internal/sport-implements/SHOT_BANDS";
+import { SHOT_REFERENCE } from "../../../internal/sport-implements/SHOT_REFERENCE";
 import { SHOT_UNITS } from "../../../internal/sport-implements/SHOT_UNITS";
 import { createShotArchetype } from "../../../internal/sport-implements/createShotArchetype";
 
@@ -26,9 +27,14 @@ export namespace AutoMovieArchetypeShot {
    * The free dimensions:
    *
    * - `diameter`: metres.
-   * - `mass`: kilograms.
+   * - `mass`: kilograms, no less than the rule admits.
    */
   export type Dimension = "diameter" | "mass";
+
+  /** What a shot weighs, by category, where the author states nothing. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Record<"mass", number>>>
+  > = SHOT_REFERENCE;
 
   /**
    * The parameters: the category, and any free dimension fixed to a value

@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The discus is a plain cylinder as thick at the rim as in the middle. A real one thins toward its rim, so the way this one spins and flies is only that of an even disc.
+The body is level across its middle and tapers straight to a metal rim of a round section, as the rule draws it. The rim is a ring of its own and denser than the body, and the compiler finds from both how the disc turns about its axis.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Men's and women's implements differ only in the rule's ranges for diameter, thickness and mass. Those three figures are the whole declaration.
+Diameter, thickness, the flat and the rim are drawn in the rule's ranges. The weight is the rule's least unless the author states more, and the hold on the rim and the rim's density are references that are named authored. The taper is what the two radii and two thicknesses leave.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One case weighs the men's discus at two kilograms and finds the rim half a diameter out. Every range is also tried at both ends.
+`throwing-discus-men` weighs the men's discus at two kilograms and compares its rim with its middle. `throwing-discus-heavy-rim` measures a women's discus of stated sizes, and a third case refuses one that is too light. Every range is also tried at both ends. The new profile has not run in any of them.
 
-- satisfied: true
+- satisfied: false

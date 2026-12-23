@@ -16,10 +16,75 @@ import { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchety
 import { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
 import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
+import { GOLF_CLUB_RANDA_SOURCE } from "../../internal/sport-implements/GOLF_CLUB_RANDA_SOURCE";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
 
 /** One inch, metres. */
 const INCH: number = 0.0254;
+
+const FILE: string = "src/executable/cases/strikingCases.ts";
+
+/** A left-handed player's short iron with a stated lie. */
+const leftIron = (changes: Partial<AutoMovieArchetypeGolfClub.IParams> = {}) =>
+  AutoMovieArchetypeGolfClub.create({
+    location: { file: FILE, line: 36, column: 3 },
+    kind: "iron",
+    hand: "left",
+    length: 0.93,
+    loft: 35,
+    lie: 60,
+    headWidth: 0.08,
+    headDepth: 0.015,
+    headHeight: 0.05,
+    headDensity: 3,
+    hoselDiameter: 0.016,
+    hoselLength: 0.06,
+    shaftDiameter: 0.009,
+    gripDiameter: 0.023,
+    gripLength: 0.25,
+    mass: 0.42,
+    ...changes,
+  });
+
+/** A tall tee pushed into the turf. */
+const tallTee = (changes: Partial<AutoMovieArchetypeGolfTee.IParams> = {}) =>
+  AutoMovieArchetypeGolfTee.create({
+    location: { file: FILE, line: 58, column: 3 },
+    density: 700,
+    height: 0.03,
+    buried: 0.04,
+    stem: 0.002,
+    head: 0.007,
+    seat: 0.004,
+    lip: 0.001,
+    lipWidth: 0.0005,
+    flare: 0.008,
+    point: 0.0006,
+    ...changes,
+  });
+
+/** A short cue whose butt is longer than its shaft is thick at the joint. */
+const shortCue = (changes: Partial<AutoMovieArchetypeCue.IParams> = {}) =>
+  AutoMovieArchetypeCue.create({
+    location: { file: FILE, line: 75, column: 3 },
+    buttSize: "skinny",
+    shaft: "12.5mm",
+    mass: 0.54,
+    length: 1.42,
+    buttLength: 0.7,
+    joint: 0.022,
+    collar: 0.025,
+    pin: 0.009,
+    taper: 0.25,
+    ferrule: 0.02,
+    leather: 0.007,
+    ...changes,
+  });
 
 /** The sticks, bats and clubs that strike, and the wicket they strike at. */
 export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -88,6 +153,69 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sport-cue-short": {
+    create: () => shortCue(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      partReaches("butt", "x", "min", -0.7),
+      partReaches("butt", "x", "max", -0.025),
+      partReaches("butt", "y", "max", 1.205 * INCH),
+      partReaches("pin", "x", "max", 0.025),
+      partReaches("shaftCollar", "x", "max", 0.025),
+      partReaches("shaft", "x", "max", 0.693),
+      partReaches("ferrule", "x", "max", 0.713),
+      ...placedAt("tip", { x: 0.72, y: 0.6025 * INCH, z: 0 }),
+    ],
+  },
+  "sport-cue-shaft-unscrewed": {
+    create: () => shortCue({ piece: "shaft", mass: 0.11 }),
+    promises: [
+      MASS_PROMISE,
+      {
+        name: "the shaft alone runs from the joint to the tip",
+        read: { type: "extent", along: "x" },
+        equals: 0.72,
+        within: 1e-9,
+      },
+      partReaches("shaftCollar", "x", "min", 0),
+    ],
+  },
+  "sport-cue-butt-unscrewed": {
+    create: () => shortCue({ piece: "butt", mass: 0.43 }),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      {
+        name: "the butt alone shows its pin",
+        read: { type: "extent", along: "x" },
+        equals: 0.725,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(shortCue, {
+    "sport-cue-shaft-all-taper": [
+      { taper: 0.7 },
+      "The shaft tapers between its collar and its tip.",
+    ],
+    "sport-cue-butt-all-collar": [
+      { collar: 0.75, taper: 0.1, length: 2 },
+      "The collar is the butt's end.",
+    ],
+    "sport-cue-joint-thicker-than-the-butt": [
+      { joint: 0.032 },
+      "The butt narrows to the joint.",
+    ],
+    "sport-cue-joint-thinner-than-the-tip": [
+      { joint: 0.012 },
+      "The shaft narrows to the tip.",
+    ],
+    "sport-cue-pin-thicker-than-the-joint": [
+      { pin: 0.023 },
+      "The pin screws into the shaft's collar.",
+    ],
+  }),
   "sport-field-hockey-stick": {
     create: () => AutoMovieArchetypeFieldHockeyStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 90, column: 19 },  ...SPORT_INPUTS.fieldHockey,  }, 3),
     promises: [
@@ -125,18 +253,85 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-12,
       },
       {
-        name: "the shaft rises from the head's top",
+        name: "the shaft rises from the hosel's top",
         read: {
           type: "distance",
-          from: { parts: ["head"], align: { y: "max" } },
+          from: { parts: ["hosel"], align: { y: "max" } },
           to: { parts: ["shaft"], align: { y: "min" } },
           along: "y",
         },
         equals: 0,
         within: 1e-12,
       },
+      {
+        name: "a mid iron's face leans back 30 degrees",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 30,
+        within: 1e-9,
+      },
+      {
+        name: "the face's side points to the heel, on the player's side",
+        read: { type: "angle", from: { site: "face", axis: "x" }, to: "x" },
+        equals: 0,
+        within: 1e-9,
+      },
+      partReaches("head", "x", "max", 0),
     ],
   },
+  "sport-golf-club-left-lie": {
+    create: () => leftIron(),
+    promises: [
+      RESTING_PROMISE,
+      MASS_PROMISE,
+      // The toe hangs 80 mm out at 30 degrees below the heel.
+      partReaches("grip", "y", "max", 0.97),
+      partReaches("hosel", "x", "center", 0),
+      partReaches(
+        "head",
+        "x",
+        "max",
+        0.08 * Math.cos(Math.PI / 6) + 0.05 * Math.sin(Math.PI / 6),
+      ),
+      {
+        name: "the stated loft leans the face back whatever the lie",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "z" },
+        equals: 35,
+        within: 1e-9,
+      },
+      {
+        name: "the sole leaves the shaft the stated lie",
+        read: { type: "angle", from: { site: "face", axis: "x" }, to: "x" },
+        equals: 150,
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(leftIron, {
+    "sport-golf-club-too-long": [
+      { length: 1.3 },
+      `Value outside ${GOLF_CLUB_RANDA_SOURCE}, 2.1c: at least 18 in and at most 48 in long`,
+    ],
+    "sport-golf-club-face-flat": [
+      { loft: 90 },
+      "Value outside A face stands upright or leans back.",
+    ],
+    "sport-golf-club-lie-beyond-upright": [
+      { lie: 95 },
+      "Value outside A shaft stands square to the sole or leans to the player.",
+    ],
+    "sport-golf-club-hosel-in-the-shaft": [
+      { hoselDiameter: 0.008 },
+      "The hosel takes the shaft.",
+    ],
+    "sport-golf-club-all-grip": [
+      { gripLength: 0.9 },
+      "The shaft shows between the hosel and the grip.",
+    ],
+    "sport-golf-driver-face-through-its-back": [
+      { kind: "driver", length: 45.5 * INCH, loft: 60 },
+      "The driver's face leans back over its own head.",
+    ],
+  }),
   "sport-golf-tee": {
     create: () => AutoMovieArchetypeGolfTee.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 139, column: 19 },  ...SPORT_INPUTS.golfTee, height: 0.0214 }, 7),
     promises: [
@@ -164,6 +359,37 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "sport-golf-tee-tall": {
+    create: () => tallTee(),
+    promises: [
+      ...placedAt("seat", { x: 0, y: 0.03, z: 0 }),
+      partReaches("spike", "y", "min", -0.04),
+      partReaches("spike", "y", "max", 0),
+      partReaches("tee", "y", "max", 0.03),
+      partReaches("lip", "y", "max", 0.031),
+      partReaches("lip", "x", "max", 0.007),
+      {
+        name: "the seat is as wide as stated",
+        read: { type: "size", site: "seat", of: "width" },
+        equals: 0.008,
+        within: 1e-12,
+      },
+    ],
+  },
+  ...refusalCases(tallTee, {
+    "sport-golf-tee-all-flare": [
+      { height: 0.007 },
+      "Value outside The tee neck must stand above the ground.",
+    ],
+    "sport-golf-tee-lip-over-the-seat": [
+      { seat: 0.0068 },
+      "The lip rises from round the seat.",
+    ],
+    "sport-golf-tee-stem-wider-than-its-cup": [
+      { stem: 0.0075 },
+      "The tee flares to its cup.",
+    ],
+  }),
   "sport-stick-dispatch-ice-hockey": {
     create: () => AutoMovieArchetypeStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 166, column: 19 },  ...SPORT_INPUTS.iceHockey, kind: "iceHockey" }, 3),
     promises: [

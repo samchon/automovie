@@ -21,9 +21,30 @@ import { AutoMovieArchetypeStageShaftToken } from "../../models/weapons/AutoMovi
 import { AutoMovieArchetypeStageStockBowProp } from "../../models/weapons/AutoMovieArchetypeStageStockBowProp";
 import { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 
 /** The rim of the crosse's head, scoop to throat. */
 const RIMS: string[] = ["rim"];
+
+/** A thin flag that hangs in four lengths. */
+const thinFlag = (
+  changes: Partial<AutoMovieArchetypeFootballFlag.IParams> = {},
+) =>
+  AutoMovieArchetypeFootballFlag.create({
+    location: { file: "src/executable/cases/carriedCases.ts", line: 34, column: 3 },
+    mass: 0.012,
+    length: 0.388,
+    width: 0.047,
+    thickness: 0.0008,
+    lengths: 4,
+    fold: 120,
+    ...changes,
+  });
 
 /** The implements a player carries, wears or swings: a flag, crosse, lariat, mallet and baton. */
 export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -43,6 +64,41 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "carried-football-flag-thin": {
+    create: () => thinFlag(),
+    promises: [
+      MASS_PROMISE,
+      ...placedAt("socket", { x: 0, y: 0, z: 0 }),
+      ...placedAt("grip", { x: 0, y: -0.194, z: 0 }),
+      ...placedAt("tip", { x: 0, y: -0.388, z: 0 }),
+      partReaches("strip4", "y", "max", -0.291),
+      partReaches("strip1", "x", "max", 0.0235),
+      partReaches("strip1", "z", "max", 0.0004),
+    ],
+  },
+  "carried-football-flag-swung-back": {
+    create: () => thinFlag(),
+    state: travelEndState("fold1"),
+    promises: [
+      travelPromise("fold1"),
+      // The lower three lengths swing 120 degrees about the first hinge.
+      ...placedAt("tip", {
+        x: 0,
+        y: -0.097 + 0.291 / 2,
+        z: -0.291 * Math.sin((120 * Math.PI) / 180),
+      }),
+    ],
+  },
+  ...refusalCases(thinFlag, {
+    "carried-football-flag-too-long": [
+      { length: 0.42 },
+      "Value outside IFAF Flag Football Rules, a flag 15 to 16 in long",
+    ],
+    "carried-football-flag-folds-through-itself": [
+      { fold: 200 },
+      "Value outside A strip folds back on itself at most.",
+    ],
+  }),
   "carried-lacrosse-crosse": {
     create: () => AutoMovieArchetypeLacrosseCrosse.create({ location: { file: "src/executable/cases/carriedCases.ts", line: 44, column: 19 },  ...SPORT_INPUTS.lacrosse,  }, 3),
     promises: [

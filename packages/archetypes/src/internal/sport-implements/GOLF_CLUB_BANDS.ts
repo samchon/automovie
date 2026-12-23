@@ -21,14 +21,7 @@ export const GOLF_CLUB_BANDS: Readonly<
     ),
 
   },
-  iron: {
-    length: AutoMovieArchetypeBand.metres(
-      37 * AutoMovieArchetypeUnits.INCH,
-      37 * AutoMovieArchetypeUnits.INCH,
-      "PING G440 7-iron, 37 in (https://ping.com/clubs/irons/g440)",
-    ),
-
-  },
+  iron: {},
   putter: {
     length: AutoMovieArchetypeBand.metres(
       33 * AutoMovieArchetypeUnits.INCH,

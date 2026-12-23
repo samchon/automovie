@@ -27,12 +27,6 @@ export const JAVELIN_BANDS: Readonly<
       1.06,
       `${JAVELIN_RULE_SOURCE}: the men's centre of gravity 0.90 to 1.06 m from the point`,
     ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.8,
-      0.8,
-      `${JAVELIN_RULE_SOURCE}: the men's at least 800 g for admission, the minimum the model takes`,
-    ),
   },
   women: {
     length: AutoMovieArchetypeBand.metres(
@@ -49,12 +43,6 @@ export const JAVELIN_BANDS: Readonly<
       0.8,
       0.92,
       `${JAVELIN_RULE_SOURCE}: the women's centre of gravity 0.80 to 0.92 m from the point`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.6,
-      0.6,
-      `${JAVELIN_RULE_SOURCE}: the women's at least 600 g for admission, the minimum the model takes`,
     ),
   },
 };

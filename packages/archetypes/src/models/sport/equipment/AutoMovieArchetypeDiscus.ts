@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { DISCUS_BANDS } from "../../../internal/sport-implements/DISCUS_BANDS";
+import { DISCUS_REFERENCE } from "../../../internal/sport-implements/DISCUS_REFERENCE";
 import { DISCUS_UNITS } from "../../../internal/sport-implements/DISCUS_UNITS";
 import { createDiscusArchetype } from "../../../internal/sport-implements/createDiscusArchetype";
 
@@ -32,9 +33,25 @@ export namespace AutoMovieArchetypeDiscus {
    *
    * - `diameter`: across the rim.
    * - `thickness`: at the centre.
-   * - `mass`: kilograms.
+   * - `flat`: across the level middle, from which the sides taper.
+   * - `rim`: the metal rim's thickness.
+   * - a {@link Shape}.
    */
-  export type Dimension = "diameter" | "thickness" | "mass";
+  export type Dimension = Shape | "diameter" | "thickness" | "flat" | "rim";
+
+  /**
+   * The figures that are the reference's unless the author states them:
+   *
+   * - `mass`: kilograms, no less than the rule admits.
+   * - `hook`: how much of the rim the fingertips take, metres.
+   * - `rimDensity`: how much denser the rim is than the body, a ratio.
+   */
+  export type Shape = "mass" | "hook" | "rimDensity";
+
+  /** What such a figure is, by category, where the author states none. */
+  export const REFERENCE: Readonly<
+    Record<Kind, Readonly<Record<Shape, number>>>
+  > = DISCUS_REFERENCE;
 
   /**
    * The parameters: the category, and any free dimension fixed to a value
@@ -65,10 +82,10 @@ export namespace AutoMovieArchetypeDiscus {
   /**
    * A competition discus, the men's or the women's.
    *
-   * It lies flat on the floor, its centre over the origin. `grip` is the disc
-   * as the throwing hand holds it, laid flat on its top with the fingertips
-   * over the rim, its thickness the aperture; `rim` is the edge the fingertips
-   * hook, toward `+Z`.
+   * It lies on the level middle of its side, its centre over the origin. `grip` is the
+   * disc as the throwing hand holds it, laid flat on its top with the fingertips
+   * over the rim, its thickness the aperture; `rim` is the top of the rim the
+   * fingertips hook, toward `+Z`.
    *
    * @param params The category and any dimension the author fixes.
    * @param seed Supply a seed for any unfixed choices or measurements.

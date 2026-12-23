@@ -8,5 +8,9 @@ export const DISCUS_UNITS: Readonly<
 > = {
   diameter: "m",
   thickness: "m",
+  flat: "m",
+  rim: "m",
+  hook: "m",
+  rimDensity: "",
   mass: "kg",
 };

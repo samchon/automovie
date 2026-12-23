@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Driver, iron and putter share a block for the head and an upright shaft with a grip. The shaft stands square to the sole and the face is vertical: neither lie nor loft is modelled, so a ball struck by it gets no lift from the face.
+Driver, iron and putter share a straight-sided head with a hosel at its heel, a shaft and a grip. The face leans back by the loft, so a ball struck by it is lifted. The sole turns about the heel by what the lie leaves of a right angle, and the head is mirrored for a left-handed player. Without a stated lie the shaft is square to the sole, which the model's document says.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The shaft starts at the heel and takes what length the head leaves, written as a difference. The rules' largest grip is a limit on the author's thickness.
+How far the face falls back is the head's height times the ratio of two projections over the loft, which the compiler works out. The shaft takes what length the hosel and the grip leave. Loft, lie, hosel and an iron's length are parameters with a reference, and the rules' largest grip and an iron's length are limits on the author's figures.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Cases sole the head on the ground and start the shaft at the head's top. The sweep covers each of the three kinds.
+`sport-golf-club-iron` soles the head, starts the shaft at the hosel and measures the loft and the heel's side. `sport-golf-club-left-lie` measures a left-handed iron of stated angles, and six rows refuse what a limit or constraint forbids. The sweep covers the three kinds. None of them has run since the head has a loft.
 
-- satisfied: true
+- satisfied: false
