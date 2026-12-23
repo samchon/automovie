@@ -9,14 +9,15 @@ import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 /** Declares a freestanding table or floor lamp with a socket inside its shade. */
 export namespace AutoMovieArchetypeStandingLamp {
   /**
-   * Declare a round base at Y zero, an upright stem and a shade.
+   * Declare a round base at Y zero, an upright stem and a hollow shade open
+   * above and below, carried by three wires at the stem's top.
    *
-   * The `light` socket points `+Y` from the top of the stem. The `grip` lies
-   * halfway up the shade and faces `-X`.
+   * The `light` socket points `+Y` from the top of the stem, inside the shade.
+   * The `grip` lies on the stem halfway between base and shade and faces `-X`.
    *
    * @param params Source location, required table or floor kind, optional
    *   scene ID and applicable measurements. Table lamps require an explicit
-   *   mass. The ID defaults to `light`.
+   *   mass, and a `specimen` every size. The ID defaults to `light`.
    * @param seed Compiler seed for unresolved measurements.
    * @returns A model declaration for the compiler.
    */
@@ -41,7 +42,7 @@ export namespace AutoMovieArchetypeStandingLamp {
   /** Dimensions resolved in the shared practical-light draw. */
   export type Dimension = AutoMovieArchetypeLight.Dimension;
 
-  /** Side shade `grip` and upward `light` at the top of the stem. */
+  /** Stem `grip` below the shade and upward `light` at the top of the stem. */
   export type Affordance = "grip" | "light";
 
   /** Shared standing-lamp geometry inputs in metres. */
@@ -51,6 +52,12 @@ export namespace AutoMovieArchetypeStandingLamp {
 
     /** Scene object ID, defaulting to `light`. */
     id?: string;
+
+    /**
+     * `published`, the default, takes the maker's sizes; `specimen` the
+     * author's, who then states each of them.
+     */
+    size?: AutoMovieArchetypeLight.Size;
 
     /** Overall lamp height in metres. */
     overall?: number;
@@ -66,6 +73,18 @@ export namespace AutoMovieArchetypeStandingLamp {
 
     /** Shade diameter in metres. */
     shade?: number;
+
+    /** Thickness of the shade's wall in metres. */
+    wall?: number;
+
+    /** Thickness of the base plate in metres. */
+    plate?: number;
+
+    /** Diameter of the stem in metres. */
+    post?: number;
+
+    /** Mass of the shade within the lamp's mass in kilograms. */
+    shadeMass?: number;
   }
 
   /**

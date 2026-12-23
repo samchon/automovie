@@ -1,11 +1,16 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
-import { TORCH_HEAD_DIAMETER } from "./TORCH_HEAD_DIAMETER";
 import { TORCH_MODELS } from "./TORCH_MODELS";
 import { TORCH_UNITS } from "./TORCH_UNITS";
 
-/** A Maglite-style flashlight standing on its tail, its lens at the top. */
+/** Authored diameter of a switch whose author states none, metres. */
+const SWITCH: number = 0.012;
+
+/**
+ * A flashlight standing on its tail, its lens at the top and its switch raised
+ * from the barrel by what it travels.
+ */
 export function createTorchArchetype(
   params: AutoMovieArchetypeTorch.IParams,
   seed?: number,
@@ -20,8 +25,12 @@ export function createTorchArchetype(
   const switchOffset = { dimension: "switchOffset" } as const;
   const switchTravel = { dimension: "switchTravel" } as const;
   const barrel = { operator: "-", left: length, right: headLength } as const;
-  const radius = { operator: "*", left: 0.5, right: diameter } as const;
+  const radius = { dimension: "radius" } as const;
+  const headDiameter = { dimension: "headDiameter" } as const;
+  const switchDiameter = { dimension: "switchDiameter" } as const;
   const neck = { part: "barrel", align: { y: "max" } } as const;
+  const down = { operator: "*", left: -1, right: switchOffset } as const;
+  const side = { part: "barrel", align: { y: "max", z: "max" } } as const;
   return {
     type: "model",
     location: params.location,
@@ -31,7 +40,8 @@ export function createTorchArchetype(
       family: "torch",
       units: TORCH_UNITS,
       seed,
-      fixed: params,
+      fixed: { ...params, switchDiameter: params.switchDiameter ?? SWITCH },
+      laws: { radius: { operator: "*", left: 0.5, right: diameter } },
       limits: {
         headLength: {
           required: true,
@@ -53,16 +63,34 @@ export function createTorchArchetype(
           required: true,
           unit: "m",
           minimum: 0,
+          maximum: "radius",
+          open: "both",
+          source: "The pressed switch stays short of the barrel's axis.",
+        },
+        switchDiameter: {
+          required: true,
+          unit: "m",
+          minimum: 0,
           maximum: "diameter",
           open: "both",
-          source: "Switch travel stays within the barrel diameter.",
+          source: "The switch is narrower than the barrel.",
         },
       },
       constraints: [
         {
-          terms: { length: 1, headLength: -1, switchOffset: -1 },
+          terms: { switchOffset: 2, switchDiameter: -1 },
           minimum: 0,
           reason: "The switch lies on the barrel below the head.",
+        },
+        {
+          terms: {
+            length: 2,
+            headLength: -2,
+            switchOffset: -2,
+            switchDiameter: -1,
+          },
+          minimum: 0,
+          reason: "The switch lies on the barrel above the tail.",
         },
       ],
       choices: {
@@ -90,11 +118,28 @@ export function createTorchArchetype(
         id: "head",
         shape: {
           type: "strut",
-          radius: TORCH_HEAD_DIAMETER / 2,
+          radius: { operator: "*", left: 0.5, right: headDiameter },
           from: neck,
           to: { part: null, offset: { y: length } },
         },
         color: "#3a3d42",
+      },
+      {
+        // As deep in the barrel as it stands out of it, so it ends flush.
+        id: "button",
+        shape: {
+          type: "strut",
+          radius: { operator: "*", left: 0.5, right: switchDiameter },
+          from: {
+            ...side,
+            offset: {
+              y: down,
+              z: { operator: "*", left: -1, right: switchTravel },
+            },
+          },
+          to: { ...side, offset: { y: down, z: switchTravel } },
+        },
+        color: "#1b1d20",
       },
     ],
     joints: [
@@ -102,15 +147,13 @@ export function createTorchArchetype(
         id: "switch",
         kind: "button",
         at: {
-          part: "barrel",
-          align: { y: "max", z: "max" },
-          offset: {
-            y: { operator: "*", left: -1, right: switchOffset },
-          },
+          ...side,
+          offset: { y: down, z: switchTravel },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: switchTravel,
-        carries: [],
+        carries: ["button"],
+        rides: null,
       },
     ],
     sites: [

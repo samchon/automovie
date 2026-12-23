@@ -39,7 +39,7 @@ describe("AutoMovieArchetypeTorch", (): void => {
       assert.ok(Math.abs(head.low - barrel.high) <= 1e-12, `${modelName} head joins barrel`);
       assert.ok(Math.abs(head.high - length) <= 1e-12, `${modelName} lens reaches length`);
       assert.ok(
-        Math.abs(headWidth.size - AutoMovieArchetypeTorch.HEAD_DIAMETER) <= 1e-12,
+        Math.abs(headWidth.size - figures.headDiameter!) <= 1e-12,
         `${modelName} head diameter`,
       );
       assert.ok(torch.model.properties !== null);
@@ -71,8 +71,16 @@ describe("AutoMovieArchetypeTorch", (): void => {
         `${modelName} switch height`,
       );
       assert.ok(
-        Math.abs(button.frame.translation.z - diameter / 2) <= 1e-12,
-        `${modelName} switch on +Z barrel surface`,
+        Math.abs(
+          button.frame.translation.z -
+            (diameter / 2 + TORCH_INPUTS.switchTravel),
+        ) <= 1e-12,
+        `${modelName} switch raised from the +Z barrel surface`,
+      );
+      const cap = archetypeExtent(torch.reader, "z", ["button"]);
+      assert.ok(
+        Math.abs(cap.high - button.frame.translation.z) <= 1e-9,
+        `${modelName} switch is drawn where it is pressed`,
       );
       assert.ok(
         Math.abs((button.travel ?? 0) - TORCH_INPUTS.switchTravel) <= 1e-12,
@@ -189,7 +197,8 @@ describe("AutoMovieArchetypeTorch", (): void => {
           column: 7,
         },
         ...TORCH_INPUTS,
-        switchTravel: 0.04,
+        // Between the barrel's radius and its diameter: past the axis.
+        switchTravel: 0.02,
         model: "twoCellD",
       }),
     );

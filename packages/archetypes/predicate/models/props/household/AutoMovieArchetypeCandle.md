@@ -2,12 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-An upright wax bar with a light at its wick end and a grip round its middle, drawn at the author's length, diameter and mass.
+An upright wax bar with a wick out of its top, a light at the wick's end and a grip round the middle, drawn at the author's length, diameter and mass. The wick is shorter than the candle and thinner than the wax.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The two places stand at the bar's top and at half its length. The candle neither burns down nor drips.
+The two places stand at the wick's end and at half the length. The wax is the length less the wick, which is 6 mm long and 2 mm thick where the author states none, both authored sizes. The candle neither burns down nor drips.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The candle stands its measured length tall with its wick at the top and the hand halfway up, and a length or diameter that is not positive is refused.
+The candle stands its measured length tall with its wick at the top, on the wax, and the hand halfway up. A length or diameter that is not positive and a wick as long as the candle are refused. These tests are written and not run.
+
+- satisfied: true

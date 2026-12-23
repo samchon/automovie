@@ -5,11 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { LIGHT_BANDS } from "../../../internal/practical-lighting/LIGHT_BANDS";
-import { LIGHT_BASE } from "../../../internal/practical-lighting/LIGHT_BASE";
-import { LIGHT_CORD } from "../../../internal/practical-lighting/LIGHT_CORD";
-import { LIGHT_GLOBE_TOP } from "../../../internal/practical-lighting/LIGHT_GLOBE_TOP";
-import { LIGHT_SHADE_MASS } from "../../../internal/practical-lighting/LIGHT_SHADE_MASS";
-import { LIGHT_STEM } from "../../../internal/practical-lighting/LIGHT_STEM";
+
 import { LIGHT_UNITS } from "../../../internal/practical-lighting/LIGHT_UNITS";
 import { createLightArchetype } from "../../../internal/practical-lighting/createLightArchetype";
 import { AutoMovieArchetypeFireTorch } from "../equipment/AutoMovieArchetypeFireTorch";
@@ -145,41 +141,43 @@ export namespace AutoMovieArchetypeLight {
     "lantern",
   ];
 
-  /** Dietz globe upper diameter in metres, converted from 2 3/8 inches. */
-  export const GLOBE_TOP: number = LIGHT_GLOBE_TOP;
-
-  /** Authored pendant cord radius, 0.003 metres. */
-  export const CORD: number = LIGHT_CORD;
-
-  /** Standing lamp base plate thickness as 0.1 times the base diameter. */
-  export const BASE: number = LIGHT_BASE;
-
-  /** Standing lamp stem radius as 0.04 times the base diameter. */
-  export const STEM: number = LIGHT_STEM;
-
-  /** Shade's published mass by lamp form, kilograms. */
-  export const SHADE_MASS: Readonly<
-    Partial<Record<AutoMovieArchetypeStandingLamp.Kind, number>>
-  > = LIGHT_SHADE_MASS;
+  /**
+   * Where a pendant, standing lamp or lantern takes its sizes from: `published`
+   * is one maker's product and `specimen` the author's own.
+   */
+  export type Size = "published" | "specimen";
 
   /**
    * Holding `grip`, pendant or lantern mounting `hook` and `light` socket. The
-   * socket points down on a pendant and up on the other kinds.
+   * socket points down on a pendant and up on the other kinds. A pendant swings
+   * about `swayX` and `swayZ`, and a lantern's `bail` folds.
    */
-  export type Affordance = "grip" | "hook" | "light";
+  export type Affordance =
+    | "grip"
+    | "hook"
+    | "light"
+    | "swayX"
+    | "swayZ"
+    | "bail";
 
   /**
    * Applicable geometry in metres and whole mass in kilograms.
    *
-   * - Candle and torch length and shaft diameter describe the upright body.
+   * - Candle and torch length and shaft diameter describe the upright body. A
+   *   candle's `wick` and `wire` are the length and diameter of its wick.
    * - Torch `headDiameter` measures its wider head.
    * - Shade `height` and `shade` describe axial height and diameter.
-   * - Pendant `cord` measures the length from its hook to the shade.
+   * - `wall` is the thickness of a shade or globe and `shadeMass` a standing
+   *   lamp's shade within `mass`.
+   * - Pendant `cord` and `wire` measure the cord's length from its hook to the
+   *   shade and its diameter, and `sway` its swing to either side in degrees.
    * - Standing lamp `overall`, `stem` and `base` measure overall height, socket
-   *   height and base diameter.
+   *   height and base diameter, `plate` and `post` the base's thickness and the
+   *   stem's diameter.
    * - Lantern `overall`, `base`, `bail`, `fount` and `wire` measure body
    *   height, base diameter, raised-bail height, fount height and bail wire
-   *   diameter. Its shade values describe the globe.
+   *   diameter. Its `shade` and `crown` are the globe's lower and upper
+   *   diameters.
    */
   export type Dimension =
     | "length"
@@ -194,6 +192,13 @@ export namespace AutoMovieArchetypeLight {
     | "bail"
     | "fount"
     | "wire"
+    | "wick"
+    | "crown"
+    | "wall"
+    | "plate"
+    | "post"
+    | "sway"
+    | "shadeMass"
     | "mass";
 
   /** Common units for the practical-light measurement tables. */
@@ -209,7 +214,8 @@ export namespace AutoMovieArchetypeLight {
     | ({ kind: "lantern" } & AutoMovieArchetypeLantern.IParams);
 
   /**
-   * Sourced measurement bands for pendant, standing forms and lantern.
+   * The published figures of the pendant, the standing forms and the lantern,
+   * which a `specimen` replaces.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>

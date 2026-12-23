@@ -7,6 +7,7 @@ import { LIGHT_INPUTS } from "../../../executable/cases/internal/LIGHT_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeKindRefusals } from "../../../executable/cases/internal/inspectArchetypeKindRefusals";
 import { inspectArchetypeKindSelection } from "../../../executable/cases/internal/inspectArchetypeKindSelection";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import {
   prepareStationery,
@@ -297,6 +298,248 @@ test("responds to authored lantern fount and wire dimensions and keeps contacts 
     "hook shares bail centre",
   );
   assert.ok(Math.abs(light.frame.translation.y - fount) <= 1e-12, "burner light sits on fount");
+});
+
+/** A specimen of each kind that has a published product, in its own sizes. */
+const SPECIMENS: {
+  readonly [K in "pendant" | "tableLamp" | "floorLamp" | "lantern"]: Extract<
+    AutoMovieArchetypeLight.IParams,
+    { kind: K }
+  >;
+} = {
+  pendant: {
+    location: {
+      file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
+      line: 296,
+      column: 5,
+    },
+    kind: "pendant",
+    size: "specimen",
+    height: 0.18,
+    shade: 0.3,
+    cord: 0.9,
+    wire: 0.008,
+    wall: 0.002,
+    sway: 40,
+    mass: 0.9,
+  },
+  tableLamp: {
+    location: {
+      file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
+      line: 313,
+      column: 5,
+    },
+    kind: "tableLamp",
+    size: "specimen",
+    overall: 0.6,
+    stem: 0.48,
+    base: 0.2,
+    height: 0.22,
+    shade: 0.35,
+    shadeMass: 0.3,
+    plate: 0.02,
+    post: 0.016,
+    wall: 0.002,
+    mass: 1.9,
+  },
+  floorLamp: {
+    location: {
+      file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
+      line: 333,
+      column: 5,
+    },
+    kind: "floorLamp",
+    size: "specimen",
+    overall: 1.7,
+    stem: 1.5,
+    base: 0.32,
+    height: 0.4,
+    shade: 0.5,
+    shadeMass: 0.6,
+    plate: 0.025,
+    post: 0.02,
+    wall: 0.0015,
+    mass: 5,
+  },
+  lantern: {
+    location: {
+      file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
+      line: 353,
+      column: 5,
+    },
+    kind: "lantern",
+    size: "specimen",
+    overall: 0.36,
+    bail: 0.5,
+    base: 0.17,
+    height: 0.18,
+    shade: 0.1,
+    crown: 0.07,
+    wall: 0.003,
+    fount: 0.09,
+    wire: 0.004,
+    mass: 1.4,
+  },
+};
+
+test("leaves the light in a hollow open to where it shines, in the product and the specimen", (): void => {
+  for (const kind of ["pendant", "tableLamp", "floorLamp", "lantern"] as const)
+    for (const declaration of [
+      OWN[kind](1),
+      AutoMovieArchetypeLight.create(SPECIMENS[kind]),
+    ]) {
+      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
+      const { model } = publication;
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(publication, {
+          tables: ["extent", "crossings"],
+          sites: [],
+        }),
+      );
+      const size = model.dimensions;
+      const light = stationerySite(model, "light").frame.translation;
+      const part: string = kind === "lantern" ? "globe" : "shade";
+      const height = archetypeExtent(reader, "y", [part]);
+      // A ray from the axis, off every facet edge, leaves a hollow wall through
+      // its inner and its outer face, and a solid through one face only.
+      const middle: number = (height.low + height.high) / 2;
+      const { count } = requireArchetypeFixture(
+        reader.read({
+          type: "crossings",
+          state: {},
+          parts: [part],
+          from: { at: { y: middle } },
+          to: { at: { x: size.shade!, y: middle, z: 0.41 * size.shade! } },
+        }),
+      );
+      assert.equal(count, 2, `${kind} ${part} is a wall round a hollow`);
+      assert.ok(
+        light.y >= height.low - 1e-9 && light.y <= height.high + 1e-9,
+        `${kind} light is inside the ${part}`,
+      );
+      assert.ok(
+        Math.hypot(light.x, light.z) < 0.5 * size.shade! - size.wall!,
+        `${kind} light is off the wall`,
+      );
+      const others: string[] =
+        kind === "pendant" ? ["lid"] : kind === "lantern" ? ["cap"] : [];
+      for (const other of others)
+        assert.ok(
+          archetypeExtent(reader, "y", [other]).low >= light.y - 1e-9,
+          `${kind} ${other} closes the ${part} above the light`,
+        );
+    }
+});
+
+test("takes every size of a specimen, and refuses one without a size or with parts that do not fit", (): void => {
+  for (const [kind, specimen] of Object.entries(SPECIMENS)) {
+    const { size: _size, kind: _kind, location: _location, ...sizes } = specimen;
+    const { model } = prepareStationery(AutoMovieArchetypeLight.create(specimen));
+    for (const [name, value] of Object.entries(sizes)) {
+      assert.equal(model.dimensions[name], value, `${kind} ${name}`);
+      const missing = compiler.model.compile(
+        AutoMovieArchetypeLight.create({
+          ...specimen,
+          [name]: undefined,
+        } as AutoMovieArchetypeLight.IParams),
+      );
+      assert.ok(
+        !missing.success &&
+          missing.errors.some(({ segments }) => segments.includes(name)),
+        `${kind} without ${name}`,
+      );
+    }
+  }
+  for (const [params, reason] of [
+    [{ ...SPECIMENS.tableLamp, stem: 0.3 }, "reaches into the shade"],
+    [{ ...SPECIMENS.tableLamp, stem: 0.7 }, "below the shade's upper rim"],
+    [{ ...SPECIMENS.tableLamp, height: 0.59 }, "above the base plate"],
+    [{ ...SPECIMENS.floorLamp, shade: 0.02 }, "inside the hollow shade"],
+    [{ ...SPECIMENS.floorLamp, shadeMass: 6 }, "part of the lamp's mass"],
+    [{ ...SPECIMENS.pendant, wall: 0.2 }, "enters a hollow shade"],
+    [{ ...SPECIMENS.lantern, bail: 0.362 }, "passes over the cap"],
+    [{ ...SPECIMENS.lantern, base: 0.102 }, "beside the globe"],
+    [{ ...SPECIMENS.lantern, wall: 0.04 }, "hollow at its top"],
+  ] as const) {
+    const refused = compiler.model.compile(AutoMovieArchetypeLight.create(params));
+    assert.ok(
+      !refused.success &&
+        refused.errors.some((error) => error.reason.includes(reason)),
+      `${params.kind}: ${reason}`,
+    );
+  }
+});
+
+test("swings the pendant as one piece about its hook, and folds the lantern's bail to the floor", (): void => {
+  const pendant = prepareStationery(OWN.pendant(1), true);
+  const reach: number = pendant.model.dimensions.cord!;
+  for (const joint of ["swayX", "swayZ"] as const)
+    for (const turn of [60, -60]) {
+      const state = { [joint]: [turn] };
+      const along = joint === "swayX" ? "z" : "x";
+      const cord = archetypeExtent(pendant.reader, along, ["cord"], state);
+      assert.ok(
+        cord.size >= reach * Math.sin(Math.PI / 3),
+        `${joint} ${turn} swings the cord`,
+      );
+      assert.ok(
+        archetypeExtent(pendant.reader, "y", ["shade"], state).high < 0,
+        `${joint} ${turn} stays under the ceiling`,
+      );
+    }
+
+  const lantern = prepareStationery(OWN.lantern(1), true);
+  const travel: number = stationerySite(lantern.model, "bail").travel!;
+  assert.ok(travel > 90 && travel < 180, `bail turns ${travel}`);
+  const down = archetypeExtent(lantern.reader, "y", ["bail"], { bail: [travel] });
+  assert.ok(Math.abs(down.low) <= 1e-6, "the bail lies on the floor");
+  assert.ok(
+    archetypeExtent(lantern.reader, "z", ["bail"], { bail: [travel] }).high <
+      archetypeExtent(lantern.reader, "z", ["fount"]).low,
+    "behind the fount",
+  );
+});
+
+test("holds a standing lamp by its free stem and stands a wick out of the candle", (): void => {
+  for (const kind of ["tableLamp", "floorLamp"] as const) {
+    const lamp = prepareStationery(OWN[kind](1));
+    const grip = stationerySite(lamp.model, "grip");
+    const base = archetypeExtent(lamp.reader, "y", ["base"]);
+    const shade = archetypeExtent(lamp.reader, "y", ["shade"]);
+    assert.equal(grip.aperture, lamp.model.dimensions.post, `${kind} stem`);
+    assert.ok(
+      Math.abs((grip.length ?? 0) - (shade.low - base.high)) <= 1e-9,
+      `${kind} free run`,
+    );
+    assert.ok(
+      Math.abs(grip.frame.translation.y - (shade.low + base.high) / 2) <= 1e-9,
+      `${kind} at its middle`,
+    );
+  }
+  const candle = prepareStationery(OWN.candle(1));
+  const wax = archetypeExtent(candle.reader, "y", ["shaft"]);
+  const wick = archetypeExtent(candle.reader, "y", ["wick"]);
+  assert.ok(Math.abs(wick.low - wax.high) <= 1e-12, "the wick starts at the wax");
+  assert.ok(
+    Math.abs(stationerySite(candle.model, "light").frame.translation.y - wick.high) <=
+      1e-12,
+    "the flame stands on the wick",
+  );
+  const bare = compiler.model.compile(
+    AutoMovieArchetypeCandle.create({
+      location: {
+        file: "src/models/props/household/AutoMovieArchetypeLight.test.ts",
+        line: 505,
+        column: 5,
+      },
+      ...LIGHT_INPUTS.candle,
+      wick: LIGHT_INPUTS.candle.length,
+    }),
+  );
+  assert.ok(
+    !bare.success && bare.errors.some(({ segments }) => segments.includes("wick")),
+    "a wick as long as the candle leaves no wax",
+  );
 });
 
 test("keeps sourced floor-lamp shade mass and authored table-lamp and pendant masses", (): void => {

@@ -1,31 +1,35 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
-import { LIGHT_BASE } from "./LIGHT_BASE";
-import { LIGHT_SHADE_MASS } from "./LIGHT_SHADE_MASS";
-import { LIGHT_STEM } from "./LIGHT_STEM";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { placeAt } from "../device-parts/placeAt";
 import { drawLight } from "./drawLight";
+import { shadeWall } from "./shadeWall";
 
-/** A round base plate, a stem up to the lampholder and a shade round it. */
+type Dimension = AutoMovieArchetypeStandingLamp.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Authored radius of the three wires that carry the shade, metres. */
+const SPOKE: number = 0.0015;
+
+const METAL: string = "#b8bbbe";
+
+/**
+ * A round base plate, a stem up to the lampholder and a hollow shade round it,
+ * open above and below, which three wires at the stem's top carry.
+ */
 export function createStandingLampArchetype(
   params: AutoMovieArchetypeStandingLamp.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStandingLamp.Affordance,
-  AutoMovieArchetypeStandingLamp.Dimension
+  Dimension
 > {
-  const overall = { dimension: "overall" } as const;
-  const stem = { dimension: "stem" } as const;
-  const base = { dimension: "base" } as const;
-  const height = { dimension: "height" } as const;
-  const shade = { dimension: "shade" } as const;
-  const mass = { dimension: "mass" } as const;
-  const plate = { operator: "*", left: LIGHT_BASE, right: base } as const;
-  const foot = { operator: "*", left: 0.5, right: base } as const;
-  const post = { operator: "*", left: LIGHT_STEM, right: base } as const;
-  const hem = { operator: "-", left: overall, right: height } as const;
-  const shaded = { operator: "*", left: 0.5, right: shade } as const;
-  const shadeMass: number | undefined = LIGHT_SHADE_MASS[params.kind];
+  const stem: Bind = quantity("stem");
+  const shade: Bind = scaled(0.5, quantity("shade"));
+  const hem: Bind = difference(quantity("overall"), quantity("height"));
   return {
     type: "model",
     location: params.location,
@@ -37,46 +41,75 @@ export function createStandingLampArchetype(
         id: "base",
         shape: {
           type: "strut",
-          radius: foot,
+          radius: scaled(0.5, quantity("base")),
           from: { part: null },
-          to: { part: null, offset: { y: plate } },
+          to: { part: null, offset: { y: quantity("plate") } },
         },
-        color: "#b8bbbe",
+        color: METAL,
       },
       {
         id: "stem",
         shape: {
           type: "strut",
-          radius: post,
+          radius: scaled(0.5, quantity("post")),
           from: { part: "base", align: { y: "max" } },
           to: { part: null, offset: { y: stem } },
         },
-        color: "#b8bbbe",
+        color: METAL,
+      },
+      {
+        id: "spoke",
+        shape: {
+          type: "strut",
+          radius: SPOKE,
+          from: { part: null, offset: { y: stem } },
+          to: {
+            part: null,
+            offset: { y: stem, z: difference(shade, quantity("wall")) },
+          },
+        },
+        color: METAL,
       },
       {
         id: "shade",
-        shape: {
-          type: "strut",
-          radius: shaded,
-          from: { part: null, offset: { y: hem } },
-          to: { part: null, offset: { y: overall } },
-        },
+        shape: shadeWall<Dimension>(
+          shade,
+          shade,
+          quantity("height"),
+          quantity("wall"),
+        ),
         color: "#efece4",
-        ...(shadeMass !== undefined ? { mass: shadeMass } : {}),
+        mass: quantity("shadeMass"),
       },
     ],
+    repeats: [{ parts: ["spoke"], course: { type: "circle" }, count: 3 }],
+    connections: [placeAt("shade", { y: hem }, { y: "min" })],
     sites: [
       {
+        // The free stem between the base plate and the shade.
         id: "grip",
         kind: "handle",
         symmetry: "round",
         at: {
-          part: "shade",
+          part: "base",
+          align: { y: "max" },
+          spread: {
+            to: { part: "shade", align: { y: "min" } },
+            space: "between",
+            index: 1,
+            count: 3,
+          },
           axes: "model",
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        grip: "precision",
-        aperture: shade,
+        grip: "power",
+        aperture: quantity("post"),
+        length: {
+          between: [
+            { part: "base", align: { y: "max" } },
+            { part: "shade", align: { y: "min" } },
+          ],
+        },
       },
       {
         id: "light",
@@ -85,6 +118,10 @@ export function createStandingLampArchetype(
         at: { part: "stem", align: { y: "max" } },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

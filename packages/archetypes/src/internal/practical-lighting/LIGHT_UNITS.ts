@@ -18,5 +18,12 @@ export const LIGHT_UNITS: Readonly<
   bail: "m",
   fount: "m",
   wire: "m",
+  wick: "m",
+  crown: "m",
+  wall: "m",
+  plate: "m",
+  post: "m",
+  sway: "degrees",
+  shadeMass: "kg",
   mass: "kg",
 };
