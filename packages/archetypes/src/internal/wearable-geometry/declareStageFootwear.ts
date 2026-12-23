@@ -1,66 +1,78 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
-import type { IStageFootwearProfile } from "./IStageFootwearProfile";
-import { STAGE_FOOTWEAR_HEEL_SEAT } from "./STAGE_FOOTWEAR_HEEL_SEAT";
-import { STAGE_FOOTWEAR_PROFILES } from "./STAGE_FOOTWEAR_PROFILES";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { STAGE_FOOTWEAR_TINTS } from "./STAGE_FOOTWEAR_TINTS";
 
 type Dimension = AutoMovieArchetypeStageFootwear.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** An outline drawn in X and Z and raised along Y. */
+const LEVEL = { x: 90 } as const;
 
 /**
- * A sole with four upright walls round a clear foot cavity, and a round pull
- * loop on two stays behind the heel.
+ * A sole with a rounded toe, two side walls, a heel wall and a toe wall round a
+ * clear foot cavity, and a round pull loop on two stays behind the heel.
  */
 export function declareStageFootwear(
-  kind: AutoMovieArchetypeStageFootwear.Kind,
   draw: IAutoMovieModelDraw<Dimension>,
-  location: IAutoMovieCompilerLocation,
-  id: string | undefined,
+  params: AutoMovieArchetypeStageFootwear.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeStageFootwear.Affordance,
   Dimension
 > {
-  const { thickness: wall, tint: color }: IStageFootwearProfile =
-    STAGE_FOOTWEAR_PROFILES[kind];
-  const length = { dimension: "length" } as const;
-  const width = { dimension: "width" } as const;
-  const height = { dimension: "height" } as const;
-  const outer: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
-    operator: "+",
-    left: length,
-    right: 2 * wall,
-  };
-  const outerWidth: IAutoMovieModelDeclaration.IArithmetic<Dimension> = {
-    operator: "+",
-    left: width,
-    right: 2 * wall,
-  };
-  const heelSeat: number = wall + STAGE_FOOTWEAR_HEEL_SEAT;
+  const { kind } = params;
+  const color: string = STAGE_FOOTWEAR_TINTS[kind];
+  const length = quantity<Dimension>("length");
+  const width = quantity<Dimension>("width");
+  const height = quantity<Dimension>("height");
+  const wall = quantity<Dimension>("wall");
+  const sole = quantity<Dimension>("soleThickness");
+  const toe = quantity<Dimension>("toeDepth");
+  const seat = quantity<Dimension>("heelSeat");
+  const span = quantity<Dimension>("pullSpan");
+  const half = { x: scaled(0.5, width), z: scaled(0.5, length) };
+  const outer = { x: sum(half.x, wall), z: sum(half.z, wall) };
+  /** Where the side walls end and the toe begins to round. */
+  const bend = difference(half.z, toe);
+  const rim = sum(sole, height);
+  /** Half an ellipse over the toe, from the `+X` side to the other or back. */
+  const arch = (x: Bind, y: Bind, back: boolean) => ({
+    center: { x: 0, y: bend },
+    radii: { x, y },
+    from: back ? 180 : 0,
+    to: back ? 0 : 180,
+    segments: 12,
+  });
   const uppers = [
-    { id: "left-upper", side: "max", grip: "heelLeft", out: 1 },
-    { id: "right-upper", side: "min", grip: "heelRight", out: -1 },
+    { id: "left-upper", grip: "heelLeft", out: 1 },
+    { id: "right-upper", grip: "heelRight", out: -1 },
   ] as const;
-  const ends = [
-    { id: "toe", end: "max" },
-    { id: "heel", end: "min" },
-  ] as const;
-  // The pull loop's two ends, 7 cm above the upper and 17 mm behind the heel.
-  const [left, right] = ([0.03, -0.03] as const).map(
-    (x) =>
+  const beside = scaled(0.5, sum(width, wall));
+  // The pull loop's two ends above the upper and behind the heel.
+  const [left, right] = ([0.5, -0.5] as const).map(
+    (end) =>
       ({
         part: "heel",
         align: { y: "max", z: "min" },
-        offset: { x, y: 0.07, z: -0.017 },
+        offset: {
+          x: scaled(end, span),
+          y: quantity<Dimension>("pullRise"),
+          z: scaled(-1, quantity<Dimension>("pullBack")),
+        },
       }) as const,
   );
+  const stay = scaled(0.5, quantity<Dimension>("stayDiameter"));
   return {
     type: "model",
-    location,
-    id: id ?? `stage-${kind}`,
+    location: params.location,
+    id: params.id ?? `stage-${kind}`,
     name: kind === "shoe" ? "stage slip-on shoe" : "stage ankle sock",
     draw,
     parts: [
@@ -68,35 +80,52 @@ export function declareStageFootwear(
         id: "sole",
         color,
         shape: {
-          type: "box",
-          width: outerWidth,
-          height: wall,
-          depth: outer,
+          type: "extrusion",
+          depth: sole,
+          outer: [
+            { x: scaled(-1, outer.x), y: scaled(-1, outer.z) },
+            { x: outer.x, y: scaled(-1, outer.z) },
+            arch(outer.x, sum(toe, wall), false),
+          ],
         },
       },
       ...uppers.map(
-        ({ id: upper }) =>
+        ({ id }) =>
           ({
-            id: upper,
+            id,
             color,
-            shape: { type: "box", width: wall, height, depth: outer },
+            shape: {
+              type: "box",
+              width: wall,
+              height,
+              depth: sum(bend, outer.z),
+            },
           }) as const,
       ),
-      ...ends.map(
-        ({ id: end }) =>
-          ({
-            id: end,
-            color,
-            shape: { type: "box", width, height, depth: wall },
-          }) as const,
-      ),
+      {
+        id: "toe",
+        color,
+        shape: {
+          type: "extrusion",
+          depth: height,
+          outer: [
+            arch(outer.x, sum(toe, wall), false),
+            arch(half.x, toe, true),
+          ],
+        },
+      },
+      {
+        id: "heel",
+        color,
+        shape: { type: "box", width, height, depth: wall },
+      },
       {
         id: "left-pull-stay",
         color,
         shape: {
           type: "strut",
-          radius: 0.006,
-          from: { part: "heel", offset: { x: 0.03 } },
+          radius: stay,
+          from: { part: "heel", offset: { x: scaled(0.5, span) } },
           to: left!,
         },
       },
@@ -105,33 +134,60 @@ export function declareStageFootwear(
         color,
         shape: {
           type: "strut",
-          radius: 0.006,
-          from: { part: "heel", offset: { x: -0.03 } },
+          radius: stay,
+          from: { part: "heel", offset: { x: scaled(-0.5, span) } },
           to: right!,
         },
       },
       {
         id: "pull",
         color: "#eaaf54",
-        shape: { type: "strut", radius: 0.013, from: right!, to: left! },
+        shape: {
+          type: "strut",
+          radius: scaled(0.5, quantity<Dimension>("pullDiameter")),
+          from: right!,
+          to: left!,
+        },
       },
     ],
     connections: [
-      { parent: { part: null }, child: { part: "sole", align: { y: "min" } } },
+      {
+        parent: {
+          part: null,
+          offset: { y: scaled(0.5, sole) },
+          turn: LEVEL,
+        },
+        child: { part: "sole" },
+      },
+      {
+        parent: {
+          part: null,
+          offset: { y: sum(sole, scaled(0.5, height)) },
+          turn: LEVEL,
+        },
+        child: { part: "toe" },
+      },
       ...uppers.map(
-        ({ id: upper, side }) =>
+        ({ id, out }) =>
           ({
-            parent: { part: "sole", align: { x: side, y: "max" } },
-            child: { part: upper, align: { x: side, y: "min" } },
+            parent: {
+              part: null,
+              offset: {
+                x: scaled(out, beside),
+                y: sole,
+                z: scaled(-1, outer.z),
+              },
+            },
+            child: { part: id, align: { y: "min", z: "min" } },
           }) as const,
       ),
-      ...ends.map(
-        ({ id: part, end }) =>
-          ({
-            parent: { part: "sole", align: { y: "max", z: end } },
-            child: { part, align: { y: "min", z: end } },
-          }) as const,
-      ),
+      {
+        parent: {
+          part: null,
+          offset: { y: sole, z: scaled(-1, outer.z) },
+        },
+        child: { part: "heel", align: { y: "min", z: "min" } },
+      },
     ],
     sites: [
       {
@@ -144,8 +200,8 @@ export function declareStageFootwear(
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
         grip: "power",
-        aperture: 0.026,
-        length: 0.06,
+        aperture: quantity<Dimension>("pullDiameter"),
+        length: span,
       },
       // A hand beside the heel pinches the wall at its rim: the palm on its outer face, the fingers toward the heel.
       ...uppers.map(
@@ -157,7 +213,7 @@ export function declareStageFootwear(
             at: {
               part: upper,
               align: { y: "max", z: "min" },
-              offset: { z: heelSeat },
+              offset: { z: sum(wall, seat) },
               facing: {
                 out: { x: out, y: 0, z: 0 },
                 along: { x: 0, y: -1, z: 0 },
@@ -171,8 +227,8 @@ export function declareStageFootwear(
         id: "opening",
         kind: "aperture",
         at: {
-          part: "toe",
-          align: { y: "max", z: "min" },
+          part: null,
+          offset: { y: rim, z: half.z },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
         width,
@@ -182,14 +238,13 @@ export function declareStageFootwear(
         id: "wear",
         kind: "socket",
         at: {
-          part: "sole",
-          align: { y: "max", z: "min" },
-          offset: { z: heelSeat },
+          part: null,
+          offset: { y: sole, z: difference(seat, half.z) },
         },
       },
     ],
     physics: {
-      mass: { dimension: "mass" },
+      mass: quantity<Dimension>("mass"),
       material: "composite",
       acoustic: "soft",
     },

@@ -3,7 +3,11 @@ import { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/Au
 import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
+import { partReaches } from "./internal/partReaches";
+import { placedAt } from "./internal/placedAt";
+import { refusalCases } from "./internal/refusalCases";
 
 /** One contact's place from the origin along one axis. */
 function placed(
@@ -105,6 +109,29 @@ function footwear(
   };
 }
 
+/** A thick shoe with a long rounded toe and a high pull. */
+const thickShoe = (
+  changes: Partial<AutoMovieArchetypeStageFootwear.IParams> = {},
+) =>
+  AutoMovieArchetypeStageFootwear.create({
+    location: { file: "src/executable/cases/craftCases.ts", line: 108, column: 3 },
+    kind: "shoe",
+    length: 0.3,
+    width: 0.12,
+    height: 0.09,
+    mass: 0.6,
+    wall: 0.015,
+    soleThickness: 0.03,
+    toeDepth: 0.07,
+    heelSeat: 0.02,
+    pullRise: 0.1,
+    pullBack: 0.02,
+    pullSpan: 0.08,
+    pullDiameter: 0.02,
+    stayDiameter: 0.01,
+    ...changes,
+  });
+
 /** The facts of hand craft tools and worn footwear props. */
 export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
   "craft-paintbrush": craft("paintbrush"),
@@ -121,6 +148,33 @@ export const craftCases: Readonly<Record<string, IArchetypeCase>> = {
       equals: { read: { type: "dimension", id: "radius" } },
     }),
   ),
+  "craft-stage-shoe-of-an-author": {
+    create: () => thickShoe(),
+    promises: [
+      MASS_PROMISE,
+      partReaches("sole", "y", "min", 0),
+      partReaches("sole", "y", "max", 0.03),
+      partReaches("sole", "z", "max", 0.165),
+      partReaches("toe", "z", "max", 0.165),
+      partReaches("toe", "z", "min", 0.08),
+      partReaches("left-upper", "z", "max", 0.08),
+      partReaches("left-upper", "x", "min", 0.06),
+      partReaches("pull", "y", "center", 0.22),
+      partReaches("pull", "z", "center", -0.185),
+      ...placedAt("wear", { x: 0, y: 0.03, z: -0.13 }),
+      ...placedAt("opening", { y: 0.12, z: 0.15 }),
+    ],
+  },
+  ...refusalCases(thickShoe, {
+    "craft-stage-shoe-with-a-pull-wider-than-its-heel": [
+      { pullSpan: 0.14 },
+      "The pull stands within the heel's width.",
+    ],
+    "craft-stage-shoe-with-a-pull-on-its-heel": [
+      { pullBack: 0.005 },
+      "The pull stands clear behind the heel.",
+    ],
+  }),
   "craft-lace-up-shoe": {
     create: () =>
       AutoMovieArchetypeLaceUpShoe.create({
