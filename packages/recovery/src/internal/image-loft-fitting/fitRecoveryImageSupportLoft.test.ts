@@ -53,6 +53,12 @@ describe("fitRecoveryImageSupportLoft", (): void => {
     assert.deepEqual(result.warnings, completed.warnings);
   });
 
+  test("says how many heights a cubic span needs when the views share fewer", (): void => {
+    const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+    for (const view of observation.views) view.rows.splice(3);
+    assertRefusal(fitRecoveryImageSupportLoft(observation, support), /3 common heights, and one cubic span needs 4/u, "three rows");
+  });
+
   test("refuses invalid shared counts, residual and rank limits", (): void => {
     for (const key of ["maxViews", "maxRows", "maxSpans", "maximumResidualPx", "minimumSplineRatio"] as const)
       assertRefusal(fitRecoveryImageSupportLoft(measuredSections(), { ...support, [key]: 0 }), /invalid-support-fit:/u, key);
@@ -61,7 +67,7 @@ describe("fitRecoveryImageSupportLoft", (): void => {
   test("returns the original pixel chart finding before fitting support coefficients", (): void => {
     const observation: IAutoMovieRecoveryImageObservation = measuredSections();
     const row = observation.views[0]!.rows[0]!;
-    row.lowerMm += 0.1;
+    row.lowerMm! += 0.1;
     const result = fitRecoveryImageSupportLoft(observation, support);
     assert.ok(!result.success && result.type === "refused");
     assert.equal(result.value, null);
@@ -162,9 +168,10 @@ describe("fitRecoveryImageSupportLoft", (): void => {
             principalPointPx: [5, 6],
           },
           quantizationMm: 5,
+          outlines: [],
           // Rows 4 to 1 have increasing centres, while columns 3 and 7
           // provide the two interior pixel edges in the supplied chart.
-          rows: [15, 25, 35, 45].map((yMm: number) => ({ yMm, lowerMm: -20, upperMm: 20 })),
+          rows: [15, 25, 35, 45].map((yMm: number) => ({ yMm, lowerMm: -20, upperMm: 20, runs: 1 })),
         }),
       ),
     };

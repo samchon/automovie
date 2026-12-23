@@ -44,6 +44,12 @@ describe("fitRecoveryImageLoft", (): void => {
     assertRefusal(fitRecoveryImageLoft(observation, { ...ellipse, maxViews: 2 }), /invalid-image-fit:/u, "budget of two");
   });
 
+  test("says how many heights a cubic span needs when the views share fewer", (): void => {
+    const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+    for (const view of observation.views) view.rows.splice(3);
+    assertRefusal(fitRecoveryImageLoft(observation, ellipse), /3 common heights, and one cubic span needs 4/u, "three rows");
+  });
+
   test("refuses an unnamed object or frame", (): void => {
     assertRefusal(fitRecoveryImageLoft({ ...measuredSections(), objectId: " " }, ellipse), /invalid-image-fit:/u, "object");
     assertRefusal(fitRecoveryImageLoft({ ...measuredSections(), frame: "" }, ellipse), /invalid-image-fit:/u, "frame");
@@ -52,7 +58,7 @@ describe("fitRecoveryImageLoft", (): void => {
   test("reports the original view row rejected by its metric pixel chart", (): void => {
     const observation: IAutoMovieRecoveryImageObservation = measuredSections();
     const row = observation.views[0]!.rows[0]!;
-    row.lowerMm += 0.1;
+    row.lowerMm! += 0.1;
     const result = fitRecoveryImageLoft(observation, ellipse);
     assert.ok(!result.success && result.type === "refused");
     assert.equal(result.value, null);
@@ -121,7 +127,8 @@ describe("fitRecoveryImageLoft", (): void => {
             principalPointPx: [5, 6],
           },
           quantizationMm: 5,
-          rows: [15, 25, 35, 45].map((yMm: number) => ({ yMm, lowerMm: -20, upperMm: 20 })),
+          outlines: [],
+          rows: [15, 25, 35, 45].map((yMm: number) => ({ yMm, lowerMm: -20, upperMm: 20, runs: 1 })),
         }),
       ),
     };

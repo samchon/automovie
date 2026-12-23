@@ -30,12 +30,15 @@ export namespace IAutoMovieRecoveryImageChartPreparation {
   export interface IRow {
     /** Physical Y of the occupied pixel-row center, in millimetres. */
     yMm: number;
-    /** Lower occupied pixel-cell edge along image U, in millimetres. */
-    lowerMm: number;
     /**
-     * Upper occupied pixel-cell edge along image U, in millimetres. Greater
-     * than lowerMm.
+     * Lower occupied pixel-cell edge along image U, in millimetres, or null
+     * beyond the first column.
      */
-    upperMm: number;
+    lowerMm: number | null;
+    /**
+     * Upper occupied pixel-cell edge along image U, in millimetres, or null
+     * beyond the last column. Greater than lowerMm.
+     */
+    upperMm: number | null;
   }
 }

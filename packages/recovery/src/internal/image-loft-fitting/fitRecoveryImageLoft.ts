@@ -196,7 +196,7 @@ export function fitRecoveryImageLoft(
       fittedOut[3] =
         1000 * (w0 * cz[0] + w1 * cz[1] + w2 * cz[2] + w3 * cz[3]);
     }
-    let last: string = "maximum span count exhausted";
+    let last: string = `the views share ${samples.length} common heights, and one cubic span needs 4`;
     for (
       let spans: number = 1;
       spans <= policy.maxSpans && spans + 3 <= samples.length;

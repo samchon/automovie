@@ -10,6 +10,7 @@ export type * from "./IAutoMovieRecoveryImageLoftCoverage";
 export type * from "./IAutoMovieRecoveryImageObservation";
 export type * from "./IAutoMovieRecoveryImageObservationRow";
 export type * from "./IAutoMovieRecoveryImageObservationView";
+export type * from "./IAutoMovieRecoveryImageOutline";
 export type * from "./IAutoMovieRecoveryImagePointsNormalization";
 export type * from "./IAutoMovieRecoveryImageProfileSample";
 export type * from "./IAutoMovieRecoveryImageRealization";

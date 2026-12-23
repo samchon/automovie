@@ -451,12 +451,14 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Measures silhouette support from calibrated RGB8 views of one fixed object.
+   * Measures silhouettes from calibrated RGB8 views of one fixed object.
    *
    * Provide a metric frame and unique views. A pixel is foreground when any
    * channel differs from the background by at least the threshold. The result
-   * uses millimetres. Clipped, holed or disconnected foreground and exhausted
-   * budgets yield refusals. Cancellation is cooperative.
+   * uses millimetres. Its outlines have any number of parts and holes, and are
+   * open where the picture cuts the subject. Its rows give the outer extent of
+   * each pixel row. A view without an edge and exhausted budgets yield refusals.
+   * Cancellation is cooperative.
    */
   export function observeImages(
     input: IAutoMovieRecoveryImageInput,

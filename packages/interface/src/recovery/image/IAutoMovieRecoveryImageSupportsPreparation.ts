@@ -43,8 +43,8 @@ export namespace IAutoMovieRecoveryImageSupportsPreparation {
     directions: IResultDirection[];
 
     /**
-     * Unique original Y stations in the shared interval, increasing in
-     * millimetres.
+     * Unique original Y stations in the shared interval where every view shows
+     * both outer edges, increasing in millimetres.
      */
     stations: number[];
 

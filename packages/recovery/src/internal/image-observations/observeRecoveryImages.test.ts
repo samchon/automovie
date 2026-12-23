@@ -45,8 +45,8 @@ describe("observeRecoveryImages", (): void => {
     const radius: number = 18 + 8 * t - 12 * t * t + 5 * t * t * t;
     const centre: number = 2 - 4 * t + 2 * t * t;
     assert.equal(
-      Math.abs(first.lowerMm - (centre - radius)) <= 0.125 &&
-        Math.abs(first.upperMm - (centre + radius)) <= 0.125,
+      Math.abs(first.lowerMm! - (centre - radius)) <= 0.125 &&
+        Math.abs(first.upperMm! - (centre + radius)) <= 0.125,
       true,
       "left and right supports locate analytic pixel cells",
     );
@@ -133,52 +133,17 @@ describe("observeRecoveryImages", (): void => {
         make: (value: IAutoMovieRecoveryImageInput): void => {
           value.views[0].rgb8.fill(240);
         },
-        reason: "insufficient-support",
+        reason: "no-silhouette",
         retained: 2,
       },
       {
-        name: "border",
+        name: "full",
         make: (value: IAutoMovieRecoveryImageInput): void => {
-          value.views[0].rgb8[0] = 0;
+          value.views[0].rgb8.fill(0);
         },
-        reason: "clipped-foreground",
+        reason: "no-silhouette",
         retained: 2,
       },
-      {
-        name: "hole",
-        make: (value: IAutoMovieRecoveryImageInput): void => {
-          value.views[0].rgb8.fill(
-            240,
-            3 * (100 * 256 + 128),
-            3 * (100 * 256 + 129),
-          );
-        },
-        reason: "unsupported-support",
-        retained: 2,
-      },
-      {
-        name: "missing row",
-        make: (value: IAutoMovieRecoveryImageInput): void => {
-          value.views[0].rgb8.fill(240, 3 * 100 * 256, 3 * 101 * 256);
-        },
-        reason: "unsupported-support",
-        retained: 2,
-      },
-      {
-        name: "disconnected consecutive rows",
-        make: (value: IAutoMovieRecoveryImageInput): void => {
-          const view: (typeof value.views)[number] = value.views[0];
-          view.rgb8.fill(240);
-          for (let row: number = 100; row < 108; row++) {
-            const first: number = row < 104 ? 50 : 180;
-            for (let column: number = first; column < first + 20; column++)
-              view.rgb8[3 * (row * view.width + column)] = 0;
-          }
-        },
-        reason: "invalid-pixel-support",
-        retained: 2,
-      },
-
       {
         name: "pixel budget",
         make: (value: IAutoMovieRecoveryImageInput): void => {
@@ -320,6 +285,39 @@ describe("observeRecoveryImages", (): void => {
     assert.ok(!failed.success && failed.type === "failed");
     assert.deepEqual(failed.value?.views.map(({ id }) => id), ["view.0"]);
     assert.equal(failed.errors[0]?.reason, "observer failure");
+  });
+
+  test("observes holes, separate parts and subjects that the picture cuts", (): void => {
+    /** Three views of 12 x 10 pixels, 1 mm each, filled where the shape holds. */
+    function observe(shape: (column: number, row: number) => boolean) {
+      const base: IAutoMovieRecoveryImageInput = recoveryImageFixture();
+      const rgb8: Uint8Array = new Uint8Array(360).fill(240);
+      for (let k: number = 0; k < 120; ++k) if (shape(k % 12, Math.floor(k / 12))) rgb8.fill(0, 3 * k, 3 * k + 3);
+      const result = observeRecoveryImages({
+        ...base,
+        background: { rgb: [240, 240, 240], threshold: 120 },
+        views: base.views.map((view) => ({
+          ...view,
+          width: 12,
+          height: 10,
+          rgb8,
+          camera: { ...view.camera, pixelPitchMm: 1, principalPointPx: [6, 10] },
+        })),
+      });
+      assert.ok(result.success, recoveryReasons(result).join(" "));
+      return result.value.views[0]!;
+    }
+    const cup = observe((x, y) => x >= 2 && x < 10 && y >= 2 && y < 8 && !(x >= 6 && x < 8 && y >= 4 && y < 6));
+    assert.deepEqual(cup.outlines.map(({ part, hole, cropped }) => [part, hole, cropped]), [[0, false, false], [0, true, false]]);
+    assert.deepEqual(cup.rows.map(({ runs }) => runs), [1, 1, 2, 2, 1, 1]);
+    assert.deepEqual(cup.rows[2], { yMm: 4.5, lowerMm: -4, upperMm: 4, runs: 2 });
+    for (const error of cup.outlines[0]!.errorsMm) assert.ok(Math.abs(error - 1 / Math.sqrt(12)) < 1e-15);
+    const stacked = observe((x, y) => x >= 4 && x < 8 && (y === 2 || y === 6));
+    assert.deepEqual(stacked.outlines.map(({ part }) => part), [0, 1]);
+    assert.deepEqual(stacked.rows.map(({ yMm }) => yMm), [3.5, 7.5]);
+    const cut = observe((x, y) => x < 6 && y >= 3 && y < 6);
+    assert.deepEqual(cut.outlines.map(({ hole, cropped }) => [hole, cropped]), [[false, true]]);
+    assert.deepEqual(cut.rows.map(({ lowerMm, upperMm }) => [lowerMm, upperMm]), [[null, 0], [null, 0], [null, 0]]);
   });
 
   test("retains measured views and their sibling findings when a later scan is cancelled", (): void => {

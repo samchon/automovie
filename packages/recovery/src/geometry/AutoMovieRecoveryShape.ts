@@ -290,8 +290,9 @@ export namespace AutoMovieRecoveryShape {
   /**
    * Prepare a common row domain for admitted calibrated silhouette supports.
    * Keep each supplied measured row inside the common millimetre interval. A
-   * view's missing stations interpolate only within its measured domain. Reject
-   * invalid views, a deficient shared interval or an exceeded row budget.
+   * view's missing stations interpolate only within its measured domain. A
+   * height whose edge the picture cuts is left out. Reject invalid views, rows
+   * with several runs, a missing shared interval or an exceeded row budget.
    */
   export function prepareImageSupports(
     observation: IAutoMovieRecoveryImageObservation,

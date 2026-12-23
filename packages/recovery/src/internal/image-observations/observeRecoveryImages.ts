@@ -13,14 +13,16 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { prepareRecoveryImageChart } from "./prepareRecoveryImageChart";
+import { type IRecoveryCoverageOutline, traceRecoveryCoverage } from "./traceRecoveryCoverage";
 
 /**
- * Measure opaque row supports using a supplied fixed RGB background and
+ * Measure opaque silhouettes using a supplied fixed RGB background and
  * cameras. This deterministic threshold is suitable for controlled-background
  * captures; shadows, reflections and foreground colours close to the background
  * remain acquisition limitations. No morphology, hole filling or component
- * deletion changes the measured mask. Quantization reports assume correctly
- * classified binary pixels and do not certify segmentation, rigidity or
+ * deletion changes the measured mask. Any number of parts and holes is
+ * observed, also where the picture cuts them. Quantization reports assume
+ * correctly classified pixels and do not certify segmentation, rigidity or
  * calibration.
  */
 export function observeRecoveryImages(
@@ -60,7 +62,7 @@ export function observeRecoveryImages(
   function record(path: string, value: unknown, reason: string): void {
     errors.push(...refuseRecoveryAdmission(
       path, value,
-      "A registered unclipped image view within the supplied observation budgets.",
+      "A registered image view within the supplied observation budgets.",
       reason,
       "Correct the named capture property or supply a view that satisfies the observation policy.",
     ).errors);
@@ -164,20 +166,11 @@ export function observeRecoveryImages(
     }
 
     const [red, green, blue]: typeof rgb = rgb;
-    const redForeground: Uint8Array = new Uint8Array(256),
-      greenForeground: Uint8Array = new Uint8Array(256),
-      blueForeground: Uint8Array = new Uint8Array(256);
-    for (let value: number = 0; value < 256; value++) {
-      redForeground[value] = Math.abs(value - red) >= threshold ? 1 : 0;
-      greenForeground[value] = Math.abs(value - green) >= threshold ? 1 : 0;
-      blueForeground[value] = Math.abs(value - blue) >= threshold ? 1 : 0;
-    }
     let retained: number = 0;
     scan: for (let index: number = 0; index < input.views.length; index++) {
       const view: IAutoMovieRecoveryImageInput["views"][number] =
         input.views[index]!;
-      const chart: IAutoMovieRecoveryImageChartPreparation.IResult | undefined = charts[index];
-      if (chart === undefined) continue;
+      if (charts[index] === undefined) continue;
       if (pollRecoveryCancellation(cancellation))
         return stop("cancelled", "Cancelled between image scans");
       const rows: IAutoMovieRecoveryImageObservation["views"][number]["rows"] =
@@ -190,48 +183,32 @@ export function observeRecoveryImages(
       const pitch: number = camera.pixelPitchMm;
       const ppX: number = camera.principalPointPx[0];
       const ppY: number = camera.principalPointPx[1];
-      let previousRow: number | undefined;
+      // Largest distance of a channel from the background. The edge lies at the threshold.
+      const distance: Float64Array = new Float64Array(width * height);
+      let below: number = 0;
+      let above: number = Infinity;
       for (let row: number = 0; row < height; row++) {
         let first: number = width,
           last: number = -1,
-          count: number = 0;
+          runs: number = 0;
         let at: number = 3 * row * width;
         for (let column: number = 0; column < width; column++, at += 3) {
-          if (
-            redForeground[rgb8[at]!] === 0 &&
-            greenForeground[rgb8[at + 1]!] === 0 &&
-            blueForeground[rgb8[at + 2]!] === 0
-          )
+          const value: number = Math.max(
+            Math.abs(rgb8[at]! - red),
+            Math.abs(rgb8[at + 1]! - green),
+            Math.abs(rgb8[at + 2]! - blue),
+          );
+          distance[row * width + column] = value;
+          if (value < threshold) {
+            below = Math.max(below, value);
             continue;
-          if (count === 0) first = column;
+          }
+          above = Math.min(above, value);
+          if (runs === 0) first = column;
+          if (last !== column - 1 || runs === 0) runs++;
           last = column;
-          count++;
         }
-        if (count === 0) continue;
-        if (
-          row === 0 ||
-          row + 1 === height ||
-          first === 0 ||
-          last + 1 === width
-        ) {
-          record(
-            `${path}.rows[${row}]`,
-            { first, last, row },
-            `clipped-foreground: ${view.id} touches an image border`,
-          );
-          continue scan;
-        }
-        if (
-          last - first + 1 !== count ||
-          (previousRow !== undefined && previousRow + 1 !== row)
-        ) {
-          record(
-            `${path}.rows[${row}]`,
-            { first, last, count, previousRow },
-            `unsupported-support: ${view.id} has holes or disconnected foreground`,
-          );
-          continue scan;
-        }
+        if (runs === 0) continue;
         if (retained + rows.length >= input.budget.maxRows) {
           record(
             "$input.budget.maxRows",
@@ -241,26 +218,25 @@ export function observeRecoveryImages(
           continue scan;
         }
         const yMm: number = (ppY - row - 0.5) * pitch;
-        const lowerMm: number = (first - ppX) * pitch;
-        const upperMm: number = (last + 1 - ppX) * pitch;
-        const measured: (typeof rows)[number] = { yMm, lowerMm, upperMm };
-        const refused: ReturnType<typeof chart.checkRow> = chart.checkRow(
-          measured,
-          rows.length > 0 ? rows[rows.length - 1] : undefined,
-          row,
-        );
-        if (refused !== null) {
-          errors.push(...refused.errors);
-          continue scan;
-        }
-        rows.push(measured);
-        previousRow = row;
+        rows.push({
+          yMm,
+          lowerMm: first === 0 ? null : (first - ppX) * pitch,
+          upperMm: last + 1 === width ? null : (last + 1 - ppX) * pitch,
+          runs,
+        });
       }
-      if (rows.length < 4) {
+      const outlines: IRecoveryCoverageOutline[] = traceRecoveryCoverage(
+        distance,
+        width,
+        height,
+        threshold,
+        above - below,
+      );
+      if (outlines.length === 0) {
         record(
-          `${path}.rows`,
-          rows.length,
-          `insufficient-support: ${view.id} needs at least four occupied rows`,
+          path,
+          { occupiedRows: rows.length },
+          `no-silhouette: ${view.id} shows no edge between foreground and background`,
         );
         continue;
       }
@@ -276,6 +252,13 @@ export function observeRecoveryImages(
           ...view.camera,
           principalPointPx: [...view.camera.principalPointPx],
         },
+        outlines: outlines.map(({ part, hole, cropped, points, errors: deviations }: IRecoveryCoverageOutline) => ({
+          part,
+          hole,
+          cropped,
+          pointsMm: points.map(([u, v]: [number, number]): [number, number] => [(u - ppX) * pitch, (ppY - v) * pitch]),
+          errorsMm: deviations.map((error: number): number => error * pitch),
+        })),
         rows,
         quantizationMm: view.camera.pixelPitchMm / 2,
       });
