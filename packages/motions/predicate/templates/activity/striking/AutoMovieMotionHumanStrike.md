@@ -114,15 +114,45 @@ The case `weapon-strike-taken` checks thrust, parry and release in order with th
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The parts of `Guard.take` set the feet and the torso, and `Guard.hold` brings both gloves up. Every strike of a bout starts from it.
+The parts of `Guard.take` set the feet and the torso, and `Guard.hold` brings both gloves up. `fightingGuard` calls it with a stance of its own.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Foot marks, glove marks, depth, tuck and seconds are the author's for either lead. Which lead applies is read from the entry by the compiler when none is written.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-guard` checks that both soles stay from `set` to the end and that the fighter stands. The gloves before the face are not asked.
+It is played through `fightingGuard` in the case `strike-guard` and before every blow of the file. Marks of the author's own are not played here; the repair is a case that gives them.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
+
+# src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.fightingGuard
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+It is `guard` with the feet, the gloves, the knees and the turn of a fighter. Every blow, step and defence of a bout starts from it.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The soles are placed in hip and half shoulder widths on the line to the opponent, the gloves by the performer's own ears, jaw and shoulders, and the knees and the shoulders turn by degrees. All of it is authored form for every body. The opponent, the lead, the seconds and the gloves can be given.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The case `strike-guard` asks for soles that stay from `set` to the end, a left foot 2.2 to 2.4 half shoulder widths in front, both fists ahead of the jaw and no lower than it, and a fighter who stands.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.step
 
@@ -130,41 +160,87 @@ The case `strike-guard` checks that both soles stay from `set` to the end and th
 
 A `Base.footwork` with the author's own clock moves under the held gloves, for one step or a whole combination.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Phases, footfalls, lift and gloves are supplied whole. The template joins them and names `set` as the decisive instant.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `strike-step-one` and `strike-step-two` check soles that stay from the guard to the first lift and that travel 0.3 m and 0.6 m by the end. Raised gloves on the way are not asked.
+The cases `strike-step-one` and `strike-step-two` ask for soles that stay from the guard to the first lift and that travel 0.3 m and 0.6 m by the end.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
+
+# src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.fightingStep
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+One `Base.footwork` under held gloves moves the near foot and then the other one, once or several times, so that a bout can close, leave and circle.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+Direction, count, length in half shoulder widths, seconds and lead are given or keep their written defaults. Which foot goes first follows from the direction and the lead, and the compiler reads the lead from the entry when none is written.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/templates.md#feature-promise-test
+
+The cases `strike-fighting-step-left-forward` to `strike-fighting-step-right-right` play every direction from both stances. They ask both soles to go the stated way by one to 1.3 half shoulder widths and both fists to stay above the shoulders.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.defend
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The clock comes from `Weapon.defend`, which reads the partner's placed attack, and the author's movements play on its instants over the entered stance.
+The clock comes from `Weapon.defend`, which reads the partner's placed attack. On its instants play a reach, a carried head or a raised leg with the limb offered to the blow, or movements of the author's own, over the entered stance.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The kind names the answer, the movements are the author's and the reaction's seconds are given. The instant of the attack is found by the compiler on the partner's clock.
+A kind alone places the hand, the elbow, the knee or the head by the defender's own regions and measures, on the side the compiler finds the blow to come to. The attacked region, the outcome and the seconds can be given. The instant of the attack is found by the compiler on the partner's clock.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-defend-cover` checks read, set and recovery in order against a jab, and `strike-defend-unplaced` expects a refusal without one. Whether the cover stops the fist is not asked.
+Eight cases from `strike-defend-cover` to `strike-defend-sway` answer a jab, a cross, a hook or a round kick. Each asks for a defence set before the impact, for a punch that never comes to its mark, and for the defence's own place: hands on the cheeks, a palm a forearm before the chin, a fist over the temple, an elbow on the ribs, a knee at the hip over a folded shin, or a crown gone sideways, down or back by its own radii. Where a round kick lands on a check or a block is not asked; the repair is a promise on the shin. `strike-defend-authored` plays the author's own movement and `strike-defend-unplaced` expects a refusal without an attack.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.punch
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One weapon strike of the chosen hand, the author's body and the other glove's guard share the private `blow` clock. Every named hand punch of this file is a call of it.
+One weapon strike of the chosen hand, the body and the other glove's guard share the private `blow` clock. Every named hand punch of this file is a call of it.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Windup, elbow, speeds, seconds and body are given, and the technique only selects the surface of the hand. Without a fixed lead the strike is declared for both sides and the compiler takes the one the stance has.
+A technique alone brings its chamber, elbow, way through the target, turn of the shoulders, speed and seconds, in degrees and shares of the arm. A windup of the author's own replaces them. Without a fixed lead the strike is declared for both sides and the compiler takes the one the stance has.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-punch-straight` checks launch, impact and recovery in order and the left fist on the partner's sternum. The case `strike-punch-beyond-reach` expects a refusal on the elbow for a partner 5 m away.
+The case `strike-punch-straight` plays a windup of the author's own and asks for launch, impact and recovery in order and the left fist on the partner's sternum. The case `strike-punch-beyond-reach` expects a refusal on the elbow for a partner 5 m away.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.closeStrike
 
@@ -172,27 +248,43 @@ The case `strike-punch-straight` checks launch, impact and recovery in order and
 
 The shared `blow` drives the forehead, the back of the hand or the elbow, and the named elbows, the headbutt and the spinning strikes call it.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The technique selects only the striking part. Windup, line, speeds and body are the author's.
+A technique alone chambers the elbow where the upper arm points in degrees, or the hand in shares of the arm. The author's own windup replaces it.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-closeStrike` throws a rising elbow of the lead arm and checks the order, the elbow on the chin and a forearm folded past 120 degrees at `impact`.
+The case `strike-row-closeStrike` throws a rising elbow of the lead arm and asks for the order, the elbow on the chin from below and a forearm folded past 120 degrees at `impact`.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.knee
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The shared `blow` drives a knee over the author's one-leg support or clinch.
+The shared `blow` drives a knee over the entered stance, a one-leg support or a clinch.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg, windup, line, speeds and body are given, and the lift of the thigh is the compiler's.
+The chamber lies in shares of the thigh and the shank before the hip, unless the author gives another. The lift of the thigh is the compiler's.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-knee` checks the right knee on the abdomen with the right foot off the floor. The case `strike-knee-shadow` expects a refusal on `at` when there is nobody to strike.
+The case `strike-row-knee` asks for the right knee on the abdomen from below with the right foot off the floor. The case `strike-knee-shadow` expects a refusal on `at` when there is nobody to strike.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.kick
 
@@ -200,13 +292,21 @@ The case `strike-row-knee` checks the right knee on the abdomen with the right f
 
 The shared `blow` drives the shin of a round kick or the ball of the foot of a push kick.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The technique selects the surface, and chamber, line, speeds and supporting foot are the author's.
+A technique alone chambers the foot in shares of the thigh and the shank before the hip and brings its speed and seconds, unless the author gives another windup.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-kick` checks a round kick's launch, impact and recovery in order and a right foot above the floor at the impact. Which part of the shin meets the body is not asked.
+The case `strike-row-kick` asks for a round kick's launch, impact and recovery in order, the right shin on the abdomen and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.footStrike
 
@@ -214,13 +314,21 @@ The case `strike-row-kick` checks a round kick's launch, impact and recovery in 
 
 The shared `blow` drives the heel, or the sole for a crescent, a stomp and a sweep. Side, back, hook and axe kicks call it.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The technique selects heel or sole, and everything else is given by the author.
+A technique alone chambers the foot in shares of the leg, turns the body in degrees on the ball of the standing foot where the kick needs it, and brings its speed and seconds, unless the author gives another windup.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-footStrike` checks a side kick of the lead leg with the left heel on the abdomen and the foot off the floor.
+The case `strike-row-footStrike` asks for a side kick of the lead leg with the left heel ahead onto the abdomen and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.jab
 
@@ -228,13 +336,21 @@ The case `strike-row-footStrike` checks a side kick of the lead leg with the lef
 
 It is the straight punch of the lead hand, the first beat of most combinations.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Hand and technique are fixed by the name, and all other members pass to `punch`.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-jab` checks the order, the left fist on the chin and an elbow bent 5 to 25 degrees at `impact`.
+The cases `strike-row-jab` and `strike-row-jabSouthpaw`, one for each lead, ask for the order, the lead fist ahead onto the chin and an elbow bent 5 to 25 degrees at `impact`.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.cross
 
@@ -242,458 +358,722 @@ The case `strike-row-jab` checks the order, the left fist on the chin and an elb
 
 It is the straight punch of the rear hand, which follows a jab.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Only the hand and the technique are fixed. The turn of the hips that drives it is part of the author's body and layers.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-cross` checks the order, the right fist on the chin and an elbow bent 5 to 25 degrees at `impact`.
+The case `strike-row-cross` asks for the order, the right fist ahead onto the chin and an elbow bent 5 to 25 degrees at `impact`.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.leadHook
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the arcing punch of the lead hand and leaves the other glove at the guard as `punch` does.
+It is the arcing punch of the lead hand and leaves the other glove at the guard.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The arc comes from the author's windup, elbow and direction. The template fixes hand and technique only.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-leadHook` checks the left fist on the chin with the elbow bent 70 to 100 degrees.
+The case `strike-row-leadHook` asks for the left fist on the chin from the left, with the elbow bent 70 to 100 degrees.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.rearHook
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the arcing punch of the rear hand for the end of a combination.
+It is the arcing punch of the rear hand for the end of a combination.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Hand and technique are fixed, and windup, elbow and direction pass through.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-rearHook` checks the right fist on the chin with the elbow bent 70 to 100 degrees.
+The case `strike-row-rearHook` asks for the right fist on the chin from the right, with the elbow bent 70 to 100 degrees.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.leadUppercut
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rising punch of the lead hand at close range.
+It is the rising punch of the lead hand at close range.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The rise is written in the author's windup and direction. The template fixes hand and technique.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-leadUppercut` checks the left fist on the chin with the elbow bent 60 to 100 degrees. That the fist comes from below is not asked.
+The case `strike-row-leadUppercut` asks for the left fist on the chin from below, with the elbow bent 60 to 100 degrees.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.rearUppercut
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rising punch of the rear hand.
+It is the rising punch of the rear hand.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Hand and technique are fixed, and the author writes where the fist drops to first.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-rearUppercut` checks the right fist on the chin with the elbow bent 60 to 100 degrees. That the fist comes from below is not asked.
+The case `strike-row-rearUppercut` asks for the right fist on the chin from below, with the elbow bent 60 to 100 degrees.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.chainPunch
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the lead hand's vertical fist, played in alternation with `rearChainPunch`.
+It is the lead hand's fist along the midline, played in turn with `rearChainPunch`.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Hand and technique are fixed. The upright fist is the author's brace, since the technique itself selects only the surface.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-chainPunch` checks the order and the left fist on the sternum. The upright thumb and a chain of several punches are not asked.
+The case `strike-row-chainPunch` asks for the order and the left fist ahead onto the sternum, and `strike-chain-of-punches` for four punches in turn on one mark. The upright thumb is not asked; the repair is a promise on the hand's own axis.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.rearChainPunch
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rear hand's vertical fist that answers `chainPunch`.
+It is the rear hand's fist along the midline, which answers `chainPunch`.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Hand and technique are fixed, and the line down the centre is the author's target.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-rearChainPunch` checks the order and the right fist on the sternum.
+The case `strike-row-rearChainPunch` asks for the right fist ahead onto the sternum, and `strike-chain-of-punches` for four punches in turn on one mark. The upright thumb is not asked; the repair is a promise on the hand's own axis.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.backfist
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is a punch of the lead hand that lands the back of the hand.
+The back of the lead fist swings out from before the other shoulder.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The technique changes the surface to the hand's back, and the wrist's bend is the author's brace.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-backfist` checks the order and the skin of the left hand's back on the chin.
+The case `strike-row-backfist` asks for the back of the left hand on the chin, coming from the performer's right.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.hammerfist
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is a punch of the rear hand that comes down on the target.
+The rear fist falls from over the head.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The template fixes hand and technique, and the fall is written in the author's raised windup.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-hammerfist` checks the right fist on the sternum, an elbow bent 30 to 90 degrees and a fist lower at `impact` than at `chamber`. The little-finger side of the fist is not asked.
+The case `strike-row-hammerfist` asks for the right fist on the sternum, lower than at its chamber, with the elbow bent 30 to 90 degrees.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.palmHeel
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is a straight blow of the rear hand that lands the palm.
+The heel of the rear palm goes straight ahead with the hand open.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The technique changes the surface to the palm. The open fingers are a layer the author supplies.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-palmHeel` checks the right palm on the chin with the elbow bent 5 to 25 degrees. Open fingers are not asked.
+The case `strike-row-palmHeel` asks for the right palm ahead onto the chin and an elbow bent 5 to 25 degrees. The open hand is not asked; the repair is a promise on the fingers' bend.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.horizontalElbow
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rear arm's level elbow, thrown inside punching range.
+The rear elbow sweeps across the line.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Arm and technique are fixed, and the level line is in the author's windup and direction.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-horizontalElbow` checks the right elbow on the chin with the forearm folded past 120 degrees. A level path is not asked.
+The case `strike-row-horizontalElbow` asks for the right elbow on the chin from the right with the arm folded past 120 degrees.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.risingElbow
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rear arm's elbow driven upward.
+The rear elbow comes up under the target.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Arm and technique are fixed, and the author's windup below the target makes it rise.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-risingElbow` checks the right elbow on the chin with the forearm folded past 120 degrees. That the elbow climbs is not asked.
+The case `strike-row-risingElbow` asks for the right elbow on the chin from below with the arm folded past 120 degrees.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.descendingElbow
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rear arm's elbow brought down from above.
+The rear elbow comes down onto the target.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Arm and technique are fixed, and the raised windup is the author's.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-descendingElbow` checks the elbow on the chin, a forearm folded past 120 degrees and an elbow lower at `impact` than at `chamber`.
+The case `strike-row-descendingElbow` asks for the right elbow on the chin from above with the arm folded past 120 degrees.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.spinningElbow
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A `Base.support` on the author's contacts turns the trunk under the rear elbow, through the private `spinning` body that the turning kicks share.
+The body turns once on the ball of the front foot and the rear elbow arrives with the turn.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author gives the turn's side and the bearing contacts. Half a turn at the chamber and a full turn at the impact are what a spin means, and the pivot on the foot is the compiler's.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-spinningElbow` checks the elbow on the chin with the forearm folded past 120 degrees. The full turn of the body is not asked.
+The case `strike-row-spinningElbow` asks for one turn of the shoulders and the right elbow on the chin with the arm folded past 120 degrees.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.spinningBackfist
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The same turning support carries the back of the rear hand to the target.
+The body turns once on the ball of the front foot and the back of the rear fist arrives with the turn.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Turn side, contacts, windup and speeds are given, and the two trunk turns are fixed by the name.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-spinningBackfist` checks the right hand's back on the chin. The full turn of the body is not asked.
+The case `strike-row-spinningBackfist` asks for one turn of the shoulders and the back of the right hand on the chin.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.headbutt
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A close strike drives the forehead with no limb of its own, so arms may clinch in the author's body or layers.
+The forehead goes ahead from a head's radius behind its place.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Technique is fixed, and target, windup and speeds are the author's. The bend of neck and trunk is the compiler's.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-headbutt` checks the order and the forehead on the partner's nose bridge.
+The case `strike-row-headbutt` asks for the forehead ahead onto the bridge of the nose.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.sideKick
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the lead leg's foot strike with the heel to the side.
+The lead hip turns over the standing foot and the heel goes along the line.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg and technique are fixed, and the chamber, the line and the supporting foot are the author's.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-sideKick` checks the left heel on the abdomen with the left foot off the floor. Hips turned to the side are not asked.
+The case `strike-row-sideKick` asks for the left heel ahead onto the abdomen and the foot off the floor. The turned hip is not asked; the repair is a promise on the body's facing at `impact`.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.backKick
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rear leg's foot strike with the heel to the back.
+The body turns its back on the standing foot and the rear heel goes along the line.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg and technique are fixed. The turned body belongs to the author's `body`.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-backKick` checks the right heel on the abdomen with the right foot off the floor. A back turned to the target is not asked.
+The case `strike-row-backKick` asks for the right heel on the abdomen and the foot off the floor. The turned back is not asked; the repair is a promise on the body's facing at `impact`.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.hookKick
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the lead leg's heel drawn back across the target.
+The lead leg goes past the target and its heel comes back across it.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg and technique are fixed, and the hooking path is in the author's windup and direction.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-hookKick` checks the left heel on the abdomen with the left foot off the floor. The hooking path is not asked.
+The case `strike-row-hookKick` asks for the left heel on the abdomen, coming toward the performer's left, and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.crescentKick
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rear leg's sole swung across the target.
+The rear leg goes out and its sole sweeps in across the target.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg and technique are fixed, and the swing's start and direction are given by the author.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-crescentKick` checks the right sole on the abdomen with the right foot off the floor. The arc is not asked.
+The case `strike-row-crescentKick` asks for the right sole on the abdomen, coming toward the performer's left, and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.meiaLuaDeFrente
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is the rear crescent under its capoeira name, so a roda can name its own moves.
+It is capoeira's name for the crescent of the rear leg, played out of a ginga.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It fixes the same leg and technique as `crescentKick` and passes the rest.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-meiaLuaDeFrente` checks the right sole on the abdomen with the right foot off the floor. The arc is not asked.
+The case `strike-row-meiaLuaDeFrente` asks for the right sole on the abdomen, coming toward the performer's left, and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.armada
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is `spinningHookKick` under its capoeira name.
+It is capoeira's name for the spinning hook kick, played out of a ginga.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-All members pass through to the turning kick.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-armada` checks the right heel on the abdomen with the right foot off the floor. The full turn is not asked.
+The case `strike-row-armada` asks for one turn of the shoulders, the right heel on the abdomen and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.axeKick
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rear leg's heel that drops onto the target.
+The rear leg rises over the target and the heel falls onto it.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg and technique are fixed, and the height it falls from is the author's windup.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-axeKick` checks the right heel on the sternum, the foot off the floor and a heel lower at `impact` than at `chamber`.
+The case `strike-row-axeKick` asks for the right heel on the sternum from above and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.stomp
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rear foot's sole driven down onto something low.
+The rear knee rises and the sole goes down onto a target on the floor.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg and technique are fixed, and the lift before the stamp is the author's windup.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-stomp` checks the right sole on the partner's left instep and a sole lower at `impact` than at `chamber`.
+The case `strike-row-stomp` asks for the right sole on the partner's foot from above.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.legSweep
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the lead foot's sole swept low into a partner's foot.
+The lead sole reaps in close to the floor.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg and technique are fixed, and the low line is the author's windup and direction.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-legSweep` checks the left sole on the partner's right heel. The partner's fall belongs to another action and is not asked.
+The case `strike-row-legSweep` asks for the left sole on the partner's heel, coming toward the performer's right.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.spinningHookKick
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The turning support carries the rear leg's hook kick, and `armada` reuses it.
+The body turns once on the ball of the front foot and the rear heel comes across with the turn.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Turn side, contacts, windup and speeds are given, and the two trunk turns are fixed by the name.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-spinningHookKick` checks the right heel on the abdomen with the right foot off the floor. The full turn is not asked.
+The case `strike-row-spinningHookKick` asks for one turn of the shoulders, the right heel on the abdomen and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.roundKick
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rear leg's round kick with the shin.
+The rear shin comes round from a folded knee.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg and technique are fixed, and the turn of the hips is in the author's body.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-roundKick` checks the order and a right foot off the floor at `impact`. The shin on the abdomen is not asked.
+The cases `strike-row-roundKick` and `strike-row-roundKickSouthpaw`, one for each lead, ask for the order, the shin on the abdomen and the kicking foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.switchKick
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the round kick of the lead leg after the feet have changed places. The change itself is the author's footwork before it.
+It is the round kick of the lead leg.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg and technique are fixed and the other members pass through.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-switchKick` checks the order and a left foot off the floor at `impact`. The switch of the feet is not asked.
+The case `strike-row-switchKick` asks for the order, the left shin on the abdomen and the foot off the floor. The feet that change places first are neither played nor asked; the repair is a switch of the stance before the kick.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.pushKick
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the lead leg's push with the ball of the foot.
+The lead knee comes up and the ball of the foot pushes along the line.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg and technique are fixed, and the chamber, the line and the speeds are the author's.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-pushKick` checks the ball of the left foot on the abdomen with the foot off the floor.
+The case `strike-row-pushKick` asks for the ball of the left foot ahead onto the abdomen and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.teep
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It names the rear leg's push kick as Thai boxing does.
+It is the push kick of the rear leg.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Leg and technique are fixed and the other members pass through.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-teep` checks the ball of the right foot on the abdomen with the foot off the floor.
+The case `strike-row-teep` asks for the ball of the right foot ahead onto the abdomen and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.leadKnee
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is `knee` with the lead leg.
+It is the knee of the leg in front.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Only the leg is fixed.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-leadKnee` checks the left knee on the abdomen with the left foot off the floor.
+The case `strike-row-leadKnee` asks for the left knee on the abdomen from below and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.rearKnee
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-It is `knee` with the rear leg.
+It is the knee of the leg behind.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Only the leg is fixed.
+The name fixes the limb and the technique, whose authored form in degrees and the performer's own measures it brings. The target, the outcome, the lead and the pace are given, and a windup of the author's own replaces the form.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-rearKnee` checks the right knee on the abdomen with the right foot off the floor.
+The case `strike-row-rearKnee` asks for the right knee on the abdomen from below and the foot off the floor.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.jumpingSideKick
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A takeoff, a ballistic arc and a landing carry one weapon strike of the heel, and its events keep the names that every blow uses.
+Both feet push off, one strike of the heel plays over the flight to its top, and a landing absorbs the fall. A stand can follow.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Apex, feet, windup, speeds and landing seconds are given. The impact stands at the flight's own `apex` event, so the seconds in the air are the compiler's.
+The push of half a leg's length, the chamber in shares of the leg and the seconds are the kick's own unless given. The time of flight follows from the height and is the compiler's.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `strike-row-jumpingSideKick` checks launch, impact and recovery in order, the left heel on the abdomen and the right foot off the floor as well.
+The case `strike-row-jumpingSideKick` asks for the order, the left heel on the abdomen and a right foot off the floor at `impact`.
+
+Unproven: the cases are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
