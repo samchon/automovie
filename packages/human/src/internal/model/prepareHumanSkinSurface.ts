@@ -1,15 +1,18 @@
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieModelProducts,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanBodyAnatomyResolve } from "../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyAnatomySexOf } from "../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
 import { HUMAN_LOFT_PRESET } from "../profile-loft/HUMAN_LOFT_PRESET";
 import type { IHumanLoftPreset } from "../profile-loft/IHumanLoftPreset";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import { prepareHumanPersonField } from "../profile-loft/prepareHumanPersonField";
+import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
 import { registerHumanSurface } from "../skin-rig/registerHumanSurface";
@@ -19,8 +22,9 @@ import { humanFinding } from "./humanFinding";
 /**
  * Build the neutral body surface that one skin preparation binds and draws.
  *
- * The preset's drawing follows the bind stations of the same joint names and
- * takes the person's face.
+ * The trunk, the arms and the legs are drawn from the person's girths. The
+ * preset's head, hands and feet follow the bind stations of the same joint names
+ * and take the person's face.
  *
  * @param preset Sketches of the body. The package's own ones are the default.
  */
@@ -55,7 +59,10 @@ export function prepareHumanSkinSurface(
     // The lining of the mouth fits the person's own teeth and tongue.
     const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(preset, joints, sex, carry);
     return { success: true, value: registerHumanSurface({
-      surface: buildHumanSurface(preset, carry, { "mouth.sac": sketchHumanMouthSac(face.mouth) }),
+      surface: buildHumanSurface(preset, {
+        ...sketchHumanSkin(preset, joints, humanBodyAnatomyResolve(input.parameters), carry),
+        "mouth.sac": turn(sketchHumanMouthSac(face.mouth)),
+      }),
       face, skeleton, bind, sex, feet: input.parameters.extremities?.feet,
       options: { revision: identity, contact: construction.detail === "contact", ...(jaw && { jaw }) },
     }) };
@@ -67,4 +74,12 @@ export function prepareHumanSkinSurface(
         "a bind on which the loft preset forms one skin with its openings", error.message)],
     };
   }
+}
+
+/** Forward, up and right become left, up and forward. */
+function turn(
+  { rows, start, end, ...rest }: AutoMovieGeometryLoftAssembly.ISketch,
+): AutoMovieGeometryLoftAssembly.ISketch {
+  const move = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [-z, y, x];
+  return { ...rest, rows: rows.map((row) => row.map(move)), ...(start && { start: move(start) }), ...(end && { end: move(end) }) };
 }

@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanLoftPart } from "./IHumanLoftPart";
 import type { IHumanLoftPreset } from "./IHumanLoftPreset";
 import { placeHumanLoftPart } from "./placeHumanLoftPart";
 
@@ -8,9 +9,10 @@ import { placeHumanLoftPart } from "./placeHumanLoftPart";
  * Prepare the map from the skeleton a preset is drawn on to another one.
  *
  * Each line between two rig points of a part turns, moves and stretches as a
- * bone does. A place follows the bones whose drawn skin lies nearest to it. All
- * parts take the same map, so two of them that share one skin still share it on
- * every skeleton.
+ * bone does. A part on a single joint that no such line reaches, like the head,
+ * moves with its joint. A place follows the bones whose drawn skin lies nearest
+ * to it. All parts take the same map, so two of them that share one skin still
+ * share it on every skeleton.
  *
  * @param joints Joints of the other skeleton. The left side counts, and the right one reflects it.
  * @returns The new place of a point.
@@ -20,15 +22,21 @@ export function prepareHumanSkeletonField(
   joints: IHumanLoftPreset["joints"],
 ): (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
   const bones: IBone[] = [];
+  const single = ({ path }: IHumanLoftPart): boolean => path.every(({ joint }) => joint === path[0]!.joint);
+  const reached: Set<string> = new Set(
+    Object.values(parts).filter((part) => !single(part)).flatMap(({ path }) => path.map(({ joint }) => joint)));
   for (const name of Object.keys(parts)) {
     const { path, symmetric } = parts[name]!;
-    // A part on a single joint, like a nail, says nothing of how a bone turns.
-    if (path.every(({ joint }) => joint === path[0]!.joint)) continue;
+    const alone: boolean = single(parts[name]!);
+    // A nail follows the bone of its digit.
+    if (alone && reached.has(path[0]!.joint)) continue;
     const at = (from: IHumanLoftPreset["joints"], i: number): AutoMovieVector3Tuple =>
       V.add(from[path[i]!.joint]!, path[i]!.offset ?? NONE);
     const skin: readonly AutoMovieVector3Tuple[] = placeHumanLoftPart(parts[name]!, drawn).rows.flat();
     const own: (Omit<IBone, "tube"> & { readonly skin: AutoMovieVector3Tuple[] })[] = [];
-    for (let i = 1; i < path.length; ++i) {
+    // A joint alone neither turns nor stretches.
+    if (alone) own.push({ a: at(drawn, 0), start: at(joints, 0), from: UP, to: UP, long: 0, stretch: 1, skin: [] });
+    else for (let i = 1; i < path.length; ++i) {
       const [a, b] = [at(drawn, i - 1), at(drawn, i)];
       const line: AutoMovieVector3Tuple = V.sub(b, a);
       const drawnLength: number = V.norm(line);
@@ -57,12 +65,6 @@ export function prepareHumanSkeletonField(
         tube: { ...bone.tube, middle: reflect(middle), first: reflect(first), second: reflect(second) },
       });
     }
-  }
-  if (!bones.length) {
-    // Parts about single joints move with the first of them.
-    const { joint } = Object.values(parts)[0]!.path[0]!;
-    const way: AutoMovieVector3Tuple = V.sub(joints[joint]!, drawn[joint]!);
-    return (point) => V.add(point, way);
   }
   return (point) => {
     let [x, y, z, total] = [0, 0, 0, 0];
@@ -141,6 +143,7 @@ function tubeOf({ a, from }: Pick<IBone, "a" | "from">, skin: readonly AutoMovie
 }
 
 const NONE: AutoMovieVector3Tuple = [0, 0, 0];
+const UP: AutoMovieVector3Tuple = [0, 1, 0];
 
 /** Distance of a point from a line between two rig points. */
 function away(point: AutoMovieVector3Tuple, { a, from, long }: Pick<IBone, "a" | "from" | "long">): number {

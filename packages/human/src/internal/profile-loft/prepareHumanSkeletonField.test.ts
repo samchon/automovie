@@ -65,7 +65,27 @@ test("the tip beyond the last joint goes on like the bone before it", (): void =
   near(carry([90, 442, 0]), [90, 900, 458], 1);
 });
 
-test("parts about single joints move with the first of them", (): void => {
+test("a part on a single joint moves with it", (): void => {
   const carry = prepareHumanSkeletonField({ parts: { nail }, joints }, { ...joints, ankle: [93, 76, 5] });
-  near(carry([10, 20, 30]), [13, 16, 35], 1e-9);
+  near(carry([91, 80, 1]), [94, 76, 6], 1e-3);
+  near(carry([-91, 80, 1]), [-94, 76, 6], 1e-3);
+});
+
+test("a head that no bone reaches moves with its own joint and a nail with its digit", (): void => {
+  const own: IHumanLoftPreset["joints"] = { ...joints, head: [0, 1550, 10] };
+  const head: IHumanLoftPart = {
+    path: [{ joint: "head" }], front: [0, 0, 1], detail: 5, symmetric: "around",
+    profiles: [-80, 0, 80].map((y) => ({
+      plane: { type: "placed", origin: [0, y, 0], side: [-1, 0, 0], front: [0, 0, 1] },
+      points: Array.from({ length: 9 }, (_, i): readonly [number, number] =>
+        [80 * Math.sin(Math.PI * i / 8), 80 * Math.cos(Math.PI * i / 8)]),
+    })),
+  };
+  const place: IHumanLoftPreset["joints"] = { ...own, head: [0, 1650, -20], knee: [90, 480, 60], ankle: [90, 80, 5] };
+  const carry = prepareHumanSkeletonField({ parts: { ...parts, head }, joints: own }, place);
+  for (const [x, y, z] of [[80, 1550, 10], [0, 1630, 40], [-60, 1470, -40]] as AutoMovieVector3Tuple[])
+    near(carry([x, y, z]), [x, y + 100, z - 30], 0.01);
+  // The nail adds no bone of its own.
+  const bare = prepareHumanSkeletonField({ parts: { leg: parts.leg!, head }, joints: own }, place);
+  assert.deepEqual(carry([95, 85, 20]), bare([95, 85, 20]));
 });

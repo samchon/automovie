@@ -19,7 +19,7 @@ export function measureDrawnFoot(
 ): IDrawnFoot {
   const [left, up, forward]: AutoMovieVector3Tuple = joints.leftFoot!;
   const skin: AutoMovieVector3Tuple[] = Object.entries(parts)
-    .filter(([name]): boolean => /^leg$|toe$/.test(name))
+    .filter(([name]): boolean => /^foot$|toe$/.test(name))
     .flatMap(([, part]): AutoMovieVector3Tuple[] => placeHumanLoftPart(part, joints).rows.flat())
     .filter(([, y]): boolean => y < up);
   /** Middle and width of the foot over a stretch of its length. */

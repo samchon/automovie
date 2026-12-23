@@ -1,24 +1,26 @@
-import type { IAutoMovieMark, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieMark, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene, IAutoMovieRenderDrawSubject } from "@automovie/render";
 
+import { humanSternoclavicularOf } from "../internal/arm/sternoclavicular/humanSternoclavicularOf";
+import { humanBodyAnatomyResolve } from "../internal/body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { HUMAN_LOFT_PRESET } from "../internal/profile-loft/HUMAN_LOFT_PRESET";
 import type { IHumanLoftPreset } from "../internal/profile-loft/IHumanLoftPreset";
 import type { IHumanSurface } from "../internal/profile-loft/IHumanSurface";
 import { buildHumanSurface } from "../internal/profile-loft/buildHumanSurface";
-import { placeHumanLoftPart } from "../internal/profile-loft/placeHumanLoftPart";
-import { simplifyHumanLoftPreset } from "../internal/profile-loft/simplifyHumanLoftPreset";
+import { sketchHumanSkin } from "../internal/profile-loft/sketchHumanSkin";
+import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
 
+type ISketches = Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>>;
+
 /**
- * The drawn body of the loft preset in clay, on its own joints, for
- * `automovie capture --module src/executable/shapeSubjects.ts`.
+ * The skin of the woman of `F1_PARAMETERS` in clay, on the joints of the loft
+ * preset, for `automovie capture --module src/executable/shapeSubjects.ts`.
  *
  * `shape` meshes every part. The others mesh the named parts alone, which shows
- * a corrected region sooner. With `simple.` in front the preset is first redrawn
- * with the fewest points that hold its curves, and with `eighth.`, `quarter.` or
- * `half.` those within that share of a cell. Every part of the skin is one
- * drawn object with the part's name. The caption counts vertices, open edges and
- * the Euler number.
+ * a corrected region sooner. Every part of the skin is one drawn object with the
+ * part's name. The caption counts vertices, open edges and the Euler number.
  *
  * World axes are left, up and forward in metres, so a sketch coordinate is a
  * camera coordinate. The marks `sketch` draw the left sketches as
@@ -26,47 +28,36 @@ import { buildExplicitModelScene } from "./buildExplicitModelScene";
  * `<part>/<sketch>/<point>`.
  */
 export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
-  const draw = (
-    prefix: string, preset: (parts: readonly string[]) => IHumanLoftPreset,
-  ): [string, IAutoMovieRenderDrawSubject][] => Object.entries(REGIONS).map(([name, parts]) => {
-    const id: string = `${prefix}${name}`;
-    return [id, { create: async (): Promise<IAutoMovieRenderDrawScene> => drawShape(id, parts, preset(parts)) }];
-  });
-  return Object.fromEntries([
-    ...draw("", () => HUMAN_LOFT_PRESET),
-    ...SIMPLER.flatMap(([prefix, deviation]) => draw(prefix, (names) => ({
-      ...HUMAN_LOFT_PRESET,
-      parts: simplifyHumanLoftPreset({
-        ...HUMAN_LOFT_PRESET,
-        parts: Object.fromEntries(Object.entries(HUMAN_LOFT_PRESET.parts).filter(([name]) => names.includes(name))),
-      }, deviation),
-    }))),
-  ]);
+  const sketches: ISketches = sketchDrawnHuman();
+  return Object.fromEntries(Object.entries(REGIONS).map(([id, parts]) =>
+    [id, { create: async (): Promise<IAutoMovieRenderDrawScene> => drawShape(id, parts, sketches) }]));
 }
 
-/** Prefixes of the simplified subjects and their deviations in cells. */
-const SIMPLER: readonly (readonly [string, number | undefined])[] = [
-  ["simple.", undefined], ["eighth.", 1 / 8], ["quarter.", 1 / 4], ["half.", 1 / 2],
-];
+function sketchDrawnHuman(): ISketches {
+  const { joints } = HUMAN_LOFT_PRESET;
+  const body: ReturnType<typeof humanBodyAnatomyResolve> = humanBodyAnatomyResolve(F1_PARAMETERS);
+  const [left, up, ahead] = joints.leftUpperArm!;
+  const [forward, height, lateral] = humanSternoclavicularOf(body, [ahead, up, left]);
+  return sketchHumanSkin(HUMAN_LOFT_PRESET, { ...joints, leftShoulder: [lateral, height, forward] }, body, (point) => point);
+}
 
 const HEAD: readonly string[] = ["head", "ear", "lids", "globe", "nostril", "lips", "lipSlit"];
 const DIGITS: readonly string[] = ["thumb", "index", "middle", "ring", "pinky"];
 const TOES: readonly string[] = ["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"];
 
 const REGIONS: Readonly<Record<string, readonly string[]>> = {
-  shape: Object.keys(HUMAN_LOFT_PRESET.parts),
+  shape: ["trunk", "arm", "leg", ...Object.keys(HUMAN_LOFT_PRESET.parts).filter((name) => !["hand", "foot"].includes(name))],
   "shape.head": HEAD,
-  "shape.torso": ["trunk", "head", "arm", "armpit", "leg"],
+  "shape.torso": ["trunk", "head", "arm", "leg"],
   "shape.hand": ["arm", ...DIGITS.flatMap((name) => [name, `${name}Nail`, `${name}Web`])],
   "shape.foot": ["leg", ...TOES.flatMap((name) => [name, `${name}Nail`])],
 };
 
-function drawShape(id: string, names: readonly string[], preset: IHumanLoftPreset): IAutoMovieRenderDrawScene {
-  const kept: ReadonlySet<string> = new Set(names.filter((name) => preset.parts[name]));
-  const surface: IHumanSurface = buildHumanSurface({ ...preset, assembly: keep(preset.assembly, kept)! });
-  const marks: IAutoMovieMark[] = [...kept].flatMap((name) => markSketches(name, preset));
-  const drawn: number = [...kept].reduce((sum, name) =>
-    sum + preset.parts[name]!.profiles.reduce((all, { points }) => all + points.length, 0), 0);
+function drawShape(id: string, names: readonly string[], sketches: ISketches): IAutoMovieRenderDrawScene {
+  const kept: ReadonlySet<string> = new Set(names.filter((name) => sketches[name]));
+  const surface: IHumanSurface = buildHumanSurface({ assembly: keep(HUMAN_LOFT_PRESET.assembly, kept)! }, sketches);
+  const marks: IAutoMovieMark[] = [...kept].flatMap((name) => markSketches(name, sketches[name]!.rows));
+  const drawn: number = [...kept].reduce((sum, name) => sum + sketches[name]!.rows.flat().length, 0);
   return {
     ...buildExplicitModelScene(modelOf(id, surface)),
     marks: (): readonly IAutoMovieMark[] => marks,
@@ -125,8 +116,8 @@ function describe({ owners, indices }: IHumanSurface): string {
   return `${owners.length} vertices, ${open} open edges, Euler ${owners.length - edges.size + indices.length / 3}`;
 }
 
-function markSketches(name: string, { parts, joints }: IHumanLoftPreset): IAutoMovieMark[] {
-  return placeHumanLoftPart(parts[name]!, joints).rows.flatMap((row, i) => {
+function markSketches(name: string, rows: readonly (readonly AutoMovieVector3Tuple[])[]): IAutoMovieMark[] {
+  return rows.flatMap((row, i) => {
     const points: number[][] = row.map((point) => point.map((v) => v / 1000));
     return [
       {

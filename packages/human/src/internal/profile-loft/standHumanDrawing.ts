@@ -10,16 +10,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { humanSternoclavicularOf } from "../arm/sternoclavicular/humanSternoclavicularOf";
 import type { IHumanLoftPreset } from "./IHumanLoftPreset";
 
 /**
  * Stand a person on the joints a body is drawn on, so its skin is the drawing.
  *
  * The drawing names most joints. The jaw takes the hinge axis of the face's own
- * landmarks. The others, the inner end of the clavicle, the middle of the foot
- * and the last joints of the toes, keep the way that the other skeleton gives
- * them between the drawn joints beside them. ESTIMATE: no survey relates them
- * to the drawn joints.
+ * landmarks. The clavicle meets the breastbone at the person's own notch. The
+ * others, the middle of the foot and the last joints of the toes, keep the way
+ * that the other skeleton gives them between the drawn joints beside them.
+ * ESTIMATE: no survey relates them to the drawn joints.
  *
  * @param bones Bones of a person of the same names, in the calibration frame:
  *   millimetres forward, up and left.
@@ -60,7 +61,9 @@ export function standHumanDrawing(
   const eye: AutoMovieVector3Tuple = read(placed, "leftEye");
   ends.set("leftEye", V.add(eye, V.sub(read(goals, "leftEye"), read(known, "leftEye"))));
 
-  placed.set("leftShoulder", between("neck", "leftUpperArm")(read(known, "leftShoulder")));
+  const [forward, height, lateral] = humanSternoclavicularOf(
+    { suprasternaleHeight: read(known, "leftShoulder")[1] }, back(read(placed, "leftUpperArm")));
+  placed.set("leftShoulder", [lateral, height, forward]);
   placed.set("leftScapula", read(placed, "leftUpperArm"));
   const foot: ReturnType<typeof beside> = between("leftFoot", "leftToe2Proximal");
   placed.set("leftSubtalar", read(placed, "leftFoot"));

@@ -1,0 +1,104 @@
+import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
+import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
+import { M_AVERAGE_PARAMETERS } from "../../../executable/M_AVERAGE_PARAMETERS";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
+import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
+import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
+import type { HumanLimbTape } from "./HumanLimbTape";
+import type { IHumanLimbForm } from "./IHumanLimbForm";
+import type { IHumanLimbTube } from "./IHumanLimbTube";
+import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
+import { tapeHumanSkin } from "./tapeHumanSkin";
+
+type IBody = Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>;
+
+const PEOPLE: Readonly<Record<string, IBody>> = {
+  F1: humanBodyAnatomyResolve(F1_PARAMETERS),
+  "average woman": humanBodyAnatomyResolve(F_AVERAGE_PARAMETERS),
+  "average man": humanBodyAnatomyResolve(M_AVERAGE_PARAMETERS),
+};
+
+/** Plain bones of about a person's lengths, in millimetres. */
+const LIMBS: Readonly<Record<string, readonly [IHumanLimbForm, readonly AutoMovieVector3Tuple[]]>> = {
+  trunk: [HUMAN_TRUNK_FORM, [[0, 900, 0], [0, 1010, 10], [0, 1140, -10], [0, 1390, -10], [0, 1490, 20]]],
+  arm: [HUMAN_ARM_FORM, [[20, 1410, 0], [160, 1360, -20], [290, 1130, -20], [380, 920, 30]]],
+  leg: [HUMAN_LEG_FORM, [[85, 880, 0], [90, 480, 0], [90, 80, -20]]],
+};
+
+const near = (actual: number, expected: number, tolerance: number, message: string): void =>
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} is not ${expected}`);
+
+/** Tape round a tube, read from the points of its skin. */
+function tapeOf(tube: IHumanLimbTube, place: number, [side, front]: readonly [number, number]): number {
+  const frame: ReturnType<IHumanLimbTube["frame"]> = tube.frame(place);
+  return tapeHumanSkin((direction) => {
+    const off: AutoMovieVector3Tuple = V.sub(tube.at(place, direction), frame.origin);
+    return Math.hypot(V.dot(off, frame.side) - side, V.dot(off, frame.front) - front);
+  });
+}
+
+/** Middle of the skin at a place: half way between two opposite points. */
+function middleOf(tube: IHumanLimbTube, place: number): [number, number] {
+  const { origin, side, front } = tube.frame(place);
+  const [a, b]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [tube.at(place, 0), tube.at(place, 90)];
+  return [V.dot(V.sub(b, origin), side), V.dot(V.sub(a, origin), front)];
+}
+
+describe.each(Object.entries(LIMBS))("the %s", (_, [form, joints]): void => {
+  const lay = (body: IBody): IHumanLimbTube => prepareHumanLimbTube(form, joints, [0, 0, 1], body);
+  /** Girths that the form takes from the person as they are, with their places. */
+  const given: (readonly [HumanLimbTape, number])[] = form.stations.flatMap(({ place, girth }) => {
+    const shares: [string, number][] = Object.entries(girth);
+    return shares.length === 1 && shares[0]![1] === 1 ? [[shares[0]![0] as HumanLimbTape, place] as const] : [];
+  });
+
+  test.each(Object.entries(PEOPLE))("has every given girth of %s", (_name, body): void => {
+    assert.ok(given.length > 0);
+    const tube: IHumanLimbTube = lay(body);
+    for (const [tape, place] of given) near(tapeOf(tube, place, middleOf(tube, place)), body[tape], 0.05, tape);
+  });
+
+  test("changes one given girth without the others", (): void => {
+    const body: IBody = PEOPLE["average woman"]!;
+    for (const [changed] of given)
+      for (const step of [-10, 10]) {
+        const tube: IHumanLimbTube = lay({ ...body, [changed]: body[changed] + step });
+        for (const [tape, place] of given)
+          near(tapeOf(tube, place, middleOf(tube, place)), body[tape] + (tape === changed ? step : 0), 0.05, `${tape} with ${changed}`);
+      }
+  });
+
+  test("keeps its shape when every girth grows alike", (): void => {
+    const body: IBody = PEOPLE.F1!;
+    const wide: IBody = Object.fromEntries(Object.entries(body).map(([name, size]) => [name, 1.2 * size])) as unknown as IBody;
+    const [one, other]: [IHumanLimbTube, IHumanLimbTube] = [lay(body), lay(wide)];
+    for (const { place } of form.stations)
+      for (let direction: number = 0; direction < 360; direction += 30) {
+        const { origin } = one.frame(place);
+        const grown: AutoMovieVector3Tuple = V.add(origin, V.scale(V.sub(one.at(place, direction), origin), 1.2));
+        near(V.norm(V.sub(other.at(place, direction), grown)), 0, 0.02, `${place} at ${direction}`);
+      }
+  });
+
+  test("finds the place of its own skin", (): void => {
+    const tube: IHumanLimbTube = lay(PEOPLE.F1!);
+    for (const { place } of form.stations) {
+      if (place <= form.reach.from || place >= form.reach.to) continue;
+      for (let direction: number = 0; direction < 360; direction += 45) {
+        const { origin, side, front } = tube.frame(place);
+        const [x, y] = middleOf(tube, place);
+        // Close to the middle no two sections meet.
+        const inner: AutoMovieVector3Tuple = V.combine([[1, origin], [x / 2, side], [y / 2, front]]);
+        near(tube.placeOf(inner)!, place, 1e-4, "place");
+        near(tube.over(tube.at(place, direction), place), 0, 1e-6, "over");
+      }
+    }
+    assert.equal(tube.placeOf(V.add(joints[0]!, V.scale(V.sub(joints[0]!, joints[1]!), 5))), null);
+  });
+});

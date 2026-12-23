@@ -1,0 +1,77 @@
+import type { IHumanLimbForm } from "./IHumanLimbForm";
+
+/**
+ * Trunk from the crotch to the neck round the pelvis, the lumbar and thoracic spine and the neck.
+ *
+ * ESTIMATE: the places are those of the named muscles and bones. The shares
+ * were fitted to the skin of one woman and stand for every adult until more
+ * bodies are fitted.
+ */
+export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
+  stations: [
+    { place: -0.74, girth: { hipCircumference: 0.5796 }, ratio: 0.4004, square: 0.1998, side: 0, front: -0.3181 },
+    { place: -0.6, girth: { hipCircumference: 0.8477 }, ratio: 0.64, square: -0.0637, side: 0, front: -0.2598 },
+    { place: -0.4, girth: { hipCircumference: 0.9981 }, ratio: 0.7206, square: 0.0564, side: 0, front: -0.1436 },
+    { place: -0.1, girth: { hipCircumference: 0.9815 }, ratio: 0.8142, square: 0.0677, side: 0, front: -0.0436 },
+    { place: 0.5, girth: { hipCircumference: 0.5172, waistCircumference: 0.5005 }, ratio: 0.6828, square: 0.0078, side: 0, front: 0.0192 },
+    { place: 1.12, girth: { waistCircumference: 1 }, ratio: 0.7869, square: 0.0079, side: 0, front: -0.0134 },
+    { place: 1.6, girth: { underbustCircumference: 1 }, ratio: 0.9059, square: 0.0231, side: 0, front: -0.0346 },
+    { place: 1.82, girth: { chestCircumference: 1 }, ratio: 1.0675, square: 0.0813, side: 0, front: 0.0025 },
+    { place: 2.3, girth: { underbustCircumference: 0.7383, neckBaseCircumference: 0.7951 }, ratio: 0.7866, square: 0.0892, side: 0, front: -0.0771 },
+    { place: 2.65, girth: { underbustCircumference: 0.4093, neckBaseCircumference: 1.4325 }, ratio: 0.6847, square: 0.0321, side: 0, front: -0.1278 },
+    { place: 2.95, girth: { neckBaseCircumference: 1.4853 }, ratio: 0.4716, square: -0.1198, side: 0, front: -0.2101 },
+    { place: 3.15, girth: { neckBaseCircumference: 0.6416, neckCircumference: 0.5133 }, ratio: 0.4992, square: -0.1198, side: 0, front: -0.2267 },
+    { place: 3.4, girth: { neckCircumference: 1 }, ratio: 0.6534, square: -0.0546, side: 0, front: -0.1051 },
+    { place: 3.75, girth: { neckCircumference: 0.9252 }, ratio: 0.9398, square: -0.0821, side: 0, front: 0.0717 },
+    { place: 4.1, girth: { neckCircumference: 0.8975 }, ratio: 0.9781, square: -0.1197, side: 0, front: 0.1696 },
+  ],
+  swellings: {
+    mons: { place: -0.359, direction: 90, height: 0.034, above: 0.24, below: 0.166, width: 23.8 },
+    inguinalCrease: { place: -0.271, direction: 50.1, height: -0.0687, above: 0.275, below: 0.13, width: 10.8, paired: true },
+    trochanter: { place: -0.38, direction: 20.1, height: 0.292, above: 0.172, below: 0.727, width: 20.6, paired: true },
+    hipDip: { place: 0.38, direction: 334.7, height: -0.0258, above: 0.4, below: 0.23, width: 16, paired: true },
+    buttock: { place: -0.223, direction: 306.9, height: 0.0745, above: 0.226, below: 0.577, width: 22.7, paired: true },
+    glutealCleft: { place: -0.24, direction: 270, height: -0.0845, above: 0.698, below: 0.238, width: 7 },
+    sacralDimple: { place: 0.52, direction: 306.7, height: -0.0776, above: 0.229, below: 0.24, width: 17.6, paired: true },
+    iliacCrest: { place: 0.698, direction: 68.6, height: 0.0727, above: 0.224, below: 0.215, width: 34.2, paired: true },
+    flank: { place: 0.47, direction: 322, height: 0.1909, above: 0.455, below: 0.322, width: 35.2, paired: true },
+    belly: { place: 0.42, direction: 90, height: 0.0904, above: 0.263, below: 0.372, width: 60.8 },
+    navel: { place: 0.863, direction: 90, height: -0.0686, above: 0.068, below: 0.075, width: 9.4 },
+    lineaAlba: { place: 1.33, direction: 90, height: -0.0363, above: 0.6, below: 0.299, width: 14.2 },
+    lineaSemilunaris: { place: 1.07, direction: 44.4, height: -0.0518, above: 0.438, below: 0.178, width: 15, paired: true },
+    waistHollow: { place: 0.92, direction: 338, height: 0.0308, above: 0.24, below: 0.114, width: 24, paired: true },
+    lateralWaist: { place: 0.828, direction: 9.5, height: 0.0614, above: 0.185, below: 0.24, width: 30.1, paired: true },
+    costalArch: { place: 1.363, direction: 66.9, height: 0.0561, above: 0.19, below: 0.123, width: 25.1, paired: true },
+    breast: { place: 1.894, direction: 32, height: 1.3787, over: ["chestCircumference", "underbustCircumference"], above: 0.237, below: 0.329, width: 19.1, paired: true },
+    breastFold: { place: 1.66, direction: 51.8, height: -1.5572, over: ["chestCircumference", "underbustCircumference"], above: 0.095, below: 0.14, width: 26.4, paired: true },
+    cleavage: { place: 1.86, direction: 90, height: -1.6186, over: ["chestCircumference", "underbustCircumference"], above: 0.197, below: 0.331, width: 16.2 },
+    pectoralTail: { place: 2.13, direction: 16.2, height: 0.04, above: 0.156, below: 0.117, width: 10.8, paired: true },
+    sternum: { place: 2.433, direction: 90, height: -0.0044, above: 0.425, below: 0.322, width: 10.3 },
+    notch: { place: 2.828, direction: 90, height: -0.0456, above: 0.16, below: 0.16, width: 9.6 },
+    clavicle: { place: 2.78, direction: 45.1, height: 0.0582, above: 0.12, below: 0.12, width: 35, paired: true },
+    clavicularHollow: { place: 2.888, direction: 18, height: -0.107, above: 0.12, below: 0.14, width: 12, paired: true },
+    spinalFurrowLower: { place: 1.2, direction: 274.5, height: -0.0878, above: 0.354, below: 1.199, width: 11.5, paired: true },
+    spinalFurrowUpper: { place: 2.18, direction: 286.9, height: -0.133, above: 0.897, below: 0.998, width: 20.8, paired: true },
+    latissimus: { place: 1.842, direction: 343.9, height: 0.2433, above: 0.316, below: 0.286, width: 24.7, paired: true },
+    scapula: { place: 2.234, direction: 340.7, height: 0.199, above: 0.27, below: 0.6, width: 17.2, paired: true },
+    scapularSpine: { place: 2.55, direction: 338.3, height: 0.1134, above: 0.136, below: 0.138, width: 13.2, paired: true },
+    trapezius: { place: 2.793, direction: 320.3, height: 0.0704, above: 0.4, below: 0.161, width: 16.3, paired: true },
+    shoulder: { place: 2.6, direction: 5.7, height: 0.5536, above: 0.26, below: 0.26, width: 17.3, paired: true },
+    vertebraProminens: { place: 3.02, direction: 270, height: 0.0192, above: 0.061, below: 0.155, width: 11.2 },
+    sternomastoid: { place: 3.099, direction: 63.1, height: 0.3104, above: 0.24, below: 0.4, width: 32, paired: true },
+    buttockSide: { place: 0.03, direction: 349.9, height: 0.1282, above: 0.361, below: 0.524, width: 29.4, paired: true },
+    breastLowerPole: { place: 1.681, direction: 51.8, height: 1.9264, over: ["chestCircumference", "underbustCircumference"], above: 0.082, below: 0.16, width: 17.7, paired: true },
+    larynx: { place: 3.394, direction: 90, height: 0.2836, above: 0.4, below: 0.364, width: 35.2 },
+    nuchalFurrow: { place: 3.22, direction: 270, height: -0.2023, above: 0.6, below: 0.6, width: 22.6 },
+    glutealFold: { place: -0.59, direction: 276, height: -0.2068, above: 0.24, below: 0.188, width: 25.6, paired: true },
+    axillaryFold: { place: 2.305, direction: 18.3, height: 0.1586, above: 0.213, below: 0.232, width: 17.6, paired: true },
+    sternomastoidUpper: { place: 3.52, direction: 35.8, height: 0.1424, above: 0.699, below: 0.565, width: 22.1, paired: true },
+    throatHollow: { place: 3.068, direction: 90, height: -0.076, above: 0.101, below: 0.4, width: 25.6 },
+    trapeziusUpper: { place: 3.27, direction: 280, height: 0.163, above: 0.359, below: 0.374, width: 18.5, paired: true },
+    infraclavicularFossa: { place: 2.7, direction: 22.5, height: -0.1062, above: 0.123, below: 0.131, width: 8.4, paired: true },
+    deltopectoralGroove: { place: 2.46, direction: 48, height: -0.0033, above: 0.076, below: 0.296, width: 15.1, paired: true },
+  },
+  reach: {
+    from: -0.76, root: -0.46, tip: 3.45, to: 4, sides: true, depth: 0.153, near: 0.057,
+  },
+};

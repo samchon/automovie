@@ -1,38 +1,21 @@
 import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLoftPreset } from "./IHumanLoftPreset";
 import type { IHumanSurface } from "./IHumanSurface";
 import { keepOuterSkin } from "./keepOuterSkin";
-import { placeHumanLoftPart } from "./placeHumanLoftPart";
 
 /**
- * Build the skin of one person: loft every part through its own sketches, join
- * and cut the parts, and mesh the result once.
+ * Build the skin of one person: loft every part through its sketches, join and
+ * cut the parts, and mesh the result once.
  *
- * @param carry New place of each drawn point on the person. Without it the drawn body is built.
- * @param own Parts of the assembly that stand on the person already, in millimetres of the skin's axes.
+ * @param sketches Every part that the assembly names, on the person, in millimetres: left, up and forward.
  */
 export function buildHumanSurface(
-  { parts, assembly, joints }: Pick<IHumanLoftPreset, "parts" | "assembly" | "joints">,
-  carry: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = (point) => point,
-  own: Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>> = {},
+  { assembly }: Pick<IHumanLoftPreset, "assembly">, sketches: Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>>,
 ): IHumanSurface {
-  const sketches: Map<string, AutoMovieGeometryLoftAssembly.ISketch> = new Map();
-  const add = (
-    name: string, { rows, start, end, ...rest }: AutoMovieGeometryLoftAssembly.ISketch,
-    move: (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple,
-  ): void => {
-    sketches.set(name, {
-      ...rest, rows: rows.map((row) => row.map(move)), ...(start && { start: move(start) }), ...(end && { end: move(end) }),
-    });
-  };
-  for (const name of Object.keys(parts)) add(name, placeHumanLoftPart(parts[name]!, joints), carry);
-  // Forward, up and right become left, up and forward.
-  for (const name of Object.keys(own)) add(name, own[name]!, ([x, y, z]) => [-z, y, x]);
   const compose = (node: IHumanLoftPreset.INode, mirrored: boolean): AutoMovieGeometryLoftAssembly.INode => {
     if (typeof node === "string") {
-      const sketch: AutoMovieGeometryLoftAssembly.ISketch | undefined = sketches.get(node);
+      const sketch: AutoMovieGeometryLoftAssembly.ISketch | undefined = sketches[node];
       if (!sketch) throw new RangeError(`Missing part: ${node}`);
       return { type: "part", name: mirrored ? `${node}.right` : node, sketch, mirrored };
     }

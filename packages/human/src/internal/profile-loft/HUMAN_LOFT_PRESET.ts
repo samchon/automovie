@@ -1,17 +1,16 @@
 import type { IHumanLoftPreset } from "./IHumanLoftPreset";
-import { HUMAN_LOFT_ARM } from "./preset/HUMAN_LOFT_ARM";
-import { HUMAN_LOFT_ARMPIT } from "./preset/HUMAN_LOFT_ARMPIT";
 import { HUMAN_LOFT_BIGTOE } from "./preset/HUMAN_LOFT_BIGTOE";
 import { HUMAN_LOFT_BIGTOE_NAIL } from "./preset/HUMAN_LOFT_BIGTOE_NAIL";
 import { HUMAN_LOFT_EAR } from "./preset/HUMAN_LOFT_EAR";
+import { HUMAN_LOFT_FOOT } from "./preset/HUMAN_LOFT_FOOT";
 import { HUMAN_LOFT_GLOBE } from "./preset/HUMAN_LOFT_GLOBE";
+import { HUMAN_LOFT_HAND } from "./preset/HUMAN_LOFT_HAND";
 import { HUMAN_LOFT_HEAD } from "./preset/HUMAN_LOFT_HEAD";
 import { HUMAN_LOFT_INDEX } from "./preset/HUMAN_LOFT_INDEX";
 import { HUMAN_LOFT_INDEXTOE } from "./preset/HUMAN_LOFT_INDEXTOE";
 import { HUMAN_LOFT_INDEXTOE_NAIL } from "./preset/HUMAN_LOFT_INDEXTOE_NAIL";
 import { HUMAN_LOFT_INDEX_NAIL } from "./preset/HUMAN_LOFT_INDEX_NAIL";
 import { HUMAN_LOFT_INDEX_WEB } from "./preset/HUMAN_LOFT_INDEX_WEB";
-import { HUMAN_LOFT_LEG } from "./preset/HUMAN_LOFT_LEG";
 import { HUMAN_LOFT_LIDS } from "./preset/HUMAN_LOFT_LIDS";
 import { HUMAN_LOFT_LIPS } from "./preset/HUMAN_LOFT_LIPS";
 import { HUMAN_LOFT_LIP_SLIT } from "./preset/HUMAN_LOFT_LIP_SLIT";
@@ -33,13 +32,13 @@ import { HUMAN_LOFT_RING_WEB } from "./preset/HUMAN_LOFT_RING_WEB";
 import { HUMAN_LOFT_THUMB } from "./preset/HUMAN_LOFT_THUMB";
 import { HUMAN_LOFT_THUMB_NAIL } from "./preset/HUMAN_LOFT_THUMB_NAIL";
 import { HUMAN_LOFT_THUMB_WEB } from "./preset/HUMAN_LOFT_THUMB_WEB";
-import { HUMAN_LOFT_TRUNK } from "./preset/HUMAN_LOFT_TRUNK";
 
 /**
- * Sketches of one adult body in its rest posture. These coordinates are the
- * only source of the shape. They describe that single body and no population.
- * They stand on rig points, so another skeleton carries them along. Parts with
- * a reflection hold the left side only.
+ * Sketches of the head, a hand and a foot of one adult in the rest posture, and
+ * how all parts of the skin join. The trunk, the arm and the leg are drawn from
+ * the person's girths (`sketchHumanBody`). The sketches stand on rig points, so
+ * another skeleton carries them along. Parts with a reflection hold the left
+ * side only.
  */
 export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
   joints: {
@@ -116,19 +115,18 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
     gonion: [55.12, 1508, 12],
   },
   parts: {
-    arm: HUMAN_LOFT_ARM,
-    armpit: HUMAN_LOFT_ARMPIT,
     bigtoe: HUMAN_LOFT_BIGTOE,
     bigtoeNail: HUMAN_LOFT_BIGTOE_NAIL,
     ear: HUMAN_LOFT_EAR,
+    foot: HUMAN_LOFT_FOOT,
     globe: HUMAN_LOFT_GLOBE,
+    hand: HUMAN_LOFT_HAND,
     head: HUMAN_LOFT_HEAD,
     index: HUMAN_LOFT_INDEX,
     indexNail: HUMAN_LOFT_INDEX_NAIL,
     indexWeb: HUMAN_LOFT_INDEX_WEB,
     indextoe: HUMAN_LOFT_INDEXTOE,
     indextoeNail: HUMAN_LOFT_INDEXTOE_NAIL,
-    leg: HUMAN_LOFT_LEG,
     lids: HUMAN_LOFT_LIDS,
     lipSlit: HUMAN_LOFT_LIP_SLIT,
     lips: HUMAN_LOFT_LIPS,
@@ -150,12 +148,12 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
     thumb: HUMAN_LOFT_THUMB,
     thumbNail: HUMAN_LOFT_THUMB_NAIL,
     thumbWeb: HUMAN_LOFT_THUMB_WEB,
-    trunk: HUMAN_LOFT_TRUNK,
   },
   // Skins join within the finest cell of the coarser one. A narrower join lies
-  // below what the mesh can show and breaks into specks.
+  // below what the mesh can show and breaks into specks. The limbs join the trunk
+  // more widely, as the folds of the armpit and the groin do.
   assembly: {
-    type: "union", radius: 5.6,
+    type: "union", radius: 20,
     children: [
       "trunk",
       {
@@ -201,8 +199,6 @@ export const HUMAN_LOFT_PRESET: IHumanLoftPreset = {
           type: "union", radius: 5.6,
           children: [
             "arm",
-            // The skin in the fold between the arm and the trunk is drawn here alone.
-            "armpit",
             {
               type: "union", radius: 2.8,
               children: [

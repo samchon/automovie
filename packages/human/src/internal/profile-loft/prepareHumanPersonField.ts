@@ -23,12 +23,16 @@ type IMove = (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
 export function prepareHumanPersonField(
   preset: IHumanLoftPreset, joints: IHumanLoftPreset["joints"], parameters: IAutoMovieHumanParameters,
 ): IMove {
-  const bones: IMove = prepareHumanSkeletonField(preset, joints);
+  // The skull is one solid and the eyes are what shows of its place. Skeletons
+  // differ in where they put the joint of the head, so its parts move with the eyes.
+  const [from, to]: readonly (AutoMovieVector3Tuple | undefined)[] = [preset.joints.leftEye, joints.leftEye];
+  const { head } = preset.joints;
+  const bones: IMove = prepareHumanSkeletonField(preset, from && to && head
+    ? { ...joints, head: [head[0], head[1] + to[1] - from[1], head[2] + to[2] - from[2]] } : joints);
   const face: IMove = prepareFace(preset, joints, bones,
     placeHumanFace(preset, joints, parameters, humanBodyAnatomyResolve(parameters)));
 
   // An eyeball has one size. The skin next to it slides over it with the lids and keeps its distance from the middle of it.
-  const [from, to]: readonly (AutoMovieVector3Tuple | undefined)[] = [preset.joints.leftEye, joints.leftEye];
   if (!from || !to) return (point) => face(bones(point));
   // The distances count from where the map itself takes the middle, so a small rest of the map there moves no lid.
   const middle: AutoMovieVector3Tuple = face(bones(from));
