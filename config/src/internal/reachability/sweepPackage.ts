@@ -40,7 +40,7 @@ export function sweepPackage(project: Project, root: string, name: string, apply
     imports.set(file, targets);
   }
   const result: IUnusedFiles = classifyUnusedFiles(
-    [...sources.keys()].sort(),
+    [...sources.keys()].sort((a: string, b: string): number => (a < b ? -1 : 1)),
     imports,
     [...manifest.entries, ...manifest.bins].map((entry: string): string => `src/${entry}`),
   );

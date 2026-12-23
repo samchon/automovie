@@ -1,5 +1,5 @@
 import { type GCProfiler, getHeapStatistics } from "node:v8";
-import { type RunnerTestSuite, type TestContext, afterAll, afterEach } from "vitest";
+import { type RunnerTestFile, type TestContext, TestRunner, afterAll, afterEach } from "vitest";
 
 import type { IHeapUse } from "./IHeapUse";
 import { readHeapUse } from "./readHeapUse.ts";
@@ -7,6 +7,7 @@ import { startHeapProfiler } from "./startHeapProfiler.ts";
 
 /** Record the heap use of each test and of its file in their Vitest metadata. */
 export function recordHeapUse(): void {
+  const file: RunnerTestFile = TestRunner.getCurrentSuite().file;
   let profiler: GCProfiler = startHeapProfiler();
   let peak: number = 0;
 
@@ -25,9 +26,9 @@ export function recordHeapUse(): void {
     Object.assign(task.meta, { heap: read() });
   });
 
-  afterAll(({}: object, suite: RunnerTestSuite): void => {
+  afterAll((): void => {
     const heap: IHeapUse = read();
     profiler.stop();
-    Object.assign(suite.meta, { heap: { ...heap, peak } });
+    Object.assign(file.meta, { heap: { ...heap, peak } });
   });
 }
