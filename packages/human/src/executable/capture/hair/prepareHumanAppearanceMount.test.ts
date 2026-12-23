@@ -310,7 +310,7 @@ test("hair draws skip unchanged brow binding and brow edits preserve the mounted
     mount.apply({ hair, browPair });
     // The skin darkens under the hair, down to the least light a cut leaves.
     const shaded: number[] = Array.from(color.array);
-    assert.ok(Math.min(...shaded) >= 0.4 - 1e-6 && Math.min(...shaded) < 0.9 && Math.max(...shaded) === 1);
+    assert.ok(Math.min(...shaded) >= 0.4 - 1e-6 && Math.min(...shaded) < 0.95 && Math.max(...shaded) === 1);
     const mesh: THREE.Mesh = drawn(head);
     const original: THREE.Material | THREE.Material[] = mesh.material;
     const [left, right]: ReturnType<typeof brows> = brows(instance);

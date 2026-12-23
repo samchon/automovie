@@ -64,6 +64,14 @@ test("a stripe narrower than a triangle keeps its light, wherever it runs", (): 
   for (const light of fitted) assert.ok(Math.abs(light - 0.3 * SIDE * CELL - 0.4 * 0.005) < 2e-5, `${light}`);
 });
 
+test("no vertex leaves the range of the field at an edge", (): void => {
+  const mesh: ReturnType<typeof sheet> = sheet();
+  const half = (x: number): number => x < CELL * 3.5 ? 0.6 : 0;
+  const fit: Float64Array = fitHumanVertexField(mesh.positions, mesh.indices, 0.001, over(mesh, half));
+  assert.equal(Math.max(...fit), 0.6);
+  assert.equal(Math.min(...fit), 0);
+});
+
 test("both sides of a seam darken alike and skin away from the hair keeps its colour", (): void => {
   const { positions, indices }: ReturnType<typeof sheet> = sheet();
   // Cut the sheet in two along its middle.

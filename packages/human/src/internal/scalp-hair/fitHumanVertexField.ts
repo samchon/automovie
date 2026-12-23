@@ -19,7 +19,7 @@
  * @param indices Corners of the triangles, one number to every place.
  * @param spacing Greatest distance between two samples of a triangle, metres.
  * @param field Reads the field, from zero to one, at barycentric weights of a triangle.
- * @returns One value from zero to one per vertex.
+ * @returns One value per vertex, from zero to the field's greatest.
  */
 export function fitHumanVertexField(
   positions: ArrayLike<number>,
@@ -36,6 +36,7 @@ export function fitHumanVertexField(
     positions[3 * to + 1]! - positions[3 * from + 1]!,
     positions[3 * to + 2]! - positions[3 * from + 2]!,
   ];
+  let most: number = 0;
   for (let t: number = 0; t < areas.length; ++t) {
     const corners: readonly number[] = [indices[3 * t]!, indices[3 * t + 1]!, indices[3 * t + 2]!];
     const u: [number, number, number] = edge(corners[0]!, corners[1]!);
@@ -46,6 +47,8 @@ export function fitHumanVertexField(
       Math.hypot(...u), Math.hypot(...v), Math.hypot(...edge(corners[1]!, corners[2]!)),
     );
     const n: number = Math.max(1, Math.ceil(longest / spacing));
+    // The samples stand inside, so the corners complete the field's range.
+    most = Math.max(most, field(t, 1, 0, 0), field(t, 0, 1, 0), field(t, 0, 0, 1));
     let [la, lb, lc]: number[] = [0, 0, 0];
     // The centres of n x n equal triangles, standing and then hanging.
     for (let i: number = 0; i < n; ++i)
@@ -55,6 +58,7 @@ export function fitHumanVertexField(
           const b: number = (i + (1 + hang) / 3) / n;
           const c: number = (j + (1 + hang) / 3) / n;
           const value: number = field(t, 1 - b - c, b, c);
+          most = Math.max(most, value);
           la! += (1 - b - c) * value;
           lb! += b * value;
           lc! += c * value;
@@ -149,7 +153,7 @@ export function fitHumanVertexField(
     for (let v: number = 0; v < vertices; ++v) p[v] = r[v]! + next / left * p[v]!;
     left = next;
   }
-  return x.map((value: number): number => Math.min(1, Math.max(0, value)));
+  return x.map((value: number): number => Math.min(most, Math.max(0, value)));
 }
 
 function dot(a: Float64Array, b: Float64Array): number {
