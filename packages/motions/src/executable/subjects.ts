@@ -8,6 +8,7 @@ import * as THREE from "three";
 import type { IMotionCaptureProps } from "./internal/IMotionCaptureProps";
 import { MotionCaptureFigure } from "./internal/MotionCaptureFigure";
 import { applyMotionCaptureGhost } from "./internal/applyMotionCaptureGhost";
+import { buildCaptureShape } from "./internal/buildCaptureShape";
 
 /*
  * The draw page's subjects for the motion capture harness: one subject, named
@@ -16,8 +17,8 @@ import { applyMotionCaptureGhost } from "./internal/applyMotionCaptureGhost";
  * The subject is the case's scene on a light background under an ambient light
  * and one sun: its performers as solid polygon men named by their ids, its
  * ghosts translucent and named `ghost-<id>`, its boxes as shaded meshes named
- * `box-<i>`, its moving props (`solids`) as groups of their sphere, capsule
- * and box shapes named by their ids and placed by their frames, and a ground grid named `ground`, lines every 0.25 m over the
+ * `box-<i>`, its moving props (`solids`) as groups of all their
+ * shapes named by their ids and placed by their frames, and a ground grid named `ground`, lines every 0.25 m over the
  * floor's rectangle under everything drawn at any instant with a margin of 0.18
  * m, so the ground widens no fitted view. Its clock is the case's grid. Seeking
  * a second places every figure in its pose at the sampled second within a
@@ -164,19 +165,7 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
       );
       disposers.push((): void => material.dispose());
       for (const shape of shapes) {
-        const geometry: THREE.BufferGeometry | null =
-          shape.kind === "sphere"
-            ? new THREE.SphereGeometry(shape.radius, 24, 16)
-            : shape.kind === "capsule"
-              ? new THREE.CapsuleGeometry(shape.radius, 2 * shape.halfLength, 8, 16)
-              : shape.kind === "box"
-                ? new THREE.BoxGeometry(
-                    2 * shape.halfExtents.x,
-                    2 * shape.halfExtents.y,
-                    2 * shape.halfExtents.z,
-                  )
-                : null;
-        if (geometry === null) continue;
+        const geometry: THREE.BufferGeometry = buildCaptureShape(shape);
         disposers.push((): void => geometry.dispose());
         const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
         const { position: p, rotation: q } = shape.transform;

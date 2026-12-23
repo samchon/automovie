@@ -93,7 +93,7 @@ export namespace IMotionCaptureCase {
     centre(t: number): IAutoMovieVector3;
   }
 
-  /** A displayed rigid prop: its sphere, capsule and box shapes in its frame. */
+  /** A displayed rigid prop: its shapes in its frame. */
   export interface ISolid {
     id: string;
     color: number;
