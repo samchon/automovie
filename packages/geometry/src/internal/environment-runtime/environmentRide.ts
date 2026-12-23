@@ -13,7 +13,8 @@ import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform
 import { of } from "../rigid-transforms/transform/of";
 import { spatialFrame } from "../spatial-path/spatialFrame";
 import { spatialPathTable } from "../spatial-path/spatialPathTable";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import { environmentFrame } from "./environmentFrame";
@@ -38,7 +39,6 @@ export function environmentRide(
   const { length } = curve;
   const at = (distance: number) => spatialFrame(curve, distance);
   const world = prepareCompose(frame);
-  const eps = SURFACE_EDGE_TOLERANCE;
   if (rail.gauge <= rail.width || rail.width <= 0 || rail.height <= 0 || !Number.isSafeInteger(rail.segments) ||
     rail.segments <= 0 || rail.segments > 0xffffffff) throw new EnvironmentFault([...field, "rail"], "Invalid rail section");
   if (!body.cars.length) throw new EnvironmentFault([...field, "cars"], "Declare at least one car");
@@ -77,7 +77,7 @@ export function environmentRide(
     const stationFrame = at(station.at);
     const held = world(stationFrame);
     const sill = prepareCompose(held)({ position: site.frame.translation, rotation: site.frame.rotation });
-    if (Math.abs(held.rotation.x) > eps || Math.abs(held.rotation.z) > eps ||
+    if (Math.max(Math.abs(held.rotation.x), Math.abs(held.rotation.z)) > weldDistance(1) ||
       width <= 0 || thickness <= 0 || station.length <= 0 || gap < 0)
       throw new EnvironmentFault(loc, "Use a level track and positive platform dimensions");
     publish(key, sill);
@@ -98,7 +98,7 @@ export function environmentRide(
     const facing = prepareCompose(sill)(environmentFrame({ x: sign * (site.width! / 2 + gap), y: 0, z: 0 }, sign * 90));
     emit.push(() => state.portals.push({ id: portalId, kind: "station", frame: facing, spaceId, width: site.depth!, height: null }));
     if (platform.value !== undefined) continue;
-    if (occupied.some((other) => planOverlap(ring, other) > eps)) throw new EnvironmentFault(loc, "Overlapping platforms");
+    if (occupied.some((other) => planOverlap(ring, other) > placeWeldDistance([...ring, ...other]))) throw new EnvironmentFault(loc, "Overlapping platforms");
     occupied.push(ring);
     platform.value = spaceId;
     const clear = clearance!(stationFrame, {

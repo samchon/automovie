@@ -3,7 +3,7 @@ import type { IAutoMovieEnvironmentWalkable, IAutoMovieVector3 } from "@automovi
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
 // RecastNavigation 9f4ce64458dfae86e1239c525ddc219c4e9e06f1
@@ -13,7 +13,7 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 export function walkableGroups(patches: readonly IEnvironmentState.IPatch[]) {
   type V = IAutoMovieVector3;
   type Seam = IAutoMovieEnvironmentWalkable.ISeam;
-  const eps = SURFACE_EDGE_TOLERANCE;
+  const eps = placeWeldDistance(patches.flatMap(({ support }) => support.boundary));
   const floors = patches.filter((p) => !p.finish).map((patch, index) => {
     const { support } = patch;
     const boundary = [...support.boundary];

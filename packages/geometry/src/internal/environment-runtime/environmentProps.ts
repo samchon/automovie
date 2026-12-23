@@ -14,7 +14,7 @@ import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { dot } from "../vectors/vector3";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { supportProbes } from "./supportProbes";
@@ -23,11 +23,11 @@ export function environmentProps(state: IEnvironmentState): void {
   type Box = IAutoMovieWorldBounds;
   type V = IAutoMovieVector3;
   const axes = ["x", "y", "z"] as const;
-  const eps = SURFACE_EDGE_TOLERANCE;
   const errors: EnvironmentFault[] = [];
   const placements = new Map(state.layout.placements.map((p) => [p.id, p]));
   const staged = new Map(state.props.map((prop) => [prop.node, stage(prop)]));
   const contacts = new Map<string, Set<string>>();
+  const eps = placeWeldDistance([...staged.values()].flatMap(({ box }) => [box.min, box.max]));
   for (const [id, row] of staged) {
     const { prop, path, box, transform } = row;
     const placement = prop.placement;

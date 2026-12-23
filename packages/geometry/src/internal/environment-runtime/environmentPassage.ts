@@ -6,7 +6,7 @@ import { pathValue } from "../path-tree/pathValue";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import { slopeBetween } from "../surface-ground/slopeBetween";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -98,13 +98,13 @@ export function environmentPassage(
       if (opening?.kind !== "opening") fail([side], "Expected a passage opening");
       const across = rotateVector(land.rotation, { x: 1, y: 0, z: 0 });
       const deviation: number = Math.abs(dx * across.x + dz * across.z);
-      if (deviation > SURFACE_EDGE_TOLERANCE)
+      if (deviation > placeWeldDistance([from, to]))
         fail([side], `${Math.asin(Math.min(1, deviation / run)) * 180 / Math.PI} degrees off square`);
       const left = anchor([...path, "clear", "left"]).position;
       const right = anchor([...path, "clear", "right"]).position;
       const head = anchor([...path, "clear", "head"]).position;
       const span: number = Math.hypot(right.x - left.x, right.z - left.z);
-      if (span + SURFACE_EDGE_TOLERANCE < width) fail(["width"], "Passage exceeds the " + side + " opening width");
+      if (span + placeWeldDistance([left, right]) < width) fail(["width"], "Passage exceeds the " + side + " opening width");
       if (head.y - land.position.y < (headroom ?? 0))
         fail(["headroom"], "Passage exceeds the " + side + " opening height");
     }

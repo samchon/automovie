@@ -9,9 +9,7 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import {
-  AutoMovieGeometryServiceEpsilon,
-} from "../../service/AutoMovieGeometryServiceEpsilon";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { outlineHull } from "../planar-outline/outlineHull";
 import { polygonInside } from "../planar-outline/polygonInside";
 import { inverse } from "../rotation/quaternion/inverse";
@@ -43,7 +41,7 @@ export function appendServiceSleeveOnFace(
     z: sleeve.position.z - face.origin.z,
   };
   const local: IAutoMovieVector3 = rotateVector(inverse(face.rotation), offset);
-  if (Math.abs(local.z) > face.thickness / 2 + AutoMovieGeometryServiceEpsilon)
+  if (Math.abs(local.z) > face.thickness / 2 + placeWeldDistance([sleeve.position, face.origin]))
     out.push(
       "range",
       `${path}.position`,

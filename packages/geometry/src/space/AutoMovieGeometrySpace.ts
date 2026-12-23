@@ -24,7 +24,7 @@ import { slopeBetween as internalSlopeBetween } from "../internal/surface-ground
 import { AutoMovieGeometryMath } from "../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryQuaternion } from "../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../math/algebra/AutoMovieGeometryVector3";
-import { AutoMovieGeometryFootprintEpsilon } from "./AutoMovieGeometryFootprintEpsilon";
+import { placeWeldDistance } from "../internal/mesh-topology/placeWeldDistance";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieGeometrySpace {
@@ -164,23 +164,21 @@ export namespace AutoMovieGeometrySpace {
         Math.abs(maxX),
         Math.abs(maxZ),
       ) <= safeMagnitude;
+    const rim: number = placeWeldDistance(ring.points.map(({ x, z }) => ({ x, z })));
     return (x: number, z: number): AutoMovieRingPlacement => {
+      const near: number = Math.max(rim, placeWeldDistance([{ x, z }]));
       const missesRim: boolean =
         bounded &&
-        (minX - x > AutoMovieGeometryFootprintEpsilon ||
-          x - maxX > AutoMovieGeometryFootprintEpsilon ||
-          minZ - z > AutoMovieGeometryFootprintEpsilon ||
-          z - maxZ > AutoMovieGeometryFootprintEpsilon) &&
+        (minX - x > near ||
+          x - maxX > near ||
+          minZ - z > near ||
+          z - maxZ > near) &&
         Math.max(Math.abs(x), Math.abs(z)) <= safeMagnitude;
       if (!missesRim) {
         const probe: IFootprintRingPlacementProbe = { x, y: 0, z };
         for (const closest of nearest) {
-          const near: IAutoMovieVector3 = closest(probe);
-          if (
-            Math.hypot(x - near.x, z - near.z) <=
-            AutoMovieGeometryFootprintEpsilon
-          )
-            return "boundary";
+          const foot: IAutoMovieVector3 = closest(probe);
+          if (Math.hypot(x - foot.x, z - foot.z) <= near) return "boundary";
         }
       }
       return AutoMovieGeometryPlanarGeometry.pointInPolygon({ x, y: z }, ring.plan)

@@ -3,17 +3,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { edgeCrossesRay } from "../planar-intersection/edgeCrossesRay";
 import { prepareClosestPointOnSegmentXZ } from "../segment-geometry/segmentDistanceOperations/prepareClosestPointOnSegmentXZ";
 import type { ISurfaceFootprintEdge } from "./ISurfaceFootprintEdge";
-import { SURFACE_EDGE_TOLERANCE } from "./SURFACE_EDGE_TOLERANCE";
 
 /**
  * Prepare whether an XZ point lies on a world surface's footprint, its edge
  * included.
  *
- * The footprint is an implicitly closed ring in plan. A point within 1e-9 m of
- * any edge is on the surface, because the edge of a floor is still floor;
+ * The footprint is an implicitly closed ring in plan. A point as close
+ * to an edge as a mesh of the ring welds is on the surface, because the edge of a floor is still floor;
  * otherwise the even-odd ray-crossing rule decides. The answer is exact for a
  * simple ring and arbitrary for a self-crossing one, and an empty ring contains
  * nothing. Height is not consulted.
@@ -43,12 +43,13 @@ export function prepareSurfaceContainsPoint(
       };
     },
   );
+  const rim: number = placeWeldDistance(polygon);
   return (point: IAutoMovieGroundQueryPoint): boolean => {
+    const near: number = Math.max(rim, placeWeldDistance([point]));
     for (const { closest } of edges) {
       const nearest: IAutoMovieVector3 = closest(point);
       if (
-        Math.hypot(point.x - nearest.x, point.z - nearest.z) <=
-        SURFACE_EDGE_TOLERANCE
+        Math.hypot(point.x - nearest.x, point.z - nearest.z) <= near
       )
         return includeBoundary;
     }

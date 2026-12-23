@@ -8,7 +8,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform";
 import { identity } from "../rigid-transforms/transform/identity";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { cross, dot, subtract } from "../vectors/vector3";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
 import { supportProbes } from "./supportProbes";
@@ -17,7 +17,7 @@ export function environmentReport(state: Pick<IEnvironmentState, "patches" | "la
   "terrain" | "drawings">): IAutoMovieSetPieceSupport[] {
   type V = IAutoMovieVector3;
   type Face = [V, V, V];
-  const eps = SURFACE_EDGE_TOLERANCE;
+  const eps = placeWeldDistance(state.layout.placements.flatMap(({ bounds }) => bounds ? [bounds.min, bounds.max] : []));
   const declared = new Set(state.props.filter((p) => p.placement).map((p) => p.node));
   const terrain = new Set(state.terrain.map((t) => t.placement));
   const mounts = new Map(state.mounts.map((m) => [m.node, m]));

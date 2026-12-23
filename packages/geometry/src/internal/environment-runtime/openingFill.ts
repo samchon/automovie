@@ -5,7 +5,7 @@ import type {
 import { restExtent } from "../model-runtime/restExtent";
 import { prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { add, scale, subtract } from "../vectors/vector3";
-import { SURFACE_EDGE_TOLERANCE } from "../world-surface-height/SURFACE_EDGE_TOLERANCE";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 
@@ -61,7 +61,7 @@ export function openingFill(
         return channel.unit === "m" ? add(p, scale(axis, value)) :
           add(joint.rest.translation, rotateVector(turn, subtract(p, joint.rest.translation)));
       }));
-      const eps = SURFACE_EDGE_TOLERANCE;
+      const eps = placeWeldDistance([...corners, leaf.min, leaf.max, clear]);
       passable &&= corners.every((p) => p.x <= clear.z - clear.x / 2 + eps) ||
         corners.every((p) => p.x >= clear.z + clear.x / 2 - eps) ||
         corners.every((p) => p.y >= clear.y - eps) || corners.every((p) => p.y <= eps);

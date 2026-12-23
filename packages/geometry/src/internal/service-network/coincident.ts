@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { spatialDistance } from "../built-route/spatialDistance";
-import { ENDPOINT_EPSILON } from "./ENDPOINT_EPSILON";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 
 /**
- * Compare a route endpoint with its port using the declared micrometre
- * tolerance, retaining the original measured gap in the finding.
+ * Compare a route endpoint with its port within the rounding of
+ * their coordinates, retaining the original measured gap in the finding.
  */
 export function coincident(
   point: IAutoMovieVector3,
@@ -18,7 +18,7 @@ export function coincident(
   out: IAutoMovieViolationAppendSink,
 ): void {
   const gap: number = spatialDistance(point, target);
-  if (gap > ENDPOINT_EPSILON)
+  if (gap > placeWeldDistance([point, target]))
     out.push(
       "range",
       path,
