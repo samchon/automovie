@@ -1,5 +1,6 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingResult } from "@automovie/interface";
+
+import { shapeEasedStep } from "../internal/path-timing/shapeEasedStep";
 
 /** Shape one rise and one fall of the speed. */
 export namespace AutoMovieKinematicsEasedStep {
@@ -72,9 +73,6 @@ export namespace AutoMovieKinematicsEasedStep {
    * function, so they never differ. The cost is a formula, and one root of a formula for a product.
    */
   export function shape(props: IProps): IAutoMovieStagingResult<IStep> {
-    // @todo Place both bends for the least change of acceleration at this peak, scale
-    // the three pieces to a step of 1 and find the share of a product. The times of
-    // moments, the timing of ways and the laying of approaches read it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsEasedStep.shape", props);
+    return shapeEasedStep(props);
   }
 }

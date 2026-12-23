@@ -46,6 +46,16 @@ describe("One rise and one fall of the speed", (): void => {
     for (const share of [0.2, 0.5, 0.9]) assert.ok(Math.abs(read(early, share)[0] - (1 - read(late, 1 - share)[0])) < 1e-9);
   });
 
+  test("with the peak half way it stays beside the curve of least change of acceleration", (): void => {
+    const step = shape(0.5);
+    for (let index = 0; index <= 100; index += 1) {
+      const u: number = index / 100;
+      // Minimum jerk from rest to rest without a stated peak, as a polynomial of degree 5.
+      const least: number = u * u * u * (10 - 15 * u + 6 * u * u);
+      assert.ok(Math.abs(read(step, u)[0] - least) < 5e-3);
+    }
+  });
+
   test("a product gives back the share that it came from", (): void => {
     for (const peak of PEAKS) for (const share of [0.2, 0.5, 0.68, 0.9]) {
       const { product, done } = shape(peak, share);
@@ -60,5 +70,13 @@ describe("One rise and one fall of the speed", (): void => {
 
   test("a speed that only a way back could give is refused", (): void => {
     assert.equal(refuseStaged(AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "product", product: 3.1 } })).length, 1);
+    assert.equal(refuseStaged(AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "product", product: -0.1 } })).length, 1);
+  });
+
+  test("rest at the target is the end of the step", (): void => {
+    for (const peak of PEAKS) {
+      const step = acceptStaged(AutoMovieKinematicsEasedStep.shape({ peak, meets: { type: "product", product: 0 } }));
+      assert.deepEqual([step.share, step.done, step.product], [1, 1, 0]);
+    }
   });
 });
