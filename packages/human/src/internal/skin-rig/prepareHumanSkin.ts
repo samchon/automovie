@@ -884,6 +884,7 @@ export function prepareHumanSkin(
       coordinates: mesh.coordinates,
       owners: mesh.owners,
       lining: HUMAN_MOUTH_LINING_OWNERS,
+      divide: options.divide,
     });
   }
   const { face, articulation }: IHumanJawTargets =

@@ -8,6 +8,8 @@ import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinS
 import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
 import { bindRegisteredHumanSkin } from "../internal/skin-rig/bindRegisteredHumanSkin";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
+import { HUMAN_CONTACT_WORK } from "../internal/self-contact/HUMAN_CONTACT_WORK";
+import type { IHumanWorkDivision } from "../internal/self-contact/IHumanWorkDivision";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../internal/skin-rig/archive/encodeHumanSkin";
 import { viewPreparedMesh } from "../internal/skin-rig/archive/viewPreparedMesh";
@@ -23,8 +25,13 @@ import { measureHumanWeightSteps } from "./measureHumanWeightSteps";
  * With `AUTOMOVIE_HUMAN_SKIN_PROFILE` at 1 it reports the time of each binding
  * stage and the steepest weight steps. `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE`
  * adds the time of the shape, the surface, the bind and the encoding.
+ *
+ * @param host The threads of the cache host, for the work that `divided` lists.
  */
-export function prepareHumanSkinArchive(input: unknown): { identity: string; archive: Uint8Array } {
+export function prepareHumanSkinArchive(
+  input: unknown,
+  host?: { readonly divide?: IHumanWorkDivision },
+): { identity: string; archive: Uint8Array } {
   const spec: IHumanSkinPreparationSpec = input as IHumanSkinPreparationSpec;
   const { revision, skeletonId, parameters, drawn, piecesChord, jaw, contact, includeCoordinates } = spec;
   const location = { file: "prepareHumanSkinArchive.ts", line: 1, column: 1 };
@@ -65,7 +72,13 @@ export function prepareHumanSkinArchive(input: unknown): { identity: string; arc
     const identity: string = digestHumanSkinSpec(spec);
     const { prepared } = bindRegisteredHumanSkin({
       ...surface.value,
-      options: { ...surface.value.options, revision, ...(skeletonId && { skeletonId }), ...observer },
+      options: {
+        ...surface.value.options,
+        revision,
+        ...(skeletonId && { skeletonId }),
+        ...observer,
+        ...(host?.divide && { divide: host.divide }),
+      },
     }, identity);
     const bound: number = performance.now();
     // The cache host accepts up to one GiB per archive.
@@ -95,6 +108,9 @@ export function prepareHumanSkinArchive(input: unknown): { identity: string; arc
     compiler.close();
   }
 }
+
+/** The work of the preparation that the cache host may divide among its threads. */
+export const divided: typeof HUMAN_CONTACT_WORK = HUMAN_CONTACT_WORK;
 
 /** Write one profile to standard error, which the cache host forwards. */
 function report(phase: string, profile: object): void {

@@ -11,6 +11,8 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
+import type { IHumanWorkDivision } from "./IHumanWorkDivision";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 import { prepareHumanContactMirror } from "./prepareHumanContactMirror";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
@@ -210,23 +212,24 @@ function assertSameTargets(
   }
 }
 
-/** Count how many independent bake jobs one preparation enqueues. */
+/** Prepare the contact with work that another thread could do, and count the samples of each step. */
 function runContact(
   world: IBilateralFixture,
   reverse: boolean,
-): { targets: IAutoMovieMeshMorphTarget[]; jobCounts: number[] } {
-  const jobCounts: number[] = [];
-  const batchMap = <T, U>(
-    items: readonly T[],
-    run: (item: T, index: number) => U,
-  ): U[] => {
-    jobCounts.push(items.length);
-    const out: (U | undefined)[] = new Array<U | undefined>(items.length).fill(
-      undefined,
-    );
-    if (reverse) for (let i: number = items.length - 1; i >= 0; --i) out[i] = run(items[i]!, i);
-    else for (let i: number = 0; i < items.length; ++i) out[i] = run(items[i]!, i);
-    return out as U[];
+): { targets: IAutoMovieMeshMorphTarget[]; steps: number[] } {
+  const steps: number[] = [];
+  const divide: IHumanWorkDivision = (kind, shared) => {
+    const run = (HUMAN_CONTACT_WORK as unknown as Record<string, (shared: unknown) => (item: unknown) => unknown>)[
+      kind
+    ]!(structuredClone(shared));
+    return (items: readonly unknown[]): unknown[] => {
+      if (kind === "contactSample" && items.length > 0) steps.push(items.length);
+      const order: number[] = [...items.keys()];
+      if (reverse) order.reverse();
+      const out: unknown[] = [];
+      for (const i of order) out[i] = structuredClone(run(structuredClone(items[i])));
+      return out;
+    };
   };
   const { targets } = prepareHumanImplicitContact({
     mesh: world.mesh,
@@ -237,21 +240,19 @@ function runContact(
     coordinates: new Float64Array(world.mesh.positions.length),
     owners: ["arm"],
     lining: new Set(),
-    batchMap,
+    divide,
   });
-  return { targets, jobCounts };
+  return { targets, steps };
 }
 
 test("verified bilateral joints copy the mirrored bake bit-exactly", (): void => {
   const world: IBilateralFixture = bilateralArm();
-  const { targets, jobCounts } = runContact(world, false);
-  // The first batch is the joint batch: one independent bake (the left
-  // elbow) — the right elbow copied it. The next batch is the five initial
-  // angles (`from`, `to`, `mid`, `qLeft`, `qRight`), and every later split
-  // batch evaluates all four child quarter angles together.
-  assert.equal(jobCounts[0], 1);
-  assert.equal(jobCounts[1], 5);
-  assert.ok(jobCounts.slice(2).every((n: number): boolean => n === 4));
+  const { targets, steps } = runContact(world, false);
+  // One joint is baked, the left elbow: its five first angles, then four for
+  // each split. The right elbow asks for its two probes alone.
+  assert.equal(steps[0], 5);
+  assert.ok(steps.slice(1, -1).every((n: number): boolean => n === 4));
+  assert.equal(steps.at(-1), 2);
   const left: IAutoMovieMeshMorphTarget[] = targets.filter(
     (t: IAutoMovieMeshMorphTarget): boolean => t.name.startsWith("contact.leftLowerArm."),
   );
@@ -316,15 +317,31 @@ test("reversed batch execution reproduces the synchronous bake bitwise", (): voi
   // reversal changes the order of the two evaluations.
   const world: IBilateralFixture = bilateralArm({ rightFlexionMax: LIMIT - 5 });
   const forward = runContact(world, false);
-  assert.equal(forward.jobCounts[0], 2);
+  assert.equal(forward.steps[0], 2 * 5);
   const reversed = runContact(world, true);
   assertSameTargets(forward.targets, reversed.targets);
 });
 
+test("work that nobody divides gives the same bake bitwise", (): void => {
+  const world: IBilateralFixture = bilateralArm();
+  const { targets } = prepareHumanImplicitContact({
+    mesh: world.mesh,
+    skeleton: world.skeleton,
+    restBones: world.restBones,
+    jointAxes: {},
+    restFrames: {},
+    coordinates: new Float64Array(world.mesh.positions.length),
+    owners: ["arm"],
+    lining: new Set(),
+  });
+  assertSameTargets(targets, runContact(world, false).targets);
+});
+
 test("unequal flexion limits fall back to independent bakes", (): void => {
   const world: IBilateralFixture = bilateralArm({ rightFlexionMax: LIMIT - 5 });
-  const { targets, jobCounts } = runContact(world, false);
-  assert.equal(jobCounts[0], 2);
+  const { targets, steps } = runContact(world, false);
+  assert.equal(steps[0], 2 * 5);
+  assert.ok(!steps.includes(2));
   assert.ok(
     targets.some((t: IAutoMovieMeshMorphTarget): boolean =>
       t.name.startsWith("contact.leftLowerArm."),
@@ -339,10 +356,11 @@ test("unequal flexion limits fall back to independent bakes", (): void => {
 
 test("asymmetric skin weights fail the probe and bake both sides", (): void => {
   const world: IBilateralFixture = bilateralArm({ asymmetricWeights: true });
-  const { targets, jobCounts } = runContact(world, false);
-  // Geometry mirrors, so the structural checks pass and only one bake is
-  // enqueued; rejection can only come from the probe afterwards.
-  assert.equal(jobCounts[0], 1);
+  const { targets, steps } = runContact(world, false);
+  // Geometry mirrors, so the structural checks pass and one joint is baked
+  // first. The other follows once its probes refuse the copy.
+  assert.equal(steps[0], 5);
+  assert.equal(steps[steps.indexOf(2) + 1], 5);
   const left: IAutoMovieMeshMorphTarget[] = targets.filter(
     (t: IAutoMovieMeshMorphTarget): boolean => t.name.startsWith("contact.leftLowerArm."),
   );

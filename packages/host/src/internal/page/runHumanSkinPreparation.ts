@@ -223,9 +223,10 @@ function harnessSource(entry: string): string {
   );
   return [
     `import { prepareHumanSkinArchive } from ${specifier};`,
+    `import * as entry from ${specifier};`,
     `import { runHumanSkinChild } from ${childRunner};`,
     ``,
-    `runHumanSkinChild(prepareHumanSkinArchive, "${REPORT}").catch(`,
+    `runHumanSkinChild(prepareHumanSkinArchive, "${REPORT}", entry.divided).catch(`,
     `  (error: unknown): void => {`,
     `    console.error(`,
     `      error instanceof Error ? error.stack ?? error.message : String(error),`,

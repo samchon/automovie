@@ -310,6 +310,47 @@ describe("runHumanSkinPreparation", () => {
     });
   });
 
+  test("divides an entry's work among threads of the child", async (): Promise<void> => {
+    await withRoot(async (root: string, output: string): Promise<void> => {
+      const entry: string = path.join(root, "divided.ts");
+      fs.writeFileSync(
+        entry,
+        [
+          `import { threadId } from "node:worker_threads";`,
+          `export const divided = {`,
+          `  scale: (factor: number) => (item: number): number[] => {`,
+          `    for (const end = performance.now() + 5; performance.now() < end; );`,
+          `    return [threadId, factor * item];`,
+          `  },`,
+          `};`,
+          `export function prepareHumanSkinArchive(spec: { items: number }, host: any): object {`,
+          `  const run = host.divide("scale", 3);`,
+          `  const items = Array.from({ length: spec.items }, (_: unknown, i: number): number => i);`,
+          `  const by = new Set<number>();`,
+          `  for (let round = 0; round < 100 && by.size < 2; ++round)`,
+          `    run(items).forEach(([thread, value]: number[], i: number): void => {`,
+          `      if (value !== 3 * i) throw new Error("wrong answer");`,
+          `      by.add(thread);`,
+          `    });`,
+          `  return { identity: "sha256:" + "b".repeat(64), archive: new Uint8Array(by.size) };`,
+          `}`,
+        ].join("\n"),
+      );
+      const outcome: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
+        root,
+        entry,
+        spec: { items: 12 },
+        output,
+        esbuild,
+        timeoutMs: 60_000,
+        stderr: (): void => undefined,
+      });
+      assert.equal(outcome.success, true, JSON.stringify(outcome));
+      // Two threads or more worked where the machine has room for them.
+      assert.equal(fs.statSync(output).size >= 2, os.availableParallelism() >= 4);
+    });
+  });
+
   test("forwards multi-chunk large stage JSON intact and settles cleanly on truncated child telemetry", async (): Promise<void> => {
     await withRoot(async (root: string, output: string): Promise<void> => {
       const telemetryEntry: string = path.join(root, "telemetryEntry.ts");
