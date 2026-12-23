@@ -79,7 +79,12 @@ function cleared(body: string, gap: number, leans: boolean): IMotionFeatureCase 
         end: "pass",
       })],
     }),
-    promises: [{ type: "order", instants: [own("reach"), own("pass")] }],
+    // The chest never goes on toward the wall. These promises also ask the film for its three places.
+    promises: CHEST.map((region) => ({
+      type: "travel" as const, point: { type: "region" as const, region },
+      from: { type: "film" as const, bound: "start" as const }, to: own("reach"),
+      along: { x: 0, y: 0, z: -1 }, minimum: 0,
+    })),
   };
 }
 

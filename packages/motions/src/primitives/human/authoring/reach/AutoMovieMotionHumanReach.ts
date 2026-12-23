@@ -94,18 +94,43 @@ export namespace AutoMovieMotionHumanReach {
     return { type: "reachBoth", props };
   }
 
+  /** The inputs of {@link meet}. */
+  export type IMeet<Instant extends string> =
+    & Omit<IAutoMovieMotionHumanReach.IMeet<Instant>, "contact">
+    & (
+      | {
+          /** Palm to palm, or index tip to index tip. */
+          contact: "palms" | "fingertips";
+          over?: never;
+        }
+      | {
+          /** One palm on the back of the other hand. */
+          contact: "clasp";
+
+          /** The hand that lies over the other one. */
+          over: AutoMovieHumanSide;
+        }
+    );
+
   /**
    * Bring both hands to one site in front of the body.
    *
-   * @param props The instants, the site and which surfaces meet.
+   * @param props The instants, the site, which surfaces meet and, for a clasp, the
+   *   hand that lies over the other one.
    */
   export function meet<Instant extends string>(
-    props: IAutoMovieMotionHumanReach.IMeet<Instant>,
+    props: IMeet<Instant>,
   ): IAutoMovieMotionHumanPartReachBoth<Instant> {
-    const { site, contact, times }: IAutoMovieMotionHumanReach.IMeet<Instant> = props;
+    const { site, contact, times }: IMeet<Instant> = props;
     const tips: boolean = contact === "fingertips";
     const clasp: boolean = contact === "clasp";
-    // The site's +X is the body's left, so the left surface faces its -X.
+    // The hand over the other follows it. Palms and fingertips meet the same either way.
+    const over: AutoMovieHumanSide = props.over ?? "right";
+    const under: AutoMovieHumanSide = over === "left" ? "right" : "left";
+    const [back, tip, palm] = under === "left"
+      ? (["handBackLeft", "indexTipLeft", "palmLeft"] as const)
+      : (["handBackRight", "indexTipRight", "palmRight"] as const);
+    // The site's +X is the body's left, so the left surface faces its -X and the right one its +X.
     const inward: IAutoMovieMotionFrameTarget = {
       type: "aimed",
       at: site,
@@ -113,7 +138,7 @@ export namespace AutoMovieMotionHumanReach {
         type: "offset",
         of: site,
         transform: {
-          position: { x: -1, y: 0, z: 0 },
+          position: { x: under === "left" ? -1 : 1, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
       },
@@ -128,66 +153,62 @@ export namespace AutoMovieMotionHumanReach {
       start: times.contact,
       ...(times.release === undefined ? {} : { end: times.release }),
     };
+    const first: IAutoMovieMotionHumanPartReachArm<Instant>["props"] = {
+      ...window,
+      side: under,
+      stages: [
+        {
+          type: "goal",
+          goal: {
+            effector: {
+              type: "hand",
+              side: under,
+              surface: clasp ? "handBack" : tips ? "indexTip" : "palm",
+            },
+            target: clasp ? site : inward,
+            align: "frame",
+          },
+          ...held,
+        },
+      ],
+    };
+    const second: IAutoMovieMotionHumanPartReachArm<Instant>["props"] = {
+      ...window,
+      side: over,
+      stages: [
+        {
+          type: "goal",
+          goal: {
+            effector: { type: "hand", side: over, surface: tips ? "indexTip" : "palm" },
+            target: { type: "site", site: clasp ? back : tips ? tip : palm },
+            align: "contact",
+          },
+          ...held,
+        },
+      ],
+    };
     return {
       type: "reachBoth",
-      props: {
-        left: {
-          ...window,
-          side: "left",
-          stages: [
-            {
-              type: "goal",
-              goal: {
-                effector: {
-                  type: "hand",
-                  side: "left",
-                  surface: clasp ? "handBack" : tips ? "indexTip" : "palm",
-                },
-                target: clasp ? site : inward,
-                align: "frame",
-              },
-              ...held,
-            },
-          ],
-        },
-        right: {
-          ...window,
-          side: "right",
-          stages: [
-            {
-              type: "goal",
-              goal: {
-                effector: {
-                  type: "hand",
-                  side: "right",
-                  surface: tips ? "indexTip" : "palm",
-                },
-                target: {
-                  type: "site",
-                  site: clasp ? "handBackLeft" : tips ? "indexTipLeft" : "palmLeft",
-                },
-                align: "contact",
-              },
-              ...held,
-            },
-          ],
-        },
-      },
+      props: under === "left" ? { left: first, right: second } : { left: second, right: first },
     };
   }
 
+  /** The inputs of {@link wrap}. */
+  export interface IWrap<Instant extends string> extends IAutoMovieMotionHumanReach.IWrap<Instant> {
+    /** The region of the partner the palm lies on, such as one side of the chest. */
+    on: AutoMovieHumanoidRegion;
+  }
+
   /**
-   * Wrap one arm round a partner from behind, its palm on the chest on the same
-   * side. The arm goes round the partner's flank.
+   * Wrap one arm round a partner from behind, its palm on a region of the
+   * partner. The arm goes round the partner's flank on its own side.
    *
-   * @param props The partner, the arm and the instants.
+   * @param props The partner, the region, the arm and the instants.
    */
   export function wrap<Instant extends string>(
-    props: IAutoMovieMotionHumanReach.IWrap<Instant>,
+    props: IWrap<Instant>,
   ): IAutoMovieMotionHumanPartReachArm<Instant> {
-    const { partner, side, time, end, back, clearance }: IAutoMovieMotionHumanReach.IWrap<Instant> = props;
-    const region: AutoMovieHumanoidRegion =
-      side === "left" ? "chestLeft" : "chestRight";
+    const { partner, on: region, side, time, end, back, clearance }: IWrap<Instant> = props;
     return {
       type: "reachArm",
       props: {
@@ -284,6 +305,9 @@ export namespace AutoMovieMotionHumanReach {
    * from one to the other between them.
    *
    * @param props The hand, the region, the instants, the way and the prop.
+   * @todo Waits for a path stated on a surface. Both places lie on the plane that
+   *   touches the skin at the region today, so a long way over a round head
+   *   leaves the skin in the middle.
    */
   export function wipe<Instant extends string>(
     props: IWipe<Instant>,
@@ -306,6 +330,8 @@ export namespace AutoMovieMotionHumanReach {
       type: "reachArm",
       props: {
         side,
+        // The open palm lies flat on the skin.
+        ...(prop === undefined ? { shape: "flat" as const } : {}),
         stages: [
           { type: "goal", start, goal: at(from) },
           { type: "goal", start: end ?? "end", goal: at(to) },
@@ -365,6 +391,9 @@ export namespace AutoMovieMotionHumanReach {
    * in the vessel does not change.
    *
    * @param props The vessel, its rim, the tip and the instants.
+   * @todo Waits for a contact that stays while the held thing turns about it. The
+   *   compiler carries the wrist between two attitudes instead, so that the rim
+   *   leaves the mouth by some millimetres on the way.
    */
   export function drink<Instant extends string>(
     props: IDrink<Instant>,

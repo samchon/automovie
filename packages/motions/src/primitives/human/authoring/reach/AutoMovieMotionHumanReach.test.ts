@@ -15,14 +15,18 @@ import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanObject, AutoMovieMotionHumanReach as Reach } from "../../../../index";
 import type { IMotionFeaturePromise } from "../../../../executable/cases/feature/IMotionFeaturePromise";
+import { playMotionFeatureCase } from "../../../../executable/cases/feature/playMotionFeatureCase";
+import { reachArmFeatures } from "../../../../executable/cases/feature/reachArmFeatures";
+import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
 import { here } from "../../../../internal/test/here";
 import { humanPerformer, motionSession } from "../../../../internal/test/motions/humanPerformance";
+import { onUnlikePeople } from "../../../../internal/test/motions/onUnlikePeople";
 import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
+import { UNLIKE_PEOPLE } from "../../../../internal/test/people/UNLIKE_PEOPLE";
 
 const session = motionSession.file();
 const location = here();
 
-const BODIES = ["m-average", "f-small"] as const;
 const IDENTITY = AutoMovieGeometryQuaternion.identity();
 const RIGHT_POINT: IAutoMovieVector3 = { x: -0.2, y: 1.1, z: 0.45 };
 const LEFT_POINT: IAutoMovieVector3 = { x: 0.2, y: 1.1, z: 0.45 };
@@ -45,6 +49,19 @@ function palmArm(side: AutoMovieHumanSide, point: IAutoMovieVector3) {
     start: "start",
     back: "end",
   };
+}
+
+/** An instant of the played operations. */
+function act(event: string) {
+  return { type: "event", subject: "a", event, action: "act" } as const;
+}
+
+/** Play every case and require that none has a finding, all of them in one comparison. */
+function judge(cases: readonly playHumanOperand.IProps[]): void {
+  assert.deepEqual(
+    Object.fromEntries(cases.map((props) => [props.name, playHumanOperand(props, session)])),
+    Object.fromEntries(cases.map(({ name }) => [name, []])),
+  );
 }
 
 function admit<P extends string>(
@@ -99,7 +116,7 @@ describe("AutoMovieMotionHumanReach", () => {
   });
 
   test("arm lays the palm on its world target through the hold and returns to entry on both bodies", () => {
-    const cases = BODIES.map((body) => ({
+    const cases = UNLIKE_PEOPLE.map((body) => ({
       name: `reach-arm-${body}`,
       location,
       performers: [{ subject: "a", body }],
@@ -134,7 +151,7 @@ describe("AutoMovieMotionHumanReach", () => {
 
   test("wipe draws the palm over the region toward the hand's own side on both bodies and both hands", () => {
     const at = (event: string) => ({ type: "event", subject: "a", event, action: "act" }) as const;
-    const cases = BODIES.flatMap((body) => (["left", "right"] as const).map((side) => {
+    const cases = UNLIKE_PEOPLE.flatMap((body) => (["left", "right"] as const).map((side) => {
       const palm = { type: "region", region: side === "left" ? "palmLeft" : "palmRight" } as const;
       return {
         name: `reach-wipe-${side}-${body}`,
@@ -186,7 +203,7 @@ describe("AutoMovieMotionHumanReach", () => {
     const at = (event: string) => ({ type: "event", subject: "a", event, action: "act" }) as const;
     const lip = { type: "site", prop: "cup", site: "lip" } as const;
     const middle = { type: "site", prop: "cup", site: "body" } as const;
-    const cases = BODIES.map((body) => ({
+    const cases = UNLIKE_PEOPLE.map((body) => ({
       name: `reach-drink-${body}`,
       location,
       performers: [{ subject: "a", body }],
@@ -232,6 +249,131 @@ describe("AutoMovieMotionHumanReach", () => {
     );
   });
 
+  test("meet, face, leg, openPalmReturn, side and wrap bring the limb where they say on unlike people, and take it back", () => {
+    playHumanOperand.keeps(onUnlikePeople(reachArmFeatures(), [
+      "reach-meet-palms", "reach-face-cover-forehead", "reach-leg-sole-on-step",
+      "reach-open-palm-and-return", "reach-side-nearer-hand", "reach-wrap-from-behind",
+    ]));
+  });
+
+  test("both lays each palm on its own target at the same time", () => {
+    judge(UNLIKE_PEOPLE.map((body) => ({
+      name: `reach-both-${body}`, location, performers: [{ subject: "a", body }], phases: REACH_PHASES,
+      declare: () => [Reach.both<string>({ left: palmArm("left", LEFT_POINT), right: palmArm("right", RIGHT_POINT) })],
+      promises: ([["palmLeft", LEFT_POINT], ["palmRight", RIGHT_POINT]] as const).map(([socket, point]): IMotionFeaturePromise => ({
+        type: "meet", a: { type: "socket", socket }, b: { type: "world", point },
+        during: { type: "between", from: act("hold"), to: act("back") },
+      })),
+    })));
+  });
+
+  test("meet joins the fingertips, or lays the hand it is told over the other one", () => {
+    const site = { type: "world", transform: { position: { x: 0, y: 1.1, z: 0.35 }, rotation: IDENTITY } } as const;
+    const times = { contact: "hold", release: "back", back: "end" } as const;
+    const during = { type: "between", from: act("hold"), to: act("back") } as const;
+    judge(UNLIKE_PEOPLE.flatMap((body) => [
+      {
+        name: `reach-meet-fingertips-${body}`, location, performers: [{ subject: "a", body }], phases: REACH_PHASES,
+        declare: () => [Reach.meet<string>({ site, times, contact: "fingertips" })],
+        promises: [
+          { type: "meet", a: { type: "region", region: "indexTipLeft" }, b: { type: "region", region: "indexTipRight" }, during },
+          { type: "meet", a: { type: "region", region: "indexTipLeft" }, b: { type: "world", point: site.transform.position }, during },
+        ],
+      },
+      ...(["left", "right"] as const).map((over) => ({
+        name: `reach-meet-clasp-${over}-${body}`, location, performers: [{ subject: "a", body }], phases: REACH_PHASES,
+        declare: () => [Reach.meet<string>({ site, times, contact: "clasp", over })],
+        promises: [
+          {
+            type: "meet", during,
+            a: { type: "region", region: over === "left" ? "palmLeft" : "palmRight" },
+            b: { type: "region", region: over === "left" ? "handBackRight" : "handBackLeft" },
+          },
+          {
+            type: "meet", during,
+            a: { type: "region", region: over === "left" ? "handBackRight" : "handBackLeft" },
+            b: { type: "world", point: site.transform.position },
+          },
+        ] satisfies readonly IMotionFeaturePromise[],
+      })),
+    ]));
+  });
+
+  test("point lays the index finger along the way to its target, wherever that is", () => {
+    // Twenty metres away the way from the hand is the way from the chest within a degree.
+    const ways = [{ x: -0.48, y: 0.2, z: 0.85 }, { x: 0.3, y: -0.1, z: 0.95 }].map((way) => {
+      const length: number = Math.hypot(way.x, way.y, way.z);
+      return { x: way.x / length, y: way.y / length, z: way.z / length };
+    });
+    judge(UNLIKE_PEOPLE.flatMap((body) => ways.map((along, i) => ({
+      name: `reach-point-${i}-${body}`, location, performers: [{ subject: "a", body }], phases: REACH_PHASES,
+      declare: () => [Reach.point<string>({
+        side: "right", times: { point: "hold", relax: "back" },
+        target: { type: "world", transform: { position: { x: -0.2 + 20 * along.x, y: 1.2 + 20 * along.y, z: 0.4 + 20 * along.z }, rotation: IDENTITY } },
+      })],
+      promises: [{
+        type: "past", as: "share", along, minimum: Math.cos((5 * Math.PI) / 180),
+        point: { type: "region", region: "indexTipRight" }, of: { type: "joint", bone: "rightIndexProximal" },
+        during: { type: "between", from: act("hold"), to: act("back") },
+      }],
+    }))));
+  });
+
+  test("strike has the palm at its target at the stated instant and fastest on the way", () => {
+    const target: IAutoMovieVector3 = { x: -0.15, y: 1.2, z: 0.45 };
+    judge(UNLIKE_PEOPLE.map((body) => ({
+      name: `reach-strike-${body}`, location, performers: [{ subject: "a", body }],
+      phases: [{ name: "swing", length: 0.5 }, { name: "hit", length: 0.6, event: true }],
+      declare: () => [Reach.strike<string>({
+        limb: "rightArm", effector: { type: "hand", side: "right", surface: "palm" },
+        target: { type: "world", transform: { position: target, rotation: IDENTITY } },
+        outcome: { type: "land" }, speed: 4, start: "start", time: "hit", end: "end",
+      })],
+      promises: [
+        {
+          type: "meet", a: { type: "socket", socket: "palmRight" }, b: { type: "world", point: target },
+          during: { type: "at", instants: [act("hit")] },
+        },
+        { type: "fastest", point: { type: "socket", socket: "palmRight" }, during: { type: "between", from: act("start"), to: act("hit") } },
+      ],
+    })));
+  });
+
+  test("travel makes a movement timed by it longer for a farther target", () => {
+    const seconds = (body: string, point: IAutoMovieVector3): number | string => {
+      const arm = palmArm("right", point);
+      const feature = {
+        name: `reach-travel-${body}-${point.y}`, location, performers: [{ subject: "a", body }],
+        composition: playHumanOperand.compose({
+          location,
+          phases: {
+            phases: [
+              {
+                name: "reach", event: false,
+                length: {
+                  type: "aimed", target: 0.05,
+                  reach: Reach.travel({ limb: "rightArm", side: "right", target: arm.stages[0]!.goal.target }),
+                },
+              },
+              { name: "hold", length: 0.2, fixed: true },
+              { name: "back", length: 0.6, fixed: true },
+            ],
+          },
+          declare: () => [Reach.arm<string>(arm)],
+        }),
+        promises: [],
+      };
+      const film = playMotionFeatureCase(session(), feature);
+      if (!film.success) return film.errors.map(({ reason }) => reason).join("; ");
+      return readMotionFeatureInstant(film.value, act("hold"));
+    };
+    assert.deepEqual(UNLIKE_PEOPLE.map((body) => {
+      const near = seconds(body, { x: -0.2, y: 0.85, z: 0.3 });
+      const far = seconds(body, { x: -0.2, y: 1.35, z: 0.45 });
+      return typeof near === "string" || typeof far === "string" ? [near, far] : near > 0 && near < far;
+    }), UNLIKE_PEOPLE.map(() => true));
+  });
+
   test("both, meet, wrap, face, point, thread, openPalmReturn, overHead, strike, leg, side and travel declare valid reach operations", () => {
     const hold = [
       { name: "reach", length: 0.6, fixed: true, event: false },
@@ -255,7 +397,7 @@ describe("AutoMovieMotionHumanReach", () => {
     assert.equal(met.props.left.shape, "flat");
     admit(met, hold);
 
-    const wrapped = Reach.wrap<string>({ partner: "b", side: "right", time: "hold", end: "back", back: "end" });
+    const wrapped = Reach.wrap<string>({ partner: "b", on: "chestRight", side: "right", time: "hold", end: "back", back: "end" });
     assert.equal(wrapped.type, "reachArm");
     assert.equal(wrapped.props.keep?.onPartner?.region, "chestRight");
     admit(wrapped, hold);

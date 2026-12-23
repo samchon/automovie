@@ -665,6 +665,7 @@ export function reachArmFeatures(stage: IReachArmStage = {}): readonly IMotionFe
         AutoMovieMotionHumanReach.wrap({
           side: "right",
           partner: "b",
+          on: "chestRight",
           time: "hold",
           end: "lower",
           back: "end",
