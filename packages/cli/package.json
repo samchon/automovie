@@ -79,8 +79,12 @@
     }
   },
   "devDependencies": {
+    "@automovie/archetypes": "workspace:^",
+    "@automovie/compiler": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/host": "workspace:^",
+    "@automovie/interface": "workspace:^",
+    "@automovie/motions": "workspace:^",
     "@ttsc/lint": "catalog:samchon",
     "@types/mdast": "4.0.4",
     "@types/node": "catalog:utils",

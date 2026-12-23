@@ -23,6 +23,10 @@
     "candidate": "automovie candidate"
   },
   "dependencies": {
+    "@automovie/archetypes": "catalog:automovie",
+    "@automovie/compiler": "catalog:automovie",
+    "@automovie/interface": "catalog:automovie",
+    "@automovie/motions": "catalog:automovie",
     "@automovie/render": "catalog:automovie",
     "@automovie/viewer": "catalog:automovie",
     "three": "catalog:",

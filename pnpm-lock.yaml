@@ -486,12 +486,24 @@ importers:
         specifier: ^2.9.0
         version: 2.9.0
     devDependencies:
+      '@automovie/archetypes':
+        specifier: workspace:^
+        version: link:../archetypes
+      '@automovie/compiler':
+        specifier: workspace:^
+        version: link:../compiler
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
       '@automovie/host':
         specifier: workspace:^
         version: link:../host
+      '@automovie/interface':
+        specifier: workspace:^
+        version: link:../interface
+      '@automovie/motions':
+        specifier: workspace:^
+        version: link:../motions
       '@ttsc/lint':
         specifier: catalog:samchon
         version: 0.41.2(ttsc@0.41.2(typescript@7.1.2))
