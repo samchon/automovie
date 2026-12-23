@@ -32,6 +32,33 @@ export function createTentArchetype(
         options: { reliefFamily: { bands: TENT_BANDS.reliefFamily } },
       },
     },
+    constraints: [
+      {
+        terms: { width: 1, cabinWidth: -1, canvas: -2 },
+        minimum: 0,
+        reason: "The inner tent stands between the outer tent's side walls.",
+      },
+      {
+        terms: { base: 1, cabinLength: -1, canvas: -2 },
+        minimum: 0,
+        reason: "The inner tent stands between the outer tent's two ends.",
+      },
+      {
+        terms: { centre: 1, cabinCentre: -1, canvas: -1 },
+        minimum: 0,
+        reason: "The inner roof hangs below the outer ridge.",
+      },
+      {
+        terms: { wall: 1, cabinWall: -1, canvas: -1 },
+        minimum: 0,
+        reason: "The inner roof hangs below the outer eaves.",
+      },
+      {
+        terms: { base: 1, ridge: -1 },
+        minimum: 0,
+        reason: "The vestibules lie beyond the ridge's two ends.",
+      },
+    ],
   };
   return declareTent(draw, params);
 }

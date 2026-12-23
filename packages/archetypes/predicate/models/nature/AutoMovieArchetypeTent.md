@@ -2,12 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The relief tent declares a wall box, two roof plates and two vestibules with four door apertures. Each plate names the wall edge it starts from and the ridge it ends at, and the compiler finds its length and slope.
+The relief tent declares every sheet of cloth by its corners: side walls, two roof halves, a hip and two flanks over each vestibule, the vestibules' walls and the jambs beside the outer doors, and an inner tent whose end walls are outlines with the doorway cut from the sill. Both tents are hollow, so a performer passes from an outer door through an inner one onto the groundsheet. Four doors are apertures of the sizes the openings are cut to. Five rows refuse an inner tent that would stand outside the outer one and a base shorter than the ridge. The compiler finds slopes, normals, volumes and weight.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Differences give the roof's rise and half the base beyond the ridge, and the slab is a fixed share of the width. The doors take their widths and heights straight from the specification's bands.
+Corners are halves of the named sizes, a sheet's upper face lies one `canvas` above its lower face, and a jamb is half of what the end's width leaves beside the door, less the wall it meets. The specification's drawings give each size with its tolerance of 3 %. `canvas` is an authored thickness, since the specification gives weights of cloth and no thickness, and its band says so. The doorway's band stops at the published height, because no declared relation compares a doorway's corner with the slope of the roof above it.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The outdoor cases stand the tent on the ground, find its ridge within four slabs of 2.2 m and its outer doors at the ends of the vestibules.
+The structure cases draw fifty seeds and compare every size with the drawing and with the built sheets, find the jambs at the doors' edges, the lintels at their heights and the inner tent hollow, and refuse an inner tent wider than the outer one. The outdoor and plant cases stand the tent on the ground, find its ridge and set its outer doors at the vestibules' ends. They are written and not run.
+
+- satisfied: true

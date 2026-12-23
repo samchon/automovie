@@ -144,10 +144,10 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       GROUND,
       {
-        name: "its ridge stands at 2.2 m within a roof slab",
+        name: "its ridge stands at 2.2 m within the specification's 3 %",
         read: { type: "extent", along: "y" },
         equals: 2.2,
-        within: 4 * AutoMovieArchetypeTent.SLAB,
+        within: 0.03 * 2.2 + 0.001,
       },
     ],
   },
