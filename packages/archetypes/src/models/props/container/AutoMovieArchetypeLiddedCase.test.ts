@@ -142,9 +142,28 @@ describe("AutoMovieArchetypeLiddedCase", () => {
     assert.ok(nclose(model.properties!.mass, 25.6, 1e-12));
   });
 
-  it("refuses a size outside its maker's", () => {
-    const result = compile({ model: "specimen", width: 0.614, height: 0.414, depth: 0.414, mass: 10.5, wall: 0.05 });
-    assert.ok(!result.success);
-    assert.deepEqual(result.errors.map(({ segments }) => segments.at(-1)), ["wall"]);
+  it("takes a case of an author's own size and refuses boards that leave no room", () => {
+    const own = { model: "specimen", width: 0.4, height: 0.25, depth: 0.3, mass: 4 } as const;
+    const cavity = create({ ...own, wall: 0.012 }).affordances.find(({ id }) => id === "inside")!;
+    assert.ok(nclose(cavity.width!, 0.376, 1e-12));
+    assert.ok(nclose(cavity.height!, 0.226, 1e-12));
+    assert.ok(nclose(cavity.depth!, 0.276, 1e-12));
+    assert.ok(!compile({ ...own, wall: 0.13 }).success);
+    assert.ok(!compile({ ...own, wall: 0 }).success);
+  });
+
+  it("turns each latch down off its keeper", () => {
+    const model = create();
+    const at = (state: Record<string, number[]>, id: string) => {
+      const pose = requireArchetypeFixture(model.reader.read({ type: "pose", state }));
+      return pose.affordances.find((site) => site.id === id)!.frame.translation;
+    };
+    for (const [latch, tab] of [["latchLeft", "tabLeft"], ["latchRight", "tabRight"]] as const) {
+      const shut = at({}, tab);
+      assert.ok(nclose(shut.y, 0.414, 1e-12), `${tab} at the lid's top`);
+      const open = at({ [latch]: [120] }, tab);
+      // The lid's front edge is 0.207 ahead of the middle.
+      assert.ok(open.y < 0.36 && open.z > 0.25, `${tab} down and ahead`);
+    }
   });
 });

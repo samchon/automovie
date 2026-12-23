@@ -6,20 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
-import { LIDDED_CASE_BANDS } from "./LIDDED_CASE_BANDS";
+import { authoredLimits } from "../authored-measures/authoredLimits";
+import { LIDDED_CASE_BUILD } from "./LIDDED_CASE_BUILD";
 import { LIDDED_CASE_UNITS } from "./LIDDED_CASE_UNITS";
+import { declareCaseFittings } from "./declareCaseFittings";
 
 /** Phenol brown. */
 const COLOR: string = "#4a3328";
-
-/**
- * Where a case's stop hinge holds the lid, degrees.
- *
- * @reference Bax Music, flight case hinges, Adam Hall 2508,
- *   https://www.bax-shop.co.uk/flight-case-materials/flight-case-hinges: its
- *   opening of 95 degrees.
- */
-const STOP: number = 95;
 
 const SIDES = [
   { id: "left", edge: "max", out: 1 },
@@ -30,7 +23,10 @@ const ENDS = [
   { id: "front", edge: "max" },
 ] as const;
 
-/** Five boards round a room, and a sixth hinged along the top of the back. */
+/**
+ * Five boards round a room and a sixth hinged along the top of the back, with
+ * two latches at the front and strips along the upright edges.
+ */
 export function createLiddedCaseArchetype(
   params: AutoMovieArchetypeLiddedCase.IParams,
   seed?: number,
@@ -39,6 +35,9 @@ export function createLiddedCaseArchetype(
   AutoMovieArchetypeLiddedCase.Dimension
 > {
   type Dimension = AutoMovieArchetypeLiddedCase.Dimension;
+  const { location, id: named, model, build: made, ...fixed } = params;
+  const build = { ...LIDDED_CASE_BUILD, ...made };
+  const fittings = declareCaseFittings(build);
   type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
@@ -68,32 +67,37 @@ export function createLiddedCaseArchetype(
   });
   return {
     type: "model",
-    location: params.location,
-    id: params.id ?? "liddedCase",
+    location,
+    id: named ?? "liddedCase",
     name: "lidded case",
     draw: {
       family: "liddedCase",
       units: LIDDED_CASE_UNITS,
       seed,
-      fixed: params,
+      fixed,
       choices: {
         model: {
-          value: params.model,
+          value: model,
           options: {
             thon60: row(0.6, 0.007, 10.5),
             flyht120: row(1.2, 0.01, 25.6),
             specimen: {
-              limits: {
-                width: { ...LIDDED_CASE_BANDS.width, required: true },
-                height: { ...LIDDED_CASE_BANDS.height, required: true },
-                depth: { ...LIDDED_CASE_BANDS.depth, required: true },
-                mass: { ...LIDDED_CASE_BANDS.mass, required: true },
-                wall: { ...LIDDED_CASE_BANDS.wall, required: true },
-              },
+              limits: authoredLimits(LIDDED_CASE_UNITS, {
+                width: "The case has a width.",
+                height: "The case has a height.",
+                depth: "The case has a depth.",
+                mass: "The case has a mass.",
+                wall: "The boards have a thickness.",
+              }),
             },
           },
         },
       },
+      constraints: (["width", "height", "depth"] as const).map((size) => ({
+        terms: { [size]: 1, wall: -2 },
+        minimum: 0,
+        reason: "The boards leave a room between them.",
+      })),
     },
     parts: [
       board("floor", { width, height: wall, depth }),
@@ -104,6 +108,7 @@ export function createLiddedCaseArchetype(
         board(id, { width: inner.width, height: inner.height, depth: wall }),
       ),
       board("lid", { width, height: wall, depth }),
+      ...fittings.parts,
     ],
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
@@ -123,6 +128,7 @@ export function createLiddedCaseArchetype(
         parent: { part: "back", align: { y: "max", z: "min" } },
         child: { part: "lid", align: { y: "min", z: "min" } },
       },
+      ...fittings.connections,
     ],
     joints: [
       {
@@ -133,9 +139,10 @@ export function createLiddedCaseArchetype(
           align: { y: "max", z: "min" },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        carries: ["lid"],
-        travel: STOP,
+        carries: ["lid", ...fittings.keepers],
+        travel: build.opening,
       },
+      ...fittings.joints,
     ],
     sites: [
       {
@@ -167,6 +174,7 @@ export function createLiddedCaseArchetype(
         aperture: wall,
         length: width,
       },
+      ...fittings.sites,
       ...SIDES.map(
         (side): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeLiddedCase.Affordance>, Dimension> => ({
           id: side.id,
