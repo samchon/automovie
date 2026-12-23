@@ -16,8 +16,6 @@ export type * from "./IAutoMovieCollisionProxyReferenceAsset";
 export type * from "./IAutoMovieCompilePracticalLightMotion";
 export type * from "./IAutoMovieCompiledInstancePrototype";
 export type * from "./IAutoMovieCompiledInstanceSet";
-export type * from "./IAutoMovieComputeModelRestExtent";
-export type * from "./IAutoMovieComputeModelRestExtentResultValue";
 export type * from "./IAutoMovieExplicitInstanceTransform";
 export type * from "./IAutoMovieExternalModelProvenance";
 export type * from "./IAutoMovieExternalMotionBasis";
