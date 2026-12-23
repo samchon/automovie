@@ -22,22 +22,26 @@ export function prepareHumanHairShell(
   cranium: Pick<IHumanHairCranium, "radius">,
 ): IHumanHairShell {
   const cells: Float64Array = new Float64Array(TURNS * TIERS);
-  for (let tier: number = TIERS - 1; tier >= 0; --tier) {
-    const elevation: number = Math.PI * ((tier + 0.5) / TIERS - 0.5);
-    const level: number = Math.cos(elevation);
+  for (let tier: number = TIERS - 1; tier >= 0; --tier)
     for (let turn: number = 0; turn < TURNS; ++turn) {
-      const azimuth: number = 2 * Math.PI * (turn + 0.5) / TURNS;
-      const reach: number | null =
-        cranium.radius([level * Math.cos(azimuth), Math.sin(elevation), level * Math.sin(azimuth)]);
-      cells[TURNS * tier + turn] = reach === null ? cells[TURNS * Math.min(TIERS - 1, tier + 1) + turn]! : reach;
+      // The rim of an ear is thinner than a cell, so there a cell takes its highest ninth.
+      const rays: number = measureRim(tier, turn) < 1 ? 3 : 1;
+      let reach: number = -Infinity;
+      for (let ray: number = 0; ray < rays * rays; ++ray) {
+        const elevation: number = Math.PI * ((tier + (Math.floor(ray / rays) + 0.5) / rays) / TIERS - 0.5);
+        const azimuth: number = 2 * Math.PI * (turn + (ray % rays + 0.5) / rays) / TURNS;
+        const level: number = Math.cos(elevation);
+        reach = Math.max(
+          reach, cranium.radius([level * Math.cos(azimuth), Math.sin(elevation), level * Math.sin(azimuth)]) ?? -Infinity,
+        );
+      }
+      cells[TURNS * tier + turn] = reach === -Infinity ? cells[TURNS * Math.min(TIERS - 1, tier + 1) + turn]! : reach;
     }
-  }
   const table: Float64Array = cells.slice();
   for (let tier: number = 1; tier < TIERS - 1; ++tier)
     for (let turn: number = 0; turn < TURNS; ++turn) {
       const at: number = TURNS * tier + turn;
-      const half: number = Math.PI * (1 - Math.abs(2 * (turn + 0.5) / TURNS - 1));
-      const rim: number = Math.hypot((half - Math.PI / 2) / 0.43, ((tier + 0.5) / TIERS - 0.47) * 5.5);
+      const rim: number = measureRim(tier, turn);
       const spread: number = rim < 1 ? 3 : 1;
       for (let down: number = -spread; down <= spread; ++down)
         for (let across: number = -spread; across <= spread; ++across) {
@@ -88,6 +92,12 @@ export function prepareHumanHairShell(
       points[at + 2] = z * (1 + radial + side);
     },
   };
+}
+
+/** Distance of a cell from the middle of the nearer ear, one at the end of the zone it takes. */
+function measureRim(tier: number, turn: number): number {
+  const half: number = Math.PI * (1 - Math.abs(2 * (turn + 0.5) / TURNS - 1));
+  return Math.hypot((half - Math.PI / 2) / 0.43, ((tier + 0.5) / TIERS - 0.47) * 5.5);
 }
 
 const TURNS: number = 160;

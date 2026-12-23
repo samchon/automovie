@@ -18,7 +18,10 @@ import { easeHumanHair as ease } from "./easeHumanHair";
  * (MIT) moves about half of them aside, up to 34 mm in the plane that touches
  * the head, and a little nearer to it. The move grows from the root over 45 mm
  * and is gone at the tip. `balance` of the same file then moves them from the
- * denser of their two sides to the thinner by at most 20 mm. As in its
+ * denser of their two sides to the thinner by at most 20 mm. A plane leaves a
+ * round head, by 5.6 mm at 34 mm, which would bring a hair through the sheet
+ * over it. So each point keeps its distance from the middle of the head, and
+ * the more it lies on top, its height over the skin of the place it is moved to. As in its
  * `limitFill`, no hair moves where the sheet itself does not lie, so the face
  * and the outline stay as cut.
  *
@@ -122,9 +125,14 @@ export function spreadHumanHairUndercoat(
         centre[0] + x! + aside * u!, centre[1] + y! + aside * v!, centre[2] + z! + aside * w!,
       )]!;
       const kept: number = Math.min(1, there / FULL);
-      shifts[3 * k] = kept * (aside * u! - down * x!);
-      shifts[3 * k + 1] = kept * (aside * v! - down * up);
-      shifts[3 * k + 2] = kept * (aside * w! - down * z!);
+      const [px, py, pz]: number[] = [x! + aside * u!, up + aside * v!, z! + aside * w!];
+      const reach: number = Math.hypot(x!, up, z!);
+      const slope: number = shell.radius(px!, py!, pz!) / shell.radius(x!, up, z!) - 1;
+      // Hair at the sides hangs free, and the ears under it do not carry it.
+      const scale: number = (1 - down) * reach / Math.hypot(px!, py!, pz!) * (1 + up / reach * slope);
+      shifts[3 * k] = kept * (scale * px! - x!);
+      shifts[3 * k + 1] = kept * (scale * py! - up);
+      shifts[3 * k + 2] = kept * (scale * pz! - z!);
     }
     // Only the moves are smoothed, both ways, or a curl would lose its bends.
     for (let i: number = 3; i < shifts.length - 3; ++i) shifts[i] = 0.68 * shifts[i]! + 0.32 * shifts[i - 3]!;

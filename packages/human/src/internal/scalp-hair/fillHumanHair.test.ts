@@ -113,10 +113,24 @@ test("added hairs close the scalp beside a part and leave a full sheet as it is"
   assert.ok(measure(filled, 0.030, 0.034) > measure(even, 0.030, 0.034));
 });
 
-test("thin hair fills only its share of the scalp beside a part", (): void => {
-  const [thin, full]: number[] = [0.4, 1].map((part: number): number =>
-    measure(fillHumanHair(roots, 3_000, (): number => 0, [0, 0, 0], part, comb), 0.004, 0.006));
-  assert.ok(thin! < 0.75 * full!, `${thin} of ${full}`);
+test("thin hair covers its share of what a full head covers beside a part", (): void => {
+  const [thin, full]: number[] = [0.4, 1].map((part: number): number => {
+    const own: IHumanHairRoots = plant(part * roots.count);
+    const filled: IHumanHairStrands = fillHumanHair(own, Math.min(3_000, own.count), (): number => 0, [0, 0, 0], part, comb);
+    return measure(filled, 0.004, 0.006);
+  });
+  assert.ok(Math.abs(thin! / full! / 0.4 - 1) < 0.1, `${thin} of ${full}`);
+});
+
+test("roots at a hairline are followed as seldom as the scalp there is to be covered", (): void => {
+  // The line runs along x, and the hair grows away from it.
+  const edges: Float64Array = Float64Array.from({ length: roots.count }, (_: unknown, i: number): number =>
+    Math.abs(roots.positions[3 * i + 2]!));
+  const filled: IHumanHairStrands = fillHumanHair({ ...roots, edges }, 3_000, (): number => 0, [0, 0, 0], 1, comb);
+  const added: number[] = Array.from({ length: filled.count - 1_950 }, (_: unknown, i: number): number =>
+    Math.abs(filled.positions[3 * POINTS * (1_950 + i) + 2]!));
+  const near = (low: number, high: number): number => added.filter((z: number): boolean => z >= low && z < high).length;
+  assert.ok(near(0, 0.002) < 0.25 * near(0.004, 0.006), `${near(0, 0.002)} of ${near(0.004, 0.006)}`);
 });
 
 test("half of the hairs fan out between their roots and their tips and stay off the skin", (): void => {

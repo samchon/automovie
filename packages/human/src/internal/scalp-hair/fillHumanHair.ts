@@ -25,14 +25,16 @@ import { pickHumanHairRoots } from "./pickHumanHairRoots";
  * proportion to what is missing. Here a hair of the surface shows each way that
  * another could take, and a way is chosen by the missing cover that it would
  * fill. So a sheet that is thin far below its roots, as in front of an ear,
- * fills from the roots that lead there. The cover is measured again after each
- * sixteenth of them.
+ * fills from the roots that lead there. A hairline stays soft, so a root near it
+ * is followed as seldom as the scalp there is to be covered. The cover is
+ * measured again after each sixteenth of them.
  *
  * @param roots Follicles of the whole scalp.
  * @param count Hairs to draw.
  * @param shown Share of a follicle's place that shows, from zero to one.
  * @param centre Middle of the head, figure metres.
- * @param part Share of a full cover to reach, less than one for thin hair.
+ * @param part Share of a full head that the follicles are, one or less. Thin
+ *   hair is filled as that head would be, with this share of its added hairs.
  * @param grow Grows the hairs of the given follicles. A hair keeps its way when
  *   more follicles follow it.
  */
@@ -60,7 +62,7 @@ export function fillHumanHair(
       const share: number = 2 * across * radii[point]! / stand;
       cells.push(cell);
       shares.push(share);
-      cover[cell]! += stand * share;
+      cover[cell]! += stand * share / part;
     });
     starts[hair + 1] = cells.length;
   }
@@ -74,10 +76,10 @@ export function fillHumanHair(
   const inside: Float32Array = blurHumanHairField(scalp, chart.width, 2);
   const wide: Float32Array = blurHumanHairField(cover, chart.width, 10);
   const demand: Float32Array = inside.map((share: number, cell: number): number =>
-    part * Math.min(FULL, Math.max(1.6 * FULL * share, wide[cell]! / part)));
+    Math.min(FULL, Math.max(1.6 * FULL * share, wide[cell]!)));
 
   const random: IHumanHairRandom = createHumanHairRandom(FILL);
-  const extra: number = count - main;
+  const extra: number = Math.round(part * (count - main));
   const chosen: Uint32Array = new Uint32Array(extra);
   const weights: Float64Array = new Float64Array(extra);
   const ladder: Float64Array = new Float64Array(main);
@@ -89,6 +91,7 @@ export function fillHumanHair(
     let total: number = 0;
     let filled: number = 0;
     for (let hair: number = 0; hair < main; ++hair) {
+      const inner: number = easeHumanHair(0, EDGE, first.edges[hair]!);
       let gain: number = 0;
       let useful: number = 0;
       for (let i: number = starts[hair]!; i < starts[hair + 1]!; ++i) {
@@ -96,20 +99,19 @@ export function fillHumanHair(
         gain += shares[i]! * open;
         useful += shares[i]! * Math.min(1, open);
       }
-      total += gain;
-      filled += gain * useful;
+      total += inner * gain;
+      filled += inner * gain * useful;
       ladder[hair] = total;
     }
     // A cut that is full already needs no more hairs.
     if (total === 0) break;
     // The hairs still to come are as wide as closes what is left, if all fill as much as these.
-    const need: number = missing * total / filled;
-    const weight: number = Math.min(WIDEST, Math.max(1, need / (extra - at)));
-    for (const end: number = Math.min(Math.round(extra * round / ROUNDS), at + Math.ceil(need)); at < end; ++at) {
+    const weight: number = Math.min(WIDEST, Math.max(1, part * missing * total / (filled * (extra - at))));
+    for (const end: number = Math.round(extra * round / ROUNDS); at < end; ++at) {
       const hair: number = find(ladder, total * random.next());
       chosen[at] = hair;
       weights[at] = weight;
-      for (let i: number = starts[hair]!; i < starts[hair + 1]!; ++i) cover[cells[i]!]! += weight * shares[i]!;
+      for (let i: number = starts[hair]!; i < starts[hair + 1]!; ++i) cover[cells[i]!]! += weight * shares[i]! / part;
     }
   }
   return grow(join(first, chosen.subarray(0, at), weights.subarray(0, at), random));
