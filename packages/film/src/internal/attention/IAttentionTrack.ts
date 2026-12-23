@@ -1,13 +1,13 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieMotionInterval } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMoviePerformanceReader } from "@automovie/interface";
 
-import type { IAttentionPose } from "./IAttentionPose";
+import type { IAttentionStep } from "./IAttentionStep";
 
 export interface IAttentionTrack {
   readonly index: number;
   readonly subject: string;
   readonly holds: IAutoMovieMotionInterval[];
-  readonly spans: IAutoMovieCompilerFilm.IAttentionSpan[];
-  hold: number;
-  previous: IAttentionPose | null;
-  start: number | null;
+  readonly steps: IAttentionStep[];
+  previous: readonly IAutoMoviePerformanceReader.IFrame[] | null;
+  /** Largest diagonal of the box around all joints so far, in metres. */
+  size: number;
 }

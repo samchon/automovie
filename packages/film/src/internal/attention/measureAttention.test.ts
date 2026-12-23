@@ -53,7 +53,7 @@ function performer(
   };
 }
 
-test("shares one performance sample across stiff, guarded, brief, deliberately held and moving poses", (): void => {
+test("reports every pose that stays still, except a declared hold, from one sample per instant", (): void => {
   const interval = { start: 2, end: 6 };
   let reads: number = 0;
   const result = measureAttention({
@@ -78,9 +78,13 @@ test("shares one performance sample across stiff, guarded, brief, deliberately h
   });
   assert.ok(result.success);
   assert.equal(reads, 17);
-  assert.deepEqual(result.value, [{
-    subject: "stiff", start: 2, end: 6, duration: 4, limit: 1.5, point: { x: 5, y: 1.38, z: 0 },
-  }]);
+  assert.deepEqual(result.value.map(({ subject, start, end, duration, limit }) => [subject, start, end, duration, limit]), [
+    ["stiff", 2, 6, 4, 1.5], ["guard", 2, 6, 4, 1.5], ["brief", 3, 6, 3, 1.5],
+  ]);
+  const heights: number[] = Object.values(ATTENTION_BONES).map(({ y }) => y);
+  const { point } = result.value[0]!;
+  assert.ok(Math.abs(point.x - 5) < 1e-12);
+  assert.ok(Math.abs(point.y - heights.reduce((sum, y) => sum + y, 0) / heights.length) < 1e-12);
 });
 
 test("keeps both inclusive reporting thresholds around an intentional hold", (): void => {
