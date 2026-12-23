@@ -195,9 +195,33 @@ export namespace AutoMoviePhysicsLooseSimulation {
   }
 
   /** Something that changes a loose part itself. */
-  export type IChange = ICut | IShaped;
+  export type IChange = ICut | IEdge | IShaped;
 
-  /** A cut that runs through a part. */
+  /** A straight edge that cuts the part wherever it passes through it. */
+  export interface IEdge {
+    /** The variant. */
+    readonly type: "edge";
+
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** The part. */
+    readonly part: IPart;
+
+    /** One end of the edge in the frame that `move` moves, metres. */
+    readonly from: IAutoMovieVector3;
+
+    /** The other end. */
+    readonly to: IAutoMovieVector3;
+
+    /** Movement of the edge in the world. */
+    readonly move: AutoMoviePhysicsInfluencePreparing.IMove;
+
+    /** Seconds in which it cuts. */
+    readonly during: IAutoMovieMotionInterval;
+  }
+
+  /** A cut that runs through a part on a known line. */
   export interface ICut {
     /** The variant. */
     readonly type: "cut";

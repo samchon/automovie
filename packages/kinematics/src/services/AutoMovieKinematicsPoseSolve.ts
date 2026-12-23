@@ -81,6 +81,16 @@ export namespace AutoMovieKinematicsPoseSolve {
      */
     readonly reach: IReach | null;
 
+    /**
+     * Rates between which each freedom shall lie when `near` has rates, or `null`. They
+     * count after all statements and before the smallness of the departure, so no speed
+     * of a statement is given up for them.
+     */
+    readonly rates: IRates | null;
+
+    /** Speeds that frames must be able to have in the pose. Empty when none is asked. */
+    readonly speeds: readonly ISpeed[];
+
     /** Greatest number of rounds. */
     readonly rounds: number;
   }
@@ -133,6 +143,54 @@ export namespace AutoMovieKinematicsPoseSolve {
     readonly over: number;
   }
 
+  /** Bounds of rates, in the order of the unknowns of the part. */
+  export interface IRates {
+    /** Least rates, metres or degrees per second. */
+    readonly least: Float64Array;
+
+    /** Greatest rates, in the same units. */
+    readonly most: Float64Array;
+  }
+
+  /**
+   * A speed that a frame has in this pose while the body is on its way.
+   *
+   * A joint can only be as fast as its way from the pose before admits, with one rise
+   * and one fall of its speed, and only as fast as it can still come to rest within its
+   * range. So a chain that is stretched along the wanted direction has none, however
+   * strong it is.
+   */
+  export interface ISpeed {
+    /** Number of the statement whose free frame has to be fast. */
+    readonly statement: number;
+
+    /** Unit direction in the world. */
+    readonly direction: IAutoMovieVector3;
+
+    /**
+     * Metres per second that the pose must be able to give, or `null` to be told alone
+     * what it can give. As a demand it ranks directly after its statement, so the place
+     * is never given up for it.
+     */
+    readonly wanted: number | null;
+
+    /**
+     * Greatest error of it, metres per second.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly tolerance: number;
+
+    /** The pose from which the movement comes. */
+    readonly from: IAutoMovieResolvedPose;
+
+    /** Seconds from the begin of the movement of each freedom, in their order. */
+    readonly over: Float64Array;
+
+    /** Share at which the movement of each freedom is fastest, in their order. */
+    readonly peaks: Float64Array;
+  }
+
   /** The solved pose. */
   export interface ISolved {
     /**
@@ -164,6 +222,12 @@ export namespace AutoMovieKinematicsPoseSolve {
      * pose can meet every wish and still not have come to rest in this.
      */
     readonly eased: boolean;
+
+    /**
+     * Greatest speed that this pose can give for each entry of `speeds` while everything
+     * that is held stays held, metres per second.
+     */
+    readonly speeds: Float64Array;
   }
 
   /** What one statement got. */
@@ -191,6 +255,10 @@ export namespace AutoMovieKinematicsPoseSolve {
    * of what is returned. A wish that is missed is no refusal. It is `impossible`
    * only with a proof, such as a distance longer than the chain, and otherwise
    * `nearest` with the wishes and limits that stand against it.
+   *
+   * A demanded speed is part of what is stated. It bends a pose that would be easier
+   * straight, and what it still lacks is told as the miss of its statement. It makes a
+   * solve several times dearer, so it is asked only where the first pose lacks it.
    *
    * The answer depends on this moment, on `near` and on what is stated, and not
    * on the order of the statements. A `guess` can lead to another one of several

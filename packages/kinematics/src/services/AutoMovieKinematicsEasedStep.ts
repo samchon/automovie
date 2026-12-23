@@ -68,9 +68,8 @@ export namespace AutoMovieKinematicsEasedStep {
    * end, so one product below 3 belongs to one share.
    *
    * It refuses a product of 3 and more, because the target could then be met with
-   * that speed only by going back first. All who
-   * need a time, a share or a turning point read this one function, so they never
-   * differ. The cost is a formula, and one root of a formula for a product.
+   * that speed only by going back first. All who need a time or a share read this one
+   * function, so they never differ. The cost is a formula, and one root of a formula for a product.
    */
   export function shape(props: IProps): IAutoMovieStagingResult<IStep> {
     // @todo Place both bends for the least change of acceleration at this peak, scale

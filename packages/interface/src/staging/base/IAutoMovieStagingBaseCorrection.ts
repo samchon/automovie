@@ -23,8 +23,10 @@ export interface IAutoMovieStagingBaseCorrection {
 
   /**
    * Seconds before and after the moments that do not hold over which a
-   * correction may grow and fade. Absent, the least that the speeds and
-   * accelerations of the rig allow. A rig without these limits is refused then.
+   * correction may grow and fade. Absent, from the last moment at which the base rests
+   * or something is held up to the one that does not hold, and the same behind it. It
+   * is never shorter than the speeds and accelerations of the rig allow. A long one
+   * changes the look of the base least.
    */
   readonly fade?: IAutoMovieStagingBaseCorrection.IFade;
 }

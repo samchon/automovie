@@ -8,8 +8,8 @@ import type { IAutoMovieStagingPaceEased } from "../term/IAutoMovieStagingPaceEa
  *
  * Only the pose at the wish is solved. The way there is a formula for each
  * coordinate, which rises and falls in speed once unless more movements are stated.
- * So nothing swings back by itself: a turning point is stated, here or as a wish of
- * its own.
+ * So nothing swings back by itself. A turning point is a wish of its own at its own
+ * moment, such as one on a single coordinate.
  *
  * Several wishes at one moment may share a coordinate. The approach of the strongest
  * one that states any then holds for it.
@@ -30,25 +30,12 @@ export interface IAutoMovieStagingApproach {
   /**
    * Share of its time by which it begins before an earlier wish on the same
    * coordinates is reached, from 0 to one half. The earlier wish is still met at its
-   * second, but nothing comes to a dead stop there. With 0 it does. Absent, 0.2,
-   * which is a choice and no measurement. Where a relation or a hold keeps the
-   * coordinates, nothing overlaps.
+   * second, but nothing comes to a dead stop there. With 0 it does. A coordinate that
+   * turns back at the earlier wish comes to rest exactly there and does not pass it,
+   * whatever is stated here. Absent, 0.2, which is a choice and no measurement. Where a
+   * relation or a hold keeps the coordinates, nothing overlaps.
    */
   readonly overlap?: IAutoMovieStagingNumber;
-
-  /**
-   * A moment before the wish at which each coordinate turns, after it has gone back
-   * from where it was.
-   *
-   * How far back follows from the speed that it has at the wish, the time between
-   * both moments and the share of the pace: it is the way on which that speed comes
-   * about in that time. The speed is that of the wish or of another wish at the same
-   * moment, such as one on the measure `rate`. Without any it is refused. Where a range of the body
-   * ends before that, the turn lies at the end of the range, and the report states
-   * the speed that is then missing. Absent, there is no such turn. A turning point
-   * whose pose is known is a wish of its own.
-   */
-  readonly turn?: IAutoMovieInstantReference;
 
   /**
    * How far the wanted frame is drawn to the straight line in space, from 0 for a

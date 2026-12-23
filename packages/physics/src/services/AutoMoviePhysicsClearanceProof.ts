@@ -11,7 +11,7 @@ export namespace AutoMoviePhysicsClearanceProof {
     readonly bodies: AutoMoviePhysicsClearancePreparing.IPrepared;
 
     /** The pairs. */
-    readonly pairs: readonly IPair[];
+    readonly pairs: readonly (IPair | IMeasured)[];
 
     /**
      * One range for each parameter of the pose: seconds, or radians and metres of
@@ -43,6 +43,19 @@ export namespace AutoMoviePhysicsClearanceProof {
      * time. Absent, `vary` alone counts.
      */
     readonly bend?: (from: number, to: number, out: Float64Array) => void;
+
+    /**
+     * Whether no admitted pose lies in a part of the domain, given by its least and its
+     * greatest corner, such as one in which a sum of joints leaves its range. It is
+     * dropped then. Absent, every point of the domain is admitted.
+     */
+    readonly empty?: (from: Float64Array, to: Float64Array) => boolean;
+
+    /**
+     * Distances that are 0 in every admitted pose, such as the two ends of a loop. A part
+     * of the domain in which one of them cannot be 0 is dropped. Absent, none.
+     */
+    readonly closed?: readonly IMeasured[];
 
     /**
      * Metres by which a proof may leave a pair short of its gap.
@@ -90,6 +103,46 @@ export namespace AutoMoviePhysicsClearanceProof {
     readonly gap: number;
   }
 
+  /** Two links whose distance is worked out by a function of their places. */
+  export interface IMeasured {
+    /** The variant. */
+    readonly type: "measured";
+
+    /** Number of one link. */
+    readonly a: number;
+
+    /** Number of the other link. */
+    readonly b: number;
+
+    /** Metres. A negative number admits that depth. */
+    readonly gap: number;
+
+    /** A ball in the frame of `a` that holds every point which is read. */
+    readonly ballA: IBall;
+
+    /** The same in the frame of `b`. */
+    readonly ballB: IBall;
+
+    /**
+     * Metres between them, from the places of all links as `place` writes them. It
+     * changes by no more than the points of both balls move.
+     */
+    readonly read: (places: Float64Array) => number;
+  }
+
+  /** A ball in the frame of a link. */
+  export interface IBall {
+    /** Its centre, metres. */
+    readonly centre: IAutoMovieVector3;
+
+    /**
+     * Its radius, metres.
+     *
+     * @minimum 0
+     */
+    readonly radius: number;
+  }
+
   /** What is known of one pair. */
   export interface IAnswer {
     /** Number of the pair. */
@@ -98,7 +151,8 @@ export namespace AutoMoviePhysicsClearanceProof {
     /**
      * - `clear`: proven to keep its gap less the slack everywhere.
      * - `below`: a pose was found that misses it.
-     * - `undecided`: the poses were used up before either was known.
+     * - `undecided`: the poses were used up before either was known, or no pose of the
+     *   domain was admitted.
      * - `untested`: no bound of the motion or no distance of these solids exists.
      */
     readonly type: "clear" | "below" | "undecided" | "untested";

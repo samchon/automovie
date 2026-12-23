@@ -18,12 +18,6 @@ export namespace AutoMovieKinematicsPathLaying {
     /** The way. */
     readonly way: IWay;
 
-    /**
-     * Points that it has to pass with a distance, in order, such as those that a
-     * search for a free way has found.
-     */
-    readonly around: readonly IAround[];
-
     /** Tolerance of places and attitudes. */
     readonly tolerance: IAutoMovieTolerance;
   }
@@ -45,7 +39,8 @@ export namespace AutoMovieKinematicsPathLaying {
     /**
      * The second of each point after the begin, in the order of the course, or
      * `null` when none is stated. It gives a stated speed at a point and a keyed
-     * attitude their meaning. When time passes a point is decided by its timing.
+     * attitude their meaning. When time passes a point is decided by its timing. Two
+     * equal places in a row are a stand between their seconds.
      */
     readonly seconds: Float64Array | null;
 
@@ -105,15 +100,6 @@ export namespace AutoMovieKinematicsPathLaying {
 
     /** Metres. */
     readonly distance: number;
-  }
-
-  /** A point that is passed at a distance. */
-  export interface IAround {
-    /** The point, metres. */
-    readonly point: IAutoMovieVector3;
-
-    /** Metres by which the way may round it. */
-    readonly round: number;
   }
 
   /** The way as curves over its own parameter from 0 to 1. */

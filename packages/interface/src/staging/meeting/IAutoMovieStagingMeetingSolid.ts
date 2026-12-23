@@ -6,6 +6,9 @@
  *
  * It never makes a movement take another way. A blow that is known to be stopped
  * is stopped. Only a pair that is to stay `clear` is gone around.
+ *
+ * It counts for two bodies that a relation joins as well. Their depth is then judged
+ * and reported like that of any other pair.
  */
 export interface IAutoMovieStagingMeetingSolid {
   /** The variant. */

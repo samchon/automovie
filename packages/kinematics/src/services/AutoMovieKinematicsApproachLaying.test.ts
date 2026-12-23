@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -19,13 +18,13 @@ describe("The way to a target", (): void => {
   });
   const lay = (
     targets: readonly (Pick<AutoMovieKinematicsApproachLaying.ITarget, "second" | "pose"> & Partial<AutoMovieKinematicsApproachLaying.ITarget>)[],
-  ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =>
+  ): IAutoMovieStagingResult<AutoMovieKinematicsApproachLaying.ILaid> =>
     AutoMovieKinematicsApproachLaying.lay({
-      from: pose(-20, null), start: 1, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
-      targets: targets.map((target) => ({ half: null, own: [], beside: [], time: { begin: 1, peak: 0.5, share: 1 }, ...target })),
+      from: pose(-20, null), over: null, start: 1, tolerance: { distance: 1e-3, angle: 0.01, time: 1e-3 }, unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      targets: targets.map((target) => ({ half: null, own: [], beside: [], stop: null, time: { begin: 1, peak: 0.5, share: 1 }, ...target })),
     });
-  const read = (pieces: readonly IAutoMovieResolvedPieces[], second: number, order: 0 | 1 | 2): number =>
-    evaluateStagedCurve(pieces[0]?.coordinates[0], second, order)[0] ?? Number.NaN;
+  const read = (laid: AutoMovieKinematicsApproachLaying.ILaid, second: number, order: 0 | 1 | 2): number =>
+    evaluateStagedCurve(laid.pieces[0]?.coordinates[0], second, order)[0] ?? Number.NaN;
 
   test("from rest to rest it is half way in half the time and rests at both ends", (): void => {
     const pieces = acceptStaged(lay([{ second: 3, pose: pose(30, null) }]));
@@ -59,8 +58,24 @@ describe("The way to a target", (): void => {
     ]));
     assert.ok(Math.abs(read(pieces, 1.5, 0) + 30) < 1e-6 && Math.abs(read(pieces, 1.8, 0) + 10) < 1e-6);
     assert.ok(read(pieces, 1.5, 2) > 100 && read(pieces, 1.8, 1) > 0);
-    // It goes beyond the turning point by no more than a few hundredths of the way back.
-    for (let index = 0; index <= 80; index += 1) assert.ok(read(pieces, 1 + index / 100, 0) > -30.5);
+    for (let index = 0; index <= 80; index += 1) assert.ok(read(pieces, 1 + index / 100, 0) > -30.01);
+    assert.ok(Math.abs(read(pieces, 1.5, 1)) < 1e-3);
+    assert.deepEqual(pieces.beyond, []);
+  });
+
+  test("a speed against the way is met, and how far it goes past is told", (): void => {
+    const pieces = acceptStaged(lay([{ second: 3, pose: pose(30, -20), time: { begin: 1, peak: 0.5, share: null } }]));
+    assert.ok(Math.abs(read(pieces, 3, 0) - 30) < 1e-6 && Math.abs(read(pieces, 3, 1) + 20) < 1e-6);
+    const highest = Math.max(...Array.from({ length: 2001 }, (_, index) => read(pieces, 1 + index / 1000, 0)));
+    const [beyond] = pieces.beyond;
+    assert.ok(beyond && beyond.target === 0 && beyond.amount > 0.01 && Math.abs(beyond.amount - (highest - 30)) < 1e-3);
+  });
+
+  test("what still moves comes to rest in the stated seconds", (): void => {
+    const pieces = acceptStaged(lay([{ second: 3, pose: pose(30, 60), time: { begin: 1, peak: 0.5, share: null }, stop: 0.2 }]));
+    assert.ok(Math.abs(read(pieces, 3, 1) - 60) < 1e-6 && Math.abs(read(pieces, 3.2, 1)) < 1e-6);
+    // An even loss of speed takes half of the speed times the seconds.
+    assert.ok(Math.abs(read(pieces, 3.2, 0) - 36) < 0.5);
   });
 
   test("a pose half way is met and leaves both ends as they were", (): void => {

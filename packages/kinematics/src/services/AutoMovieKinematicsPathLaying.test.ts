@@ -16,7 +16,7 @@ const still = { x: 0, y: 0, z: 0, w: 1 };
 const end = (x: number, y: number, z: number, along: IAutoMovieVector3 | null = null): AutoMovieKinematicsPathLaying.IEnd =>
   ({ at: { position: { x, y, z }, rotation: still }, along, bend: null, rate: null });
 const lay = (way: AutoMovieKinematicsPathLaying.IWay): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid> =>
-  AutoMovieKinematicsPathLaying.lay({ way, around: [], tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 } });
+  AutoMovieKinematicsPathLaying.lay({ way, tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 } });
 const course = (value: Exclude<IAutoMovieStagingCourse, IAutoMovieStagingCourseRate>, start = end(0, 0, 0, { x: 0, y: 0, z: 1 })): AutoMovieKinematicsPathLaying.IWay =>
   ({ type: "course", course: value, start, seconds: null, surface: null, heights: null });
 const place = (curve: IAutoMovieStagedCurve, at: number, order: 0 | 1 | 2 = 0): readonly number[] => {

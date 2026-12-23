@@ -85,6 +85,9 @@ export namespace AutoMovieKinematicsPoseJoining {
    * stay on one side, so none flips. A correction is the difference from the
    * base in every number, so that their sum is again one cubic for each piece.
    *
+   * Two knots at one second are refused. How near two of them may be was decided when
+   * the time was cut into phases, so no tolerance is compared here.
+   *
    * It chooses no knot and tests nothing between them. Whether the curves are
    * near enough is told by the search for what does not hold, which bounds the
    * joined motion between the knots. So the fewest poses are solved, and each is

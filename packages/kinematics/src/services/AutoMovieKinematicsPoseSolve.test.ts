@@ -32,11 +32,13 @@ describe("The pose of one moment", (): void => {
     assert.equal(parts.length, 1);
     return parts[0] ?? { statements: active, unknowns: [], after: new Int32Array() };
   };
-  const solve = (staging: IAutoMovieResolvedStaging, part: IAutoMovieResolvedPart, near: IAutoMovieResolvedPose): AutoMovieKinematicsPoseSolve.ISolved =>
+  const solve = (
+    staging: IAutoMovieResolvedStaging, part: IAutoMovieResolvedPart, near: IAutoMovieResolvedPose, speeds: readonly AutoMovieKinematicsPoseSolve.ISpeed[] = [],
+  ): AutoMovieKinematicsPoseSolve.ISolved =>
     acceptStaged(AutoMovieKinematicsPoseSolve.solve({
       staging, part, near, second: 0, side: "right", seconds: new Float64Array(staging.moments.length),
       costs: new Float64Array(part.unknowns.reduce((sum, one) => sum + (one.root ? 6 : 0) + one.coordinates.length, 0)).fill(1),
-      guess: null, kept: [], ways: [], bases: null, habits: new Int32Array(), masses: [], reach: null, rounds: 60,
+      guess: null, kept: [], ways: [], bases: null, habits: new Int32Array(), masses: [], reach: null, rates: null, speeds, rounds: 60,
     }));
 
   test("contacts of unlike bodies are met within the tolerance", (): void => {
@@ -95,6 +97,22 @@ describe("The pose of one moment", (): void => {
     const missed = answers.find((answer) => answer.outcome.type === "impossible" || answer.outcome.type === "nearest");
     assert.ok(missed && "remains" in missed.outcome);
     assert.ok("remains" in missed.outcome && Math.abs(Math.abs(missed.outcome.remains.value) - 1) < 0.02);
+  });
+
+  test("a pose that no joint has come to gives no speed, and one after a way gives some", (): void => {
+    const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(PERSON_LIFTS_STAGING));
+    const part = partOf(staging, ["holds"]);
+    const near = rest(staging);
+    const first = solve(staging, part, near).pose;
+    const there: IAutoMovieResolvedPose = { bodies: near.bodies.map((body) => first.bodies.find((one) => one.body === body.body) ?? body) };
+    const freedoms: number = part.unknowns.reduce((sum, one) => sum + (one.root ? 6 : 0) + one.coordinates.length, 0);
+    const ask = (from: IAutoMovieResolvedPose): AutoMovieKinematicsPoseSolve.ISpeed => ({
+      statement: part.statements[0] ?? -1, direction: { x: 0, y: 1, z: 0 }, wanted: null, tolerance: 0.1, from,
+      over: new Float64Array(freedoms).fill(0.5), peaks: new Float64Array(freedoms).fill(0.5),
+    });
+    const away: IAutoMovieResolvedPose = { bodies: there.bodies.map((body) => ({ ...body, values: body.values.map((value) => value - 5) })) };
+    const { speeds } = solve(staging, part, there, [ask(there), ask(away)]);
+    assert.ok(Math.abs(speeds[0] ?? 1) < 1e-6 && (speeds[1] ?? 0) > 0.01);
   });
 
   test("the order of the statements changes nothing", (): void => {

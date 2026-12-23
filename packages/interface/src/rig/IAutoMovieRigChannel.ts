@@ -21,4 +21,14 @@ export interface IAutoMovieRigChannel {
    * @exclusiveMinimum 0
    */
   readonly speed?: number;
+
+  /**
+   * Greatest error of its value that counts as none, in its unit. Absent, the
+   * tolerance of the staging for metres, degrees and seconds, and a thousandth of the
+   * range for any other unit. Without a range it is then `missing` where a curve has
+   * to be approximated.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly tolerance?: number;
 }

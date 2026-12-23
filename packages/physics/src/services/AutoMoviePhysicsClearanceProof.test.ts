@@ -48,6 +48,24 @@ describe("The distance of solids over time", (): void => {
     }
   });
 
+  test("a pose that is not admitted neither breaks a gap nor proves one", (): void => {
+    const ask = (admitted: number): AutoMoviePhysicsClearanceProof.IAnswer | undefined => {
+      const answer = AutoMoviePhysicsClearanceProof.prove({
+        bodies: prepare([ball(0.1), ball(0.2)]), pairs: [{ type: "apart", a: 0, b: 1, gap: 0.25 }],
+        domain: [{ from: 0, to: 2 }], slack: 0.001, resolution: Float64Array.of(0.001), until: "whole", most: 10000,
+        place: (at, out) => out.set([4 * ((at[0] ?? 0) - 1), 0, 0, 0, 0, 0, 1, 0, 0.5, 0, 0, 0, 0, 1]),
+        vary: (from, to, out) => out.set([4 * ((to[0] ?? 0) - (from[0] ?? 0)), 0, 0, 0, 0, 0]),
+        empty: (from) => (from[0] ?? 0) >= admitted,
+      });
+      assert.ok(answer.success);
+      return answer.value[0];
+    };
+    // The balls come too near between 0.94 and 1.06.
+    assert.equal(ask(2)?.type, "below");
+    assert.equal(ask(0.5)?.type, "clear");
+    assert.equal(ask(0)?.type, "undecided");
+  });
+
   test("a motion without a bound is not tested", (): void => {
     const answer = AutoMoviePhysicsClearanceProof.prove({
       bodies: prepare([ball(0.1), ball(0.2)]), pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
