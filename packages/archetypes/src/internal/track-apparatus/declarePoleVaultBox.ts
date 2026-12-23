@@ -5,63 +5,111 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+
+type Dimension = AutoMovieArchetypeHighJump.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
 /**
  * The box a pole is planted in: a floor that slopes from the runway at the box's
- * front down to the stop board's foot, and the stop board from there up to the
- * zero line at the origin. Both are as wide as the box's mean, their inside
- * faces on those lines, and the socket lies at the foot.
+ * front down to the stop board's foot and narrows with it, the stop board from
+ * there up to the zero line at the origin, widening as it rises, and a side on
+ * either hand that fills the triangle between them and the runway. Every inside
+ * face runs through the rule's own corners, with the plates' thickness behind
+ * it, and the socket lies at the foot.
  */
 export function declarePoleVaultBox(
   plateThickness: number,
 ): Required<
   Pick<
-    IAutoMovieModelDeclaration<AutoMovieArchetypeHighJump.Affordance, AutoMovieArchetypeHighJump.Dimension>,
+    IAutoMovieModelDeclaration<
+      AutoMovieArchetypeHighJump.Affordance,
+      AutoMovieArchetypeHighJump.Dimension
+    >,
     "parts" | "sites"
   >
 > {
-  const boxFloor = { dimension: "boxFloor" } as const;
-  // The plates take the mean of the box's front and end widths.
-  const mean = ({ operator: "+", left: { operator: "*", left: { dimension: "boxWidth" }, right: 0.5 }, right: { operator: "*", left: { dimension: "boxEnd" }, right: 0.5 } } as const);
-  // The box lies back from the zero line and below the runway.
-  const back = ({ operator: "*", left: { dimension: "boxLength" }, right: -1 } as const);
-  const sunk = ({ operator: "*", left: { dimension: "boxDepth" }, right: -1 } as const);
-  const front: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeHighJump.Dimension> = {
-    part: null,
-    offset: { z: back },
-  };
+  const back = scaled(-1, quantity("boxLength"));
+  const sunk = scaled(-1, quantity("boxDepth"));
   // The floor's length along its slope from the front, at the box's depth.
-  const foot: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeHighJump.Dimension> = {
-    part: null,
-    cast: {
-      from: { part: null, offset: { y: sunk, z: back } },
-      toward: { x: 0, y: 0, z: 1 },
-      stop: { distance: boxFloor, from: front },
+  const cast = {
+    from: { part: null, offset: { y: sunk, z: back } },
+    toward: { x: 0, y: 0, z: 1 },
+    stop: {
+      distance: quantity("boxFloor"),
+      from: { part: null, offset: { z: back } },
     },
-  };
-  function plate(
-    id: string,
-    from: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeHighJump.Dimension>,
-    to: IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeHighJump.Dimension>,
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeHighJump.Dimension> {
-    return {
-      id,
-      color: "#4a4d52",
-      shape: {
-        type: "plate",
-        width: mean,
-        thickness: plateThickness,
-        from,
-        to,
-        lies: "below",
-      },
-    };
-  }
+  } as const;
+  /** A corner of an inside face, and the same one moved behind the face. */
+  type Shift = Readonly<{ x?: number; y?: number; z?: number }>;
+  const corner = (
+    width: Value,
+    side: number,
+    start: Anchor,
+    along: Value,
+    { x = 0, y = 0, z = 0 }: Shift = {},
+  ): Anchor => ({
+    ...start,
+    offset: {
+      x: { operator: "+", left: scaled(side / 2, width), right: x },
+      y,
+      z: { operator: "+", left: along, right: z },
+    },
+  });
+  const front = (side: number, shift?: Shift): Anchor =>
+    corner(quantity("boxWidth"), side, { part: null }, back, shift);
+  const foot = (side: number, shift?: Shift): Anchor =>
+    corner(quantity("boxEnd"), side, { part: null, cast }, 0, shift);
+  const top = (side: number, shift?: Shift): Anchor =>
+    corner(quantity("boxTop"), side, { part: null }, 0, shift);
+  const plate = (id: string, points: readonly Anchor[]): Part => ({
+    id,
+    color: "#4a4d52",
+    shape: { type: "convex", points },
+  });
+  const sides = [
+    { name: "left", side: 1 },
+    { name: "right", side: -1 },
+  ] as const;
+  const both = (at: (side: number) => readonly Anchor[]): readonly Anchor[] =>
+    sides.flatMap(({ side }) => at(side));
+  const under: Shift = { y: -plateThickness };
+  const behind: Shift = { z: plateThickness };
   return {
     parts: [
-      plate("box-floor", front, foot),
-      plate("box-stop", foot, { part: null }),
+      plate(
+        "box-floor",
+        both((side) => [
+          front(side),
+          front(side, under),
+          foot(side),
+          foot(side, under),
+        ]),
+      ),
+      plate(
+        "box-stop",
+        both((side) => [
+          foot(side),
+          foot(side, behind),
+          top(side),
+          top(side, behind),
+        ]),
+      ),
+      ...sides.map(({ name, side }) => {
+        const outside: Shift = { x: side * plateThickness };
+        return plate(`box-side-${name}`, [
+          front(side),
+          front(side, outside),
+          foot(side),
+          foot(side, outside),
+          top(side),
+          top(side, outside),
+        ]);
+      }),
     ],
-    sites: [{ id: "box", kind: "socket", at: foot }],
+    sites: [{ id: "box", kind: "socket", at: { part: null, cast } }],
   };
 }

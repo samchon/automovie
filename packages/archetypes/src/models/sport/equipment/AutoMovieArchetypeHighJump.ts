@@ -41,8 +41,8 @@ export namespace AutoMovieArchetypeHighJump {
    * - `boxLength`, `boxFloor`, `boxDepth`: a pole vault box's length at runway
    *   level, its floor's length along its slope and the stop board's foot below
    *   the runway.
-   * - `boxWidth`, `boxEnd`: the box's width at its front and at the stop board's
-   *   foot.
+   * - `boxWidth`, `boxEnd`, `boxTop`: the box's width at its front, at the stop
+   *   board's foot and at the stop board's top edge.
    * - `mass`: the apparatus, kilograms.
    */
   export type Dimension =
@@ -56,6 +56,7 @@ export namespace AutoMovieArchetypeHighJump {
     | "boxDepth"
     | "boxWidth"
     | "boxEnd"
+    | "boxTop"
     | "mass";
 
   /**
@@ -86,10 +87,11 @@ export namespace AutoMovieArchetypeHighJump {
    * The jumper approaches along `+Z`. A high jump's uprights stand either side
    * of the origin along `X` with the crossbar across them. A pole vault's box
    * is sunk in the runway ahead of the origin: its stop board's top edge, the
-   * zero line, lies on `X` at the origin, the box reaching back 1.08 m along
-   * `-Z` at runway level and its floor sloping down to the stop board's foot
-   * 0.20 m below; its standards stand the drawn setback beyond the zero line,
-   * each holding the crossbar's end on a horizontal arm.
+   * zero line, lies on `X` at the origin, the box reaching back `boxLength`
+   * along `-Z` at runway level. Its floor slopes down `boxDepth` to the stop
+   * board's foot and narrows from `boxWidth` to `boxEnd`, and its two sides lean
+   * out to the runway. Its standards stand the drawn setback beyond the zero
+   * line, each holding the crossbar's end on a horizontal arm.
    *
    * `bar` is the crossbar's axis, a bar along `+X` facing up: its height is the
    * one a jump reads and its length the bar's. A pole vault also declares
@@ -135,6 +137,7 @@ export namespace AutoMovieArchetypeHighJump {
     boxDepth: "m",
     boxWidth: "m",
     boxEnd: "m",
+    boxTop: "m",
     mass: "kg",
   };
 
@@ -172,11 +175,12 @@ export namespace AutoMovieArchetypeHighJump {
         0.8,
         `${HIGH_JUMP_WA_SOURCE}, Figure (c) TR28: the standards from the zero line to 0.80 m beyond it`,
       ),
-      boxLength: AutoMovieArchetypeBand.metres(1.08, 1.08, HIGH_JUMP_BOX_SOURCE),
-      boxFloor: AutoMovieArchetypeBand.metres(1, 1, HIGH_JUMP_BOX_SOURCE),
-      boxDepth: AutoMovieArchetypeBand.metres(0.2, 0.2, HIGH_JUMP_BOX_SOURCE),
-      boxWidth: AutoMovieArchetypeBand.metres(0.6, 0.6, HIGH_JUMP_BOX_SOURCE),
-      boxEnd: AutoMovieArchetypeBand.metres(0.15, 0.15, HIGH_JUMP_BOX_SOURCE),
+      boxLength: AutoMovieArchetypeBand.metres(1.07, 1.09, HIGH_JUMP_BOX_SOURCE),
+      boxFloor: AutoMovieArchetypeBand.metres(0.99, 1.01, HIGH_JUMP_BOX_SOURCE),
+      boxDepth: AutoMovieArchetypeBand.metres(0.19, 0.21, HIGH_JUMP_BOX_SOURCE),
+      boxWidth: AutoMovieArchetypeBand.metres(0.59, 0.61, HIGH_JUMP_BOX_SOURCE),
+      boxEnd: AutoMovieArchetypeBand.metres(0.14, 0.16, HIGH_JUMP_BOX_SOURCE),
+      boxTop: AutoMovieArchetypeBand.metres(0.398, 0.418, HIGH_JUMP_BOX_SOURCE),
     },
   };
 }
