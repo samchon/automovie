@@ -81,8 +81,8 @@ export const HUMAN_CURLY_HAIR = {
       loose: 0.1,
       common: { rise: 88, hold: 1, width: 6, gather: 0.12, stagger: 0.04 },
       locks: [
-        ["front", [0, 36], [[0, 58, 85]], { side: "one" }],
-        ["front side", [42, 34], [[54, 46, 85]]],
+        ["front", [0, 36], [[0, 64, 82]], { side: "one" }],
+        ["front side", [42, 34], [[56, 50, 82]]],
         ["top", [0, 80], [[0, 78, 85]], { side: "one" }],
         ["top side", [70, 55], [[72, 54, 85]]],
         ["temple", [72, 18], [[80, 20, 85]]],

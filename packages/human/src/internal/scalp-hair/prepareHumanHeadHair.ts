@@ -102,7 +102,7 @@ export function prepareHumanHeadHair(
     roots.positions[3 * i + 2]! - centre[2], roots.edges[i]!,
   );
   const strands: IHumanHairStrands = design !== null
-    ? dressHumanHair(design, skin, cranium, shell, roots, shown, VERTICES, length, helix)
+    ? dressHumanHair(design, skin, cranium, shell, roots, VERTICES, length, helix)
     : parted !== null
     ? spreadHumanHairUndercoat(
       fillHumanHair(

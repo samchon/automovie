@@ -29,7 +29,7 @@ const shell: IHumanHairShell = {
 const body: IHumanHairBody = { clear: (): boolean => false, side: (): 1 => 1, roof: -1 };
 
 /** Follicles over a cap, on a sunflower's spiral. */
-function plant(count: number): IHumanPickedHairRoots {
+function plant(count: number, edge: number = 0.02): IHumanPickedHairRoots {
   const normals: Float64Array = new Float64Array(3 * count);
   for (let i: number = 0; i < count; ++i) {
     // Neighbours of the count come early and late, so that a shorter list covers the cap as well.
@@ -43,17 +43,17 @@ function plant(count: number): IHumanPickedHairRoots {
     count,
     normals,
     positions: normals.map((value: number, i: number): number => CENTRE[i % 3]! + RADIUS * value),
-    edges: new Float64Array(count).fill(0.02),
+    edges: new Float64Array(count).fill(edge),
     keys: Uint32Array.from({ length: count }, (_: unknown, i: number): number => Math.imul(i + 1, 0x9e3779b1)),
     stands: new Float64Array(count).fill(1),
   };
 }
 
-function grow({ style, length, curl }: IHumanHairLook, count: number): IHumanHairStrands {
+function grow({ style, length, curl }: IHumanHairLook, count: number, edge?: number): IHumanHairStrands {
   const helix: IHumanHairHelix | null = HUMAN_HAIR_HELICES[curl];
   const points: number = countHumanHairDesignPoints(style, length / 1000, helix);
   return growHumanHairDesign(
-    style, { centre: CENTRE, height: RADIUS }, shell, body, plant(count), count, points, length / 1000, helix,
+    style, { centre: CENTRE, height: RADIUS }, shell, body, plant(count, edge), count, points, length / 1000, helix,
   );
 }
 
@@ -114,20 +114,45 @@ test("a hair stays where it is when more follicles follow", (): void => {
   assert.deepEqual(many.positions.subarray(0, few.positions.length), few.positions);
 });
 
-test("a tail gathers at its tie", (): void => {
-  const look: IHumanHairLook = AutoMovieHumanHairstyles.highPonytail;
-  const { count, points, positions }: IHumanHairStrands = grow(look, 200);
-  const elevation: number = look.style.ties[0]!.place.elevation * Math.PI / 180;
-  const far: number = RADIUS + look.style.ties[0]!.off / 1000;
+/** Least distance of a hair from the tie of the high ponytail, metres. */
+function missTie({ points, positions }: IHumanHairStrands, hair: number): number {
+  const { place, off } = AutoMovieHumanHairstyles.highPonytail.style.ties[0]!;
+  const elevation: number = place.elevation * Math.PI / 180;
+  const far: number = RADIUS + off / 1000;
   const tie: readonly number[] = [-far * Math.cos(elevation), far * Math.sin(elevation), 0];
-  for (let hair: number = 0; hair < count; ++hair) {
-    let least: number = Infinity;
-    for (let k: number = 0; k < points; ++k)
-      least = Math.min(least, Math.hypot(...tie.map((value: number, axis: number): number =>
-        positions[3 * (points * hair + k) + axis]! - CENTRE[axis]! - value)));
-    // The radius of the tie and half of a 14 mm step.
+  let least: number = Infinity;
+  for (let k: number = 0; k < points; ++k)
+    least = Math.min(least, Math.hypot(...tie.map((value: number, axis: number): number =>
+      positions[3 * (points * hair + k) + axis]! - CENTRE[axis]! - value)));
+  return least;
+}
+
+test("a tail gathers at its tie", (): void => {
+  const strands: IHumanHairStrands = grow(AutoMovieHumanHairstyles.highPonytail, 200, 0.05);
+  // The radius of the tie and half of a 14 mm step.
+  for (let hair: number = 0; hair < strands.count; ++hair) {
+    const least: number = missTie(strands, hair);
     assert.ok(least < 0.02, `hair ${hair}: ${least}`);
   }
+});
+
+test("short hairs at the hairline of a tail lie on the head toward its tie", (): void => {
+  const strands: IHumanHairStrands = grow(AutoMovieHumanHairstyles.highPonytail, 200, 0.005);
+  const { count, points, positions, radii }: IHumanHairStrands = strands;
+  let short: number = 0;
+  for (let hair: number = 0; hair < count; ++hair) {
+    if (missTie(strands, hair) < 0.02) continue;
+    ++short;
+    for (let k: number = 0; k < points; ++k) {
+      const at: number = 3 * (points * hair + k);
+      const far: number = Math.hypot(...CENTRE.map((middle: number, axis: number): number => positions[at + axis]! - middle));
+      assert.ok(far < RADIUS + 0.02, `hair ${hair} point ${k}: ${far}`);
+      // The links between them are never seen.
+      if (k > 0 && Math.hypot(...[0, 1, 2].map((axis: number): number => positions[at + axis]! - positions[at - 3 + axis]!)) > 0.02)
+        assert.equal(radii[points * hair + k]! * radii[points * hair + k - 1]!, 0);
+    }
+  }
+  assert.ok(short > 40 && short < 140, `${short}`);
 });
 
 test("a place without weight stays bald", (): void => {
@@ -147,4 +172,21 @@ test("a level cut ends no hair under it", (): void => {
   const { positions }: IHumanHairStrands = grow({ style: cut, length, curl, hairline: "round" }, 300);
   const level: number = CENTRE[1] + RADIUS - 0.9 * length / 1000;
   for (let i: number = 1; i < positions.length; i += 3) assert.ok(positions[i]! > level - 0.001);
+});
+
+test("the skin under a level cut is bare", (): void => {
+  const { style, length, curl }: IHumanHairLook = AutoMovieHumanHairstyles.bowlCut;
+  const cut: IAutoMovieHumanHairDesign = { ...style, hem: { front: 0.5, back: 0.5 } };
+  const { count, points, radii }: IHumanHairStrands = grow({ style: cut, length, curl, hairline: "round" }, 600);
+  const roots: IHumanPickedHairRoots = plant(600);
+  const level: number = 1 - 0.5 * length / 1000 / RADIUS;
+  let under: number = 0;
+  for (let hair: number = 0; hair < count; ++hair) {
+    const height: number = roots.normals[3 * hair + 1]!;
+    if (height < level) {
+      ++under;
+      assert.equal(radii[points * hair], 0);
+    } else if (height > level + 0.1) assert.ok(radii[points * hair]! > 0);
+  }
+  assert.ok(under > 100);
 });
