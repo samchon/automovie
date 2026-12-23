@@ -1,26 +1,13 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { PlaygroundBodies } from "@automovie/gallery/compute";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import { AutoMovieViewer } from "@automovie/viewer";
 import * as THREE from "three";
 
+import type { IMotionWorkload } from "./IMotionWorkload";
 import { StagedCrowdScenario } from "./StagedCrowdScenario";
 
-type Density = Parameters<typeof StagedCrowdScenario.specifyStagedCrowd>[2];
-type GroupMaterial = Parameters<typeof StagedCrowdScenario.specifyStagedCrowd>[3];
 type Representation = Parameters<typeof StagedCrowdScenario.buildStagedCrowdPerformance>[1];
-type View = "wide" | "moving";
-
-interface IOptions {
-  count: number;
-  seed: number;
-  density: Density;
-  groupMaterial: GroupMaterial;
-  representation: Representation;
-  view: View;
-  warmup: number;
-}
 
 interface IGpuTimer {
   TIME_ELAPSED_EXT: number;
@@ -33,7 +20,8 @@ const ROW = 8;
 /** What single precision loses of a place within the 150 m of the stage, in metres. */
 const SINGLE = 150 * 2 ** -23;
 
-async function play(options: IOptions) {
+async function play(options: IMotionWorkload.IPlay): Promise<IMotionWorkload.IPlayed> {
+  const representation = options.input.drawing as Representation;
   const canvas = document.querySelector("canvas");
   if (canvas === null) throw new Error("The benchmark canvas is missing");
   const scene = new THREE.Scene();
@@ -51,18 +39,18 @@ async function play(options: IOptions) {
   scene.add(floor);
 
   const started = performance.now();
-  const spec = StagedCrowdScenario.specifyStagedCrowd(
-    options.count,
-    options.seed,
-    options.density,
-    options.groupMaterial,
-  );
+  const spec = StagedCrowdScenario.specifyStagedCrowd({
+    count: Number(options.input.count),
+    seed: options.seed,
+    density: options.input.density as StagedCrowdScenario.IOptions["density"],
+    material: options.input.material as StagedCrowdScenario.IOptions["material"],
+  });
   const frames = Math.round(spec.duration * 60) + 1;
-  const contact = StagedCrowdScenario.prepareStagedCrowdBodies(spec);
+  const contact = StagedCrowdScenario.prepareStagedCrowdBodies();
   const fixtureReady = performance.now();
   const { performance: staged, people, groupPeople } = StagedCrowdScenario.buildStagedCrowdPerformance(
     spec,
-    options.representation,
+    representation,
     contact, true,
   );
   const prepared = performance.now();
@@ -76,8 +64,7 @@ async function play(options: IOptions) {
   function bind() {
     try {
       return people.map(({ subject, body }, index) => {
-        const source = PlaygroundBodies.source(body, body);
-        const bones = compiler.model.product(source, { type: "polygonBind" });
+        const bones = compiler.model.product(contact.get(body)!, { type: "polygonBind" });
         if (!bones.success) throw new Error(JSON.stringify(bones.errors));
         const actor = opening[index]!;
         if (actor.id !== subject || !actor.polygon)
@@ -92,7 +79,7 @@ async function play(options: IOptions) {
         );
         reflected.add(drawing.object);
         // An instanced walker's own drawing only states what its instance must show.
-        const instanced = options.representation === "instanced" && index >= featured;
+        const instanced = representation === "instanced" && index >= featured;
         if (!instanced) scene.add(reflected);
         return { subject, body, drawing, opening: { bones: [...bones.value], posed: [...actor.polygon] } };
       });
@@ -100,17 +87,17 @@ async function play(options: IOptions) {
       compiler.close();
     }
   }
-  const featured = spec.motion.performers.length + groupPeople.length;
+  const featured = spec.featured.length + groupPeople.length;
   const bound = bind();
-  const crowd = options.representation === "instanced" ? instance(bound.slice(featured)) : undefined;
+  const crowd = representation === "instanced" ? instance(bound.slice(featured)) : undefined;
   const readers = crowd === undefined ? bound : bound.slice(0, featured);
-  const formations = options.representation === "formation"
+  const formations = representation === "formation"
     ? StagedCrowdScenario.buildStagedFormations(spec)
     : [];
   for (const formation of formations) scene.add(formation.object);
   const built = performance.now();
 
-  const punches = spec.motion.performers.map(({ subject }) => {
+  const passing = spec.featured.map(({ subject }) => {
     for (let index = staged.actions.length - 1; index >= 0; --index) {
       const action = staged.actions[index]!;
       if (action.performer === subject) return action;
@@ -118,7 +105,7 @@ async function play(options: IOptions) {
     throw new Error(`Missing staged action for ${subject}`);
   });
   const projection = new THREE.Vector3();
-  const overlappingVisible = { choreographyAndContact: 0, withBackground: 0 };
+  const overlappingVisible = { featuredAndContact: 0, withBackground: 0 };
   let minimumFramed = people.length;
   const phases = spec.formations[0]!.motions;
   let phase = -1;
@@ -156,7 +143,7 @@ async function play(options: IOptions) {
           const measuring = frame++ >= options.warmup;
           if (measuring && measureStarted === undefined) {
             measureStarted = entered;
-            performance.mark("automovie.stagedCrowd.begin");
+            performance.mark("automovie.motion.begin");
           }
           if (measuring && previous !== undefined)
             callbacks.push(entered - previous);
@@ -176,7 +163,7 @@ async function play(options: IOptions) {
             const current = next < 0 ? phases.length - 1 : next;
             if (current !== phase) {
               phase = current;
-              performance.mark(`automovie.stagedCrowd.phase.${phase}`);
+              performance.mark(`automovie.motion.phase.${phase}`);
             }
           }
           if (options.view === "wide") {
@@ -247,8 +234,8 @@ async function play(options: IOptions) {
             if (options.view === "wide" && framedFeatured !== featured)
               throw new Error(`The wide view shows ${framedFeatured} of ${featured} featured people at ${shown}`);
             if (shown >= 2 && shown < 7 && framedFeatured === featured &&
-                punches.some(({ entry, interval }) => shown >= entry && shown < interval.end)) {
-              ++overlappingVisible.choreographyAndContact;
+                passing.some(({ entry, interval }) => shown >= entry && shown < interval.end)) {
+              ++overlappingVisible.featuredAndContact;
               if (nearby + distant + framed - framedFeatured > 0)
                 ++overlappingVisible.withBackground;
             }
@@ -262,7 +249,7 @@ async function play(options: IOptions) {
             phaseSamples.push(shown);
           }
           if (measuring && sample === frames - 1) {
-            performance.mark("automovie.stagedCrowd.end");
+            performance.mark("automovie.motion.end");
             resolve(undefined);
           }
           return true;
@@ -275,7 +262,7 @@ async function play(options: IOptions) {
       timer = context.getExtension("EXT_disjoint_timer_query_webgl2") as IGpuTimer | null;
     });
     if (overlappingVisible.withBackground === 0)
-      throw new Error("No measured frame shows the choreography, the contacts and the background together");
+      throw new Error("No measured frame shows the featured people, the contacts and the background together");
     collectQueries(context!);
     const debug = context!.getExtension("WEBGL_debug_renderer_info");
     const renderer = String(
@@ -442,4 +429,4 @@ function range(values: number[]) {
   return { min: Math.min(...values), max: Math.max(...values) };
 }
 
-Object.assign(globalThis, { playStagedCrowdBenchmark: play });
+Object.assign(globalThis, { playMotionWorkload: play });

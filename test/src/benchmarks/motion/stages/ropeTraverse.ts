@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
@@ -19,21 +19,33 @@ import {
 import { strict as assert } from "node:assert";
 
 import { sdkBody } from "../../../fixtures/e2e-template-sdk/internal/sdkBody";
-import type { MotionObservation } from "./MotionObservation";
+import type { IMotionStage } from "./IMotionStage";
 import { worldJoint } from "./worldJoint";
 
-/** Cross a level rope and continue directly from a four-limb suspension. */
-export async function monkeyTraverse(observe: MotionObservation): Promise<void> {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-  try {
-    traverseRope(compiler, observe);
-  } finally {
-    compiler.close();
+/** A person crosses a level rope by hands and hooked feet and goes on from the hang. */
+export namespace ropeTraverse {
+  /** What is performed, for a measurement. */
+  export function stage(compiler: AutoMovieCompiler): IMotionStage {
+    const { crossing, declare, request, rope } = stageRope(compiler);
+    return { declaration: declare(crossing), request, props: [rope.id] };
+  }
+
+  /**
+   * Require what the crossing promises of its holds, its joins and its refusals.
+   *
+   * @todo Waits for the audit of the engine to read these of any performance: a
+   *   held contact stays on its line, a new hold begins before the last one
+   *   ends where the declaration says so, the pose does not jump where two
+   *   actions meet, and the last hold goes on into the next action. Then this
+   *   function goes, and the stage gains a quadruped on stepping stones.
+   */
+  export function judge(compiler: AutoMovieCompiler): void {
+    judgeRope(compiler);
   }
 }
 
-function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): void {
-  const location: IAutoMovieCompilerLocation = { file: "monkeyTraverse.ts", line: 35, column: 3 };
+function stageRope(compiler: AutoMovieCompiler) {
+  const location: IAutoMovieCompilerLocation = { file: "test/src/benchmarks/motion/stages/ropeTraverse.ts", line: 1, column: 1 };
   const body = sdkBody("m-average");
   const measured = compiler.model.product(body, { type: "measure" });
   if (!measured.success) assert.fail(JSON.stringify(measured.errors));
@@ -81,11 +93,14 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
     },
     binding: { timing: { phases: [{ name: "hold", length: 0.35, fixed: true, event: false }] } },
   });
-  function prepare(chain: AutoMovieMotionHumanChainCore, prop: IAutoMovieMotionPerformance.IProp = rope) {
-    const result = compiler.motion.author.prepare({
-      type: "performance", id: "monkey-traverse", location,
+  function declare(
+    chain: AutoMovieMotionHumanChainCore,
+    prop: IAutoMovieMotionPerformance.IProp = rope,
+  ): IAutoMovieMotionPerformance {
+    return {
+      type: "performance", id: "rope-traverse", location,
       performers: [{
-        id: subject, location, seed: "monkey-traverse",
+        id: subject, location, seed: "rope-traverse",
         source: {
           type: "spawn", subject: body,
           frame: { position: origin, rotation: AutoMovieGeometryQuaternion.identity() },
@@ -94,19 +109,28 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
         actions: chain.actions,
       }],
       props: [prop],
-    }, {
-      keypoints: [subject],
-      frames: [
-        { type: "site", performer: subject, path: ["gripLeft"] },
-        { type: "site", performer: subject, path: ["gripRight"] },
-      ],
-    });
-    observe("segments", chain.actions.map(({ id }) => id), result.success
-      ? [result.value.actions, result.value.contacts] : result.errors);
-    return result;
+    };
   }
+  const request: IAutoMoviePerformanceReader.IRequest = {
+    keypoints: [subject],
+    frames: [
+      { type: "site", performer: subject, path: ["gripLeft"] },
+      { type: "site", performer: subject, path: ["gripRight"] },
+    ],
+  };
+  const empty: AutoMovieMotionHumanChainCore = AutoMovieMotionHumanChain.subject(subject);
+  const first: AutoMovieMotionHumanChainCore = empty.play(hold("before")).play(mount("traverse", params));
+  const crossing: AutoMovieMotionHumanChainCore = first.play(mount("continue", remaining)).play(hold("after"));
+  return { crossing, declare, empty, first, line, location, mount, params, remaining, request, rope, subject };
+}
 
-  const empty = AutoMovieMotionHumanChain.subject(subject);
+function judgeRope(compiler: AutoMovieCompiler): void {
+  const {
+    crossing, declare, empty, first, line, location, mount, params, remaining, request, rope, subject,
+  } = stageRope(compiler);
+  const prepare = (chain: AutoMovieMotionHumanChainCore, prop?: IAutoMovieMotionPerformance.IProp) =>
+    compiler.motion.author.prepare(declare(chain, prop), request);
+
   const route = AutoMovieMotionHumanBase.prepareRopeTraverse({
     ...params, kind: "traverse", style: "hang", along: 0.25,
   });
@@ -153,8 +177,7 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
   refuse(empty.play(mount("refused", remaining)), "base", "base");
   refuse(hang.play(mount("refused", remaining)), "base", "base");
 
-  const first = empty.play(hold("before")).play(mount("traverse", params));
-  const prepared = prepare(first.play(mount("continue", remaining)).play(hold("after")));
+  const prepared = prepare(crossing);
   if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
   const take = prepared.value;
   const [, traverse, resumed, after] = take.actions;
@@ -175,7 +198,6 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     const actor = result.value.performers[0]!;
     assert.ok(actor.bones);
-    observe("bones", [filmSecond, side], actor.bones);
     return actor;
   }
   const shown = (time: number) => sample(time);
@@ -388,7 +410,6 @@ function traverseRope(compiler: AutoMovieCompiler, observe: MotionObservation): 
           const pointAt = take.aim(subject, {
             kind: "prop", subject: station.support.subject, point: station.support.point,
           }, { filmSecond: time });
-          observe("site", [station.support.point, time], pointAt);
           if (!pointAt.success)
             for (const finding of pointAt.errors)
               failures.push(`${part} at ${time} s, ${finding.path}: ${finding.reason}`);
