@@ -44,14 +44,15 @@ const deriveSeed = AutoMovieGeometryRandom.deriveSeed;
  * first sample, so the lowest band has settled when the bed is heard.
  *
  * Edges: two beds where one ends on the frame the other starts meet with an
- * equal-power crossfade (`sin` in, `cos` out) of
- * `AUTOMOVIE_ROOM_TONE.crossfadeSeconds` centred on the shared boundary tick,
- * so each extends half the crossfade past it. Any other edge fades with the
- * same curve inside the bed. Frame boundaries map to sample ticks by the shared
+ * equal-power crossfade (`sin` in, `cos` out) centred on the shared boundary
+ * tick, so each extends half the crossfade past it. Any other edge fades with
+ * the same curve inside the bed. The length is the longer `crossfadeSeconds` of
+ * the beds at the edge, or `AUTOMOVIE_ROOM_TONE.crossfadeSeconds` when they
+ * declare none. Frame boundaries map to sample ticks by the shared
  * nearest-tick rule.
  *
  * It refuses, naming the bed, an interval outside the film or not increasing,
- * beds that overlap, a seed that is not a safe integer and a repeated id. A bed
+ * beds that overlap, a negative crossfade and a repeated id. A bed
  * whose tilt is steeper than the filters can hold is mixed with the closest
  * filters and returned as a warning with their error.
  * Parameter pcm: Interleaved stereo mix, changed in place.
@@ -75,10 +76,11 @@ export function mixProductionRoomTone(
       bed.startFrame < 0 ||
       bed.endFrame <= bed.startFrame ||
       bed.endFrame > plan.totalFrames ||
+      (bed.crossfadeSeconds ?? 0) < 0 ||
       (previous !== undefined && bed.startFrame < previous.endFrame)
     )
       throw new Error(
-        `Room tone "${bed.id}" must be a uniquely named, nonoverlapping interval of whole frames inside the ${plan.totalFrames}-frame film with a level and tilt and a safe-integer seed, but spans frames ${bed.startFrame} to ${bed.endFrame} at ${bed.levelDbfs} dBFS, ${bed.tiltDbPerOctave} dB per octave and seed ${bed.seed}.`,
+        `Room tone "${bed.id}" must be a uniquely named, nonoverlapping interval inside the ${plan.totalFrames}-frame film with a nonnegative crossfade, but spans frames ${bed.startFrame} to ${bed.endFrame}${bed.crossfadeSeconds === undefined ? "" : ` with a crossfade of ${bed.crossfadeSeconds} s`}.`,
       );
     ids.add(bed.id);
   });
@@ -95,11 +97,17 @@ export function mixProductionRoomTone(
       rounding: "nearest",
     });
   }
-  const crossfade: number = Math.max(
-    1,
-    Math.round(AUTOMOVIE_ROOM_TONE.crossfadeSeconds * rate),
-  );
-  const half: number = Math.floor(crossfade / 2);
+  /** The ticks of the fade where a bed begins or ends, and may meet another. */
+  function fadeTicks(
+    bed: IAutoMovieProductionRoomTone,
+    met: IAutoMovieProductionRoomTone | undefined,
+  ): number {
+    const declared: number | undefined =
+      met?.crossfadeSeconds === undefined
+        ? bed.crossfadeSeconds
+        : Math.max(met.crossfadeSeconds, bed.crossfadeSeconds ?? 0);
+    return Math.max(1, Math.round((declared ?? AUTOMOVIE_ROOM_TONE.crossfadeSeconds) * rate));
+  }
   const banks: ReadonlyMap<number, IRoomTonePreparedBank> =
     prepareRoomToneBanks(beds, rate);
   const warnings: IAutoMovieConstraintError[] = [];
@@ -122,12 +130,14 @@ export function mixProductionRoomTone(
     const joinedAfter: boolean = beds[index + 1]?.startFrame === bed.endFrame;
     const start: number = tick(bed.startFrame);
     const end: number = tick(bed.endFrame);
-    const fadeIn: number = joinedBefore ? start - half : start;
-    const fadeOut: number = joinedAfter ? end - half : end - crossfade;
+    const rise: number = fadeTicks(bed, joinedBefore ? beds[index - 1] : undefined);
+    const fall: number = fadeTicks(bed, joinedAfter ? beds[index + 1] : undefined);
+    const fadeIn: number = joinedBefore ? start - Math.floor(rise / 2) : start;
+    const fadeOut: number = joinedAfter ? end - Math.floor(fall / 2) : end - fall;
     const first: number = Math.max(0, fadeIn);
     const last: number = Math.min(
       frames,
-      joinedAfter ? fadeOut + crossfade : end,
+      joinedAfter ? fadeOut + fall : end,
     );
 
     const prepared: IRoomTonePreparedBank = banks.get(bed.tiltDbPerOctave)!;
@@ -225,7 +235,7 @@ export function mixProductionRoomTone(
     // Split steady interior samples from fade edges: inside the bed where
     // inside === 1 and outside === 0, sin(pi/2) === 1 and cos(0) === 1
     // identically in binary64, avoiding trig/clamp calls on every sample.
-    const fadeInEnd: number = Math.min(last, fadeIn + crossfade);
+    const fadeInEnd: number = Math.min(last, fadeIn + rise);
     const fadeOutStart: number = Math.max(first, fadeOut);
     const halfPi: number = Math.PI / 2;
     const disjointFades: boolean = fadeInEnd <= fadeOutStart;
@@ -248,7 +258,7 @@ export function mixProductionRoomTone(
             if (at < fadeInEnd) {
               const inside: number = Math.min(
                 1,
-                Math.max(0, (at - fadeIn + 0.5) / crossfade),
+                Math.max(0, (at - fadeIn + 0.5) / rise),
               );
               value = scale * ys[i]! * Math.sin(halfPi * inside);
             } else if (at < fadeOutStart) {
@@ -256,7 +266,7 @@ export function mixProductionRoomTone(
             } else {
               const outside: number = Math.min(
                 1,
-                Math.max(0, (at - fadeOut + 0.5) / crossfade),
+                Math.max(0, (at - fadeOut + 0.5) / fall),
               );
               value = scale * ys[i]! * Math.cos(halfPi * outside);
             }
@@ -268,14 +278,14 @@ export function mixProductionRoomTone(
       } else {
         for (let i: number = 0; i < len; ++i) {
           const at: number = blockStart + i;
-          // Equal-power fades over the crossfade length at each edge.
+          // Equal-power fades over the length at each edge.
           const inside: number = Math.min(
             1,
-            Math.max(0, (at - fadeIn + 0.5) / crossfade),
+            Math.max(0, (at - fadeIn + 0.5) / rise),
           );
           const outside: number = Math.min(
             1,
-            Math.max(0, (at - fadeOut + 0.5) / crossfade),
+            Math.max(0, (at - fadeOut + 0.5) / fall),
           );
           const value: number =
             scale *

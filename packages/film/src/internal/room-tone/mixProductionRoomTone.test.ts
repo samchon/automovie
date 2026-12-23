@@ -178,6 +178,39 @@ describe("mixProductionRoomTone", (): void => {
     assert.ok(quietest > 0.001, `quietest ${quietest}`);
   });
 
+  test("fades a free edge over the bed's declared length", (): void => {
+    const level = (pcm: Float32Array, from: number, to: number): number => {
+      let sum: number = 0;
+      for (let at: number = from; at < to; ++at) sum += pcm[2 * at]! ** 2;
+      return Math.sqrt(sum / (to - from));
+    };
+    const alone: IAutoMovieProductionRoomTone = bed({ endFrame: LONG_FRAMES, tiltDbPerOctave: 0 });
+    const slow: Float32Array = mix([{ ...alone, crossfadeSeconds: 1 }], LONG_FRAMES);
+    const plain: Float32Array = mix([alone], LONG_FRAMES);
+    // Halfway through a fade of one second the bed has sin(pi / 4) of its level.
+    const middle: [number, number] = [RATE / 2 - 480, RATE / 2 + 480];
+    assert.ok(Math.abs(level(slow, ...middle) / level(plain, ...middle) - Math.SQRT1_2) < 0.01);
+  });
+
+  test("hears a bed past a meeting for half of the longer declared crossfade", (): void => {
+    const heardPast = (first: number | undefined, second: number | undefined): number => {
+      const pair = (levelDbfs: number): Float32Array => mix([
+        bed({ endFrame: 6, levelDbfs, ...(first === undefined ? {} : { crossfadeSeconds: first }) }),
+        bed({ id: "b", startFrame: 6, seed: 2, ...(second === undefined ? {} : { crossfadeSeconds: second }) }),
+      ]);
+      // Only the first bed's level differs, so the mixes agree where it is silent.
+      const loud: Float32Array = pair(-20);
+      const quiet: Float32Array = pair(-60);
+      let last: number = 0;
+      loud.forEach((value: number, at: number): void => { if (value !== quiet[at]) last = at; });
+      return Math.floor(last / 2) / RATE - 0.25;
+    };
+    for (const [first, second, half] of [
+      [undefined, undefined, 0.05], [0.2, undefined, 0.1], [undefined, 0.2, 0.1], [0.2, 0.1, 0.1], [0.02, 0.04, 0.02],
+    ] as const)
+      assert.ok(Math.abs(heardPast(first, second) - half) < 1e-3, `${first} and ${second}`);
+  });
+
   test("a different seed realizes a different bed", (): void => {
     assert.notDeepEqual(mix([bed({ seed: 2 })]), mix([bed({ seed: 1 })]));
   });
@@ -188,6 +221,7 @@ describe("mixProductionRoomTone", (): void => {
       [bed({ endFrame: 6 }), bed({ startFrame: 6, endFrame: 9 })],
       [bed({ startFrame: 4, endFrame: 4 })],
       [bed({ startFrame: 6, endFrame: FRAMES + 1 })],
+      [bed({ crossfadeSeconds: -0.1 })],
     ])
       assert.throws((): void => { mixProductionRoomTone(new Float32Array(RATE), plan(beds)); }, /Room tone "[ab]"/);
   });
