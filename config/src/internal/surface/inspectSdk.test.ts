@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
 import { createFileSystem } from "typescript/fs";
 import { API, type Project, type Snapshot } from "typescript/sync";
 import { describe, it } from "vitest";
 
 import type { ISdkInventory } from "./ISdkInventory";
-import type { ISdkManifest } from "./ISdkManifest";
 import { crossPackageImports } from "./crossPackageImports";
 import { inspectSdk } from "./inspectSdk";
 
@@ -52,29 +50,17 @@ function fixture(
 }
 
 describe("SDK boundaries", () => {
-  it("rejects a missing transitive barrel on the real Human source graph", () => {
-    const directory: string = path.resolve("../packages/human");
-    const manifest: ISdkManifest = JSON.parse(fs.readFileSync(path.join(directory, "package.json"), "utf8"));
-    const tree: Record<string, string> = {};
-    const src: string = path.join(directory, "src");
-    for (
-      const file of
-      fs.readdirSync(src, { recursive: true, encoding: "utf8", withFileTypes: false })
-    ) {
-      const relative: string = file.replaceAll("\\", "/");
-      if (relative.endsWith(".ts") && !relative.endsWith(".test.ts"))
-        tree["src/" + relative] = fs.readFileSync(path.join(src, file), "utf8");
-    }
-    fixture(tree, (project: Project, root: string): void => {
-      function broken(files: string[]): string[] {
-        return inspectSdk(project, root + "/src", [], [], files).errors.filter(
-          (error: string): boolean =>
-            error.startsWith("generation/index.ts:") && error.endsWith("cannot resolve ./anatomy"),
-        );
+  it("reports an excluded barrel behind a barrel that the entry reaches", () => {
+    fixture({
+      "src/index.ts": 'export * from "./making";',
+      "src/making/index.ts": 'export * from "./parts";',
+      "src/making/parts/index.ts": "export interface Part { length: number }",
+    }, (project: Project, root: string): void => {
+      function inspect(files: string[]): string[] {
+        return inspectSdk(project, root + "/src", [], [], files).errors;
       }
-      assert.deepEqual(broken(manifest.files), []);
-      const missing: string[] = broken([...manifest.files, "!src/generation/anatomy/index.ts"]);
-      assert.equal(missing.length, 1);
+      assert.deepEqual(inspect(["src"]), []);
+      assert.ok(inspect(["src", "!src/making/parts/index.ts"]).includes("making/index.ts:1 cannot resolve ./parts"));
     });
   });
 
