@@ -1,6 +1,6 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 
+import { readClearances } from "../internal/clearance/readClearances";
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsClearanceProof } from "./AutoMoviePhysicsClearanceProof";
 
@@ -31,7 +31,11 @@ export namespace AutoMoviePhysicsClearanceReading {
     /** Metres between the surfaces, negative for a depth. */
     readonly distance: number;
 
-    /** Whether it is the distance itself, or a bound below it because it is far. */
+    /**
+     * Whether it is the distance itself. Else it is a bound: below it because the pair is
+     * far or because several solids of a wall hold `a` together, or a depth that is there
+     * where `a` cuts a surface of triangles and may lie deeper.
+     */
     readonly exact: boolean;
 
     /** Nearest point of `a`, or its deepest one, in the world. */
@@ -52,13 +56,15 @@ export namespace AutoMoviePhysicsClearanceReading {
    * order of the pairs, and equal input gives equal output. Of several points at the
    * same distance the first in the order of the solids is taken.
    *
-   * A pair whose link has no solid is refused as `missing`. The cost grows with the
-   * pairs that are nearer than `near`.
+   * A cylinder is read as the prism around it, so its distance may be too short by 0.12
+   * percent of its radius, and never too long. A ground is solid below its face and
+   * within its boundary.
+   *
+   * A pair whose link has no solid is refused as `missing`, and one without a distance as
+   * `unsupported`: a ground that is no plane, or an open surface around something. The
+   * cost grows with the pairs that are nearer than `near`.
    */
   export function read(props: IProps): IAutoMovieStagingResult<readonly IReading[]> {
-    // @todo Compare the balls first, then the solids, and give the points of the
-    // nearest pair. The solve of a pose needs the direction in which a surface is
-    // left, the judge a distance, and the search for a way both.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsClearanceReading.read", props);
+    return readClearances(props);
   }
 }

@@ -1,37 +1,220 @@
+import type { IAutoMovieQuaternion, IAutoMovieRigSolid, IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
+import type { AutoMoviePhysicsClearanceProof } from "./AutoMoviePhysicsClearanceProof";
 import { AutoMoviePhysicsClearanceReading } from "./AutoMoviePhysicsClearanceReading";
 
 describe("The distance of solids at one pose", (): void => {
-  const still = { x: 0, y: 0, z: 0, w: 1 };
-  const ball = (radius: number): AutoMoviePhysicsClearancePreparing.ILink => ({
-    parent: -1, line: null,
-    solids: [{ kind: "sphere", id: "ball", material: "stone", radius, transform: { position: { x: 0, y: 0, z: 0 }, rotation: still } }],
+  const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  const at = (x: number, y: number, z: number, rotation: IAutoMovieQuaternion = still): IAutoMovieRigidTransform => ({ position: { x, y, z }, rotation });
+  const ball = (radius: number, transform: IAutoMovieRigidTransform = at(0, 0, 0)): IAutoMovieRigSolid =>
+    ({ kind: "sphere", id: "ball", material: "stone", radius, transform });
+  const box = (x: number, y: number, z: number, transform: IAutoMovieRigidTransform = at(0, 0, 0)): IAutoMovieRigSolid =>
+    ({ kind: "box", id: "box", material: "stone", halfExtents: { x, y, z }, transform });
+  const rod = (radius: number, halfLength: number, transform: IAutoMovieRigidTransform = at(0, 0, 0)): IAutoMovieRigSolid =>
+    ({ kind: "capsule", id: "rod", material: "stone", radius, halfLength, transform });
+  const drum = (radius: number, halfLength: number): IAutoMovieRigSolid =>
+    ({ kind: "cylinder", id: "drum", material: "stone", radius, halfLength, transform: at(0, 0, 0) });
+  /** The six sides of a box as twelve triangles. */
+  const shell = (x: number, y: number, z: number, closed: boolean = true): IAutoMovieRigSolidMesh => ({
+    kind: "mesh", id: "shell", material: "stone", closed, transform: at(0, 0, 0),
+    positions: Float64Array.from({ length: 24 }, (_, index) => [x, y, z][index % 3]! * ((index / 3) & (1 << (index % 3)) ? 1 : -1)),
+    indices: Uint32Array.from([[0, 4, 6, 2], [1, 3, 7, 5], [0, 1, 5, 4], [2, 6, 7, 3], [0, 2, 3, 1], [4, 5, 7, 6]].flatMap(([a = 0, b = 0, c = 0, d = 0]) => [a, b, c, a, c, d])),
   });
-  const read = (type: "apart" | "inside", x: number, radius: number): AutoMoviePhysicsClearanceReading.IReading => {
-    const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links: [ball(0.1), ball(radius)] });
+  /** Ground 4 metres wide with a slope along x and a square hole of 1 metre around the origin. */
+  const ground = (slopeX: number): IAutoMovieRigSolid => {
+    const square = (half: number): readonly { x: number; z: number }[] => [{ x: -half, z: -half }, { x: half, z: -half }, { x: half, z: half }, { x: -half, z: half }];
+    return {
+      kind: "terrain", id: "ground", material: "earth",
+      ground: { kind: "ground", spaceId: "field", surfaceId: "field", key: "field", rule: { kind: "plane", originHeight: 0, slopeX, slopeZ: 0 }, boundary: square(2), holes: [square(0.5)] },
+    };
+  };
+  const place = ({ position, rotation }: IAutoMovieRigidTransform): readonly number[] =>
+    [position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w];
+  const ask = (
+    type: "apart" | "inside", a: readonly IAutoMovieRigSolid[], b: readonly IAutoMovieRigSolid[],
+    placeA: IAutoMovieRigidTransform, placeB: IAutoMovieRigidTransform = at(0, 0, 0), near?: number,
+  ): IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceReading.IReading[]> => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links: [{ parent: -1, line: null, solids: a }, { parent: -1, line: null, solids: b }] });
     assert.ok(prepared.success);
-    const answer = AutoMoviePhysicsClearanceReading.read({
-      bodies: prepared.value, pairs: [{ type, a: 0, b: 1, gap: 0 }], places: Float64Array.of(0, 0, 0, 0, 0, 0, 1, x, 0, 0, 0, 0, 0, 1),
+    const pair: AutoMoviePhysicsClearanceProof.IPair = { type, a: 0, b: 1, gap: 0 };
+    return AutoMoviePhysicsClearanceReading.read({
+      bodies: prepared.value, pairs: [pair], places: Float64Array.from([...place(placeA), ...place(placeB)]), ...(near === undefined ? {} : { near }),
     });
+  };
+  const read = (...args: Parameters<typeof ask>): AutoMoviePhysicsClearanceReading.IReading => {
+    const answer = ask(...args);
     assert.ok(answer.success);
     const [first] = answer.value;
     assert.ok(first);
     return first;
   };
+  const close = (value: number, expected: number, tolerance: number = 1e-9): void =>
+    assert.ok(Math.abs(value - expected) <= tolerance, `${value} is not ${expected}`);
+  const points = ({ x, y, z }: IAutoMovieVector3, ...expected: readonly [number, number, number]): void => {
+    close(x, expected[0]);
+    close(y, expected[1]);
+    close(z, expected[2]);
+  };
+  const QUARTER: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
 
   test("apart and overlapping, the direction leads from one to the other", (): void => {
     for (const [x, distance] of [[0.5, 0.2], [0.25, -0.05]] as const) {
-      const reading = read("apart", x, 0.2);
-      assert.ok(Math.abs(reading.distance - distance) < 1e-9);
-      assert.ok(Math.abs(reading.normal.x - 1) < 1e-9);
-      assert.ok(Math.abs(reading.pointA.x - 0.1) < 1e-9 && Math.abs(reading.pointB.x - (x - 0.2)) < 1e-9);
+      const reading = read("apart", [ball(0.1)], [ball(0.2)], at(0, 0, 0), at(x, 0, 0));
+      close(reading.distance, distance);
+      assert.ok(reading.exact);
+      close(reading.normal.x, 1);
+      close(reading.pointA.x, 0.1);
+      close(reading.pointB.x, x - 0.2);
     }
   });
 
   test("inside another one, what is left to the wall counts", (): void => {
-    assert.ok(Math.abs(read("inside", 0.05, 0.3).distance - 0.15) < 1e-9);
+    close(read("inside", [ball(0.1)], [ball(0.3)], at(0.05, 0, 0)).distance, 0.15);
+    // A drum of radius 0.3 and length 0.8: the side is nearer first, then the end.
+    for (const [x, y, distance, normal] of [[0.1, 0, 0.1, "x"], [0, 0.25, 0.05, "y"], [0, 0.35, -0.05, "y"]] as const) {
+      const reading = read("inside", [ball(0.1)], [drum(0.3, 0.4)], at(x, y, 0));
+      close(reading.distance, distance);
+      close(reading.normal[normal], 1);
+    }
+    // The corner of a box counts, not its side.
+    close(read("inside", [box(0.1, 0.1, 0.1)], [rod(0.3, 0.2)], at(0, 0, 0)).distance, 0.3 - 0.1 * Math.SQRT2);
+  });
+
+  test("several solids of a wall hold only what one of them holds alone", (): void => {
+    const wall = [box(1, 1, 1, at(-0.5, 0, 0)), box(1, 1, 1, at(0.5, 0, 0))];
+    const alone = read("inside", [ball(0.1)], wall, at(1, 0, 0));
+    close(alone.distance, 0.4);
+    assert.equal(alone.exact, false);
+  });
+
+  test("a rod before a wall, straight and turned", (): void => {
+    // A rod of radius 0.05 and half length 0.2 along y, and a wall whose face is at x = 1.
+    const wall = [box(0.1, 2, 2, at(1.1, 0, 0))];
+    close(read("apart", [rod(0.05, 0.2)], wall, at(0.5, 0, 0)).distance, 0.45);
+    const turned = read("apart", [rod(0.05, 0.2)], wall, at(0.5, 0.3, 0, QUARTER));
+    close(turned.distance, 0.25);
+    points(turned.pointA, 0.75, 0.3, 0);
+    points(turned.pointB, 1, 0.3, 0);
+    // Deep in the wall it gets out by the way it came.
+    const deep = read("apart", [rod(0.05, 0.2)], wall, at(1.02, 0, 0));
+    close(deep.distance, -0.07);
+    close(deep.normal.x, 1);
+  });
+
+  test("a drum is never read as further than it is", (): void => {
+    for (let index: number = 0; index < 40; index += 1) {
+      const angle: number = (2 * Math.PI * index) / 40 + 0.01;
+      const { distance } = read("apart", [ball(0.05)], [drum(0.3, 0.4)], at(0.6 * Math.cos(angle), 0.1, 0.6 * Math.sin(angle)));
+      assert.ok(distance <= 0.25 + 1e-12 && distance >= 0.25 - 0.3 * 0.00121);
+    }
+  });
+
+  test("a box and its six sides as triangles give the same distance", (): void => {
+    for (const other of [ball(0.1), rod(0.05, 0.1), box(0.1, 0.05, 0.2)])
+      for (const where of [at(0.6, 0.1, 0.05), at(0.45, 0.4, -0.3, QUARTER), at(-0.5, -0.5, -0.6)]) {
+        const [solid, surface] = [read("apart", [other], [box(0.2, 0.2, 0.2)], where), read("apart", [other], [shell(0.2, 0.2, 0.2)], where)];
+        assert.ok(solid.distance > 0 && surface.exact);
+        close(surface.distance, solid.distance);
+        const back = read("apart", [shell(0.2, 0.2, 0.2)], [other], at(0, 0, 0), where);
+        close(back.distance, solid.distance);
+        close(back.normal.x, -surface.normal.x);
+      }
+    close(read("inside", [box(0.05, 0.05, 0.05)], [shell(0.2, 0.2, 0.2)], at(0.05, 0, 0)).distance, 0.1);
+    close(read("apart", [shell(0.1, 0.1, 0.1)], [shell(0.2, 0.2, 0.2)], at(0.5, 0, 0)).distance, 0.2);
+  });
+
+  test("a round solid is told how deep it lies in a surface", (): void => {
+    // The middle 0.03 out of the side, then 0.05 within it.
+    for (const [x, distance] of [[0.23, -0.07], [0.15, -0.15]] as const) {
+      const reading = read("apart", [ball(0.1)], [shell(0.2, 0.2, 0.2)], at(x, 0.01, 0.02));
+      close(reading.distance, distance);
+      assert.ok(reading.exact);
+      close(reading.normal.x, -1);
+      points(reading.pointB, 0.2, 0.01, 0.02);
+    }
+  });
+
+  test("a surface that is cut deeper than its corners tell gives a depth that is there", (): void => {
+    // A box that pokes 0.05 into the side: its corners there are 0.05 deep.
+    const reading = read("apart", [box(0.1, 0.1, 0.1)], [shell(0.2, 0.2, 0.2)], at(0.25, 0, 0));
+    close(reading.distance, -0.05);
+    assert.equal(reading.exact, false);
+    close(reading.normal.x, -1);
+    // A small shell within a large one, whichever is asked first.
+    for (const [a, b] of [[0.05, 0.2], [0.2, 0.05]] as const)
+      assert.ok(read("apart", [shell(a, a, a)], [shell(b, b, b)], at(0.02, 0, 0)).distance < -0.1);
+  });
+
+  test("an open surface has no inside", (): void => {
+    close(read("apart", [ball(0.02)], [shell(0.2, 0.2, 0.2, false)], at(0, 0, 0)).distance, 0.18);
+    const answer = ask("inside", [ball(0.02)], [shell(0.2, 0.2, 0.2, false)], at(0, 0, 0));
+    assert.ok(!answer.success);
+    assert.equal(answer.errors[0]?.kind, "unsupported");
+    assert.match(answer.errors[0]?.reason ?? "", /shell/);
+  });
+
+  test("a ground is solid below its face, and nothing is in its hole", (): void => {
+    const slope: number = 0.75;
+    const steep: number = Math.hypot(slope, 1);
+    // Over the face, below it, and over the slope with a box whose lower corner counts.
+    close(read("apart", [ball(0.1)], [ground(slope)], at(1, 1.75, 0)).distance, 1 / steep - 0.1);
+    close(read("apart", [ball(0.1)], [ground(slope)], at(1, 0.55, 0)).distance, -0.2 / steep - 0.1);
+    close(read("apart", [box(0.1, 0.1, 0.1)], [ground(slope)], at(1, 1.75, 0)).distance, (1 - 0.1 - 0.1 * slope) / steep);
+    // In the middle of the hole the four walls are 0.5 away.
+    const hole = read("apart", [ball(0.1)], [ground(0)], at(0.1, -1, 0));
+    close(hole.distance, 0.3);
+    points(hole.normal, 1, 0, 0);
+    // Beside the outer wall, and above the rim of the hole.
+    close(read("apart", [ball(0.1)], [ground(0)], at(2.5, -1, 0)).distance, 0.4);
+    close(read("apart", [ball(0.1)], [ground(0)], at(0.1, 0.3, 0)).distance, 0.4);
+    const turned = read("apart", [ground(0)], [ball(0.1)], at(0, 0, 0), at(1, 1, 0));
+    close(turned.distance, 0.9);
+    close(turned.normal.y, 1);
+  });
+
+  test("moving along the direction adds to the distance one for one", (): void => {
+    const step: number = 1e-6;
+    for (const [type, a, b, where] of [
+      ["apart", rod(0.05, 0.2), box(0.3, 0.2, 0.1), at(0.5, 0.4, 0.3, QUARTER)], ["apart", rod(0.05, 0.2), box(0.3, 0.2, 0.1), at(0.2, 0.2, 0.05)],
+      ["apart", ball(0.1), shell(0.2, 0.2, 0.2), at(0.25, 0.25, 0.25)], ["inside", ball(0.1), drum(0.4, 0.3), at(0.1, 0.05, 0.1)], ["apart", ball(0.1), ground(0.3), at(1, 0.6, 0.4)],
+    ] as const) {
+      const first = read(type, [a], [b], where);
+      const { x, y, z } = where.position;
+      const { normal } = first;
+      const second = read(type, [a], [b], at(x - step * normal.x, y - step * normal.y, z - step * normal.z, where.rotation));
+      close((second.distance - first.distance) / step, 1, 1e-4);
+    }
+  });
+
+  test("lengths a hundred times as large and as small give the same reading", (): void => {
+    const [one, ...others] = [1, 0.01, 100].map((scale) =>
+      read("apart", [rod(0.05 * scale, 0.2 * scale)], [shell(0.3 * scale, 0.2 * scale, 0.1 * scale)], at(0.4 * scale, 0.3 * scale, 0.2 * scale, QUARTER)).distance / scale);
+    assert.ok(one !== undefined && one > 0);
+    for (const other of others) close(other, one);
+  });
+
+  test("of two equal ones the first solid counts, and far ones may be given by their balls", (): void => {
+    const [left, right] = [ball(0.1, at(0, 0.3, 0)), ball(0.1, at(0, -0.3, 0))];
+    assert.ok(read("apart", [left, right], [ball(0.1)], at(-1, 0, 0)).pointA.y > 0);
+    assert.ok(read("apart", [right, left], [ball(0.1)], at(-1, 0, 0)).pointA.y < 0);
+    const far = read("apart", [box(0.1, 0.1, 0.1)], [ball(0.1)], at(-3, 0, 0), at(0, 0, 0), 0.5);
+    assert.equal(far.exact, false);
+    assert.ok(far.distance > 0.5 && far.distance <= 2.8);
+    assert.equal(read("apart", [box(0.1, 0.1, 0.1)], [ball(0.1)], at(-0.5, 0, 0), at(0, 0, 0), 0.5).exact, true);
+  });
+
+  test("a link without a solid and a wrong number are refused with their pair", (): void => {
+    const bare = ask("apart", [], [ball(0.1)], at(0, 0, 0));
+    assert.ok(!bare.success);
+    assert.equal(bare.errors[0]?.kind, "missing");
+    assert.deepEqual(bare.errors[0]?.segments, ["pairs", 0, "a"]);
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links: [{ parent: -1, line: null, solids: [ball(0.1)] }] });
+    assert.ok(prepared.success);
+    const wrong = AutoMoviePhysicsClearanceReading.read({ bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 3, gap: 0 }], places: Float64Array.from(place(at(0, 0, 0))) });
+    assert.ok(!wrong.success);
+    assert.equal(wrong.errors[0]?.kind, "reference");
   });
 });

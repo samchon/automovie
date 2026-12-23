@@ -1,12 +1,11 @@
-import {
-  AutoMovieGeometryRefusalOperations,
-  type AutoMovieGeometrySeparationOperations,
-} from "@automovie/geometry";
+import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRigSolid,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { prepareClearance } from "../internal/clearance/prepareClearance";
 
 /** Prepare the solids of links once, so that many distances can be asked of them. */
 export namespace AutoMoviePhysicsClearancePreparing {
@@ -67,8 +66,6 @@ export namespace AutoMoviePhysicsClearancePreparing {
    * no surface. The cost grows with the triangles and is paid once.
    */
   export function prepare(props: IProps): IAutoMovieStagingResult<IPrepared> {
-    // @todo Enclose the solids of each link in one ball and build a tree over the
-    // triangles of each mesh. Every proof of a distance needs both.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsClearancePreparing.prepare", props);
+    return prepareClearance(props);
   }
 }
