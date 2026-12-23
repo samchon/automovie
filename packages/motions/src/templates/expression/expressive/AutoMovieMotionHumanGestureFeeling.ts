@@ -68,7 +68,7 @@ export namespace AutoMovieMotionHumanGestureFeeling {
     if (props.form === "shouldersOnly") return gesturePlay("shrug", {
       clock: bodyGesture(props), operations: [],
     }, "stroke", [...besides({ ...props.body, reached: "stroke", leave: "strokeLeave" }), ...lifted]);
-    const at: IHandPlace = OPENED[props.form];
+    const at: IHandPlace = { ...OPENED[props.form], ...props.at };
     return handGesture("shrug", props, sides.map((side): Hand => ({ side, fingers: "eased", at })), undefined, lifted);
   }
 
@@ -80,13 +80,13 @@ export namespace AutoMovieMotionHumanGestureFeeling {
     /** The side the head tips to and by how much; upright when absent. */
     readonly tilt?: { readonly side: AutoMovieHumanSide; readonly degrees: number };
   } & (
-    | (Gesture & {
+    | (Gesture & IOpenHand & {
         readonly hold: number;
 
         /** Both forearms turned out at the ribs, or thrown wide. */
         readonly form: "full" | "exasperated";
       })
-    | (Gesture & {
+    | (Gesture & IOpenHand & {
         readonly hold: number;
 
         /** One shoulder and one hand. */
@@ -100,6 +100,12 @@ export namespace AutoMovieMotionHumanGestureFeeling {
         readonly form: "shouldersOnly";
       })
   );
+
+  /** The place of the open hands of a gesture. */
+  export interface IOpenHand {
+    /** What differs from the gesture's own place and turn of the hands; nothing when absent. */
+    readonly at?: Partial<IHandPlace>;
+  }
 
   /** Shrugs. The numbers are authored choices. */
   export const SHRUGS = {
@@ -123,18 +129,20 @@ export namespace AutoMovieMotionHumanGestureFeeling {
   /**
    * Hold out the open palms: what do you say, or here it is.
    *
-   * @param props The hands and the times.
+   * @param props The hands, their place and the times.
    * @returns The play. The palms are out from `stroke` to `strokeLeave`.
    */
   export function palmsUp(props: IPalmsUp): IAutoMovieMotionHumanPlay {
     return handGesture("palmsUp", props, props.sides.map((side): Hand => ({
       side, fingers: "eased",
-      at: { out: 1, up: -0.05, ahead: 1.15, fingers: { x: 0.2, y: 0.15, z: 1 }, palm: { x: -0.1, y: 1, z: 0 } },
+      at: {
+        out: 1, up: -0.05, ahead: 1.15, fingers: { x: 0.2, y: 0.15, z: 1 }, palm: { x: -0.1, y: 1, z: 0 }, ...props.at,
+      },
     })));
   }
 
   /** The parameters of {@link palmsUp}. */
-  export interface IPalmsUp extends Gesture {
+  export interface IPalmsUp extends Gesture, IOpenHand {
     /**
      * The hands.
      *
@@ -148,12 +156,15 @@ export namespace AutoMovieMotionHumanGestureFeeling {
    * Sink into oneself: the back rounds, the shoulders fall forward and the head
    * bows.
    *
-   * @param props How far everything goes and the times. Without `retract` the
-   *   slump stays to the action's end, for a next action to go on from.
+   * @param props How far everything goes, the arms and the times. Without `retract`
+   *   the slump stays to the action's end, for a next action to go on from.
    * @returns The play. The slump is deepest from `stroke`.
    */
   export function slump(props: ISlump): IAutoMovieMotionHumanPlay {
-    return gesturePlay("slump", { clock: bodyGesture(props), operations: [] }, "stroke", besides({
+    const { approach, hold } = props;
+    return gesturePlay("slump", sagging(props, [
+      { name: "stroke", hands: hanging(props), approach, hold },
+    ]), "stroke", besides({
       ...props.body, reached: "stroke", leave: left(props), angles: { ...sunk(props), head: [props.nodDegrees, 0, 0] },
     }));
   }
@@ -172,28 +183,38 @@ export namespace AutoMovieMotionHumanGestureFeeling {
     /** Degrees the head bows. */
     readonly nodDegrees: number;
 
+    /**
+     * The empty arms `hang` straight down from the shoulders however far the back rounds,
+     * with what differs from that place where it is stated, or they are `kept` as they lie,
+     * for hands that hold something or rest on the lap.
+     */
+    readonly arms: "hang" | { readonly hang: Partial<IHandPlace> } | "kept";
+
     /** The face and the gaze; still when absent. */
     readonly body?: Pick<besides.IBody, "face" | "gaze">;
   }
 
   /** A breath let out with one's hopes. The numbers are authored choices. */
   export const SLUMP = {
-    roundDegrees: 18, rollDegrees: 10, dropDegrees: 6, nodDegrees: 14, approach: 0.7, hold: 1.2, retract: 0.8,
+    roundDegrees: 18, rollDegrees: 10, dropDegrees: 6, nodDegrees: 14, arms: "hang", approach: 0.7, hold: 1.2, retract: 0.8,
     body: { face: GESTURE_FACES.defeated },
   } as const satisfies ISlump;
 
   /**
    * Give up by stages: the shoulders go first, then the back, then the head hangs.
    *
-   * @param props How far everything goes and the times. Without `retract` the
-   *   slump stays to the action's end, and a face in `body` then needs the
+   * @param props How far everything goes, the arms and the times. Without `retract`
+   *   the slump stays to the action's end, and a face in `body` then needs the
    *   performance to end there too.
    * @returns The play. The shoulders are down at `sagged` and the head at
    *   `stroke`.
    */
   export function defeatedSlump(props: IDefeatedSlump): IAutoMovieMotionHumanPlay {
-    const { give, approach, hold, retract, manner, nodDegrees, body } = props;
+    const { give, approach, hold, nodDegrees, body } = props;
     const leave: string = left(props);
+    const { clock, operations } = sagging(props, [
+      { name: "sagged", hands: hanging(props), approach: give }, { name: "stroke", hands: [], approach, hold },
+    ]);
     const { leftShoulder, rightShoulder, ...back } = sunk(props);
     const falling = (
       angles: IAutoMovieMotionHumanPose.Angles, start: string, reached: string,
@@ -202,16 +223,9 @@ export namespace AutoMovieMotionHumanGestureFeeling {
       ...(leave === "end" ? {} : { fall: { start: leave, end: "end" } }),
     });
     return gesturePlay("defeatedSlump", {
-      clock: {
-        phases: [
-          { name: "prepare", length: give },
-          { name: "sagged", length: approach },
-          { name: "stroke", length: hold, still: true },
-          ...(retract === undefined ? [] : [{ name: "strokeLeave", length: retract }]),
-        ],
-        ...(manner === undefined ? {} : { manner }),
-      },
+      clock,
       operations: [
+        ...operations,
         falling({ leftShoulder, rightShoulder }, "start", "sagged"),
         falling(back, "start", "stroke"),
         falling({ head: [nodDegrees, 0, 0] }, "sagged", "stroke"),
@@ -231,18 +245,42 @@ export namespace AutoMovieMotionHumanGestureFeeling {
 
   /** A collapse that stays. The numbers are authored choices. */
   export const DEFEATED_SLUMP = {
-    roundDegrees: 28, rollDegrees: 14, dropDegrees: 8, nodDegrees: 24, give: 0.8, approach: 0.9, hold: 2,
+    roundDegrees: 28, rollDegrees: 14, dropDegrees: 8, nodDegrees: 24, arms: "hang", give: 0.8, approach: 0.9, hold: 2,
     body: { face: GESTURE_FACES.defeated },
   } as const satisfies IDefeatedSlump;
 
-  /** The back and the shoulders of a slump. The arms hang on, straight down from the bent back. */
+  /** The back and the shoulders of a slump. */
   function sunk({ roundDegrees, rollDegrees, dropDegrees }: ISlump) {
     return {
       chest: [roundDegrees, 0, 0],
       leftShoulder: [rollDegrees, -dropDegrees, 0], rightShoulder: [rollDegrees, -dropDegrees, 0],
-      leftUpperArm: [roundDegrees, 0, 0], rightUpperArm: [roundDegrees, 0, 0],
     } as const satisfies IAutoMovieMotionHumanPose.Angles;
   }
+
+  /** The beats of a slump, which goes back or stays. */
+  function sagging({ retract, manner }: ISlump, beats: readonly IHandPhrase.IBeat[]): handPhrase.IPhrase {
+    return handPhrase({
+      beats, ...(retract === undefined ? { stays: true } : { retract }), ...(manner === undefined ? {} : { manner }),
+    });
+  }
+
+  /** Both hands under their own shoulders, or neither. */
+  function hanging({ arms }: ISlump): readonly Hand[] {
+    return arms === "kept" ? [] : SIDES.map((side): Hand => ({
+      side, at: { ...HANGING, ...(arms === "hang" ? {} : arms.hang) },
+    }));
+  }
+
+  /**
+   * An arm at ease, straight down from its shoulder and as much outward as it takes to pass
+   * the hip.
+   *
+   * @todo Waits for a limb that hangs by its own weight beside the body, whatever the trunk
+   *   does. Then the arm is let go and this place goes.
+   */
+  const HANGING = {
+    from: { reach: { out: 90, up: -82, stretch: 0.98 } }, fingers: { x: 0, y: -1, z: 0.15 }, palm: { x: -1, y: 0, z: 0 },
+  } as const satisfies IHandPlace;
 
   function left({ retract }: bodyGesture.ITiming): string {
     return retract === undefined ? "end" : "strokeLeave";
@@ -364,11 +402,12 @@ export namespace AutoMovieMotionHumanGestureFeeling {
    * @returns The play. The hands are joined from `stroke` to `strokeLeave`.
    */
   export function prayer(props: IPrayer): IAutoMovieMotionHumanPlay {
-    return handGesture("prayer", props, joinedHands(joinedHands.PLACES[props.form]));
+    const { fingers, at } = joinedHands.PLACES[props.form];
+    return handGesture("prayer", props, joinedHands({ fingers, at: { ...at, ...props.at } }));
   }
 
   /** The parameters of {@link prayer}. */
-  export interface IPrayer extends Gesture {
+  export interface IPrayer extends Gesture, IOpenHand {
     /**
      * `sternum` and `clasped` before the chest, `chin` and `claspedChin` under the
      * chin, `nose` with the thumbs at the tip of the nose, `forehead` with them between
@@ -396,23 +435,29 @@ export namespace AutoMovieMotionHumanGestureFeeling {
   /**
    * Beg with clasped hands that shake before the chin.
    *
-   * @param props The shakes, the sway and the times.
+   * @param props The shakes, their two ends, the sway and the times.
    * @returns The play. The hands shake from `stroke` to `strokeEnd`.
    */
   export function pleadBeg(props: IPleadBeg): IAutoMovieMotionHumanPlay {
-    const { repeat, swayDegrees } = props;
+    const { repeat, swayDegrees, at, to } = props;
+    const begging = { ...joinedHands.UPRIGHT, from: { region: "sternum" }, out: 0 } as const;
     return handGesture("pleadBeg", props, joinedHands(
-      { fingers: "clasped", at: { ...joinedHands.UPRIGHT, from: { region: "sternum" }, out: 0, up: 0.45, ahead: 0.8 } },
-      { ...joinedHands.UPRIGHT, from: { region: "sternum" }, out: 0, up: 0.25, ahead: 0.85 },
+      { fingers: "clasped", at: { ...begging, up: 0.45, ahead: 0.8, ...at } }, { ...begging, up: 0.25, ahead: 0.85, ...to },
     ), repeat, [AutoMovieMotionHumanPose.add<string>({
       angles: { spine: [swayDegrees, 0, 0] }, start: "stroke", end: "strokeEnd", repeat: { count: repeat.count },
     })]);
   }
 
   /** The parameters of {@link pleadBeg}. */
-  export interface IPleadBeg extends Gesture {
+  export interface IPleadBeg extends Gesture, IOpenHand {
     /** The number and the seconds of the shakes, down and up. */
     readonly repeat: IHandPhrase.IRepeat;
+
+    /**
+     * What differs from the far end of each shake, as `at` does for the near one. Nothing
+     * when absent; state both to move the whole shake.
+     */
+    readonly to?: Partial<IHandPlace>;
 
     /** Degrees the trunk sways forward with each shake. */
     readonly swayDegrees: number;
@@ -485,9 +530,10 @@ export namespace AutoMovieMotionHumanGestureFeeling {
     const { side, width } = props;
     const out: number = side === "left" ? 1 : -1;
     /** A flank of the bridge, on the acting hand's side or the far one. */
-    const flank = (toward: number): IAutoMovieMotionFrameTarget => faceFrame(
-      "noseBridge", { x: toward, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, (toward * width) / 2,
-    );
+    const flank = (toward: number): IAutoMovieMotionFrameTarget => ({
+      ...faceFrame("noseBridge", { x: toward, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }),
+      x: { from: { type: "site", site: "noseBridge" }, shares: { headRadius: (toward * width) / 2 } },
+    });
     return handGesture("pinchBridge", props, [{
       side,
       at: {
@@ -510,7 +556,8 @@ export namespace AutoMovieMotionHumanGestureFeeling {
     readonly side: AutoMovieHumanSide;
 
     /**
-     * Metres between the two pads across the bridge.
+     * How far the two pads are apart across the bridge, in head radii, so that a child's
+     * nose is pinched as closely as a grown one.
      *
      * @exclusiveMinimum 0
      */
@@ -519,7 +566,7 @@ export namespace AutoMovieMotionHumanGestureFeeling {
 
   /** A headache or a trial of patience. The numbers are authored choices. */
   export const PINCH_BRIDGE = {
-    width: 0.018, hold: 1.2, body: { angles: { head: [8, 0, 0] }, face: GESTURE_FACES.aching },
+    width: 0.2, hold: 1.2, body: { angles: { head: [8, 0, 0] }, face: GESTURE_FACES.aching },
   } as const satisfies Omit<IPinchBridge, "side">;
 
   /**
@@ -545,6 +592,8 @@ export namespace AutoMovieMotionHumanGestureFeeling {
           }],
         })),
         // The forearms fold up from the propped elbows, and the forehead comes down to the palms.
+        // @todo Waits for a brace of one's own elbow under a goal of the same hand: `prepareReach`
+        // refuses `brace` outside a meeting. Then the palms name the face and these angles go.
         ...besides({
           reached: "stroke", leave: "strokeLeave",
           angles: {

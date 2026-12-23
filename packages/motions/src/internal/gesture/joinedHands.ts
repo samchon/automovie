@@ -22,7 +22,14 @@ export namespace joinedHands {
     fingers: { x: 0, y: 1, z: 0.25 }, palm: { x: -1, y: 0, z: 0 },
   } as const satisfies Pick<IHandPlace, "fingers" | "palm">;
 
-  /** Joined hands before the body, flat or with the fingers laced. The numbers are authored choices. */
+  /**
+   * Joined hands before the body, flat or with the fingers laced. The numbers are authored choices.
+   *
+   * @todo Waits for a joining of the fingers that can name a hand of the acting performer
+   *   without the performer's own name: `interlaced.first` of `Hand.close` asks for it, and
+   *   a template does not know it. Then the laced forms close both hands on each other and
+   *   the bent digits of `clasped` go.
+   */
   export const PLACES = {
     sternum: { fingers: "saluteFlat", at: { ...UPRIGHT, from: { region: "sternum" }, out: 0, up: 0.1, ahead: 0.35 } },
     chin: { fingers: "saluteFlat", at: { ...UPRIGHT, from: { region: "chin" }, out: 0, up: -0.2, ahead: 0.3 } },
