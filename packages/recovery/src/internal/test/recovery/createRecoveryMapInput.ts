@@ -62,7 +62,7 @@ export function createRecoveryMapInput(
     },
     policy: {
       maximumReprojectionErrorPx: 2,
-      minimumPointParallaxDegrees: 1,
+      minimumPointParallaxRadians: Math.PI / 180,
       minimumResectionInliers: 16,
       minimumResectionInlierFraction: 0.35,
       samplingConfidence: 0.999,

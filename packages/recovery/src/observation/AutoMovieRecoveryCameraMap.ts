@@ -5,7 +5,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapBudget,
-  IAutoMovieRecoveryCameraMapEstimate,
   IAutoMovieRecoveryCameraMapInput,
   IAutoMovieRecoveryCameraMapPolicy,
   IAutoMovieRecoveryCameraPairAdmission,
@@ -264,11 +263,11 @@ import { readRecoverySolverRefusal } from "../internal/operation-results/readRec
 /** Estimates and refines calibrated camera maps. */
 export namespace AutoMovieRecoveryCameraMap {
   /**
-   * Admits three fixed RGB8 views with unique identities and corrected
+   * Admits two or more fixed RGB8 views with unique identities and corrected
    * calibration.
    *
-   * Returns charts in input order. The first two views have a seed cap within
-   * the total pixel cap. Invalid inputs or unrepresentable chart arithmetic
+   * Returns charts in input order. Any two views have a seed cap within the
+   * total pixel cap. Invalid inputs or unrepresentable chart arithmetic
    * return an admission finding before extraction.
    */
   export function admitCameraMap(
@@ -290,9 +289,9 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Admit at least three fixed RGB8 views within the scene's view cap, and
-   * return supplied corrected pinhole charts in source order. Views zero and
-   * one define the seed and have a separate pixel cap. Invalid view metadata,
+   * Admit at least two fixed RGB8 views within the scene's view cap, and return
+   * supplied corrected pinhole charts in source order. The named seed pair, or
+   * any two views, have a separate pixel cap. Invalid view metadata,
    * controls, aggregate pixels or chart arithmetic prevent extraction and return an admission finding.
    */
   export function admitCameraScene(
@@ -339,11 +338,10 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Seeds a sparse map from three calibrated views and their feature pairs.
+   * Builds a sparse map from two or more calibrated views and their feature
+   * pairs without limits on the whole run.
    *
-   * The first pair establishes the conditional unit baseline. Resection uses
-   * only seed-supported landmarks. The result distinguishes accepted, seed-only
-   * and refused maps.
+   * Works and answers as {@link createCameraScene}.
    */
   export function createCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
@@ -352,7 +350,7 @@ export namespace AutoMovieRecoveryCameraMap {
     pairs: readonly IAutoMovieRecoveryTrackPair[],
     descriptorComparisons: number,
     checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
-  ): IAutoMovieResult<IAutoMovieRecoveryCameraMapEstimate, IAutoMovieRecoveryError, IAutoMovieRecoveryCameraMapEstimate | null> {
+  ): IAutoMovieResult<IAutoMovieRecoveryCameraSceneEstimate, IAutoMovieRecoveryError, IAutoMovieRecoveryCameraSceneEstimate | null> {
     return createRecoveryCameraMap(
       input,
       features,
@@ -364,11 +362,12 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Grows one sparse component from globally linked calibrated observations.
+   * Grows sparse components from globally linked calibrated observations.
    *
-   * Views zero and one set the unit seed-baseline gauge. Omitted feasible
-   * settings use default joint fitting. Failed candidates retain the prior
-   * component.
+   * Supply the matches of any view pairs. The pair that fixes its points best,
+   * or the one the input names, sets the gauge. Views without a common point
+   * form components of their own. Omitted feasible settings use default joint
+   * fitting. Failed candidates retain the prior component.
    */
   export function createCameraScene(
     input: IAutoMovieRecoveryCameraSceneInput,
@@ -617,9 +616,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Completes a detached candidate scene seeded by active views zero and one.
+   * Completes a detached candidate scene in the gauge of two registered views.
    *
-   * Fits the retained component in its fixed gauge. Observers can abort by
+   * `anchors` names the view at the origin and the one at the unit baseline;
+   * without it, they are the first two registered views. Fits the retained
+   * component in this gauge. Observers can abort by
    * throwing. Only a qualified result can be committed.
    */
   export function completeSceneCheckpoint(
@@ -639,6 +640,7 @@ export namespace AutoMovieRecoveryCameraMap {
       | undefined,
     feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
     reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
+    anchors?: readonly [number, number] | undefined,
   ): IAutoMovieResult<
     IAutoMovieRecoverySceneCheckpoint,
     IAutoMovieRecoveryError,
@@ -657,6 +659,7 @@ export namespace AutoMovieRecoveryCameraMap {
       onTrace,
       feasible,
       reportCapacity,
+      anchors,
     );
   }
 
@@ -679,7 +682,7 @@ export namespace AutoMovieRecoveryCameraMap {
    * Qualifies one landmark in the retained camera gauge.
    *
    * Requires positive depth and the pixel-error limit in every registered view.
-   * Compares the largest acute supporting ray angle in degrees with the
+   * Compares the largest acute supporting ray angle in radians with the
    * parallax threshold.
    */
   export function evaluateScenePoint(

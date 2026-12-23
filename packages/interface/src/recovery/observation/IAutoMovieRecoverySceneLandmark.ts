@@ -12,8 +12,8 @@ export interface IAutoMovieRecoverySceneLandmark extends IAutoMovieRecoveryMapLa
   supportingViews: [number, number];
 
   /**
-   * Acute angle of the supporting ray pair, in degrees. An accepted landmark
+   * Acute angle of the supporting ray pair, in radians. An accepted landmark
    * meets the point parallax threshold.
    */
-  acuteParallaxDegrees: number;
+  acuteParallaxRadians: number;
 }

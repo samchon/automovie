@@ -43,19 +43,23 @@ import {
   prepareRecoverySceneReportCapacity,
 } from "../camera-scene/prepareRecoverySceneReportCapacity";
 import { spendRecoverySceneWork } from "../camera-scene/spendRecoverySceneWork";
-import {
-  initializeRecoverySceneSeed,
-} from "../camera-tracks/initializeRecoverySceneSeed";
+import { chooseRecoverySceneSeeds } from "../camera-tracks/chooseRecoverySceneSeeds";
+import type { IRecoverySceneSeed } from "../camera-tracks/IRecoverySceneSeed";
 import { linkRecoveryCameraTracks } from "../image-descriptors/linkRecoveryCameraTracks";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { arrangeRecoveryCameraScene } from "./arrangeRecoveryCameraScene";
 import { growRecoverySeeds } from "./growRecoverySeeds";
+import { restoreRecoveryCameraScene } from "./restoreRecoveryCameraScene";
 
 /**
- * Grow one sparse component from globally linked calibrated observations.
+ * Grow sparse components from globally linked calibrated observations.
  *
- * When the seed pair allows two motions, as a flat scene does, a component is
- * grown from each and the one that registers more is kept.
+ * View pairs are tried in the order of how well they fix their points, until
+ * one takes in a third view. When a pair allows two motions, as a flat scene
+ * does, a component is grown from each and the one that registers more is kept.
+ * The views left over then start the next component. All of this runs in the
+ * order of the view names, so the order of the input changes no value.
  */
 export function createRecoveryCameraScene(
   input: IAutoMovieRecoveryCameraSceneInput,
@@ -70,6 +74,23 @@ export function createRecoveryCameraScene(
   IAutoMovieRecoveryError,
   IAutoMovieRecoveryCameraSceneEstimate | null
 > {
+  const order: number[] = input.views
+    .map((_: unknown, at: number): number => at)
+    .sort((one: number, other: number): number => (input.views[one]!.id < input.views[other]!.id ? -1 : 1));
+  if (order.some((from: number, to: number): boolean => from !== to)) {
+    const arranged: ReturnType<typeof arrangeRecoveryCameraScene> = arrangeRecoveryCameraScene(input, features, charts, pairs, order);
+    const result: ReturnType<typeof createRecoveryCameraScene> = createRecoveryCameraScene(
+      arranged.input,
+      arranged.features,
+      arranged.charts,
+      arranged.pairs,
+      descriptorComparisons,
+      checkpoint,
+      feasible,
+    );
+    if (result.success) return { ...result, value: restoreRecoveryCameraScene(result.value, order) };
+    return { ...result, value: result.value && restoreRecoveryCameraScene(result.value, order) };
+  }
   // An absent request keeps the original post-seed ledger allocation. An
   // explicit request owns the same single ledger before its setup charge.
   const routingWork: IAutoMovieRecoverySceneWork | null =
@@ -132,17 +153,7 @@ export function createRecoveryCameraScene(
       ): [number, (typeof linked.tracks)[number]] => [track.id, track],
     ),
   );
-  const seeded: ReturnType<typeof initializeRecoverySceneSeed> =
-    initializeRecoverySceneSeed(
-      input,
-      features,
-      charts,
-      pairs,
-      linked.tracks,
-      checkpoint,
-    );
-  if (!seeded.success && seeded.value === null)
-    return { ...seeded, value: null };
+  const measured: Map<string, IAutoMovieRecoveryCameraPairEstimate> = new Map();
   // Every growth starts from the same capacity and charges one ledger.
   const capacity: IAutoMovieRecoverySceneFeasibleRouting | null = routing;
   const work: IAutoMovieRecoverySceneWork = routingWork ?? {
@@ -154,7 +165,11 @@ export function createRecoveryCameraScene(
     jointIterationAttempts: 0,
     linearWork: 0,
   };
-  function grow(seed: IAutoMovieRecoveryCameraPairEstimate): ReturnType<typeof createRecoveryCameraScene> {
+  function grow(
+    { views: seedViews, estimate: seed }: IRecoverySceneSeed,
+    open: ReadonlySet<number>,
+    interruption?: IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError>,
+  ): ReturnType<typeof createRecoveryCameraScene> {
     routing = capacity;
     const result: IAutoMovieRecoveryCameraSceneEstimate = {
       schema: "automovie-recovery-camera-scene-estimate-v1",
@@ -179,6 +194,7 @@ export function createRecoveryCameraScene(
           },
         }),
       ),
+      seedViews: [...seedViews],
       seed,
       policy: { ...input.policy },
       budget: routing?.declared ?? { ...input.budget },
@@ -195,14 +211,17 @@ export function createRecoveryCameraScene(
       ),
       descriptorComparisons,
       intersectionMatches: linked.intersectionMatches,
+      linkedObservations: linked.linkedObservations,
       linkedTracks: linked.components,
       conflictingTracks: linked.conflictingComponents,
       untriangulatedTracks: linked.tracks.length,
+      refusedTracks: [],
       attempts: [],
       work,
       joint: null,
       maximumReprojectionErrorPx: null,
-      minimumPointParallaxDegrees: null,
+      minimumPointParallaxRadians: null,
+      others: [],
     };
     let support: IAutoMovieRecoverySceneCandidate[][] =
       collectRecoverySceneSupport(
@@ -237,9 +256,10 @@ export function createRecoveryCameraScene(
     function commit(proposal: IAutoMovieRecoverySceneCheckpoint): void {
       result.poses = proposal.poses;
       result.landmarks = proposal.landmarks;
+      result.refusedTracks = proposal.refusedTracks;
       result.joint = proposal.joint;
       result.maximumReprojectionErrorPx = proposal.maximumReprojectionErrorPx;
-      result.minimumPointParallaxDegrees = proposal.minimumPointParallaxDegrees;
+      result.minimumPointParallaxRadians = proposal.minimumPointParallaxRadians;
       result.registeredViews = result.poses.flatMap(
         (pose: IAutoMovieRecoveryMapPose | null, at: number): number[] =>
           pose === null ? [] : [at],
@@ -260,7 +280,7 @@ export function createRecoveryCameraScene(
         input.views.length,
       );
     }
-    if (!seeded.success) return { ...seeded, value: publish() };
+    if (interruption !== undefined) return { ...interruption, value: publish() };
     if (seed.pose === null) {
       result.refusalReasons.push("seed-pair-refused");
       return finish();
@@ -268,11 +288,11 @@ export function createRecoveryCameraScene(
     const initialPoses: (IAutoMovieRecoveryMapPose | null)[] = input.views.map(
       (): null => null,
     );
-    initialPoses[0] = {
+    initialPoses[seedViews[0]] = {
       rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1],
       translation: [0, 0, 0],
     };
-    initialPoses[1] = {
+    initialPoses[seedViews[1]] = {
       rotation: seed.pose.rotation.slice(),
       translation: [...seed.pose.translation],
     };
@@ -314,6 +334,7 @@ export function createRecoveryCameraScene(
           undefined,
           routing?.feasible,
           routing?.reporting,
+          seedViews,
         );
       if (!initial.success) {
         if (initial.errors.some(({ kind }): boolean => kind === "cancelled"))
@@ -336,6 +357,7 @@ export function createRecoveryCameraScene(
     }
     while (result.unregisteredViews.length > 0) {
       const queue: IAutoMovieRecoverySceneQueue[] = result.unregisteredViews
+        .filter((view: number): boolean => open.has(view))
         .map(
           (view: number): IAutoMovieRecoverySceneQueue => ({
             view,
@@ -483,6 +505,7 @@ export function createRecoveryCameraScene(
               undefined,
               routing?.feasible,
               routing?.reporting,
+              seedViews,
             );
           const proposal: IAutoMovieRecoverySceneCheckpoint | null = checkpointResult.value;
           if (proposal !== null) {
@@ -525,9 +548,56 @@ export function createRecoveryCameraScene(
       result.refusalReasons.push("no-further-qualified-camera-transaction");
     return finish();
   }
-  return growRecoverySeeds(
-    seeded.value!,
-    grow,
-    ({ registeredViews }: IAutoMovieRecoveryCameraSceneEstimate): number => registeredViews.length,
+  /** Build the component of the first pair that takes in a third view. */
+  function build(open: ReadonlySet<number>): ReturnType<typeof createRecoveryCameraScene> {
+    const chosen: ReturnType<typeof chooseRecoverySceneSeeds> = chooseRecoverySceneSeeds(
+      input,
+      features,
+      charts,
+      pairs,
+      linked.tracks,
+      open,
+      measured,
+      checkpoint,
+    );
+    if (!chosen.success) {
+      const stopped: IRecoverySceneSeed | undefined = chosen.value.at(-1);
+      return stopped === undefined ? { ...chosen, value: null } : grow(stopped, open, chosen);
+    }
+    let best: IAutoMovieRecoveryCameraSceneEstimate | null = null;
+    for (const seed of chosen.value) {
+      if (best !== null && seed.estimate.pose === null) break;
+      const next: ReturnType<typeof createRecoveryCameraScene> = growRecoverySeeds(
+        seed.estimate,
+        (estimate: IAutoMovieRecoveryCameraPairEstimate): ReturnType<typeof createRecoveryCameraScene> =>
+          grow({ views: seed.views, estimate }, open),
+        ({ registeredViews }: IAutoMovieRecoveryCameraSceneEstimate): number => registeredViews.length,
+      );
+      if (next.value !== null && next.value.registeredViews.length > (best?.registeredViews.length ?? -1))
+        best = next.value;
+      if (!next.success) return { ...next, value: best };
+      if (next.value.registeredViews.length >= Math.min(3, open.size)) break;
+    }
+    if (best === null) throw new Error("camera-scene: the matches of at least one view pair are required");
+    return { success: true, value: best };
+  }
+  const open: Set<number> = new Set(order);
+  const components: IAutoMovieRecoveryCameraSceneEstimate[] = [];
+  let failure: IAutoMovieResult.IFailure<unknown, IAutoMovieRecoveryError> | null = null;
+  // A named seed asks for its component alone.
+  while (components.length === 0 || (input.seedViews === undefined && open.size > 1)) {
+    const built: ReturnType<typeof createRecoveryCameraScene> = build(open);
+    const cameras: readonly number[] = built.value?.registeredViews ?? [];
+    if (built.value !== null && (components.length === 0 || cameras.length > 0)) components.push(built.value);
+    if (!built.success) failure = built;
+    if (failure !== null || cameras.length === 0) break;
+    for (const view of cameras) open.delete(view);
+  }
+  const [main, ...others]: IAutoMovieRecoveryCameraSceneEstimate[] = components.sort(
+    (one: IAutoMovieRecoveryCameraSceneEstimate, other: IAutoMovieRecoveryCameraSceneEstimate): number =>
+      other.registeredViews.length - one.registeredViews.length || other.landmarks.length - one.landmarks.length,
   );
+  if (main === undefined) return { ...failure!, value: null };
+  main.others = others;
+  return failure === null ? { success: true, value: main } : { ...failure, value: main };
 }

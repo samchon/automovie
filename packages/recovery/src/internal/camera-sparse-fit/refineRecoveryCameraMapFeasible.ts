@@ -206,8 +206,8 @@ export function refineRecoveryCameraMapFeasible(
               );
             if (
               !qualification.accepted ||
-              qualification.acuteParallaxDegrees! <=
-                policy.minimumPointParallaxDegrees
+              qualification.acuteParallaxRadians! <=
+                policy.minimumPointParallaxRadians
             )
               return null;
           }

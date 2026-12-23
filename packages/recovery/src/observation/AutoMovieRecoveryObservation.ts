@@ -17,7 +17,6 @@ import type {
   IAutoMovieRecoveryAtlasObservationSource,
   IAutoMovieRecoveryCameraBudget,
   IAutoMovieRecoveryCameraMapBudget,
-  IAutoMovieRecoveryCameraMapEstimate,
   IAutoMovieRecoveryCameraMapInput,
   IAutoMovieRecoveryCameraPairEstimate,
   IAutoMovieRecoveryCameraPairInput,
@@ -346,17 +345,16 @@ export namespace AutoMovieRecoveryObservation {
     );
   }
   /**
-   * Observes three fixed calibrated RGB8 views.
+   * Observes two or more fixed calibrated RGB8 views without limits on the whole
+   * run.
    *
-   * Keep pixels unchanged until return. Views zero and one seed the
-   * unit-baseline gauge. A completed observation returns `partial` , with an
-   * accepted or seed-only map or refusal reasons. Cancellation returns the
-   * last usable map observation when one was completed.
+   * Works and answers as {@link estimateCameraScene}; only the limits on
+   * attempts, trials, points, fits and linear work across the run are absent.
    */
   export function estimateCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
     options: Pick<IAutoMovieRecoveryOptions, "cancelled" | "onProgress"> = undefined!,
-  ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraMapEstimate> {
+  ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraSceneEstimate> {
     return estimateRecoveryCameraMap(input, options);
   }
 
@@ -375,12 +373,14 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Observes one sparse component from calibrated RGB8 views of a fixed scene.
+   * Observes sparse components from two or more calibrated RGB8 views of a fixed
+   * scene.
    *
-   * Keep pixels unchanged until return. Views zero and one establish the unit
-   * seed baseline. Inspect registered views, null poses and the stop reason for
-   * coverage in a `partial` result. Cancellation retains a completed scene
-   * checkpoint when one exists.
+   * Keep pixels unchanged until return. The result does not depend on the order
+   * of the views. The pair that fixes its points best sets the frame, and
+   * `seedViews` names it; the input can name another. Inspect registered views,
+   * null poses, the stop reason and `others` for coverage in a `partial`
+   * result. Cancellation retains a completed scene checkpoint when one exists.
    */
   export function estimateCameraScene(
     input: IAutoMovieRecoveryCameraSceneInput,

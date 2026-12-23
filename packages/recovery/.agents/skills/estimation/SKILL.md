@@ -11,7 +11,7 @@ A fit finds parameters that explain the admitted observations. It never decides 
 
 Remove every freedom the observations cannot see before solving. A camera and a subject moving together are indistinguishable, so fix the subject root in its own frame and give each view one relative rigid transform, without a redundant global body transform. Parameterize articulation separately.
 
-Without a metric anchor the map gauge is the unit baseline between views zero and one, and every length is relative to it. Name the gauge in the result. A numerical gauge supports no conclusion about a physical anchor.
+Without a metric anchor the map gauge is the unit baseline between the two views that started the map, and every length is relative to it. Name the gauge in the result. A numerical gauge supports no conclusion about a physical anchor.
 
 Carry every unverified intrinsic as a nuisance column, even in a trial that fixes it. Share a camera block across views only with evidence of a common calibration. A known camera mode, such as zero skew or equal focal scales, must survive every crop and resize. Fit focal lengths in logarithmic coordinates.
 
@@ -54,7 +54,7 @@ Update the centre and radius of one ball at a time, and accept only a strict dec
 
 ## Grow a map
 
-Seed a map from views zero and one. Register each further view against landmarks the accepted map already holds, then refit all cameras and landmarks together. Recheck every landmark's depth, reprojection error and parallax after the fit. Repeat until growth adds nothing.
+Start a map from the view pair that fixes its points best: count the inliers and weigh them by the squared sine of the median ray angle. The order in which the views were given never decides. If the pair takes in no third view, try the next one. Register each further view against landmarks the accepted map already holds, then refit all cameras and landmarks together. Recheck every landmark's depth, reprojection error and parallax after the fit. Repeat until growth adds nothing. Views that no qualified observation ties to the map start another one with its own frame.
 
 Commit the view, its landmarks and the refit together. If any check fails, refuse the whole attempt and keep the previous map. Never drop the failing landmark to pass.
 

@@ -16,6 +16,7 @@ import { requireRecoveryValue } from "../test/requireRecoveryValue";
 describe("describeRecoverySceneRegistration", (): void => {
   // One completed five-view scene, whose fields each case varies.
   const fixture = createRecoverySceneNumericalFixture();
+  fixture.input.seedViews = [0, 1];
   const scene: IAutoMovieRecoveryCameraSceneEstimate = requireRecoveryValue(createRecoveryCameraScene(
     fixture.input,
     fixture.features,

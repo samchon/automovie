@@ -8,8 +8,7 @@ import type {
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 
 /**
- * Admit point, resection and joint-fit controls shared by the fixed triad and
- * incremental camera scene. A valid small cap can still exhaust a later phase.
+ * Admit the point, resection and joint-fit controls of a camera map. A valid small cap can still exhaust a later phase.
  */
 export function assertRecoveryCameraMapControls(
   policy: IAutoMovieRecoveryCameraMapPolicy,
@@ -17,8 +16,8 @@ export function assertRecoveryCameraMapControls(
 ): IAutoMovieResult<undefined, IAutoMovieRecoveryError.IAdmission, null> {
   if (
     policy.maximumReprojectionErrorPx <= 0 ||
-    policy.minimumPointParallaxDegrees <= 0 ||
-    policy.minimumPointParallaxDegrees >= 90 ||
+    policy.minimumPointParallaxRadians <= 0 ||
+    policy.minimumPointParallaxRadians >= Math.PI / 2 ||
     policy.minimumResectionInliers < 4 ||
     policy.minimumResectionInlierFraction <= 0 ||
     policy.minimumResectionInlierFraction > 1 ||

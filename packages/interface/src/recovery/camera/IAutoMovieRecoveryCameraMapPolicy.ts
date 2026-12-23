@@ -1,6 +1,6 @@
 /**
- * Thresholds for an ordered camera triad's point geometry, resection consensus,
- * and joint fit. Pixel residuals use Euclidean distance from the calibrated
+ * Thresholds for the point geometry, resection consensus and joint fit of a set
+ * of cameras. Pixel residuals use Euclidean distance from the calibrated
  * projected point to the observed image location.
  */
 export interface IAutoMovieRecoveryCameraMapPolicy {
@@ -13,10 +13,10 @@ export interface IAutoMovieRecoveryCameraMapPolicy {
   maximumReprojectionErrorPx: number;
 
   /**
-   * Finite minimum acute seed-viewing-ray angle in degrees, strictly between
-   * zero and 90. It gates triangulated and jointly fitted seed points.
+   * Least acute angle in radians between the two rays that fix a point best,
+   * above zero and below a right angle.
    */
-  minimumPointParallaxDegrees: number;
+  minimumPointParallaxRadians: number;
 
   /**
    * Safe integer minimum of distinct 3D-track and target-feature inliers. Three

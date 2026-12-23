@@ -14,7 +14,9 @@ import type { IRecoveryCameraViewSet } from "./IRecoveryCameraViewSet";
 /**
  * Admit shared scene assertions and the ordered resident view set. Apply both
  * pixel bounds before any chart is built, and build exactly one chart per
- * admitted source. The caller owns schema, view count and work policy admission.
+ * admitted source. The seed bound holds for the pair of `seedViews`, or for any
+ * two views if none is named. The caller owns schema, view count and work
+ * policy admission.
  */
 export function prepareRecoveryCameraViewSet(
   input: Pick<
@@ -23,6 +25,7 @@ export function prepareRecoveryCameraViewSet(
   >,
   maximumPixels: number,
   maximumSeedPixels: number,
+  seedViews?: readonly [number, number] | undefined,
 ): IAutoMovieResult<IRecoveryCameraViewSet, IAutoMovieRecoveryError.IAdmission, null> {
   if (!input.objectId.trim())
     return refuseRecoveryAdmission(
@@ -32,6 +35,7 @@ export function prepareRecoveryCameraViewSet(
 
   const ids: Set<string> = new Set();
   let pixels: number = 0;
+  const areas: number[] = [];
   for (const [index, view] of input.views.entries()) {
     const path: string = "$input.views[" + index + "]";
     const reason: string = "camera-admission: view " +
@@ -50,12 +54,7 @@ export function prepareRecoveryCameraViewSet(
       return refuseRecoveryAdmission(path + ".camera.uncertaintyPx", view.camera.uncertaintyPx, "A nonnegative uncertainty or null.", reason, "Give the measured uncertainty in pixels.");
     ids.add(view.id);
     pixels += area;
-    if (index === 1 && pixels > maximumSeedPixels)
-      return refuseRecoveryAdmission(
-        "$input.views[1]", pixels, "At most " + maximumSeedPixels + " seed pixels.",
-        "camera-admission: seed pixels exceed the seed pixel budget",
-        "Reduce the first two images or raise the seed pixel cap.",
-      );
+    areas.push(area);
     if (pixels > maximumPixels)
       return refuseRecoveryAdmission(
         path, pixels, "At most " + maximumPixels + " pixels in total.",
@@ -63,6 +62,16 @@ export function prepareRecoveryCameraViewSet(
         "Reduce the images or raise the aggregate pixel cap.",
       );
   }
+  const [first, second]: number[] =
+    seedViews?.map((view: number): number => areas[view]!) ??
+    areas.sort((one: number, other: number): number => other - one);
+  const seedPixels: number = (first ?? 0) + (second ?? 0);
+  if (seedPixels > maximumSeedPixels)
+    return refuseRecoveryAdmission(
+      "$input.views", seedPixels, "At most " + maximumSeedPixels + " pixels in one pair.",
+      "camera-admission: seed pixels exceed the seed pixel budget",
+      "Reduce the two largest images or raise the seed pixel cap.",
+    );
   const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = [];
   for (const [index, view] of input.views.entries()) {
     const chart: ReturnType<typeof createRecoveryCameraChart> =

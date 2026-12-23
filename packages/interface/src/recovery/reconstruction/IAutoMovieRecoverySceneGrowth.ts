@@ -1,4 +1,7 @@
-import type { IAutoMovieRecoveryMapLandmark } from "../..";
+import type {
+  IAutoMovieRecoveryMapLandmark,
+  IAutoMovieRecoverySceneTrackRefusal,
+} from "../..";
 
 /**
  * Detached increase proposal for the scene's point and observation population.
@@ -19,4 +22,7 @@ export interface IAutoMovieRecoverySceneGrowth {
    * points, possibly zero.
    */
   addedObservations: number;
+
+  /** Tracks with at least two registered observations that gave no point. */
+  refusedTracks: IAutoMovieRecoverySceneTrackRefusal[];
 }

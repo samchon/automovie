@@ -20,11 +20,13 @@ import { createRecoveryCameraScene } from "./createRecoveryCameraScene";
 import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
 
 /**
- * Estimate one bounded sparse component from fixed calibrated RGB images. Views
- * zero/one are the explicit seed. Further images are selected by existing map
- * support, registered independently, then committed with new registered-view
- * points and a complete gauge-fixed joint fit. Failed transactions preserve the
- * last accepted component and remain in its bounded attempt/work ledger.
+ * Estimate sparse components from two or more fixed calibrated RGB images. The
+ * view pair that fixes its points best starts, unless the input names one.
+ * Further images are selected by existing map support, registered
+ * independently, then committed with new registered-view points and a complete
+ * gauge-fixed joint fit. Failed transactions preserve the last accepted
+ * component and remain in its bounded attempt/work ledger. Images that no
+ * qualified observation ties to the component form further ones.
  *
  * Completion stays partial: accepted-sparse-component does not mean all images
  * registered, metric dimensions, material truth or an editable surface. Inspect
@@ -56,6 +58,7 @@ export function estimateRecoveryCameraScene(
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = admission.value;
     const stable: IAutoMovieRecoveryCameraSceneInput = {
       ...input,
+      ...(input.seedViews === undefined ? {} : { seedViews: [...input.seedViews] as const }),
       seedPolicy: { ...input.seedPolicy },
       seedBudget: { ...input.seedBudget },
       policy: { ...input.policy },
@@ -130,6 +133,10 @@ export function estimateRecoveryCameraScene(
       value,
       [
         `Conditional sparse component: ${value.registeredViews.length}/${stable.views.length} images; ${value.stopReason}`,
+        ...value.others.map(
+          (other: IAutoMovieRecoveryCameraSceneEstimate): string =>
+            `Unconnected component in its own frame: ${other.registeredViews.map((view: number): string => stable.views[view]!.id).join(", ")}`,
+        ),
         "Supplied intrinsics and rigidity remain assertions; physical scale, material/landmark truth, unseen geometry and an editable surface remain unobserved",
         "Global conflicts are withheld before seed geometry; failed camera/point/observation transactions preserve the last qualified checkpoint",
       ],

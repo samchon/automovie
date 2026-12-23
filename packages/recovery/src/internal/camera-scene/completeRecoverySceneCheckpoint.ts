@@ -32,7 +32,12 @@ import {
 } from "./prepareRecoveryCheckpointReportCapacity";
 import { spendRecoverySceneWork } from "./spendRecoverySceneWork";
 
-/** Complete a detached candidate scene seeded by active views zero and one. */
+/**
+ * Complete a detached candidate scene in the gauge of two registered views.
+ *
+ * @param anchors The view held at the origin, then the view held at the unit
+ *   baseline. Without them, the first two registered views.
+ */
 export function completeRecoverySceneCheckpoint(
   initialPoses: readonly (IAutoMovieRecoveryMapPose | null)[],
   initialLandmarks: readonly IAutoMovieRecoveryMapLandmark[],
@@ -50,6 +55,7 @@ export function completeRecoverySceneCheckpoint(
     | undefined,
   feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
   reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
+  anchors?: readonly [number, number] | undefined,
 ): IAutoMovieResult<
   IAutoMovieRecoverySceneCheckpoint,
   IAutoMovieRecoveryError,
@@ -66,20 +72,30 @@ export function completeRecoverySceneCheckpoint(
             translation: [...pose.translation],
           },
   );
-  const active: number[] = poses.flatMap(
+  const registered: number[] = poses.flatMap(
     (pose: IAutoMovieRecoveryMapPose | null, at: number): number[] =>
       pose === null ? [] : [at],
   );
+  const [origin, partner]: readonly number[] = anchors ?? registered;
+  if (
+    origin === undefined || partner === undefined || origin === partner ||
+    !registered.includes(origin) || !registered.includes(partner)
+  )
+    throw new Error("camera-scene: two registered views must anchor the gauge");
+  // The fit holds the gauge on its first two cameras.
+  const active: number[] = [
+    origin,
+    partner,
+    ...registered.filter((view: number): boolean => view !== origin && view !== partner),
+  ];
   const indices: Map<number, number> = new Map(
     active.map((view: number, at: number): [number, number] => [view, at]),
   );
-  if (active[0] !== 0 || active[1] !== 1)
-    throw new Error("camera-scene: explicit seed must anchor active component");
   const admission: ReturnType<typeof prepareRecoveryCheckpointReportCapacity> | undefined =
     feasible === undefined || reportCapacity !== undefined
       ? undefined
       : prepareRecoveryCheckpointReportCapacity(
-          poses[0]!,
+          poses[origin]!,
           budget,
           feasible,
           work,
@@ -123,11 +139,12 @@ export function completeRecoverySceneCheckpoint(
         reasons: errors.map(({ reason }): string => reason),
         poses: [],
         landmarks: [],
+        refusedTracks: [],
         joint: lastJoint,
         proposedLandmarks: proposal.landmarks.length,
         proposedObservations: count,
         maximumReprojectionErrorPx: null,
-        minimumPointParallaxDegrees: null,
+        minimumPointParallaxRadians: null,
       },
     };
   }
@@ -231,10 +248,10 @@ export function completeRecoverySceneCheckpoint(
     });
     const reasons: Set<string> = new Set();
     if (!lastJoint.converged) reasons.add("joint-not-converged");
-    if (Math.abs(Math.hypot(...nextPoses[1]!.translation) - 1) > 1e-10)
+    if (Math.abs(Math.hypot(...nextPoses[partner]!.translation) - 1) > 1e-10)
       reasons.add("seed-gauge-drift");
     let maximumReprojectionErrorPx: number = 0,
-      minimumPointParallaxDegrees: number = Infinity;
+      minimumPointParallaxRadians: number = Infinity;
     const landmarks: IAutoMovieRecoverySceneLandmark[] = [];
     for (const landmark of refined.landmarks) {
       const observations: IAutoMovieRecoveryMapObservation[] =
@@ -261,7 +278,7 @@ export function completeRecoverySceneCheckpoint(
       if (
         !measured.accepted ||
         measured.supportingViews === null ||
-        measured.acuteParallaxDegrees === null ||
+        measured.acuteParallaxRadians === null ||
         measured.maximumReprojectionPx === null
       )
         continue;
@@ -269,16 +286,16 @@ export function completeRecoverySceneCheckpoint(
         maximumReprojectionErrorPx,
         measured.maximumReprojectionPx,
       );
-      minimumPointParallaxDegrees = Math.min(
-        minimumPointParallaxDegrees,
-        measured.acuteParallaxDegrees,
+      minimumPointParallaxRadians = Math.min(
+        minimumPointParallaxRadians,
+        measured.acuteParallaxRadians,
       );
       landmarks.push({
         id: landmark.id,
         point: [...landmark.point],
         observations,
         supportingViews: measured.supportingViews,
-        acuteParallaxDegrees: measured.acuteParallaxDegrees,
+        acuteParallaxRadians: measured.acuteParallaxRadians,
       });
     }
     if (landmarks.length !== refined.landmarks.length)
@@ -310,11 +327,12 @@ export function completeRecoverySceneCheckpoint(
           reasons: [],
           poses: nextPoses,
           landmarks,
+          refusedTracks: completed.refusedTracks,
           joint: lastJoint,
           proposedLandmarks: landmarks.length,
           proposedObservations: count,
           maximumReprojectionErrorPx,
-          minimumPointParallaxDegrees,
+          minimumPointParallaxRadians,
         },
       };
     poses = nextPoses;

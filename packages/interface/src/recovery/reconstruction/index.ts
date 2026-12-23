@@ -84,6 +84,7 @@ export type * from "./IAutoMovieRecoveryScenePointEvaluation";
 export type * from "./IAutoMovieRecoverySceneQueue";
 export type * from "./IAutoMovieRecoverySceneRay";
 export type * from "./IAutoMovieRecoverySceneRegistration";
+export type * from "./IAutoMovieRecoverySceneTrackRefusal";
 export type * from "./IAutoMovieRecoverySceneWork";
 export type * from "./IAutoMovieRecoverySectionCoverage";
 export type * from "./IAutoMovieRecoverySectionReport";

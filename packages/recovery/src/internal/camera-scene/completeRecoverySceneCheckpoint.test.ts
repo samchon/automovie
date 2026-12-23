@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -64,14 +65,44 @@ describe("completeRecoverySceneCheckpoint", (): void => {
     assert.ok(first.translation.every((value: number): boolean => value === 0), "the input poses are not mutated");
   });
 
-  test("requires views zero and one to anchor the active component", (): void => {
-    for (const anchors of [
-      [null, poses[1], poses[2], null, null],
-      [poses[0], null, poses[2], null, null],
-    ])
+  test("holds the gauge on any two registered views", (): void => {
+    // The same cameras seen from view 2, with view 1 at the unit baseline.
+    const origin: IAutoMovieRecoveryMapPose = fixture.poses[2]!;
+    const back: number[] = AutoMovieGeometryMatrix3.transpose(origin.rotation);
+    function turn(pose: IAutoMovieRecoveryMapPose, length: number): IAutoMovieRecoveryMapPose {
+      const rotation: number[] = AutoMovieGeometryMatrix3.multiply(pose.rotation, back);
+      const moved: [number, number, number] = AutoMovieGeometryMatrix3.apply(rotation, origin.translation);
+      return { rotation, translation: [0, 1, 2].map((at: number): number => (pose.translation[at]! - moved[at]!) / length) as [number, number, number] };
+    }
+    const length: number = Math.hypot(...turn(fixture.poses[1]!, 1).translation);
+    const turned: (IAutoMovieRecoveryMapPose | null)[] = fixture.poses.map((pose: IAutoMovieRecoveryMapPose, at: number) =>
+      at === 2 ? { rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], translation: [0, 0, 0] } : at < 3 ? turn(pose, length) : null,
+    );
+    const checkpoint: ReturnType<typeof completeRecoverySceneCheckpoint> = completeRecoverySceneCheckpoint(
+      turned, [], tracks, charts, fixture.input.policy, fixture.input.budget, ledger(),
+      (): undefined => undefined, undefined, undefined, undefined, undefined, [2, 1],
+    );
+    assert.ok(checkpoint.success, JSON.stringify(checkpoint.success ? null : checkpoint.errors));
+    checkpoint.value.poses.forEach((pose: IAutoMovieRecoveryMapPose | null, at: number): void =>
+      assert.ok(
+        pose === null
+          ? turned[at] === null
+          : [...pose.rotation, ...pose.translation].every(
+              (value: number, axis: number): boolean => Math.abs(value - [...turned[at]!.rotation, ...turned[at]!.translation][axis]!) <= 1e-6,
+            ),
+        `camera ${at}`,
+      ),
+    );
+  });
+
+  test("refuses anchors that are not two registered views", (): void => {
+    for (const anchors of [[0, 3], [1, 1]] as const)
       assert.throws(
-        () => completeRecoverySceneCheckpoint(anchors, [], tracks, charts, fixture.input.policy, fixture.input.budget, ledger(), (): undefined => undefined),
-        /explicit seed must anchor active component/u,
+        () => completeRecoverySceneCheckpoint(
+          poses, [], tracks, charts, fixture.input.policy, fixture.input.budget, ledger(),
+          (): undefined => undefined, undefined, undefined, undefined, undefined, anchors,
+        ),
+        /two registered views must anchor the gauge/u,
       );
   });
 });

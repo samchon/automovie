@@ -20,7 +20,7 @@ describe("triangulateRecoverySceneTrack", (): void => {
   const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = [chart.first, chart.first, chart.second];
   const policy: IAutoMovieRecoveryCameraMapPolicy = {
     maximumReprojectionErrorPx: 1 / 16,
-    minimumPointParallaxDegrees: 1,
+    minimumPointParallaxRadians: Math.PI / 180,
     minimumResectionInliers: 6,
     minimumResectionInlierFraction: 1 / 2,
     samplingConfidence: 1 / 2,
@@ -54,7 +54,7 @@ describe("triangulateRecoverySceneTrack", (): void => {
       "unregistered view",
     );
     assert.deepEqual(
-      triangulateRecoverySceneTrack(observations, poses, charts, { ...policy, minimumPointParallaxDegrees: 45 }, chart.budget),
+      triangulateRecoverySceneTrack(observations, poses, charts, { ...policy, minimumPointParallaxRadians: 45 }, chart.budget),
       { point: null, reasons: ["low-point-parallax"] },
       "parallax floor rejects the measured angle",
     );

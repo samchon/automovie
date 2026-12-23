@@ -22,7 +22,7 @@ describe("assertRecoveryCameraMapControls", (): void => {
       { samplingSeed: 0 },
       { samplingSeed: 0xffffffff },
       { maximumDltNullRatio: 0 },
-      { minimumPointParallaxDegrees: 89.999 },
+      { minimumPointParallaxRadians: 1.5707 },
     ];
     for (const change of admitted)
       assert.ok(assertRecoveryCameraMapControls({ ...policy, ...change }, budget).success, JSON.stringify(change));
@@ -31,8 +31,8 @@ describe("assertRecoveryCameraMapControls", (): void => {
   test("refuses each policy value outside its interval", (): void => {
     const refused: readonly Partial<IAutoMovieRecoveryCameraMapPolicy>[] = [
       { maximumReprojectionErrorPx: 0 },
-      { minimumPointParallaxDegrees: 0 },
-      { minimumPointParallaxDegrees: 90 },
+      { minimumPointParallaxRadians: 0 },
+      { minimumPointParallaxRadians: Math.PI / 2 },
       { minimumResectionInliers: 3 },
       { minimumResectionInlierFraction: 0 },
       { minimumResectionInlierFraction: 1.5 },

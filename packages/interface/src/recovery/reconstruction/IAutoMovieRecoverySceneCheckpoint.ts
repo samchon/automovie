@@ -2,6 +2,7 @@ import type {
   IAutoMovieRecoveryMapJointFit,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoverySceneLandmark,
+  IAutoMovieRecoverySceneTrackRefusal,
 } from "../..";
 
 /**
@@ -30,6 +31,9 @@ export interface IAutoMovieRecoverySceneCheckpoint {
    */
   landmarks: IAutoMovieRecoverySceneLandmark[];
 
+  /** Observed tracks without a qualified point on acceptance, empty on refusal. */
+  refusedTracks: IAutoMovieRecoverySceneTrackRefusal[];
+
   /** Last completed joint fit report, or null before a report exists. */
   joint: IAutoMovieRecoveryMapJointFit | null;
 
@@ -47,7 +51,7 @@ export interface IAutoMovieRecoverySceneCheckpoint {
 
   /**
    * Minimum across retained points of their strongest actual acute ray angle in
-   * degrees, or null on refusal.
+   * radians, or null on refusal.
    */
-  minimumPointParallaxDegrees: number | null;
+  minimumPointParallaxRadians: number | null;
 }

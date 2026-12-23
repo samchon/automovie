@@ -16,7 +16,10 @@ import {
   createRecoveryCameraEstimate,
 } from "../camera-estimation/createRecoveryCameraEstimate";
 
-/** Qualify the explicit relative seed for registered views zero and one. */
+/**
+ * Measure the relative pose of two views from the reciprocal matches that
+ * survive in the linked tracks. The first of the views is the reference.
+ */
 export function initializeRecoverySceneSeed(
   input: IAutoMovieRecoveryCameraSceneInput,
   features: readonly IAutoMovieRecoveryImageFeaturesExtraction.IResult[],
@@ -24,30 +27,32 @@ export function initializeRecoverySceneSeed(
   pairs: readonly IAutoMovieRecoveryTrackPair[],
   tracks: IAutoMovieRecoveryTrackLinkage["tracks"],
   checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+  views: readonly [number, number] = [0, 1],
 ): IAutoMovieResult<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError, IAutoMovieRecoveryCameraPairEstimate | null> {
+  const [reference, partner] = views;
   const seedKeys: Set<string> = new Set();
   for (const track of tracks) {
-    const first: IAutoMovieRecoveryMapObservation | undefined =
-      track.observations.find(
-        (observation: IAutoMovieRecoveryMapObservation): boolean =>
-          observation.viewIndex === 0,
+    function observe(view: number): IAutoMovieRecoveryMapObservation | undefined {
+      return track.observations.find(
+        ({ viewIndex }: IAutoMovieRecoveryMapObservation): boolean => viewIndex === view,
       );
-    const second: IAutoMovieRecoveryMapObservation | undefined =
-      track.observations.find(
-        (observation: IAutoMovieRecoveryMapObservation): boolean =>
-          observation.viewIndex === 1,
-      );
+    }
+    const first: IAutoMovieRecoveryMapObservation | undefined = observe(reference),
+      second: IAutoMovieRecoveryMapObservation | undefined = observe(partner);
     if (first && second)
       seedKeys.add(`${first.featureIndex}:${second.featureIndex}`);
   }
-  const pair: (typeof pairs)[number] | undefined = pairs.find(
-    (item: (typeof pairs)[number]): boolean =>
-      item.first === 0 && item.second === 1,
+  const pair: IAutoMovieRecoveryTrackPair | undefined = pairs.find(
+    ({ first, second }: IAutoMovieRecoveryTrackPair): boolean =>
+      (first === reference && second === partner) || (first === partner && second === reference),
   );
-  if (!pair) throw new Error("camera-scene: explicit seed matches required");
+  if (!pair) throw new Error("camera-scene: the matches of the seed views are required");
+  // Each direction names its query feature first, so a turned pair only swaps them.
+  const [forward, reverse] =
+    pair.first === reference ? [pair.forward, pair.reverse] : [pair.reverse, pair.forward];
   const reverseKeys: Set<string> = new Set(
-    pair.reverse.map(
-      (match: (typeof pair.reverse)[number]): string =>
+    reverse.map(
+      (match: (typeof reverse)[number]): string =>
         `${match.secondIndex}:${match.firstIndex}`,
     ),
   );
@@ -56,19 +61,19 @@ export function initializeRecoverySceneSeed(
     objectId: input.objectId,
     rigidity: input.rigidity,
     cohort: input.cohort,
-    views: input.views.slice(0, 2),
+    views: [input.views[reference]!, input.views[partner]!],
     policy: input.seedPolicy,
     budget: input.seedBudget,
   };
   return createRecoveryCameraEstimate(
     seedInput,
-    features.slice(0, 2),
-    pair.forward.filter(
-      (match: (typeof pair.forward)[number]): boolean =>
+    [features[reference]!, features[partner]!],
+    forward.filter(
+      (match: (typeof forward)[number]): boolean =>
         seedKeys.has(`${match.firstIndex}:${match.secondIndex}`) &&
         reverseKeys.has(`${match.firstIndex}:${match.secondIndex}`),
     ),
-    [charts[0]!, charts[1]!],
+    [charts[reference]!, charts[partner]!],
     checkpoint,
   );
 }

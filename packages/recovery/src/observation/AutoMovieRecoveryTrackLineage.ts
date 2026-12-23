@@ -71,8 +71,9 @@ export namespace AutoMovieRecoveryTrackLineage {
   }
 
   /**
-   * Qualify the explicit relative seed for registered views zero and one.
-   * Supply their admitted charts and matches and the globally linked tracks.
+   * Qualify the relative pose of two views, the reference first. Without
+   * `views` they are views zero and one. Supply all admitted charts, the
+   * matches of the pair in either direction and the globally linked tracks.
    * Only direct reciprocal pairs that survive global identity lineage enter the
    * seed's conditional pose evidence.
    */
@@ -83,6 +84,7 @@ export namespace AutoMovieRecoveryTrackLineage {
     pairs: readonly IAutoMovieRecoveryTrackPair[],
     tracks: IAutoMovieRecoveryTrackLinkage["tracks"],
     checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
+    views?: readonly [number, number] | undefined,
   ): IAutoMovieResult<
     IAutoMovieRecoveryCameraPairEstimate,
     IAutoMovieRecoveryError,
@@ -95,6 +97,7 @@ export namespace AutoMovieRecoveryTrackLineage {
       pairs,
       tracks,
       checkpoint,
+      views,
     );
   }
 }

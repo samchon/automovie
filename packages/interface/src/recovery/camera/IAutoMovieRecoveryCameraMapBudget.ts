@@ -1,16 +1,15 @@
 /**
- * Positive safe integer limits for the resident three-view camera map. The map
- * owns aggregate image and matching limits, linked populations, resection
- * proposals, and limits for its numerical designs. Seed-pair work has an
- * independent budget.
+ * Positive safe integer limits of a camera map: all images and matches, linked
+ * populations, resection proposals and numerical designs. The relative pose of
+ * each view pair has its own budget.
  */
 export interface IAutoMovieRecoveryCameraMapBudget {
-  /** Maximum total resident pixels across the three supplied views. */
+  /** Maximum total resident pixels across all supplied views. */
   maxPixels: number;
 
   /**
-   * Maximum total directed descriptor comparisons across all three unordered
-   * view pairs, including both matching directions.
+   * Maximum total directed descriptor comparisons across all unordered view
+   * pairs, including both matching directions.
    */
   maxDescriptorPairs: number;
 

@@ -8,13 +8,22 @@ import type { IAutoMovieRecoveryCameraMapBudget } from "./IAutoMovieRecoveryCame
  */
 export interface IAutoMovieRecoveryCameraSceneBudget extends IAutoMovieRecoveryCameraMapBudget {
   /**
-   * Maximum supplied source count, with at least three allowed. Active camera
+   * Maximum supplied source count, with at least two allowed. Active camera
    * count determines the joint design width.
    *
-   * @minimum 3
+   * @minimum 2
    * @multipleOf 1
    */
   maxViews: number;
+
+  /**
+   * Maximum view pairs measured to find where a component starts, those with
+   * most shared tracks first. Without it, all pairs with enough tracks.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
+  maxSeedPairs?: number | undefined;
 
   /**
    * Total camera registration attempts charged before a transaction, including

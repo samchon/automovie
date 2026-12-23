@@ -32,6 +32,7 @@ export function prepareRecoverySceneFeasibleRouting(
     maxLinearEntries: budget.maxLinearEntries,
     maxSingularSweeps: budget.maxSingularSweeps,
     maxViews: budget.maxViews,
+    ...(budget.maxSeedPairs === undefined ? {} : { maxSeedPairs: budget.maxSeedPairs }),
     maxCameraAttempts: budget.maxCameraAttempts,
     maxTotalResectionTrials: budget.maxTotalResectionTrials,
     maxTriangulations: budget.maxTriangulations,

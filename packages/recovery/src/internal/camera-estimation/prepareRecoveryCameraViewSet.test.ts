@@ -24,11 +24,15 @@ describe("prepareRecoveryCameraViewSet", (): void => {
     );
   });
 
-  test("admits both pixel bounds inclusively and checks the seed bound on the second view", (): void => {
+  test("admits both pixel bounds inclusively and holds the seed bound for any pair", (): void => {
     assertRecoveryAdmissionFailure(prepareRecoveryCameraViewSet(input(), 17, 12), /aggregate pixels exceed/u, "aggregate");
     assertRecoveryAdmissionFailure(prepareRecoveryCameraViewSet(input(), 18, 11), /seed pixels exceed/u, "seed pair");
-    // The seed bound covers only the first two views.
     assert.equal(requireRecoveryValue(prepareRecoveryCameraViewSet(input(), 18, 12)).pixels, 18);
+    const [small, , last] = input().views;
+    const large: IAutoMovieRecoveryCameraView = { ...last!, width: 4, rgb8: new Uint8Array(36) };
+    const mixed: IAutoMovieRecoveryCameraMapInput = { ...input(), views: [small!, { ...small!, id: "copy" }, large] };
+    assertRecoveryAdmissionFailure(prepareRecoveryCameraViewSet(mixed, 24, 17), /seed pixels exceed/u, "a late large view");
+    assert.equal(requireRecoveryValue(prepareRecoveryCameraViewSet(mixed, 24, 12, [1, 0])).pixels, 24, "only the named pair counts");
     assertRecoveryAdmissionFailure(prepareRecoveryCameraViewSet(input(), 5, 100), /aggregate pixels exceed/u, "first view alone");
   });
 

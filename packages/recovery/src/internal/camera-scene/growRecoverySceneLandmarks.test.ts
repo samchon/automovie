@@ -83,6 +83,16 @@ describe("growRecoverySceneLandmarks", (): void => {
     assert.equal(kept.observations.length, 1);
   });
 
+  test("names the tracks that give no point", (): void => {
+    // The rays of this scene meet at less than 1.5 radians.
+    const growth: IAutoMovieRecoverySceneGrowth = requireRecoveryValue(growRecoverySceneLandmarks(
+      tracks, [], poses, charts, { ...fixture.input.policy, minimumPointParallaxRadians: 1.5 }, fixture.input.budget, ledger(), (): undefined => undefined,
+    ));
+    assert.equal(growth.landmarks.length, 0);
+    assert.equal(growth.refusedTracks.length, 48);
+    assert.ok(growth.refusedTracks.every(({ reasons }): boolean => reasons.join() === "low-point-parallax"));
+  });
+
   test("refuses duplicate accepted identities and support beyond the admitted limits", (): void => {
     const landmark: IAutoMovieRecoveryMapLandmark = { id: tracks[0].id, point: [0, 0, 10], observations: [] };
     assert.throws(() => grow([landmark, landmark]), /duplicate accepted track identity/u);

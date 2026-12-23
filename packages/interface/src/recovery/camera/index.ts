@@ -5,7 +5,6 @@ export type * from "./IAutoMovieRecoveryCameraConsensus";
 export type * from "./IAutoMovieRecoveryCameraFeaturePopulation";
 export type * from "./IAutoMovieRecoveryCameraHomographyConsensus";
 export type * from "./IAutoMovieRecoveryCameraMapBudget";
-export type * from "./IAutoMovieRecoveryCameraMapEstimate";
 export type * from "./IAutoMovieRecoveryCameraMapInput";
 export type * from "./IAutoMovieRecoveryCameraMapPolicy";
 export type * from "./IAutoMovieRecoveryCameraMatch";

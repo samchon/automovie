@@ -94,7 +94,7 @@ describe("estimateRecoveryCameraScene", (): void => {
 
   test("refuses malformed input before any scene observation", (): void => {
     const malformed: [label: string, mutate: (value: IAutoMovieRecoveryCameraSceneInput) => void][] = [
-      ["two views", (value) => (value.views = value.views.slice(0, 2))],
+      ["one view", (value) => (value.views = value.views.slice(0, 1))],
       ["extra view beyond cap", (value) => (value.budget.maxViews = 4)],
       ["aggregate pixel exhaustion", (value) => (value.budget.maxPixels = 4)],
       ["seed pixel exhaustion", (value) => (value.seedBudget.maxPixels = 1)],

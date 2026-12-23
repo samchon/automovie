@@ -9,6 +9,7 @@ import type {
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryMapProjection,
   IAutoMovieRecoverySceneGrowth,
+  IAutoMovieRecoverySceneTrackRefusal,
   IAutoMovieRecoverySceneTriangulation,
   IAutoMovieRecoverySceneWork,
   IAutoMovieRecoveryTrackLinkage,
@@ -77,6 +78,7 @@ export function growRecoverySceneLandmarks(
     throw new Error("camera-scene: duplicate accepted track identity");
   let addedLandmarks: number = 0,
     addedObservations: number = 0;
+  const refusedTracks: IAutoMovieRecoverySceneTrackRefusal[] = [];
   for (const track of tracks) {
     const polled: ReturnType<typeof checkpoint> = checkpoint();
     if (polled?.success === false) return polled;
@@ -160,6 +162,7 @@ export function growRecoverySceneLandmarks(
       );
     if (candidate.point === null) {
       work.triangulationRefusals++;
+      refusedTracks.push({ id: track.id, reasons: candidate.reasons });
       continue;
     }
     const capacity: ReturnType<typeof assertRecoverySceneLinearRetention> = assertRecoverySceneLinearRetention(
@@ -198,6 +201,6 @@ export function growRecoverySceneLandmarks(
     );
   return {
     success: true,
-    value: { landmarks, addedLandmarks, addedObservations },
+    value: { landmarks, addedLandmarks, addedObservations, refusedTracks },
   };
 }

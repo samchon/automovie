@@ -29,8 +29,8 @@ export interface IAutoMovieRecoveryScenePointEvaluation {
   supportingViews: [number, number] | null;
 
   /**
-   * Largest acute angle between actual retained camera rays, in degrees, or
+   * Largest acute angle between actual retained camera rays, in radians, or
    * null without a resolved pair.
    */
-  acuteParallaxDegrees: number | null;
+  acuteParallaxRadians: number | null;
 }

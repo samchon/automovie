@@ -1,10 +1,17 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieRecoveryCameraChartCreation, IAutoMovieRecoveryFeasibleJointOptions } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryCameraChartCreation,
+  IAutoMovieRecoveryCameraSceneEstimate,
+  IAutoMovieRecoveryFeasibleJointOptions,
+  IAutoMovieRecoveryMapPose,
+} from "@automovie/interface";
 
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { createRecoveryConflictingSceneFixture } from "../test/recovery/createRecoveryConflictingSceneFixture";
+import { arrangeRecoverySceneFixture } from "../test/recovery/arrangeRecoverySceneFixture";
 import { createRecoverySceneNumericalFixture } from "../test/recovery/createRecoverySceneNumericalFixture";
 import { admitRecoveryCameraScene } from "./admitRecoveryCameraScene";
 import { createRecoveryCameraScene } from "./createRecoveryCameraScene";
@@ -36,8 +43,89 @@ describe("createRecoveryCameraScene", (): void => {
     assert.equal(result.value.work.cameraAttempts, 0);
   });
 
+  type Fixture = ReturnType<typeof arrangeRecoverySceneFixture>;
+  function build(fixture: Fixture): IAutoMovieRecoveryCameraSceneEstimate {
+    return requireRecoveryValue(createRecoveryCameraScene(
+      fixture.input,
+      fixture.features,
+      requireRecoveryValue(admitRecoveryCameraScene(fixture.input)),
+      fixture.pairs,
+      fixture.comparisons,
+      (): undefined => undefined,
+    ));
+  }
+  /** Compare the cameras with the prescribed ones in the frame of the seed. */
+  function assertCameras(result: IAutoMovieRecoveryCameraSceneEstimate, fixture: Fixture, label: string): void {
+    const origin: IAutoMovieRecoveryMapPose = fixture.poses[result.seedViews[0]]!;
+    const back: number[] = AutoMovieGeometryMatrix3.transpose(origin.rotation);
+    function turn(pose: IAutoMovieRecoveryMapPose): { rotation: number[]; translation: number[] } {
+      const rotation: number[] = AutoMovieGeometryMatrix3.multiply(pose.rotation, back);
+      const moved: number[] = AutoMovieGeometryMatrix3.apply(rotation, origin.translation);
+      return { rotation, translation: moved.map((value: number, at: number): number => pose.translation[at]! - value) };
+    }
+    const unit: number = Math.hypot(...turn(fixture.poses[result.seedViews[1]]!).translation);
+    for (const view of result.registeredViews) {
+      const { rotation, translation } = turn(fixture.poses[view]!),
+        pose: IAutoMovieRecoveryMapPose = result.poses[view]!;
+      assert.ok(
+        pose.rotation.every((value: number, at: number): boolean => nclose(value, rotation[at]!, 1e-5)) &&
+          pose.translation.every((value: number, at: number): boolean => nclose(value, translation[at]! / unit, 1e-5)),
+        `${label}: camera ${view}`,
+      );
+    }
+  }
+
+  test("builds two, three, four or five views alike", (): void => {
+    for (const count of [2, 3, 4, 5]) {
+      const fixture: Fixture = arrangeRecoverySceneFixture([0, 1, 2, 3, 4].slice(0, count).map((view: number) => [0, view] as const));
+      const result: IAutoMovieRecoveryCameraSceneEstimate = build(fixture);
+      assert.deepEqual(
+        [result.stopReason, result.registeredViews.length, result.status, result.others],
+        ["all-registered", count, count > 2 ? "accepted-sparse-component" : "seed-only", []],
+      );
+      assertCameras(result, fixture, `${count} views`);
+    }
+  });
+
+  test("gives the same cameras for every order of the views", (): void => {
+    const plain: IAutoMovieRecoveryCameraSceneEstimate = build(arrangeRecoverySceneFixture([[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]));
+    for (const order of [[4, 3, 2, 1, 0], [2, 0, 4, 1, 3], [1, 0, 2, 3, 4]]) {
+      const fixture: Fixture = arrangeRecoverySceneFixture(order.map((view: number) => [0, view] as const));
+      const result: IAutoMovieRecoveryCameraSceneEstimate = build(fixture);
+      assert.deepEqual(result.poses, order.map((view: number) => plain.poses[view]), order.join());
+      assert.deepEqual(result.seedViews.map((view: number): number => order[view]!), plain.seedViews);
+      assert.deepEqual(result.sources.map(({ id }): string => id), fixture.input.views.map(({ id }): string => id));
+      result.registration.forEach((row, at: number): void => assert.deepEqual([row.viewIndex, row.status], [at, "registered"]));
+      for (const { observations, supportingViews } of result.landmarks) {
+        for (const { viewIndex, featureIndex, pixel } of observations)
+          assert.deepEqual(pixel, fixture.features[viewIndex]!.points[featureIndex]!.point);
+        assert.ok(supportingViews.every((view: number): boolean => observations.some(({ viewIndex }): boolean => viewIndex === view)));
+      }
+    }
+  });
+
+  test("starts elsewhere when the first two pictures are from one place", (): void => {
+    const fixture: Fixture = arrangeRecoverySceneFixture([[0, 0], [0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]);
+    const result: IAutoMovieRecoveryCameraSceneEstimate = build(fixture);
+    assert.equal(result.registeredViews.length, 6);
+    assert.notDeepEqual(result.seedViews.slice().sort(), [0, 1]);
+    assertCameras(result, fixture, "one place twice");
+  });
+
+  test("builds one component for each group of views that share points", (): void => {
+    const fixture: Fixture = arrangeRecoverySceneFixture([[1, 0], [0, 1], [0, 0], [1, 1], [0, 2], [1, 2], [0, 3]]);
+    const result: IAutoMovieRecoveryCameraSceneEstimate = build(fixture);
+    assert.deepEqual(result.registeredViews, [1, 2, 4, 6], "the larger group first");
+    assert.equal(result.others.length, 1);
+    const [other] = result.others;
+    assert.deepEqual([other!.registeredViews, other!.unregisteredViews, other!.others], [[0, 3, 5], [1, 2, 4, 6], []]);
+    assertCameras(result, fixture, "four views");
+    assertCameras(other!, fixture, "three views");
+  });
+
   test("registers cameras unlocked by newly registered landmarks", (): void => {
     const fixture = createRecoverySceneNumericalFixture();
+    fixture.input.seedViews = [0, 1];
     const before: string = JSON.stringify({ features: fixture.features, pairs: fixture.pairs, poses: fixture.poses });
     const result = requireRecoveryValue(createRecoveryCameraScene(
       fixture.input,
@@ -83,7 +171,7 @@ describe("createRecoveryCameraScene", (): void => {
       assert.ok(
         landmark.supportingViews.every((view: number): boolean =>
           landmark.observations.some((observation): boolean => observation.viewIndex === view),
-        ) && landmark.acuteParallaxDegrees >= 1,
+        ) && landmark.acuteParallaxRadians >= Math.PI / 180,
         "support comes from actual retained images",
       );
     }
@@ -103,6 +191,7 @@ describe("createRecoveryCameraScene", (): void => {
 
   test("withholds conflicting late-image tracks from the seed", (): void => {
     const fixture = createRecoveryConflictingSceneFixture();
+    fixture.input.seedViews = [0, 1];
     const result = requireRecoveryValue(createRecoveryCameraScene(
       fixture.input,
       fixture.features,
@@ -132,6 +221,7 @@ describe("createRecoveryCameraScene", (): void => {
 
   test("preserves scene checkpoints and defaults through explicit routing", (): void => {
     const fixture = createRecoverySceneNumericalFixture();
+    fixture.input.seedViews = [0, 1];
     const charts: IAutoMovieRecoveryCameraChartCreation.IResult[] = requireRecoveryValue(admitRecoveryCameraScene(fixture.input));
     function request(): IAutoMovieRecoveryFeasibleJointOptions {
       return {

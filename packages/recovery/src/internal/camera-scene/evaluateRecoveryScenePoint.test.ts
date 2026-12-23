@@ -24,7 +24,7 @@ describe("evaluateRecoveryScenePoint", (): void => {
       { viewIndex: 1, featureIndex: 0, pixel: second },
     ];
   }
-  const parallax: number = (Math.atan2(Math.sqrt(17), 19) * 180) / Math.PI;
+  const parallax: number = Math.atan2(Math.sqrt(17), 19);
 
   test("accepts an exactly reprojected point with enough parallax", (): void => {
     const norms: number[] = [];
@@ -33,7 +33,7 @@ describe("evaluateRecoveryScenePoint", (): void => {
     });
     assert.deepEqual([result.accepted, result.reasons, result.supportingViews, result.minimumDepth], [true, [], [0, 1], 4]);
     assert.ok(result.maximumReprojectionPx !== null && result.maximumReprojectionPx <= 1e-12, `${result.maximumReprojectionPx}`);
-    assert.ok(result.acuteParallaxDegrees !== null && Math.abs(result.acuteParallaxDegrees - parallax) <= 1e-12, `${result.acuteParallaxDegrees}`);
+    assert.ok(result.acuteParallaxRadians !== null && Math.abs(result.acuteParallaxRadians - parallax) <= 1e-12, `${result.acuteParallaxRadians}`);
     assert.equal(norms.length, 2, "one observed norm per registered observation");
   });
 
@@ -44,7 +44,7 @@ describe("evaluateRecoveryScenePoint", (): void => {
     assert.ok(far.maximumReprojectionPx !== null && Math.abs(far.maximumReprojectionPx - 3) <= 1e-12, `${far.maximumReprojectionPx}`);
     const flat: IAutoMovieRecoveryScenePointEvaluation = evaluateRecoveryScenePoint(point, observations(), poses, charts, {
       ...policy,
-      minimumPointParallaxDegrees: parallax + 1e-9,
+      minimumPointParallaxRadians: parallax + 1e-9,
     });
     assert.deepEqual(flat.reasons, ["low-point-parallax"]);
   });
@@ -54,7 +54,7 @@ describe("evaluateRecoveryScenePoint", (): void => {
     assert.ok(behind.reasons.includes("nonpositive-depth") && behind.maximumReprojectionPx === null, behind.reasons.join());
     const unregistered: IAutoMovieRecoveryScenePointEvaluation = evaluateRecoveryScenePoint(point, observations(), [chart.identity, null], charts, policy);
     assert.deepEqual(unregistered.reasons, ["unregistered-observation", "low-point-parallax"]);
-    assert.deepEqual([unregistered.maximumReprojectionPx, unregistered.acuteParallaxDegrees], [null, null]);
+    assert.deepEqual([unregistered.maximumReprojectionPx, unregistered.acuteParallaxRadians], [null, null]);
     const repeated: IAutoMovieRecoveryScenePointEvaluation = evaluateRecoveryScenePoint(
       point,
       [observations()[0], observations()[0]],
