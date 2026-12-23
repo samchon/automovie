@@ -2,14 +2,13 @@ import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 
 /**
- * Root candidates in (0, 1) of a polynomial of degree at most nine, its
- * derivative's roots cutting the bisection brackets.
+ * Root candidates in (0, 1) of a polynomial of any degree, its derivative's
+ * roots cutting the bisection brackets.
+ *
+ * A value within the rounding of its own evaluation, two operations per
+ * coefficient, counts as zero at a cut.
  */
 export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
-  if (coefficients.length > 10)
-    throw new RangeError(
-      "source polynomial roots need at most ten coefficients (degree at most nine)",
-    );
   const magnitude: number = Math.max(...coefficients.map(Math.abs));
   if (magnitude === 0) return [];
   const c: number[] = coefficients.map((v: number): number => v / magnitude);
@@ -32,7 +31,7 @@ export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
     1,
   ];
   const tolerance: number =
-    64 *
+    Math.max(64, 2 * c.length) *
     Number.EPSILON *
     c.reduce((sum: number, v: number): number => sum + Math.abs(v), 0);
   const roots: number[] = cuts.filter(
