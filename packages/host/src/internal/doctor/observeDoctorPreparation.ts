@@ -13,9 +13,11 @@ import { reportMotionFindings } from "./reportMotionFindings";
  *
  * @param write Receives each line.
  * @param budget Milliseconds of own time above which a line is marked.
- * @todo Waits for a preparation event in `interface` that names the path and
- *   the kind of its declaration. Then that path replaces `performer` and
- *   `act`, and a contact, a camera or a simulation has its own line.
+ * @todo Waits for the compiler to send an
+ *   `IAutoMoviePreparationHost.IEvent` with the path and the kind of each
+ *   declaration it prepares; it reports only actions of a performer today. Then
+ *   that path replaces `performer` and `act`, and a contact, a camera or a
+ *   simulation has its own line.
  */
 export function observeDoctorPreparation(
   write: (line: string) => void,

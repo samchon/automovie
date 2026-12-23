@@ -24,8 +24,8 @@ import { publishMotionArchive } from "./publishMotionArchive";
  * folder named `motion-tracks`. Keep one current result per imported entry
  * until the Vite server closes.
  *
- * @todo Waits for `compiler` to archive any value a module computes, such as a
- *   cloth or a table. Then the same directive prepares those, and a module need
+ * @todo Waits for `AutoMovieCompiler` to archive any value a module computes,
+ *   such as a cloth or a table; it archives compiled motion only. Then the same directive prepares those, and a module need
  *   not export declarations, a performance and rates.
  */
 export function createMotionTrackPlugin(root: string, port: number): Plugin {

@@ -2,8 +2,9 @@
  * Milliseconds one page call may take when the caller sets no budget. Chosen,
  * not measured.
  *
- * @todo Waits for progress events of every producer in `interface`, and for a
- *   draw session of `render` that restarts its budget at each event. Then this
+ * @todo Waits for `AutoMovieRenderDrawSession.open` of `render` to restart its
+ *   budget at each `IAutoMoviePreparationHost.IEvent`, and for every producer to
+ *   send such events: `human`, and the compiler while it prepares. Then this
  *   becomes the longest silence of a healthy page, four times the longest gap
  *   measured between two events, and a total exists only when the user sets one.
  */

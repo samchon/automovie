@@ -96,9 +96,10 @@ export async function sealWorldRoot(
 /**
  * Take the frame the caller names, or the one of the production's package.
  *
- * @todo Waits for a frame in the environment declaration of `interface` with
- *   an id, an up axis, metres per unit and an origin. Then the frame is read
- *   from the captured scene, and a name is asked for only when it has none.
+ * @todo Waits for the environment the compiler compiles to carry a frame with an
+ *   id, an up axis, metres per unit and an origin, which its declaration then
+ *   states. Then the frame is read from the captured scene, and a name is asked
+ *   for only when it has none.
  */
 async function readWorldFrame(
   root: string,

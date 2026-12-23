@@ -11,8 +11,8 @@ import type { IMotionTakeSubjects } from "./IMotionTakeSubjects";
  *
  * A camera whose placement the production refuses is listed with the findings.
  *
- * @todo Waits for a performance reader in `interface` that lists its declared
- *   props. Then each prop is a subject here, with its root and joint values
+ * @todo Waits for the performance reader the engine compiles to list its
+ *   declared props. Then each prop is a subject here, with its root and joint values
  *   from `propPose`. Until then only props in free flight are listed.
  */
 export function describeMotionTakeSubjects(
