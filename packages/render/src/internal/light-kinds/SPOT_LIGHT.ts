@@ -29,7 +29,7 @@ export const SPOT_LIGHT: ILightKind<IAutoMovieSpotLight, THREE.SpotLight> = {
     light.angle = (declared.coneAngle * Math.PI) / 180;
     light.penumbra = 1 - inner / declared.coneAngle;
   },
-  shadow: (light: THREE.SpotLight): THREE.SpotLightShadow => light.shadow,
+  caster: (light: THREE.SpotLight): THREE.SpotLight => light,
   frameShadow: (): boolean => false,
   sourceWidth: (size: number): number => size,
   filters: ["pcf", "vsm", "soft"],

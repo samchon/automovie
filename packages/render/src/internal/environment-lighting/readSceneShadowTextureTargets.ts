@@ -70,8 +70,9 @@ export function readSceneShadowTextureTargets(
   const rows: IAutoMovieRenderTextureTarget[] = [];
   for (const { id, light, source } of records) {
     const kind: ILightKind = LIGHT_KINDS[source.type];
-    const shadow: ReturnType<ILightKind["shadow"]> = kind.shadow(light);
-    if (shadow === null) continue;
+    const shadow: ILightKind.Caster["shadow"] | undefined =
+      kind.caster(light)?.shadow;
+    if (shadow === undefined) continue;
     const retained: Map<"map" | "blur", IAutoMovieRenderTextureTarget> =
       new Map<"map" | "blur", IAutoMovieRenderTextureTarget>();
     for (const [role, target] of [

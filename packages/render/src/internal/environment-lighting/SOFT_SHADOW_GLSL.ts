@@ -42,6 +42,8 @@ export const SOFT_SHADOW_GLSL: {
   view: `
 	#if defined( SHADOWMAP_TYPE_BASIC )
 
+		#define SOFT_SHADOWS
+
 		#if NUM_DIR_LIGHT_SHADOWS > 0
 			uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
 		#endif

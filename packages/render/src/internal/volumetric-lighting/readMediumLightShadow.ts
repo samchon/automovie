@@ -17,9 +17,11 @@ export function readMediumLightShadow(
   light: THREE.Light,
   kind: ILightKind,
 ): IMediumLightShadow | null {
-  const shadow: ReturnType<ILightKind["shadow"]> = kind.shadow(light);
-  const map: THREE.RenderTarget | null = light.castShadow ? (shadow?.map ?? null) : null;
-  if (shadow === null || map === null || isWebGLCubeRenderTarget(map) !== (kind.faces === 6))
+  const caster: ILightKind.Caster | null = kind.caster(light);
+  if (caster === null || !caster.castShadow) return null;
+  const { shadow }: ILightKind.Caster = caster;
+  const { map }: ILightKind.Caster["shadow"] = shadow;
+  if (map === null || isWebGLCubeRenderTarget(map) !== (kind.faces === 6))
     return null;
   const depth: THREE.DepthTexture | null = map.depthTexture;
   const compares: boolean = depth !== null && depth.compareFunction !== null;

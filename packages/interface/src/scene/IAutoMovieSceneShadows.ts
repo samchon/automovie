@@ -10,7 +10,7 @@ export interface IAutoMovieSceneShadows {
    *
    * - `"pcf"`: a small, even blur of every edge.
    * - `"vsm"`: a wide, even blur, for directional and spot lights only; an
-   *   enabled shadow-casting point light is refused before rendering.
+   *   enabled shadow-casting point or area light is refused before rendering.
    * - `"soft"`: an edge as wide as the light's source makes it
    *   ({@link IAutoMovieLightShadow.sourceSize}), sharp where the caster touches
    *   and wider with the distance behind it, for every light that casts one. It

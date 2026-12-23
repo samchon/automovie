@@ -3,7 +3,9 @@ import { describe, test } from "vitest";
 import type { IAutoMovieLightBase, IAutoMovieLightShadow } from "@automovie/interface";
 import * as THREE from "three";
 
+import { readLightKind } from "../light-kinds/readLightKind";
 import { buildLight } from "./buildLight";
+import { readShadowLightSource } from "./readShadowLightSource";
 import { applySceneLightState } from "./applySceneLightState";
 import { FittedSunShadow } from "./FittedSunShadow";
 
@@ -83,6 +85,20 @@ describe("buildLight", (): void => {
     assert.equal(sun.castShadow, false);
     assert.ok(sun instanceof THREE.DirectionalLight);
     assert.deepEqual(sun.shadow.mapSize.toArray(), [512, 512]);
+  });
+
+  test("lets a panel cast through a black point light at its centre, which is no light of its own", (): void => {
+    const panel: THREE.Light = buildLight({ ...base, type: "area", width: 2, height: 0.5, castShadow: true, shadow });
+    const [caster] = panel.children;
+    assert.ok(caster instanceof THREE.PointLight && caster.castShadow);
+    // three.js draws a map of its own for no area light.
+    assert.equal(panel.castShadow, false);
+    assert.deepEqual([caster.intensity, caster.color.getHex(), caster.shadow.mapSize.x], [0, 0, 1024]);
+    assert.equal(readLightKind(caster), null);
+    assert.deepEqual(readShadowLightSource("panel", panel), { id: "panel", type: "area", castShadow: true });
+    applySceneLightState(panel, { ...base, type: "area", width: 2, height: 0.5 });
+    assert.equal(caster.castShadow, false);
+    assert.equal(panel.children.length, 1);
   });
 
   test("builds a panel at its extent without a target and installs the area lookup tables once", (): void => {

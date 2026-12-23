@@ -25,7 +25,6 @@ export function resolveShadowProfile(
       ): void => {
         if (
           light.castShadow === true &&
-          light.type !== "area" &&
           !(filters[light.type] ?? []).includes(type)
         )
           out.push(
@@ -42,14 +41,14 @@ export function resolveShadowProfile(
     casters: props.lights
       .filter(
         (light: Pick<IAutoMovieLight, "id" | "type" | "castShadow">): boolean =>
-          enabled && light?.type !== "area" && light?.castShadow === true,
+          enabled && light?.castShadow === true,
       )
       .map(
         (
           light: Pick<IAutoMovieLight, "id" | "type" | "castShadow">,
         ): { light: string; depthFaces: number; filterDraws: number } => ({
           light: light.id,
-          depthFaces: light.type === "point" ? 6 : 1,
+          depthFaces: light.type === "point" || light.type === "area" ? 6 : 1,
           filterDraws: type === "vsm" ? 2 : 0,
         }),
       ),

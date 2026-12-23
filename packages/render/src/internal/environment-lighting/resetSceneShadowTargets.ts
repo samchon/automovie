@@ -47,8 +47,9 @@ export function resetSceneShadowTargets(
   const targets: Set<THREE.RenderTarget> = new Set<THREE.RenderTarget>();
   scene.traverse((object: THREE.Object3D): void => {
     if (!isLight(object)) return;
-    const shadow: ReturnType<ILightKind["shadow"]> = readLightKind(object)?.shadow(object) ?? null;
-    if (shadow === null) return;
+    const shadow: ILightKind.Caster["shadow"] | undefined =
+      readLightKind(object)?.caster(object)?.shadow;
+    if (shadow === undefined) return;
     shadows.push(shadow);
     for (const target of [shadow.map, shadow.mapPass])
       if (target !== null) {

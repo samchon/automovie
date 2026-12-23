@@ -11,14 +11,15 @@ export function applyLightShadow(
   built: THREE.Light,
   light: IAutoMovieLight,
 ): void {
-  built.castShadow = light.castShadow ?? false;
   const kind: ILightKind | null = readLightKind(built);
-  if (kind === null) return;
+  const cast: boolean = light.castShadow ?? false;
+  const caster: ILightKind.Caster | null = kind?.caster(built, cast) ?? null;
+  (caster ?? built).castShadow = cast;
+  if (kind === null || caster === null) return;
   // The frame may give the light another shadow, so it comes first.
   const changed: boolean = kind.frameShadow(built, light.shadow);
-  const shadow: ReturnType<ILightKind["shadow"]> = kind.shadow(built);
-  if (shadow === null) return;
-  setShadowSource(shadow, kind.sourceWidth(light.shadow?.sourceSize ?? 0));
+  const { shadow }: ILightKind.Caster = caster;
+  setShadowSource(shadow, kind.sourceWidth(light.shadow?.sourceSize ?? 0, built));
   if (light.shadow === undefined) {
     if (changed) shadow.camera.updateProjectionMatrix();
     return;

@@ -44,11 +44,9 @@ export interface IAutoMovieLightBase {
    * renders no shadow map for any light, which is also how the render budget
    * prices it. A scene declaring no environment renders no shadow map.
    *
-   * Only the three punctual kinds can cast one. A rectangular area source is
-   * analytically integrated rather than rasterized from a light-space camera,
-   * so `three.js` renders no shadow map for it and the engine refuses
-   * `castShadow` on an {@link IAutoMovieAreaLight} instead of accepting a flag
-   * no frame would honor.
+   * An {@link IAutoMovieAreaLight} casts from the centre of its panel, and with
+   * the `"soft"` filter its edges are as wide as a disc of the panel's area
+   * makes them.
    */
   castShadow?: boolean;
 

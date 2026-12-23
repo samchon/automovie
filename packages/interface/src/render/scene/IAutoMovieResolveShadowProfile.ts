@@ -11,10 +11,11 @@ import type { IAutoMovieRenderCapabilities } from "./IAutoMovieRenderCapabilitie
 export namespace IAutoMovieResolveShadowProfile {
   /**
    * Resolve supported shadow allocation and submission multiplicity together.
-   * One light owns one shadow map; a point light rasterizes six cube faces.
+   * One light owns one shadow map; a point or area light rasterizes six cube
+   * faces.
    * Directional and spot VSM add two fullscreen filtering triangles after their
-   * one depth face. Area lights allocate no shadow map. Disabled and noncasting
-   * lights therefore cost no shadow work. No camera culling reduces this
+   * one depth face. Disabled and noncasting
+   * lights cost no shadow work. No camera culling reduces this
    * bound.
    *
    * A filter the backend does not state for a casting light's kind is refused
@@ -41,10 +42,11 @@ export namespace IAutoMovieResolveShadowProfile {
 
   /**
    * Resolve supported shadow allocation and submission multiplicity together.
-   * One light owns one shadow map; a point light rasterizes six cube faces.
+   * One light owns one shadow map; a point or area light rasterizes six cube
+   * faces.
    * Directional and spot VSM add two fullscreen filtering triangles after their
-   * one depth face. Area lights allocate no shadow map. Disabled and noncasting
-   * lights therefore cost no shadow work. No camera culling reduces this
+   * one depth face. Disabled and noncasting
+   * lights cost no shadow work. No camera culling reduces this
    * bound.
    *
    * A filter the backend does not state for a casting light's kind is refused
@@ -62,7 +64,7 @@ export namespace IAutoMovieResolveShadowProfile {
     enabled: boolean;
     /** Effective filtering mode. */
     type: IAutoMovieSceneShadows["type"];
-    /** Casting lights. Empty on a disabled pass, and excludes area lights. */
+    /** Casting lights. Empty on a disabled pass. */
     casters: ICaster[];
   }
 
@@ -70,7 +72,7 @@ export namespace IAutoMovieResolveShadowProfile {
   export interface ICaster {
     /** Authored light id, scoped by the caller's scene or resident. */
     light: string;
-    /** Depth raster faces: six for a point light, one for directional or spot. */
+    /** Depth raster faces: six for a point or area light, one for directional or spot. */
     depthFaces: number;
     /** Fullscreen filtering submissions: two for VSM and zero otherwise. */
     filterDraws: number;

@@ -39,7 +39,8 @@ export interface IAutoMovieLightShadow {
    * Diameter of the light's source: metres for a point or spot light, degrees of
    * the sky for a directional one, such as 0.53 for the sun. A larger source
    * draws a softer shadow. Only the `"soft"` filter of the scene's shadows reads
-   * it; absent, the source is a point and the edge is sharp.
+   * it; absent, the source is a point and the edge is sharp. An area light is as
+   * large as its panel, whatever stands here.
    *
    * @minimum 0
    */

@@ -15,7 +15,7 @@ export const POINT_LIGHT: ILightKind<IAutoMoviePointLight, THREE.PointLight> = {
   write: (light: THREE.PointLight, declared: IAutoMoviePointLight): void => {
     light.distance = declared.range;
   },
-  shadow: (light: THREE.PointLight): THREE.PointLightShadow => light.shadow,
+  caster: (light: THREE.PointLight): THREE.PointLight => light,
   frameShadow: (): boolean => false,
   sourceWidth: (size: number): number => size,
   // The variance filter of three.js blurs one plane, not a cube.

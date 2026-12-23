@@ -1,7 +1,10 @@
 import type { IAutoMovieAreaLight } from "@automovie/interface";
 import * as THREE from "three";
 
+import { PANEL_CASTERS } from "../environment-lighting/PANEL_CASTERS";
+import { addPanelCaster } from "../environment-lighting/addPanelCaster";
 import { initRectAreaLightUniforms } from "../environment-lighting/initRectAreaLightUniforms";
+import { installPanelShadows } from "../environment-lighting/installPanelShadows";
 import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
 import type { IMediumShading } from "../volumetric-lighting/IMediumShading";
 import type { ILightKind } from "./ILightKind";
@@ -19,17 +22,21 @@ export const AREA_LIGHT: ILightKind<IAutoMovieAreaLight, THREE.RectAreaLight> = 
     // Without its lookup tables a panel lights nothing, and the core bundle of
     // three.js does not install them.
     initRectAreaLightUniforms();
+    installPanelShadows();
     return new THREE.RectAreaLight();
   },
   write: (light: THREE.RectAreaLight, declared: IAutoMovieAreaLight): void => {
     light.width = declared.width;
     light.height = declared.height;
   },
-  shadow: (): null => null,
+  caster: (light: THREE.RectAreaLight, needed?: boolean): THREE.PointLight | null =>
+    PANEL_CASTERS.get(light) ?? (needed === true ? addPanelCaster(light) : null),
   frameShadow: (): boolean => false,
-  sourceWidth: (size: number): number => size,
-  filters: [],
-  faces: 1,
+  // A disc of the panel's area.
+  sourceWidth: (_: number, { width, height }: THREE.RectAreaLight): number =>
+    2 * Math.sqrt((width * height) / Math.PI),
+  filters: ["pcf", "soft"],
+  faces: 6,
   areaTables: true,
   medium: {
     functions: [LIGHT_PANEL_GLSL],

@@ -14,7 +14,7 @@ export const DIRECTIONAL_LIGHT: ILightKind<IAutoMovieDirectionalLight, THREE.Dir
   is: isDirectionalLight,
   create: (): THREE.DirectionalLight => aimLight(new THREE.DirectionalLight()),
   write: (): void => {},
-  shadow: (light: THREE.DirectionalLight): THREE.DirectionalLightShadow => light.shadow,
+  caster: (light: THREE.DirectionalLight): THREE.DirectionalLight => light,
   frameShadow: (light: THREE.DirectionalLight, declared: IAutoMovieLight["shadow"]): boolean =>
     anchorDirectionalShadow(light, declared?.directional),
   sourceWidth: (size: number): number => 2 * Math.tan((size * Math.PI) / 360),

@@ -24,10 +24,12 @@ export interface ILightKind<
   /** Write what this kind has beyond placement, colour, intensity and shadow. */
   write(light: Light, declared: Declared): void;
 
-  /** The light's own shadow, or null for a kind that casts none. */
-  shadow(
-    light: Light,
-  ): THREE.LightShadow<THREE.OrthographicCamera | THREE.PerspectiveCamera> | null;
+  /**
+   * The light of three.js that casts this light's shadow: the light itself, or
+   * one that stands in for a kind three.js draws no map for. Null while there is
+   * none; `needed` makes it.
+   */
+  caster(light: Light, needed?: boolean): ILightKind.Caster | null;
 
   /**
    * Place the shadow's view beyond its near and far planes. It returns whether
@@ -36,10 +38,10 @@ export interface ILightKind<
   frameShadow(light: Light, declared: IAutoMovieLight["shadow"]): boolean;
 
   /**
-   * The width that a declared `sourceSize` means to the soft shadow filter: in
-   * metres, or `2 tan(A / 2)` for an angle.
+   * The width of the source for the soft shadow filter, in metres, or
+   * `2 tan(A / 2)` of an angle, by the declared `sourceSize`.
    */
-  sourceWidth(size: number): number;
+  sourceWidth(size: number, light: Light): number;
 
   /** Shadow filters that three.js draws for this kind. */
   readonly filters: readonly IAutoMovieSceneShadows["type"][];
@@ -52,4 +54,11 @@ export interface ILightKind<
 
   /** How the haze finds the light at a place in the air. */
   readonly medium: IMediumShading<Light>;
+}
+
+export namespace ILightKind {
+  /** A light of three.js that draws a shadow map. */
+  export type Caster = THREE.Light & {
+    shadow: THREE.LightShadow<THREE.OrthographicCamera | THREE.PerspectiveCamera>;
+  };
 }
