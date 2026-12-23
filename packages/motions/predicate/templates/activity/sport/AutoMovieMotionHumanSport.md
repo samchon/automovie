@@ -72,15 +72,23 @@ The case `sport-sprint-start` asks for the marks, the set, the gun, the release,
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A planted `Base.support` with five posture beats, the author's arm reaches and an optional launch cover the throw-in, the set shot, the dig and the other team strokes. Four kinds are calls of the court template.
+A planted `Base.support` with five posture beats, arm reaches, turns of the trunk for the one-handed throws and hits, and a launch or a strike of the ball make every named skill. Four kinds are calls of the court template. It ends standing, so another skill or a run can follow.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Beats, postures, arm goals and flight seconds are given. A throw-in without a flight time is aimed at the 30 degree elevation of a cited study, and a bounce pass lifts its target by the ball's radius. The launch speed is the compiler's.
+A named skill places the hands by directions from the shoulders and shares of the performer's own arm, and bends the knees, leans and turns by angles. They are authored form and hold for every body. A ball between the palms spreads them by its own radius. A throw-in without a flight time is aimed at the 30 degree elevation of a cited study. The legs, the balance, the arms and the launch speed are the compiler's. Beats and arms of the author's own pass through.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `sport-ball-dig`, `sport-ball-set` and `sport-ball-throwIn` ask for the five beats in order and a standing end, without a ball, and refuse until beats are supplied. No case releases a ball through this template.
+The `sport-ball-*` cases play every named skill, the one-handed ones with either hand. They ask for the instants in order, soles that stay, a standing end and what the name says: hands over the head for the hits, the block, the set and the shot, one platform that lifts for the dig, a palm that pushes down once for every bounce, hands behind the head and then over it for the throw-in. The held balls must be gone and at their mark a stated time later, and a throw-in without a stated flight must let its ball go. `sport-ball-authored` plays beats and arms of the author's own.
+
+No case strikes a real ball in a serve or a spike. Unproven: the cases are written, not run. The release angle of a throw-in without a flight time is not measured. Repair: add the struck ball and the angle, and run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/activity/sport/AutoMovieMotionHumanSport.ts#AutoMovieMotionHumanSport.kickBall
 
