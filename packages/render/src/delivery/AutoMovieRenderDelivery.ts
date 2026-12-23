@@ -31,8 +31,9 @@ export class AutoMovieRenderDelivery {
   /**
    * Decide whether a scene inspection finding blocks delivery.
    *
-   * Only a confirmed error blocks. Candidate errors and confirmed warnings stay
-   * in the audit without blocking.
+   * A confirmed finding blocks if its checker says so with `blocks`, or if it is
+   * an error and its checker says nothing. Every other finding stays in the audit
+   * without blocking.
    */
   public static isBlockingInspectionFinding(
     finding: IAutoMovieInspectionDiagnostics.IFinding,

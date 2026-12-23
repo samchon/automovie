@@ -130,6 +130,28 @@ export namespace IAutoMovieInspectionDiagnostics {
      */
     readonly confidence: "candidate" | "confirmed";
 
+    /**
+     * Whether the finding stops a delivery once it is confirmed.
+     *
+     * The checker states it when its category does not decide, for example for an
+     * editorial observation that is an error of taste. Omit it to let a confirmed
+     * error stop the delivery and a confirmed warning pass.
+     */
+    readonly blocks?: boolean;
+
+    /**
+     * Whether the checker has already placed the witness on the samples that
+     * carry it, so its mark is drawn on each of them. Omit it to draw the mark
+     * only at the witness's own time.
+     */
+    readonly hold?: boolean;
+
+    /**
+     * Whether a confirmed error's mark is filled instead of outlined. A checker
+     * uses it to set its marks apart from the marks of others.
+     */
+    readonly fill?: boolean;
+
     /** Human-readable description of the observed evidence. */
     readonly message: string;
 

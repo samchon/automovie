@@ -20,6 +20,8 @@ export function projectAttentionSpans(
       paths: [paths[subject] ?? subject],
       category: "warning",
       confidence: "confirmed",
+      blocks: false,
+      hold: true,
       message:
         "Performer holds a rigid upright attention pose with straight arms at the sides. Give them an athletic stance, weight shift, or active gesture.",
       witness: {

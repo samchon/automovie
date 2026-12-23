@@ -54,6 +54,20 @@ test("blocks a refused action at its nearest frame while preserving rhythm and m
   };
   assert.deepEqual([...findings, nativeGrip].filter(isBlockingInspectionFinding), [findings[0], nativeGrip]);
 
+  const invented: IAutoMovieInspectionDiagnostics.IFinding = {
+    ...nativeGrip, check: "invented", category: "warning", blocks: true,
+  };
+  assert.equal(isBlockingInspectionFinding(invented), true);
+  assert.equal(isBlockingInspectionFinding({ ...invented, category: "error", blocks: false }), false);
+  assert.equal(isBlockingInspectionFinding({ ...invented, confidence: "candidate" }), false);
+  const late: IAutoMovieInspectionDiagnostics.IFinding = {
+    ...nativeGrip, check: "invented", witness: { point, time: { filmTime: 0.5 } },
+  };
+  assert.deepEqual(select({ scope: "film", time: { filmTime }, coverage: [], findings: [late] }), []);
+  assert.deepEqual(select({ scope: "film", time: { filmTime }, coverage: [], findings: [{ ...late, hold: true, fill: true }] }), [
+    { point, color: 0xff0000, fill: true },
+  ]);
+
   const end: typeof common.location = { ...common.location, filmTime: 1 };
   const endpoint: ReturnType<typeof projectMotionDiagnostics> = projectMotionDiagnostics([
     { ...refusal, location: end },
