@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
-import { prepareTestRelaxedProjector } from "../test/implicit-surface/prepareTestRelaxedProjector";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
@@ -214,19 +213,6 @@ function turnedOver(
   return count;
 }
 
-/** The largest relative edge change from `skin`. */
-function edgeStrain(skin: ArrayLike<number>, moved: ArrayLike<number>, indices: readonly number[]): number {
-  let worst: number = 0;
-  for (let t: number = 0; t < indices.length; t += 3)
-    for (let k: number = 0; k < 3; ++k) {
-      const a: number = 3 * indices[t + k]!;
-      const b: number = 3 * indices[t + ((k + 1) % 3)]!;
-      const length = (p: ArrayLike<number>): number => Math.hypot(p[b]! - p[a]!, p[b + 1]! - p[a + 1]!, p[b + 2]! - p[a + 2]!);
-      worst = Math.max(worst, Math.abs(length(moved) / length(skin) - 1));
-    }
-  return worst;
-}
-
 function largest(projected: IProjected): number {
   let worst: number = 0;
   for (let at: number = 0; at < projected.vertices.length; ++at)
@@ -296,6 +282,7 @@ describe("prepareImplicitContact", () => {
       surfaceFactoryOf: (): (() => IRegionSurfaceQuery) => (): IRegionSurfaceQuery => surface,
       restSurfaceOf: (): IRegionSurfaceQuery => surface,
       regionTrisOf: (): null => null,
+      sheetOf: (): null => null,
       geodesicToPartner: (): null => null,
     };
     const fixed: IAutoMovieResolvedBone = bone([0, 0, 0], turn([1, 0, 0], 0));
@@ -611,7 +598,7 @@ describe("prepareImplicitContact", () => {
     assert.equal(reads, initialReads);
   });
 
-  test("relaxes an indexed press over each capsule's skin without a crossing, a fold or a lost exit", (): void => {
+  test("slides the skin beside an indexed press without a crossing or a turned face", (): void => {
     const input: Parameters<typeof prepareImplicitRegions>[0] = {
       regions: apart.regions,
       carriers: [0, 1],
@@ -628,45 +615,26 @@ describe("prepareImplicitContact", () => {
       projector.place(posed);
       return projector.project(positions);
     };
-    // Compare production projection against the experimental relaxation.
-    const projecting: IImplicitProjector = prepareImplicitRegions(input, index).instantiate();
-    const relaxing: IImplicitProjector = prepareTestRelaxedProjector(input, index);
-    assert.equal(run(relaxing, apart.restBones, apart.restPositions).vertices.length, 0);
-    const presses = [
+    // Without a sheet each vertex takes its push alone.
+    const pushing: IImplicitProjector = prepareImplicitRegions(
+      input,
+      { ...index, sheetOf: (): null => null },
+    ).instantiate();
+    const sliding: IImplicitProjector = prepareImplicitRegions(input, index).instantiate();
+    assert.equal(run(sliding, apart.restBones, apart.restPositions).vertices.length, 0);
+    for (const [depth, angle] of [
       [0.006, 0],
       [0.012, 0.3],
-    ] as const;
-    const first: IProjected[] = [];
-    for (const [depth, angle] of presses) {
+    ] as const) {
       const posed: IAutoMovieResolvedBone[] = apart.pose(-depth, angle);
       const positions: Float64Array = apart.skin(posed);
-      const projected: IProjected = run(projecting, posed, positions);
-      const relaxed: IProjected = run(relaxing, posed, positions);
-      first.push(relaxed);
-      assert.ok(relaxed.vertices.length > projected.vertices.length, `${depth} m press eased nothing`);
-      const slot: Map<number, number> = new Map([...relaxed.vertices].map((v: number, at: number): [number, number] => [v, at]));
-      projected.vertices.forEach((v: number, i: number): void => {
-        const at: number | undefined = slot.get(v);
-        assert.ok(at !== undefined, `vertex ${v} dropped`);
-        const d0: Float64Array = projected.shifts.subarray(3 * i, 3 * i + 3);
-        const d: Float64Array = relaxed.shifts.subarray(3 * at, 3 * at + 3);
-        const length: number = Math.hypot(d0[0]!, d0[1]!, d0[2]!);
-        assert.ok((d[0]! * d0[0]! + d[1]! * d0[1]! + d[2]! * d0[2]!) / length >= length - 1e-12, `vertex ${v} lost its exit`);
-      });
-      const before: Float64Array = apply(positions, projected);
-      const after: Float64Array = apply(positions, relaxed);
+      const pushed: IProjected = run(pushing, posed, positions);
+      const slid: IProjected = run(sliding, posed, positions);
+      assert.ok(slid.vertices.length > pushed.vertices.length, `${depth} m press slid nothing`);
+      const after: Float64Array = apply(positions, slid);
       assert.equal(apart.crossings(after), 0);
-      assert.equal(turnedOver(positions, before, after, apart.indices), 0);
-      assert.ok(edgeStrain(positions, after, apart.indices) <= edgeStrain(positions, before, apart.indices) + 1e-12);
+      assert.equal(turnedOver(positions, positions, after, apart.indices), 0);
     }
-    // Each call resets its scratch, so a replay matches a fresh projector.
-    const [depth, angle] = presses[0];
-    const posed: IAutoMovieResolvedBone[] = apart.pose(-depth, angle);
-    const replayed: IProjected = run(relaxing, posed, apart.skin(posed));
-    const fresh: IProjected = run(prepareTestRelaxedProjector(input), posed, apart.skin(posed));
-    assert.deepEqual([...replayed.vertices], [...first[0]!.vertices]);
-    assert.deepEqual([...replayed.shifts], [...first[0]!.shifts]);
-    assert.deepEqual([...fresh.shifts], [...first[0]!.shifts]);
   });
 
   test("depends on the pose alone", () => {

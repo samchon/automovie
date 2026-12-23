@@ -1,3 +1,4 @@
+import type { IImplicitSheet } from "./IImplicitSheet";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 
 /**
@@ -38,6 +39,9 @@ export interface IImplicitRegionIndex {
    * region `r` in triangle-buffer order, or null when no indices were given.
    */
   regionTrisOf(r: number): Int32Array | null;
+
+  /** Region `r`'s skin as a graph of points, null when no indices were given. */
+  sheetOf(r: number): IImplicitSheet | null;
 
   /**
    * Region-scoped welded multi-source Dijkstra geodesic distance of each

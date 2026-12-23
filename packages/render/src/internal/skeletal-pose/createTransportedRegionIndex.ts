@@ -30,7 +30,7 @@ import type { ITransportedRegionIndexResult } from "./ITransportedRegionIndexRes
  * - Pure rigid carrier moves yield `S = I, t = 0` and exact rigid transport.
  *   Unchanged regions delegate directly to `baseRegionIndex.gridOf(r)`.
  * - `membersOf` borrows the same ordered template vertices used for transport.
- *   `regionTrisOf` and `surfaceFactoryOf` delegate directly to the fixed
+ *   `regionTrisOf`, `sheetOf` and `surfaceFactoryOf` delegate directly to the fixed
  *   template topology; `restSurfaceOf` refits lazily per region on first
  *   contact demand; `geodesicToPartner` delegates lazily to a per-edit index
  *   that never touches `gridOf` or `surfaceFactoryOf`.
@@ -379,6 +379,7 @@ export function createTransportedRegionIndex(
       surfaceFactoryOf,
       restSurfaceOf,
       regionTrisOf,
+      sheetOf: (r: number) => readBaseRegionIndex().sheetOf(r),
       membersOf: (r: number): Int32Array => membersByRegion[r]!,
       geodesicToPartner,
     },

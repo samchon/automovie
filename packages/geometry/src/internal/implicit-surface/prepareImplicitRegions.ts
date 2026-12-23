@@ -9,12 +9,14 @@ import { multiply } from "../rotation/quaternion/multiply";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
+import type { IImplicitSheet } from "./IImplicitSheet";
 import type { IRegionClusters } from "./IRegionClusters";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 import { clusterRegionMembers } from "./clusterRegionMembers";
 import { collectImplicitMembers } from "./collectImplicitMembers";
 import { implicitOrientationStep } from "./implicitOrientationStep";
 import { packImplicitProjection } from "./packImplicitProjection";
+import { slideImplicitSkin } from "./slideImplicitSkin";
 import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
 
 /**
@@ -661,10 +663,23 @@ export function prepareImplicitRegions(
       return needed.length !== 0;
     };
 
-    function forEachShift(
+    /**
+     * Visit each nonzero shift of the regions in turn, metres.
+     *
+     * @param skinned The skinned surface, metres.
+     * @param positions The surface as the rounds before left it.
+     * @param selves The regions to push, or null for every overlapping one.
+     * @param spent How far the rounds before moved a vertex.
+     * @returns The regions whose pushes were held back.
+     */
+    function pushRegions(
+      skinned: ArrayLike<number>,
       positions: ArrayLike<number>,
-      visit: Parameters<IImplicitProjector["forEachShift"]>[1],
-    ): void {
+      selves: readonly number[] | null,
+      spent: (vertex: number) => number,
+      visit: (vertex: number, dx: number, dy: number, dz: number) => void,
+    ): number[] {
+      const held: number[] = [];
       for (const r of needed) {
         candidates[r]!.length = 0;
         bounded[r] = 0;
@@ -677,7 +692,7 @@ export function prepareImplicitRegions(
           candidates[a]!.push(b);
           candidates[b]!.push(a);
         }
-      for (const self of needed) {
+      for (const self of selves ?? needed) {
         if (candidates[self]!.length === 0) continue;
         // Pass 1: evaluate geometric signed distance and rest-relative PBD
         // depth on vertices passing the implicit crease pre-check, keeping
@@ -759,7 +774,9 @@ export function prepareImplicitRegions(
             // Its positive motion requires both the field-depth and the
             // geodesic budgets to be positive, regardless of winding.
             const seamBudget: number =
-              geoMap === null ? Infinity : 0.5 * (geoMap.get(v) ?? Infinity);
+              geoMap === null
+                ? Infinity
+                : 0.5 * (geoMap.get(v) ?? Infinity) - spent(v);
             if (seamBudget <= 0) continue;
             // Seam-connected regions share joint skinning blends, so a flexed
             // vertex can drift off its rigid carrier field `f_self`; open
@@ -915,6 +932,7 @@ export function prepareImplicitRegions(
         // Reuse the rim lookup for sparse displacement offsets. Reserve
         // offset zero for corners that stay at their skinned position.
         moves.length = 3;
+        const pushes: Map<number, readonly [number, number, number]> = new Map();
         entryByVert.clear();
         for (const entry of activeEntries) {
           if (entry.invaders.length === 0 || entry.budget <= 0) continue;
@@ -969,51 +987,88 @@ export function prepareImplicitRegions(
               x - x0,
               y - y0,
               z - z0,
-              self,
-              entry.budget,
-              candidates[self]!,
             );
             continue;
           }
-          entryByVert.set(v, moves.length);
-          moves.push(x - x0, y - y0, z - z0);
+          pushes.set(v, [x - x0, y - y0, z - z0]);
         }
-        if (moves.length === 3) continue;
+        if (pushes.size === 0) continue;
+        // Pass 4: the skin beside the pushed places slides along with them.
+        const sheet: IImplicitSheet | null = index.sheetOf(self);
+        if (sheet !== null)
+          slideImplicitSkin(sheet, positions, pushes, regions[self]!.radius);
+        for (const [v, push] of pushes) {
+          entryByVert.set(v, moves.length);
+          moves.push(...push);
+        }
         if (selfTris === undefined) selfTris = index.regionTrisOf(self);
-        const step: number = selfTris === null
-          ? 1
-          : implicitOrientationStep(positions, selfTris, entryByVert, moves);
-        for (const entry of activeEntries) {
-          const offset: number | undefined = entryByVert.get(entry.v);
-          if (offset === undefined) continue;
-          visit(
-            entry.v,
-            step * moves[offset]!,
-            step * moves[offset + 1]!,
-            step * moves[offset + 2]!,
-            self,
-            entry.budget,
-            candidates[self]!,
-          );
+        if (
+          selfTris !== null &&
+          sheet !== null &&
+          implicitOrientationStep(
+            skinned,
+            positions,
+            selfTris,
+            entryByVert,
+            moves,
+            sheet.copies,
+          )
+        )
+          held.push(self);
+        for (const v of [...pushes.keys()].sort((a, b): number => a - b)) {
+          const offset: number = entryByVert.get(v)!;
+          visit(v, moves[offset]!, moves[offset + 1]!, moves[offset + 2]!);
         }
       }
+      return held;
     }
 
+    /**
+     * Push, slide and push again while a face holds a region back, as Vaillant
+     * et al. (2013), section 4.3, march and relax in turn. The slide spreads
+     * the faces that held the last push.
+     */
     function project(
       positions: ArrayLike<number>,
     ): AutoMovieGeometryImplicitSkinning.IProjection {
+      const total: Map<number, [number, number, number]> = new Map();
+      let surface: ArrayLike<number> = positions;
+      let selves: number[] | null = null;
+      for (let round: number = 0; round < ROUNDS; ++round) {
+        const steps: [vertex: number, step: [number, number, number]][] = [];
+        selves = pushRegions(
+          positions,
+          surface,
+          selves,
+          (v: number): number => {
+            const moved: [number, number, number] | undefined = total.get(v);
+            return moved === undefined ? 0 : Math.hypot(...moved);
+          },
+          (v: number, dx: number, dy: number, dz: number): void => {
+            steps.push([v, [dx, dy, dz]]);
+          },
+        );
+        for (const [v, step] of steps) {
+          const moved: [number, number, number] | undefined = total.get(v);
+          if (moved === undefined) total.set(v, step);
+          else for (let k: number = 0; k < 3; ++k) moved[k] = moved[k]! + step[k]!;
+        }
+        if (selves.length === 0 || round + 1 === ROUNDS) break;
+        const next: Float64Array = Float64Array.from(positions);
+        for (const [v, moved] of total)
+          for (let k: number = 0; k < 3; ++k)
+            next[3 * v + k] = next[3 * v + k]! + moved[k]!;
+        surface = next;
+      }
       const moved: number[] = [];
       const displacement: number[] = [];
-      forEachShift(
-        positions,
-        (v: number, dx: number, dy: number, dz: number): void => {
-          moved.push(v);
-          displacement.push(dx, dy, dz);
-        },
-      );
+      for (const [v, shift] of total) {
+        moved.push(v);
+        displacement.push(...shift);
+      }
       return packImplicitProjection(moved, displacement);
     }
-    return { place, needed, forEachShift, project };
+    return { place, needed, project };
   }
 
   function fieldDistance(
@@ -1047,3 +1102,6 @@ export function prepareImplicitRegions(
     );
   }
 }
+
+/** Own: on crossed and fully bent limbs, four more rounds gain little. */
+const ROUNDS: number = 4;
