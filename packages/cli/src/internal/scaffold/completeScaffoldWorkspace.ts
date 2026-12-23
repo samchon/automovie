@@ -1,8 +1,12 @@
 import * as path from "node:path";
-import type { Document } from "yaml";
+import type { Document, YAMLMap, YAMLSeq } from "yaml";
+
+import { readWorkspacePatterns } from "./readWorkspacePatterns";
+import { selectMemberPattern } from "./selectMemberPattern";
 
 /**
- * Complete missing pnpm catalogs while keeping the existing workspace settings.
+ * Complete missing pnpm catalogs, and list a member no pattern covers, while
+ * keeping the existing workspace settings.
  *
  * `yaml` loads on the first completed workspace, not with the package, so a
  * caller that only checks a name or an instruction path never loads it.
@@ -15,6 +19,7 @@ export function completeScaffoldWorkspace(
     directories: ReadonlySet<string>,
     name: string,
   ) => string | undefined,
+  member?: string,
 ): string {
   const yaml: typeof import("yaml") = require("yaml");
   const document: Document = yaml.parseDocument(source, { merge: true });
@@ -51,6 +56,24 @@ export function completeScaffoldWorkspace(
   const topLevelDefault: boolean = root.has("catalog");
   let changed: boolean = false;
   let catalogsIsolated: boolean = false;
+  if (member !== undefined) {
+    const patterns: readonly string[] = readWorkspacePatterns(
+      document.toJS()?.packages,
+    );
+    const pattern: string | null = selectMemberPattern(patterns, member);
+    if (pattern !== null) {
+      const list: unknown = document.getIn(["packages"], true);
+      if (yaml.isSeq(list) && !list.anchor) list.add(pattern);
+      else {
+        if (yaml.isSeq(list)) detachAliases(yaml, document, list, patterns);
+        document.setIn(
+          ["packages"],
+          document.createNode([...patterns, pattern]),
+        );
+      }
+      changed = true;
+    }
+  }
   for (const [catalog, dependencies] of Object.entries(catalogs)) {
     const keys: string[] =
       catalog === "default" && topLevelDefault
@@ -96,6 +119,16 @@ function isolateMapping(
     document.setIn(keys, document.createNode(values));
     return;
   }
+  detachAliases(yaml, document, node, values);
+}
+
+/** Replace every alias of a node by a copy of the values it holds now. */
+function detachAliases(
+  yaml: typeof import("yaml"),
+  document: Document,
+  node: YAMLMap | YAMLSeq,
+  values: unknown,
+): void {
   if (node.anchor)
     yaml.visit(document, {
       Alias: (_key, alias) => {

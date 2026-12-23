@@ -5,22 +5,26 @@ import * as path from "node:path";
 import { renderScaffoldWorkspace } from "./renderScaffoldWorkspace";
 
 /**
- * Complete a workspace file's missing catalog entries atomically.
+ * Complete a workspace file's missing catalog entries, and list a member it
+ * does not cover, atomically.
  *
  * Writes the completed text beside the resolved target, then renames it over
  * the target unless another writer changed the file in between. Leaves no
  * pending file behind.
  *
+ * @param member The member's path from the file's folder, with forward slashes.
  * @returns Whether the file now holds entries it lacked.
- * @throws When the file changes during the install; run the command again.
+ * @throws When the file excludes the member, or changes during the install; run
+ *   the command again after a change.
  */
-export function completeScaffoldCatalogs(file: string): boolean {
+export function completeWorkspaceFile(file: string, member?: string): boolean {
   const target: string = fs.realpathSync(file);
   const source: string = fs.readFileSync(target, "utf8");
   const next: string = renderScaffoldWorkspace({
     type: "complete",
     directory: path.dirname(file),
     source,
+    ...(member === undefined ? {} : { member }),
   });
   if (next === source) return false;
   const pending: string = `${target}.${randomUUID()}.tmp`;

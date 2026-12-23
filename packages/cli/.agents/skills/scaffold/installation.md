@@ -16,6 +16,12 @@ Refuse a nonempty target without the force flag before writing anything. A refus
 
 A write failure after the first file stops the installation with the written files in place. List written, kept and removed files in code-unit order.
 
+## Members
+
+Take a member's folder from the user. List it in the workspace file only when no pattern there covers it, and read no folder name as a choice about the film.
+
+Derive a package name that no other member holds. When a folder name yields none, ask for one instead of inventing it.
+
 ## Additive completion
 
 Add only missing catalog entries to an existing workspace file and keep every other setting. Before editing a mapping that an anchor shares, give the edited path its own copy, so each alias keeps its old value. Complete the default catalog where the file keeps it, because pnpm refuses a file with both a top-level `catalog` and `catalogs.default`.

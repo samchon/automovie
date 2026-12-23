@@ -3,21 +3,19 @@ export const CLI_USAGE: string = `automovie: scaffold an AutoMovie project and r
 
 Usage:
   npx automovie create <directory> [--workspace] [--name <name>] [--force]
-  pnpm automovie add <shorts|series>/<name> [--name <name>] [--force]
+  pnpm automovie add <folder> [--name <name>] [--force]
   pnpm automovie <production command> [arguments]
 
 Launcher commands:
   create         Write a single production, or with --workspace a pnpm
-                 workspace root for movies/shorts, movies/series and packages.
-  add            From a workspace root, write a production at
-                 movies/<family>/<name>: shorts run brief -> screenplay, series
-                 the long route.
+                 workspace root for several.
+  add            From a workspace root, write a production into any folder of
+                 the workspace and list it in pnpm-workspace.yaml.
 
 Launcher options:
   --workspace    Create a pnpm workspace root instead of a single production.
   --name         Package name. Defaults to the name in the target's
-                 package.json; else create asks for one when the target is the
-                 current directory, and otherwise uses the directory name.
+                 package.json, else to its folder name in Latin letters.
   --force        Install into a non-empty directory. Replaces AutoMovie's
                  AGENTS.md and .agents/, writes missing files and keeps every
                  other existing file.

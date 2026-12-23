@@ -25,7 +25,7 @@ Judge the files a production receives, not the scaffold sources. Rebuild the gen
 
 ## Installed launcher
 
-Launcher unit tests inject the resolver, so they cover routing, not installation. Only CI checks an installation. Read the [host job](../../../../../.agents/skills/development/testing/running.md#ci) before reporting an installation as verified. It covers each layout differently:
+Launcher unit tests cover routing, not installation. Only CI checks an installation. Read the [host job](../../../../../.agents/skills/development/testing/running.md#ci) before reporting an installation as verified. It covers each layout differently:
 
 - The source launcher creates a standalone production, which installs the packed packages, builds through its own host and runs the installed SDK cases.
 - The packed launcher, installed without any SDK package, writes a workspace root and one member. CI never installs that workspace, so report its installation as unverified.

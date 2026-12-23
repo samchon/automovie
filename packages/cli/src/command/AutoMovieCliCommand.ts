@@ -9,13 +9,11 @@ export namespace AutoMovieCliCommand {
    *
    * An empty list requests help. A version flag must stand alone. A help
    * flag stands alone or follows `create` or `add` as its only argument.
-   * `create` accepts one directory and `add` accepts one `shorts/` or
-   * `series/` target. Options may precede or follow the target and may occur
-   * once each. A name must be nonblank and cannot start with `-`.
+   * `create` and `add` accept one folder. Options may precede or follow it.
    *
-   * The scaffold validates the chosen name during execution. Any other first
-   * token makes a production request, which keeps every token in order for the
-   * production's host.
+   * The names are checked during execution. Any other first token makes a
+   * production request, which keeps every token in order for the production's
+   * host.
    *
    * @param args Command tokens without the executable and script.
    * @returns A request discriminated by its command.

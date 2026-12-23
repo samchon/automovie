@@ -70,15 +70,14 @@ function checkStandaloneLauncher(
       "--eval",
       `import assert from "node:assert/strict";
        import { createRequire } from "node:module";
-       import { AutoMovieCliCommand, AutoMovieCliScaffold } from "automovie";
+       import { AutoMovieCliCommand } from "automovie";
        const load = createRequire(import.meta.resolve("automovie"));
        for (const name of ["@automovie/host", "@automovie/compiler", "@automovie/interface", "@automovie/exchange"])
          assert.throws(() => load.resolve(name), { code: "MODULE_NOT_FOUND" });
-       assert.equal(AutoMovieCliScaffold.deriveProjectName("film"), "film");
        assert.deepEqual(AutoMovieCliCommand.readArguments(["--help"]), { command: "help" });
        assert.equal(await AutoMovieCliCommand.run(["node", "automovie", "create", "studio", "--workspace"]), 0);
        process.chdir("studio");
-       assert.equal(await AutoMovieCliCommand.run(["node", "automovie", "add", "shorts/film"]), 0);`,
+       assert.equal(await AutoMovieCliCommand.run(["node", "automovie", "add", "movies/film"]), 0);`,
     ],
     { cwd: directory, stdio: "inherit" },
   );
@@ -86,7 +85,7 @@ function checkStandaloneLauncher(
   assert.equal(result.status, 0);
   const production: { devDependencies: Record<string, string> } = JSON.parse(
     fs.readFileSync(
-      path.join(directory, "studio", "movies", "shorts", "film", "package.json"),
+      path.join(directory, "studio", "movies", "film", "package.json"),
       "utf8",
     ),
   );

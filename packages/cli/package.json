@@ -66,6 +66,8 @@
     }
   },
   "dependencies": {
+    "any-ascii": "^0.3.3",
+    "validate-npm-package-name": "^7.0.0",
     "yaml": "^2.9.0"
   },
   "devDependencies": {
@@ -78,6 +80,7 @@
     "@ttsc/lint": "catalog:samchon",
     "@types/mdast": "4.0.4",
     "@types/node": "catalog:utils",
+    "@types/validate-npm-package-name": "^4.0.2",
     "github-slugger": "2.0.0",
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-to-string": "4.0.0",

@@ -25,6 +25,12 @@ export namespace IAutoMovieCliWorkspaceRequest {
   export interface IComplete extends IAutoMovieCliWorkspaceRequest {
     /** Discriminates catalog completion from new settings. */
     type: "complete";
+
+    /**
+     * A member to list unless a pattern already covers it: its path from
+     * `directory`, with forward slashes.
+     */
+    member?: string;
   }
 
   /** One workspace rendering request. */

@@ -23,7 +23,7 @@ On a fresh checkout or after a scaffold change, refresh the workspace from the A
 pnpm automovie create examples --workspace --name automovie-examples --force
 ```
 
-To add missing scaffold files to a member, set `$member` to `shorts/<name>` or `series/<name>`. Run the checkout's CLI from `examples/`. This command bypasses the examples wrapper and leaves the member's `tsconfig.json` unchanged.
+To add missing scaffold files to a member, set `$member` to its path from `examples/`. Run the checkout's CLI from `examples/`. This command bypasses the examples wrapper and leaves the member's `tsconfig.json` unchanged.
 
 ```powershell
 & ../node_modules/.bin/ttsx --no-plugins -P ../packages/cli/tsconfig.json `

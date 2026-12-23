@@ -10,9 +10,9 @@ A workspace member receives only its production layer. It reads instructions and
 
 Replace CRLF line endings with LF, then replace only the tokens the scaffold defines.
 
-A path token is spelled from the production root, so use one only in a file at the production root.
+A path token is spelled from the production root, so use one only in a file at the production root. Compute it from the member's own folder.
 
-Admit the name before substituting it. It becomes a folder segment, so trim it and refuse a segment that a supported file system rejects.
+Use the package name only where npm reads it, and admit it by npm's own rule. Write the folder's name, in its own script, where people read it.
 
 ## Shared skills from a rebuilt copy
 

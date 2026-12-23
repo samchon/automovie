@@ -34,7 +34,7 @@ export function renderScaffoldWorkspace(
     const { stringify }: typeof import("yaml") = require("yaml");
     return stringify({
       ...(workspace.kind === "workspace"
-        ? { packages: ["movies/shorts/*", "movies/series/*", "packages/*"] }
+        ? { packages: ["movies/*", "packages/*"] }
         : {}),
       catalogs,
       allowBuilds: settings.allowBuilds,
@@ -45,6 +45,7 @@ export function renderScaffoldWorkspace(
     workspace.directory,
     catalogs,
     (directories, name) => linkedSibling(workspace.directory, directories, name),
+    workspace.member,
   );
 }
 

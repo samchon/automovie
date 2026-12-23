@@ -3,7 +3,7 @@ import * as path from "node:path";
 
 import type { IAutoMovieCliScaffoldProps } from "../../scaffold/IAutoMovieCliScaffoldProps";
 import { SCAFFOLD_PACKAGE_ROOT } from "./SCAFFOLD_PACKAGE_ROOT";
-import { assertScaffoldProjectName } from "./assertScaffoldProjectName";
+import { assertPackageName } from "./assertPackageName";
 import { listFiles } from "./listFiles";
 import { removeMarkdownReferences } from "./removeMarkdownReferences";
 import { renderScaffoldWorkspace } from "./renderScaffoldWorkspace";
@@ -14,11 +14,14 @@ export function createScaffold(
   props: IAutoMovieCliScaffoldProps,
   packageRoot: string = SCAFFOLD_PACKAGE_ROOT,
 ): Record<string, string> {
-  const name: string = assertScaffoldProjectName(props.name);
-  const skills: string =
-    props.kind === "workspace-production"
-      ? "../../../.agents/skills"
-      : ".agents/skills";
+  const tokens: Readonly<Record<string, string>> = {
+    name: assertPackageName(props.name),
+    title: props.title,
+    skills:
+      props.kind === "workspace-production"
+        ? path.posix.relative(`/${props.member}`, "/.agents/skills")
+        : ".agents/skills",
+  };
   const files: Record<string, string> = Object.create(null) as Record<
     string,
     string
@@ -28,8 +31,9 @@ export function createScaffold(
       throw new Error(`scaffold sources collide at "${relative}"`);
     files[relative] = content
       .replace(/\r\n?/gu, "\n")
-      .replaceAll(/\{\{(?:name|skills)\}\}/gu, (token: string): string =>
-        token === "{{name}}" ? name : skills,
+      .replaceAll(
+        /\{\{(name|title|skills)\}\}/gu,
+        (_match: string, token: string): string => tokens[token]!,
       );
   }
 

@@ -1,6 +1,3 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
-
 import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
 import { CLI_USAGE } from "./CLI_USAGE";
 import type { IProductionHost } from "./IProductionHost";
@@ -20,18 +17,10 @@ import { readCliPackageVersion } from "./readCliPackageVersion";
  * - `version` is read from this package's `package.json`.
  * - `create` writes a single production, or with `--workspace` a workspace
  *   root, into the directory resolved against the working directory.
- * - `add` fills missing scaffold catalog entries in the working directory's
- *   `pnpm-workspace.yaml` and writes a production into
- *   `movies/<family>/<directory>`.
+ * - `add` writes a production into a folder of the workspace in the working
+ *   directory and completes that workspace's `pnpm-workspace.yaml`.
  * - Every other command goes to the working directory's host with the original
  *   vector, resolving to the host's status.
- *
- * `create` and `add` name the production by the typed `--name`, else by the
- * `name` of the target's `package.json`, which a reinstall keeps, else by the
- * npm-safe name derived from the target's last segment. `create` into the
- * working directory itself, which no `package.json` names, asks the terminal
- * instead, offering `automovie-examples`, and takes that name without asking
- * when no terminal is attached.
  *
  * Writing stderr can itself throw. The executable assigns the result to
  * `process.exitCode` so queued output can drain.
@@ -80,61 +69,13 @@ export async function runCliCommand(
         );
       return await host.run(argv, cwd, commandDirectory);
     }
-    const [
-      { writeScaffold },
-      { selectScaffoldProjectName },
-      { promptScaffoldProjectName },
-    ] = await Promise.all([
-      import("../scaffold/writeScaffold"),
-      import("../scaffold/selectScaffoldProjectName"),
-      import("../scaffold/promptScaffoldProjectName"),
-    ]);
-    // A typed, installed or derived name, else the terminal's answer for the
-    // working directory itself, which only create can target.
-    const name: (
-      directory: string,
-      typed: string | undefined,
-    ) => Promise<string> = async (directory, typed) =>
-      selectScaffoldProjectName({
-        directory,
-        cwd,
-        ...(typed === undefined ? {} : { name: typed }),
-      }) ?? (await promptScaffoldProjectName());
     if (command.command === "add") {
-      const catalog: string = path.join(cwd, "pnpm-workspace.yaml");
-      if (!fs.existsSync(catalog))
-        throw new Error(
-          `add runs at an AutoMovie workspace root, and ${cwd} has no pnpm-workspace.yaml; create one with automovie create <directory> --workspace.`,
-        );
-      const directory: string = path.join(
-        cwd,
-        "movies",
-        command.family,
-        command.directory,
-      );
-      process.stdout.write(
-        writeScaffold(
-          directory,
-          {
-            kind: "workspace-production",
-            name: await name(directory, command.name),
-          },
-          command.force,
-          catalog,
-        ),
-      );
+      const { runAdd } = await import("../scaffold/runAdd");
+      process.stdout.write(runAdd(command, cwd));
       return 0;
     }
-    process.stdout.write(
-      writeScaffold(
-        path.resolve(cwd, command.directory),
-        {
-          kind: command.workspace ? "workspace" : "production",
-          name: await name(command.directory, command.name),
-        },
-        command.force,
-      ),
-    );
+    const { runCreate } = await import("../scaffold/runCreate");
+    process.stdout.write(runCreate(command, cwd));
     return 0;
   } catch (error) {
     process.stderr.write(describeCliError(error));

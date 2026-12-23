@@ -64,7 +64,7 @@ describe("renderScaffoldWorkspace", (): void => {
   test("creates a workspace root listing its member folders", (): void => {
     withPackage((root: string): void => {
       const expected: IWorkspace = {
-        packages: ["movies/shorts/*", "movies/series/*", "packages/*"],
+        packages: ["movies/*", "packages/*"],
         catalogs,
         allowBuilds: { esbuild: true },
       };

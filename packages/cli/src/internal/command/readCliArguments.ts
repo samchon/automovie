@@ -1,6 +1,5 @@
 import type { IAutoMovieCommand } from "../../command/IAutoMovieCommand";
-import { readScaffoldAddArguments } from "../scaffold/readScaffoldAddArguments";
-import { readScaffoldCreateArguments } from "../scaffold/readScaffoldCreateArguments";
+import { readScaffoldArguments } from "../scaffold/readScaffoldArguments";
 
 /**
  * Read a request the launcher runs itself, or keep it for the production's
@@ -19,9 +18,7 @@ export function readCliArguments(args: readonly string[]): IAutoMovieCommand {
   if (command !== "create" && command !== "add")
     return { command: "production", args: [...args] };
   if (rest.length === 1 && asksHelp(rest[0]!)) return { command: "help" };
-  return command === "create"
-    ? readScaffoldCreateArguments(rest)
-    : readScaffoldAddArguments(rest);
+  return readScaffoldArguments(command, rest);
 }
 
 /** Whether a token is a help flag. */

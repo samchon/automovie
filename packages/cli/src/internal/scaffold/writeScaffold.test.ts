@@ -8,7 +8,7 @@ import { type IAutoMovieCliScaffoldProps, AutoMovieCliScaffold } from "../../sca
 import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
 import { writeScaffold } from "./writeScaffold";
 
-const PRODUCTION: IAutoMovieCliScaffoldProps = { kind: "production", name: "demo-film" };
+const PRODUCTION: IAutoMovieCliScaffoldProps = { kind: "production", name: "demo-film", title: "demo film" };
 
 describe("writeScaffold", () => {
   test("writes every scaffold file into a missing directory and reports them in code-unit order before the next steps", () => {
@@ -125,7 +125,12 @@ describe("writeScaffold", () => {
 
   test("with force removes nothing from a workspace production, which ships no instructions", () => {
     withRoot((root: string): void => {
-      const props: IAutoMovieCliScaffoldProps = { kind: "workspace-production", name: "demo-film" };
+      const props: IAutoMovieCliScaffoldProps = {
+        kind: "workspace-production",
+        name: "demo-film",
+        title: "demo film",
+        member: "demo",
+      };
       const local: string = path.join(root, ".agents", "skills", "notes.md");
       fs.mkdirSync(path.dirname(local), { recursive: true });
       fs.writeFileSync(local, "mine");
@@ -138,7 +143,11 @@ describe("writeScaffold", () => {
 
   test("with force completes an existing workspace file's catalogs and lists it as written", () => {
     withRoot((root: string): void => {
-      const props: IAutoMovieCliScaffoldProps = { kind: "workspace", name: "demo-workspace" };
+      const props: IAutoMovieCliScaffoldProps = {
+        kind: "workspace",
+        name: "demo-workspace",
+        title: "demo workspace",
+      };
       const file: string = path.join(root, "pnpm-workspace.yaml");
       const source: string = "packages:\n  - movies/*/*\n";
       fs.writeFileSync(file, source);

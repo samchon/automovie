@@ -26,7 +26,7 @@ import { AutoMovieCliScaffold } from "./AutoMovieCliScaffold";
  * Scenarios:
  *
  * 1. The files `AutoMovieCliScaffold.create` returns for a production
- *    and for a workspace with one member production under `movies/shorts/` hold
+ *    and for a workspace with one member production in a nested folder hold
  *    no broken link. Every installed skill page is reachable from `AGENTS.md`
  *    and no chain of links leads back to a page already on it.
  */
@@ -36,6 +36,7 @@ describe("AutoMovieCliScaffold.create", (): void => {
       const files: Record<string, string> = AutoMovieCliScaffold.create({
         kind,
         name: "portable",
+        title: "portable",
       });
       const { catalogs }: {
         catalogs: {
@@ -50,7 +51,12 @@ describe("AutoMovieCliScaffold.create", (): void => {
       assert.equal(sdk["@automovie/exchange"], sdk["@automovie/compiler"]);
       const production: Record<string, string> = kind === "production"
         ? files
-        : AutoMovieCliScaffold.create({ kind: "workspace-production", name: "film" });
+        : AutoMovieCliScaffold.create({
+            kind: "workspace-production",
+            name: "film",
+            title: "film",
+            member: "film",
+          });
       const manifest: {
         dependencies?: Record<string, string>;
         devDependencies?: Record<string, string>;
@@ -101,7 +107,7 @@ describe("AutoMovieCliScaffold.create", (): void => {
   test("installs instructions with no broken link, unreachable page or cycle in a production", (): void => {
     assert.deepEqual(
       instructionNavigation(
-        AutoMovieCliScaffold.create({ kind: "production", name: "links" }),
+        AutoMovieCliScaffold.create({ kind: "production", name: "links", title: "links" }),
       ),
       [],
     );
@@ -109,15 +115,18 @@ describe("AutoMovieCliScaffold.create", (): void => {
 
   test("installs instructions with no broken link, unreachable page or cycle in a workspace and its member", (): void => {
     const workspace: Record<string, string> = {
-      ...AutoMovieCliScaffold.create({ kind: "workspace", name: "links" }),
+      ...AutoMovieCliScaffold.create({ kind: "workspace", name: "links", title: "links" }),
     };
+    const member: string = "ads/spring/member";
     for (const [file, text] of Object.entries(
       AutoMovieCliScaffold.create({
         kind: "workspace-production",
         name: "member",
+        title: "member",
+        member,
       }),
     ))
-      workspace[`movies/shorts/member/${file}`] = text;
+      workspace[`${member}/${file}`] = text;
     assert.deepEqual(instructionNavigation(workspace), []);
   });
 });

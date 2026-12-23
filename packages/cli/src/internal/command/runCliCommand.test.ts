@@ -17,7 +17,11 @@ describe("runCliCommand", () => {
         root,
       );
       assert.equal(status, 0);
-      const files: Record<string, string> = AutoMovieCliScaffold.create({ kind: "production", name: "demo-film" });
+      const files: Record<string, string> = AutoMovieCliScaffold.create({
+        kind: "production",
+        name: "demo-film",
+        title: "film",
+      });
       assert.deepEqual(listFiles(directory), Object.keys(files).sort());
       assert.equal(fs.readFileSync(path.join(directory, "package.json"), "utf8"), files["package.json"]);
     });
@@ -32,28 +36,15 @@ describe("runCliCommand", () => {
     });
   });
 
-  test("names the files create . --force adds after the installed production's package.json", async () => {
-    await withRoot(async (root: string): Promise<void> => {
-      // A production whose README went missing; the working directory itself
-      // would otherwise take the unattended prompt's automovie-examples.
-      fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "kept-film" }));
-      assert.equal(await runCliCommand(["node", "automovie", "create", ".", "--force"], root, root), 0);
-      assert.deepEqual(readNames(root), ["# kept-film", "kept-film"]);
-    });
-  });
-
-  test("names the files add --force adds after the workspace production's package.json", async () => {
+  test("creates a workspace in the working directory and adds a member to it", async () => {
     await withRoot(async (root: string): Promise<void> => {
       assert.equal(
         await runCliCommand(["node", "automovie", "create", ".", "--workspace", "--name", "studio"], root, root),
         0,
       );
-      // Its directory name would otherwise derive "demo".
-      const demo: string = path.join(root, "movies", "shorts", "demo");
-      fs.mkdirSync(demo, { recursive: true });
-      fs.writeFileSync(path.join(demo, "package.json"), JSON.stringify({ name: "kept-short" }));
-      assert.equal(await runCliCommand(["node", "automovie", "add", "shorts/demo", "--force"], root, root), 0);
-      assert.deepEqual(readNames(demo), ["# kept-short", "kept-short"]);
+      assert.equal(await runCliCommand(["node", "automovie", "add", "movies/demo"], root, root), 0);
+      assert.equal(readName(root), "studio");
+      assert.equal(readName(path.join(root, "movies", "demo")), "demo");
     });
   });
 
@@ -91,10 +82,9 @@ describe("runCliCommand", () => {
   });
 });
 
-/** The first line of a production's README and the name its package.json keeps. */
-function readNames(directory: string): [string | undefined, unknown] {
-  const manifest: { name?: unknown } = JSON.parse(fs.readFileSync(path.join(directory, "package.json"), "utf8"));
-  return [fs.readFileSync(path.join(directory, "README.md"), "utf8").split("\n")[0], manifest.name];
+/** The package name in a folder's `package.json`. */
+function readName(directory: string): unknown {
+  return JSON.parse(fs.readFileSync(path.join(directory, "package.json"), "utf8")).name;
 }
 
 /** Every file below a directory, as sorted forward-slash relative paths. */
