@@ -16,7 +16,7 @@ export async function runProductionCheck(
   const { options, root }: typeof props = props;
   const kinds: ReadonlyMap<string, AutoMovieHostProduction.ICheckKind> =
     indexProductionCheckKinds(props.kinds ?? []);
-  const targets: Map<string, IAutoMovieProductionCheck> = new Map();
+  const targets: Map<string, IProductionCheckTarget> = new Map();
   for (const target of props.targets) {
     if (target.id.trim() === "" || targets.has(target.id))
       throw new Error(
@@ -40,7 +40,7 @@ export async function runProductionCheck(
   const found: Set<string> = new Set();
   const plans: IRunProductionCheckPlan[] = [];
   for (const id of selected) {
-    const target: IAutoMovieProductionCheck | undefined = targets.get(id);
+    const target: IProductionCheckTarget | undefined = targets.get(id);
     if (target === undefined)
       throw new Error(`No verification target named ${id}.`);
     const requirements: readonly string[] | undefined =
@@ -165,7 +165,11 @@ export async function runProductionCheck(
   };
 }
 
+/** A subject with checks of any kind. */
+type IProductionCheckTarget =
+  IAutoMovieProductionCheck<AutoMovieHostProduction.ICheckDefinition>;
+
 interface IRunProductionCheckPlan {
-  readonly target: IAutoMovieProductionCheck;
+  readonly target: IProductionCheckTarget;
   readonly requirements: readonly string[] | undefined;
 }

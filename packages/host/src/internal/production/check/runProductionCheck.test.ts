@@ -22,7 +22,9 @@ import { runProductionCheck } from "./runProductionCheck";
 
 describe("runProductionCheck", () => {
   interface IRun {
-    checks: readonly IAutoMovieProductionCheck.ICheck[];
+    checks:
+      | readonly IAutoMovieProductionCheck.ICheck[]
+      | readonly IAutoMovieProductionCheck.IDefinition[];
     run: boolean;
     subjects?: readonly string[];
     only?: readonly string[];
@@ -468,9 +470,7 @@ describe("runProductionCheck", () => {
         scope: "both files",
         files: ["chair.json", "motion.json"],
       };
-      const checks: readonly IAutoMovieProductionCheck.ICheck[] = [
-        definition as unknown as IAutoMovieProductionCheck.ICheck,
-      ];
+      const checks: readonly ICompareCheck[] = [definition];
       const assess = async (run: boolean): Promise<string[]> => {
         const { state, message }: IAutoMovieProductionCheck.IResult = (
           await check(root, measured, { checks, run, kinds: [compare] })

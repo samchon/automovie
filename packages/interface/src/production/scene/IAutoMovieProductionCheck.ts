@@ -13,8 +13,14 @@ import type { IAutoMovieProductionCheckValidation } from "./IAutoMovieProduction
  * Keep the expected behavior and any scoped exception beside the authored
  * criterion. The status reader evaluates available evidence. An explicit run
  * executes selected measurement callbacks and configured capture refreshes.
+ *
+ * @template Check The criteria the subject holds. A production that registers
+ *   check kinds of its own names them here, alone or beside the built-in ones.
  */
-export interface IAutoMovieProductionCheck {
+export interface IAutoMovieProductionCheck<
+  Check extends IAutoMovieProductionCheck.IDefinition =
+    IAutoMovieProductionCheck.ICheck,
+> {
   /**
    * Nonblank stable subject key within the production. It selects the subject
    * and keys retained local receipt paths with each check ID.
@@ -25,7 +31,7 @@ export interface IAutoMovieProductionCheck {
    * Authored criterion list in report order. Check IDs are unique within this
    * subject.
    */
-  readonly checks: readonly IAutoMovieProductionCheck.ICheck[];
+  readonly checks: readonly Check[];
 
   /**
    * Optional stage-name map of required check IDs. The runner reports a
@@ -178,6 +184,12 @@ export namespace IAutoMovieProductionCheck {
      * ordinary status read has no blocking stage.
      */
     readonly blocked: boolean;
+  }
+
+  /** What a criterion of any kind declares, built in or registered. */
+  export interface IDefinition extends IBase {
+    /** Name of the kind that evaluates the criterion. */
+    readonly kind: string;
   }
 
   /** Metadata shared by the authored measurement and retained receipt criteria. */

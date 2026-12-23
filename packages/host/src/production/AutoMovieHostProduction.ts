@@ -15,7 +15,7 @@ export namespace AutoMovieHostProduction {
 
   /** The admitted checks and the source identities used to track them. */
   export interface IChecks {
-    readonly targets: readonly IAutoMovieProductionCheck[];
+    readonly targets: readonly IAutoMovieProductionCheck<ICheckDefinition>[];
     readonly sources: (file: string | undefined) => ReadonlyMap<string, string>;
 
     /** The check kinds the module exports as `kinds`, beyond the built-in. */
@@ -23,9 +23,7 @@ export namespace AutoMovieHostProduction {
   }
 
   /** What every check declares: its kind by name and its shared fields. */
-  export type ICheckDefinition = IAutoMovieProductionCheck.IBase & {
-    readonly kind: string;
-  };
+  export type ICheckDefinition = IAutoMovieProductionCheck.IDefinition;
 
   /** The answer of a kind about one check. */
   export type ICheckOutcome = Pick<
@@ -37,9 +35,8 @@ export namespace AutoMovieHostProduction {
    * One kind of check. It reads evidence that something else left, runs the
    * check itself, or both.
    *
-   * @todo `IAutoMovieProductionCheck.ICheck` in `interface` admits the five
-   *   built-in kinds only. A production casts a check of its own kind until
-   *   that union takes the checks of registered kinds.
+   * A production types its targets as `IAutoMovieProductionCheck<Check>` with
+   * the checks of its kinds and exports the kinds beside them.
    */
   export interface ICheckKind<
     Check extends ICheckDefinition = ICheckDefinition,
@@ -168,7 +165,7 @@ export namespace AutoMovieHostProduction {
     }) => Promise<unknown>;
 
     /** Subjects defined by this production. */
-    readonly targets: readonly IAutoMovieProductionCheck[];
+    readonly targets: readonly IAutoMovieProductionCheck<ICheckDefinition>[];
 
     /** Check kinds of this production beyond the built-in ones. */
     readonly kinds?: readonly ICheckKind[];
