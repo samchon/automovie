@@ -20,8 +20,8 @@ export function levelProductionDialogueLine(
   targetLufs: number,
 ): ILevelProductionDialogueLineResult | null {
   const placed: Float32Array = new Float32Array(samples.length * 2);
-  for (let index: number = 0; index < samples.length; ++index)
-    placed[index * 2] = placed[index * 2 + 1] = samples[index]!;
+  for (let index: number = 0; index < placed.length; ++index)
+    placed[index] = samples[index >> 1]!;
   const measuredLufs: number | null = measureIntegratedLoudness(placed);
   return measuredLufs === null
     ? null
