@@ -12,7 +12,7 @@ Resolve a cue through the SDK from the action's anchor and an event the action p
 
 <!-- @reference CLI doctor command and production src/subjects.ts. -->
 
-Run `pnpm exec automovie doctor --subject <name>` on the registered film. It inspects the first and last frame and each frame that shows an action's event, a cue, a named instant or the beginning or end of a shot. When there are more than 200, it takes 200 spread evenly and prints how many it left out. Add `--time <s>`, repeated for several seconds, or `--every <s>` to inspect others. Read the checks it lists as not run, because they prove nothing. For a refused reach, use the reported range to move a free mark or add a step toward a fixed one. Recheck the affected joins.
+Run `pnpm exec automovie doctor --subject <name>` on the registered film. It inspects the first and last frame and each frame that shows an action's event, a cue, a named instant or the beginning or end of a shot. When there are more than 200, it takes 200 spread evenly and prints how many it left out. Add `--time <s>`, repeated for several seconds, or `--every <s>` to inspect others. Read the checks it lists as not run, because they prove nothing. `pnpm exec automovie check --preflight` is another name of this command. For a refused reach, use the reported range to move a free mark or add a step toward a fixed one. Recheck the affected joins.
 
 The doctor also prints how long each preparation took. Add `--budget-ms <ms>` to mark those above a limit you choose.
 
