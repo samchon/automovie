@@ -17,11 +17,8 @@ import { readPerformance } from "./readPerformance";
 /** A take compiles, poses and bakes its whole cast before it is read. */
 const PLAY: number = 600_000;
 
-/**
- * The camera's screen at the nose bridge, metres: the bound the Tourists
- * photograph check reads the same viewfinder hold by (`checkTourists`).
- */
-const TOUCH: number = 0.01;
+/** The camera's screen at the nose bridge, metres. */
+const TOUCH: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
 /** The lens's aim may turn from the framing target by a site's attitude. */
 const AIM: number = (AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE * Math.PI) / 180;
@@ -56,7 +53,7 @@ describe("the snapshot's photographs on the published takes", () => {
         assert.ok(aim(lens, { ...target, x: target.x + 1 }) > AIM, "a target a metre aside is read as off the aim");
         assert.ok(
           AutoMovieGeometryVector3.distance({ ...screen, y: screen.y + 2 * TOUCH }, bridge(stroke)) > TOUCH,
-          "a screen 20 mm above the bridge is read as off it",
+          "a screen two bounds above the bridge is read as off it",
         );
       }
     });

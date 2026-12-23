@@ -1,4 +1,8 @@
-import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -17,12 +21,6 @@ import type { IScene } from "../scenes/structures/IScene";
 import { FILM_FPS } from "../takes/FILM_FPS";
 import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
-
-/** The face contact allowance in metres from the kiss law. */
-const FACE: number = 0.005;
-
-/** The hand contact and partner penetration allowance in metres. */
-const TOUCH: number = 0.01;
 
 /**
  * A tenth of a millisecond on either side distinguishes a pose jump from
@@ -150,13 +148,13 @@ function checkTake(
     }
     assert(
       [meet, (meet + rebound) / 2, rebound].every(
-        (seconds: number): boolean => gap(seconds) <= TOUCH,
+        (seconds: number): boolean => gap(seconds) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       ),
       name + " brings both displayed hands together",
     );
     assert(
-      gap(Math.min(a.entry, b.entry)) > TOUCH &&
-        gap(Math.max(a.interval.end, b.interval.end)) > TOUCH,
+      gap(Math.min(a.entry, b.entry)) > AutoMovieGeometryFilmToleranceOperations.FILM_SITE &&
+        gap(Math.max(a.interval.end, b.interval.end)) > AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       name + " separates on the way in and out",
     );
   }
@@ -177,7 +175,7 @@ function checkTake(
       (finding) =>
         finding.check === "partner" &&
         (finding.subject === pairKey || finding.subject === reverseKey) &&
-        finding.value > TOUCH,
+        finding.value > AutoMovieGeometryFilmToleranceOperations.FILM_SELF,
     );
     if (hit !== undefined)
       assert.fail(
@@ -275,7 +273,7 @@ function checkShoulder(
       AutoMovieGeometryVector3.scale(site.normal, normal),
     ),
   );
-  assert(Math.abs(normal) <= TOUCH, `the palm is ${normal} m off the shoulder`);
+  assert(Math.abs(normal) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, `the palm is ${normal} m off the shoulder`);
   assert(
     tangent <= radius,
     `the palm lies outside the shoulder by ${tangent - radius} m`,
@@ -296,7 +294,7 @@ function checkShoulder(
         stance[index]!.worldPosition,
         frame[index]!.worldPosition,
       );
-      assert(drift <= TOUCH, `${action.program} ${toe} moved ${drift} m at ${time} s`);
+      assert(drift <= AutoMovieGeometryFilmToleranceOperations.FILM_SLIP, `${action.program} ${toe} moved ${drift} m at ${time} s`);
     }
   }
 }
@@ -331,12 +329,13 @@ function kiss(
   }
   assert(
     [contact, (contact + part) / 2, part].every(
-      (seconds: number): boolean => gap(seconds) <= FACE,
+      (seconds: number): boolean => gap(seconds) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     ),
     name + " meets " + region + " through the hold",
   );
   assert(
-    gap(segment.entry) > FACE && gap(segment.interval.end) > FACE,
+    gap(segment.entry) > AutoMovieGeometryFilmToleranceOperations.FILM_SITE &&
+      gap(segment.interval.end) > AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     name + " separates at entry and exit",
   );
   return part;
@@ -390,7 +389,7 @@ function continuous(
         next[AutoMovieGeometryBoneIndex[site]]!.worldPosition,
       );
       assert(
-        distance <= FACE,
+        distance <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
         subject + " " + site + " jumps " + distance + " m",
       );
     }

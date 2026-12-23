@@ -35,8 +35,8 @@ const RIDE_SHARES: readonly number[] = [0.2, 0.43, 0.67, 0.88];
 /** The push's sampled fractions of the left hand's grip window. */
 const PUSH_FRACTIONS: readonly number[] = [0.1, 0.45, 0.8, 0.95];
 
-/** The grip and rod-axis allowance in metres, the touch law's site bound. */
-const GRIP: number = 0.01;
+/** The grip and rod-axis allowance in metres, the film's bound of a contact site. */
+const GRIP: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
 /** How far a vehicle must travel in its take, metres. */
 const TRAVEL: number = 0.3;

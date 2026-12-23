@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -16,12 +17,9 @@ import { readPerformance } from "./readPerformance";
 /** A take compiles, poses and bakes its whole cast before it is read. */
 const PLAY: number = 600_000;
 
-/**
- * The tool's tip at the mouth from the arrival, and the cup's axis from
- * vertical, that the hand-to-face capture cases accept for drinking.
- */
-const LIP: number = 0.015;
-const LEVEL: number = (10 * Math.PI) / 180;
+/** The film's bounds of a contact site: the cup's rim at the mouth, and its axis from the vertical. */
+const LIP: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+const LEVEL: number = (AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE * Math.PI) / 180;
 
 /** Household props taken up by the performers' own hands on every listed take. */
 describe("household pickups on the published takes", () => {
@@ -85,7 +83,7 @@ describe("household pickups on the published takes", () => {
         assert.ok(tilt(tipped) > LEVEL, "a mug tipped 30 degrees is read as tilted");
         assert.ok(
           AutoMovieGeometryVector3.distance({ ...rim, y: rim.y + 2 * LIP }, lips) > LIP,
-          "a rim 30 mm above the lips is read as off the mouth",
+          "a rim two bounds above the lips is read as off the mouth",
         );
       }
     });

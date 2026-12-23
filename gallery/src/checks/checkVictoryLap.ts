@@ -1,4 +1,8 @@
-import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryFilmToleranceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanFoot,
   IAutoMoviePerformanceReader,
@@ -24,9 +28,6 @@ interface IArrival {
   /** The palm's world point at that second, metres. */
   point: IAutoMovieVector3;
 }
-
-/** The low five's shared contact bound in metres, the touch law's site bound. */
-const MEET: number = 0.01;
 
 /** How far above its final rest the thumbs-up hand rises, metres. */
 const RAISED: number = 0.15;
@@ -83,7 +84,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const runnerUp: IArrival = arrival(composition, performance, "w2");
   assert(Math.abs(winner.time - runnerUp.time) <= 1e-7, label);
   assert(
-    AutoMovieGeometryVector3.distance(winner.point, runnerUp.point) <= MEET,
+    AutoMovieGeometryVector3.distance(winner.point, runnerUp.point) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
     label,
   );
 

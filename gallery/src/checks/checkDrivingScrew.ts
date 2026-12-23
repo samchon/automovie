@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMoviePerformanceReader,
   IAutoMovieVector3,
@@ -11,9 +11,6 @@ import type { IScene } from "../scenes/structures/IScene";
 import { readPerformance } from "../takes/package/readPerformance";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
-
-/** The working contact bound between the tip and the bench top, metres. */
-const TIP: number = 0.01;
 
 /**
  * Check the displayed screwdriver tip against the named bench on both published
@@ -54,7 +51,7 @@ function read(played: checkSceneTakes.IPlayed): void {
     const tip: IAutoMovieVector3 = driverAt(at)("face").pose.translation;
     const work: IAutoMovieVector3 = benchAt(at)("top").pose.translation;
     assert(
-      AutoMovieGeometryVector3.distance(tip, work) <= TIP,
+      AutoMovieGeometryVector3.distance(tip, work) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
       take.label + " " + event.name,
     );
   }
