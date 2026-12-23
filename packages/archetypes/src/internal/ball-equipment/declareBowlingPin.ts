@@ -11,6 +11,9 @@ import { BOWLING_PIN_PROFILE } from "./BOWLING_PIN_PROFILE";
 
 const { INCH } = AutoMovieArchetypeUnits;
 
+/** Bands of the round top from its middle to its pole, a count. */
+const LATITUDES = 6;
+
 /** A turned wooden pin standing on its base, with two red neck bands. */
 export function declareBowlingPin(
   draw: IAutoMovieModelDraw<"mass">,
@@ -46,13 +49,16 @@ export function declareBowlingPin(
       id: "crown",
       color: "#f7f2e9",
       shape: {
-        type: "dome",
-        radii: { x: radius * INCH, y: radius * INCH, z: radius * INCH },
-        // Nearly solid; a dome is always a wall.
-        wall: 0.99 * radius * INCH,
-        latitude: { from: 0, to: 90 },
-        latitudes: 6,
-        longitudes: 12,
+        // Solid: the round's rings up to its pole.
+        type: "tube",
+        stations: Array.from({ length: LATITUDES + 1 }, (_, row) => ({
+          y: radius * INCH * Math.sin((row * Math.PI) / (2 * LATITUDES)),
+          outer:
+            row === LATITUDES
+              ? 0
+              : radius * INCH * Math.cos((row * Math.PI) / (2 * LATITUDES)),
+        })),
+        segments: 12,
       },
     }],
     connections: [
