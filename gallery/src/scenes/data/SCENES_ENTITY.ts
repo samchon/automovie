@@ -456,6 +456,7 @@ export const SCENES_ENTITY: readonly IScene[] = [
       gait: {
         // A 0.4 s stride with the walk's 62.5% duty factor holds for 0.25 s.
         rows: [{ speed: 0.15, stride: 0.4, deviation: 0, stance: 0.25 }],
+        phases: { left: 0, right: 0.5 },
         // @todo A walking pigeon keeps its head still in the world while the body passes under it, then
         //   thrusts it ahead. `nod` pitches the head and moves it nowhere. Once the engine can hold a
         //   link at a place in the world for a part of the stride, hold the head here.

@@ -114,7 +114,9 @@ test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s
       trajectory,
       ground: { type: "plane", height: 0 },
       reference: knee.position.y,
+      feet: { left: "leftFoot", right: "rightFoot" },
       gait: {
+        phases: { left: 0, right: 0.5 },
         rows: [{ speed, stride: 0.4, deviation: 0, stance: 0.25 }],
         bob: 0,
         nod: { range: 0, timing: "bob" },

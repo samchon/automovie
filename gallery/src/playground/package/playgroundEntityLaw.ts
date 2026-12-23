@@ -132,7 +132,7 @@ export function playgroundEntityLaw(
         return requires("The walk needs a stock bird with measured rest links.", "Place a createBird model as this subject.");
       const knee: number = rest.leftKnee.position.y;
       return play(AutoMovieMotionBird.walk({
-        ...law.params, model: reference, reference: knee,
+        ...law.params, model: reference, reference: knee, feet: { left: "leftFoot", right: "rightFoot" },
       }));
     }
     case "AutoMovieMotionRotorcraft.autorotate":

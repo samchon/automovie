@@ -9,10 +9,15 @@ export namespace AutoMovieMotionFrog {
   export type IHop = Omit<IAutoMovieMotionCourseHop, "type">;
 
   /**
-   * Hop repeatedly on the hind legs as one effective spring.
+   * Carry a body through repeated hops on one effective spring.
    *
-   * Every hop publishes its touchdown, takeoff and apex, and the last flight
+   * The course moves the root alone. Legs that fold and stretch are posed by
+   * another part, and a `distance` other than 0 is refused today. Every hop publishes its touchdown, takeoff and apex, and the last flight
    * ends on its touchdown.
+   *
+   * @todo Waits for a flight between two contacts at different places, with the legs
+   *   posed from the contacts. Then `distance` carries the frog ahead and the hind
+   *   legs show the spring.
    *
    * @see {@link https://doi.org/10.1016/0021-9290(89)90224-8 | Blickhan's spring-mass model}
    * @see {@link https://doi.org/10.1002/jmor.20504 | Reilly et al. on takeoff and landing across frog species}

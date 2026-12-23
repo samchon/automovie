@@ -34,7 +34,7 @@ interface ILawInputs {
   "AutoMovieMotionAircraft.along": Placed<AutoMovieMotionAircraft.IAlong>;
   "AutoMovieMotionBird.flight": Placed<AutoMovieMotionBird.IFlight>;
   "AutoMovieMotionBird.bindWings": Placed<AutoMovieMotionBird.IBindWings> & IBirdCourse;
-  "AutoMovieMotionBird.walk": Omit<AutoMovieMotionBird.IWalk, "model" | "body" | "reference" | "trajectory"> & ITrajectoryInputs;
+  "AutoMovieMotionBird.walk": Omit<AutoMovieMotionBird.IWalk, "model" | "body" | "reference" | "feet" | "trajectory"> & ITrajectoryInputs;
   "AutoMovieMotionRotorcraft.autorotate": Placed<AutoMovieMotionRotorcraft.IAutorotation>;
   "AutoMovieMotionFish.bodyTailPose": IFishTail;
   "AutoMovieMotionSnake.serpentinePose": ISnakePose;
