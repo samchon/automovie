@@ -70,7 +70,7 @@ export function resolveInspectionView(
         ? view.up
         : { x: 0, y: 1, z: 0 };
 
-    // A fixed orthographic camera: its scale as written, its clips a quarter and three and a half times the eye's distance, a fitted orthographic view's own clips.
+    // A fixed orthographic camera: its scale as written, and unless it states its clips, a quarter and three and a half times the eye's distance, a fitted orthographic view's own clips.
     if (view.type === "fixed" && view.metresPerPixel !== null) {
       const distance: number = Math.hypot(
         placed.target.x - placed.position.x,
@@ -84,8 +84,8 @@ export function resolveInspectionView(
       camera.right = half * aspect;
       camera.top = half;
       camera.bottom = -half;
-      camera.near = distance / 4;
-      camera.far = distance * 3.5;
+      camera.near = view.clip?.near ?? distance / 4;
+      camera.far = view.clip?.far ?? distance * 3.5;
       camera.updateProjectionMatrix();
       aimInspectionCamera(camera, placed.position, placed.target, up);
       return {
@@ -102,8 +102,9 @@ export function resolveInspectionView(
       cameras,
       props.camera.fov,
       aspect,
-      props.camera.near,
-      props.camera.far,
+      (view.type === "fixed" ? view.clip?.near : undefined) ??
+        props.camera.near,
+      (view.type === "fixed" ? view.clip?.far : undefined) ?? props.camera.far,
     );
     aimInspectionCamera(camera, placed.position, placed.target, up);
     return {

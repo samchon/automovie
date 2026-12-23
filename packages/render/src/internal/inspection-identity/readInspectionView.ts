@@ -2,6 +2,7 @@ import type {
   IAutoMovieInspectionFocus,
   IAutoMovieInspectionView,
   IAutoMovieInspectionViewError,
+  IAutoMovieInspectionViewFixed,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -22,6 +23,7 @@ import { unescapeInspectionText } from "./unescapeInspectionText";
  * | `x,y,z:tx,ty,tz`             | A fixed camera at the first point looking at the second, in world metres, with the subject's lens and world `+Y` up |
  * | `x,y,z:tx,ty,tz@ortho=<m>`   | The same fixed camera, orthographic, `<m>` metres of world per picture pixel                                        |
  * | `x,y,z:tx,ty,tz@up=ux,uy,uz` | The same fixed camera with that up direction, such as a camera looking straight down                                |
+ * | `x,y,z:tx,ty,tz@clip=<n>,<f>` | The same fixed camera drawing only from `<n>` to `<f>` metres ahead                                                |
  * | `<name>`                     | A subject's own view of that name, or a named viewpoint such as `front` fitted to what is drawn                     |
  * | `scene/<name>`               | The subject's own view alone, such as one named `film`                                                              |
  * | `viewpoint/<name>`           | The named viewpoint alone, also when the subject has a view of its name                                             |
@@ -42,7 +44,8 @@ import { unescapeInspectionText } from "./unescapeInspectionText";
  * `@up` or a valued `@ortho` on a name, a bare `@ortho` on a fixed camera), an
  * unknown or repeated switch, a scale that is not a positive number, an up
  * direction that is not a finite non-zero triple or lies along the line of
- * sight, an empty focus pattern, and a focus pattern beside `@flagged`.
+ * sight, clips that are not two ordered positive depths, an empty focus
+ * pattern, and a focus pattern beside `@flagged`.
  */
 export function readInspectionView(
   text: string,
@@ -96,6 +99,7 @@ export function readInspectionView(
       return refuse("looks from its own target");
     let metresPerPixel: number | null = null;
     let up: IAutoMovieVector3 | null = null;
+    let clip: IAutoMovieInspectionViewFixed["clip"];
     for (const written of switches) {
       const key: string = switchKey(written);
       if (seen.has(key)) return refuse(`repeats the switch @${key}`);
@@ -131,9 +135,29 @@ export function readInspectionView(
           return refuse(
             `has @up=${value}, which is zero or lies along the line of sight`,
           );
+      } else if (key === "clip" && written.startsWith("clip=")) {
+        const depths: (number | null)[] = value
+          .split(",")
+          .map((depth: string): number | null => readInspectionNumber(depth));
+        const [near, far]: (number | null)[] = depths;
+        if (
+          depths.length !== 2 ||
+          near == null ||
+          far == null ||
+          near <= 0 ||
+          far <= near
+        )
+          return refuse(
+            `has @clip=${value}, which is not two positive depths in metres, the nearer first`,
+          );
+        clip = { near, far };
       } else return refuse(`is a fixed camera, which takes no @${written}`);
     }
-    return accept({ type: "fixed", position, target, metresPerPixel, up });
+    return accept({
+      type: "fixed",
+      ...{ position, target, metresPerPixel, up },
+      ...(clip === undefined ? {} : { clip }),
+    });
   }
 
   // Named: a name, then the switches of a fit.

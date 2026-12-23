@@ -24,6 +24,14 @@ describe("formatInspectionView", (): void => {
       { type: "fixed", position, target, metresPerPixel: 0.005, up: { x: 0, y: 0, z: -1 } },
       "-1,1.6,4:0,1,0@ortho=0.005@up=0,0,-1",
     ],
+    [
+      {
+        type: "fixed",
+        ...{ position, target, metresPerPixel: null, up: null },
+        clip: { near: 0.0075, far: 90 },
+      },
+      "-1,1.6,4:0,1,0@clip=0.0075,90",
+    ],
     [{ type: "named", name: "front", orthographic: false, follow: false, focus: null }, "front"],
     [
       { type: "named", name: "front", orthographic: true, follow: true, focus: { type: "flagged" } },

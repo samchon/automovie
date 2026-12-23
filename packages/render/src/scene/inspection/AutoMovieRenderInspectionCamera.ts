@@ -30,6 +30,8 @@ import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { ICameraThreeRuntime } from "../../internal/camera-inspection/ICameraThreeRuntime";
 import { createInspectionProjectionKey } from "../../internal/camera-inspection/createInspectionProjectionKey";
 import { createRecordedInspectionProjectionKey } from "../../internal/camera-inspection/createRecordedInspectionProjectionKey";
+import { frameInspectionCamera } from "../../internal/camera-inspection/frameInspectionCamera";
+import { holdInspectionCamera } from "../../internal/camera-inspection/holdInspectionCamera";
 import { decodeRecordedInspectionCamera } from "../../internal/camera-inspection/decodeRecordedInspectionCamera";
 import { measureInspectionFrameEdgeSurface } from "../../internal/camera-inspection/measureInspectionFrameEdgeSurface";
 import { measureInspectionNearSurface } from "../../internal/camera-inspection/measureInspectionNearSurface";
@@ -585,6 +587,60 @@ export namespace AutoMovieRenderInspectionCamera {
     props: AutoMovieRenderInspectionCamera.IResolveViewProps,
   ) => AutoMovieRenderInspectionCamera.IResolveViewResult {
     return prepareInspectionCameraViewResolver();
+  }
+
+  /** A drawn camera to keep as a fixed view. */
+  export interface IHoldProps {
+    /** The record of the drawn camera. */
+    record: IAutoMovieInspectionCamera;
+    /**
+     * World box of what is drawn, for a camera that was not aimed at anything,
+     * such as the film's; null keeps the record's own target.
+     */
+    bounds: IAutoMovieRenderViewerSubjectBounds | null;
+    /** The delivery camera's clips, which a fixed view takes by itself. */
+    delivery: Pick<IAutoMovieInspectionCamera, "near" | "far">;
+  }
+
+  /** A drawn camera and the box it is to frame. */
+  export interface IFrameProps {
+    /** The record of the drawn camera. */
+    record: IAutoMovieInspectionCamera;
+    /** World box to frame, metres. */
+    bounds: IAutoMovieRenderViewerSubjectBounds;
+    /**
+     * Boxes of what a single point belongs to, nearest owner first. A box
+     * without size takes the size of the first that has one.
+     */
+    sizes: readonly IAutoMovieRenderViewerSubjectBounds[];
+    /** Picture width, pixels. */
+    width: number;
+    /** Picture height, pixels. */
+    height: number;
+    /** The delivery camera's clips, which a fixed view takes by itself. */
+    delivery: Pick<IAutoMovieInspectionCamera, "near" | "far">;
+  }
+
+  /**
+   * Write a drawn camera as the fixed view that draws the same picture.
+   *
+   * The target of a camera that was not aimed lies on its line of sight at the
+   * depth of what is drawn.
+   */
+  export function hold(props: IHoldProps): string {
+    return holdInspectionCamera(props);
+  }
+
+  /**
+   * Write the fixed view that frames a box from the drawn camera's direction.
+   *
+   * The box's bounding sphere fills the narrower side of the picture. When
+   * neither the box nor any of `sizes` has a size, the camera turns to it.
+   *
+   * @returns The view text, or null when such a camera already stands there.
+   */
+  export function frame(props: IFrameProps): string | null {
+    return frameInspectionCamera(props);
   }
 
   /** Stations resolved against the staged obstacles of one space. */

@@ -5,6 +5,7 @@ import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMo
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/skeletal/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/viewer/IAutoMovieRenderViewerSubjectLens";
+import { fitSphereDistance } from "./fitSphereDistance";
 import { framingRadius } from "./framingRadius";
 
 /**
@@ -37,14 +38,8 @@ export function frameViewerSubject(
     y: (bounds.max.y - bounds.min.y) / 2,
     z: (bounds.max.z - bounds.min.z) / 2,
   });
-  const verticalHalf: number = THREE.MathUtils.degToRad(lens.fovDeg) / 2;
-  // The horizontal field follows the aspect; fit the narrower field so the other field cannot crop the bounding sphere.
-  const horizontalHalf: number = Math.atan(
-    Math.tan(verticalHalf) * lens.aspect,
-  );
   const distance: number =
-    (radius / Math.sin(Math.min(verticalHalf, horizontalHalf))) *
-    viewpoint.distanceFactor;
+    fitSphereDistance(radius, lens) * viewpoint.distanceFactor;
   const azimuth: number = THREE.MathUtils.degToRad(viewpoint.azimuthDeg);
   const elevation: number = THREE.MathUtils.degToRad(viewpoint.elevationDeg);
   const horizontal: number = Math.cos(elevation);

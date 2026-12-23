@@ -4,6 +4,7 @@ import { listRenderInspectionPaths } from "../../internal/inspection-identity/li
 import { escapeInspectionName } from "../../internal/inspection-identity/escapeInspectionName";
 import { matchInspectionPath } from "../../internal/inspection-identity/matchInspectionPath";
 import { readRenderInspectionEntityPath } from "../../internal/inspection-identity/readRenderInspectionEntityPath";
+import { readInspectionSelection } from "../../internal/inspection-identity/readInspectionSelection";
 import { readRenderInspectionPath } from "../../internal/inspection-identity/readRenderInspectionPath";
 import { selectInspectionPath } from "../../internal/inspection-identity/selectInspectionPath";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
@@ -33,6 +34,13 @@ export namespace AutoMovieRenderInspectionPath {
       THREE.Object3D,
       ReadonlyMap<string, readonly THREE.Object3D[]>
     >;
+  }
+  /** One path a request pattern names. */
+  export interface ISelection {
+    /** The path, its percent codes read. */
+    path: string;
+    /** Whether what is beneath the path is selected too. */
+    descendants: boolean;
   }
   /**
    * Return the object path below root, joining nonempty names with /. The root
@@ -69,6 +77,16 @@ export namespace AutoMovieRenderInspectionPath {
    */
   export function select(path: string, descendants: boolean): string {
     return selectInspectionPath(path, descendants);
+  }
+
+  /**
+   * Read the one path a request pattern names, or null when it matches by a
+   * name at any depth or by a wildcard.
+   *
+   * @throws {Error} For a `%` that begins no percent code.
+   */
+  export function readSelection(pattern: string): ISelection | null {
+    return readInspectionSelection(pattern);
   }
 
   /**

@@ -9,8 +9,8 @@ import { formatInspectionTriple } from "./formatInspectionTriple";
  * chosen in one host repeats in another.
  *
  * The film camera is `film`. A fixed camera is `x,y,z:tx,ty,tz`, then
- * `@ortho=<metres per pixel>` when orthographic and `@up=ux,uy,uz` when its
- * up is not world `+Y`. A named view is its name followed by `@ortho` when
+ * `@ortho=<metres per pixel>` when orthographic, `@up=ux,uy,uz` when its
+ * up is not world `+Y` and `@clip=<near>,<far>` when it states its clips. A named view is its name followed by `@ortho` when
  * orthographic, `@follow` when fitted per second, and then `@focus=<pattern>`
  * or `@flagged` for its focus. A name with a stated source follows `scene/` or
  * `viewpoint/`, and a view named `film` is `scene/film`. A character of a name
@@ -27,7 +27,10 @@ export function formatInspectionView(
     return (
       `${formatInspectionTriple(view.position)}:${formatInspectionTriple(view.target)}` +
       (view.metresPerPixel === null ? "" : `@ortho=${view.metresPerPixel}`) +
-      (view.up === null ? "" : `@up=${formatInspectionTriple(view.up)}`)
+      (view.up === null ? "" : `@up=${formatInspectionTriple(view.up)}`) +
+      (view.clip === undefined
+        ? ""
+        : `@clip=${view.clip.near},${view.clip.far}`)
     );
   const name: string = escapeInspectionName(view.name);
   return (

@@ -65,8 +65,8 @@ export function formatCapturePlanRequest(
   if (request.views.join(";") !== absent.views.join(";"))
     values.push(["views", request.views.join(";")]);
 
-  // Several passes replace the inspection's shade; one pass is that shade.
-  const several: boolean = request.passes.length > 1;
+  // Several passes replace the inspection's shade; one pass is that shade. An empty list is written too, so the reader refuses it.
+  const several: boolean = request.passes.length !== 1;
   if (several) values.push(["passes", request.passes.join(",")]);
   if (request.sweep !== null) values.push(["sweep", request.sweep]);
   if (request.sweep !== null && request.margin !== absent.margin)
