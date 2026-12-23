@@ -7,8 +7,10 @@ import { enclosePeriodicCubicSpan } from "./enclosePeriodicCubicSpan";
 import { periodicCubicCell } from "./periodicCubicCell";
 
 /**
- * Prepare the periodic cubic's cyclic curvatures by 64 Jacobi sweeps, then
- * read its value at a phase or enclose its range outward.
+ * Prepare the periodic cubic's cyclic curvatures by Jacobi sweeps, then read
+ * its value at a phase or enclose its range outward. The diagonal is twice the
+ * sum of its row, so each sweep at least halves the error and 64 sweeps end
+ * below binary64 rounding.
  */
 export function createPeriodicCubic(
   values: readonly number[],

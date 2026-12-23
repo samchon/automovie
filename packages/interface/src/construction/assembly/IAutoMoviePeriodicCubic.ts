@@ -1,7 +1,7 @@
 /**
  * The existing periodic cubic's value reader and a local outward range.
- * Preparation and reading retain the original 64 Jacobi sweeps and literal
- * expression. Range conversion encloses that computed reader, not an exact
+ * The cyclic system's diagonal is twice the sum of its row, so each Jacobi
+ * sweep at least halves the error and 64 sweeps end below binary64 rounding. Range conversion encloses that computed reader, not an exact
  * solution of the infinite-precision cyclic equations or tight extrema.
  */
 export namespace IAutoMoviePeriodicCubic {
