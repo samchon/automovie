@@ -2,6 +2,7 @@ import { accessFixtures } from "./accessFixtures";
 import { ageStateFixtures } from "./ageStateFixtures";
 import { animalCareFixtures } from "./animalCareFixtures";
 import { coSpeechFixtures } from "./coSpeechFixtures";
+import { craftFixtures } from "./craftFixtures";
 import { danceFixtures } from "./danceFixtures";
 import { diningFixtures } from "./diningFixtures";
 import { emoteFixtures } from "./emoteFixtures";
@@ -40,6 +41,7 @@ export function motionFixtures(): ReadonlyMap<string, MotionFixture> {
     ...ageStateFixtures(),
     ...animalCareFixtures(),
     ...coSpeechFixtures(),
+    ...craftFixtures(),
     ...danceFixtures(),
     ...diningFixtures(),
     ...emoteFixtures(),

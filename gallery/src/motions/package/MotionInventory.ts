@@ -564,6 +564,7 @@ export namespace MotionInventory {
       cymbalStrike: "cymbalStrike",
       sideDrumStrike: "sideDrumStrike",
     },
+    AutoMovieMotionHumanCraft: { paintAtEasel: "paintAtEasel" },
     AutoMovieMotionHumanDance: {
       partyGroove: "partyGroove",
       musicHeadBob: "musicHeadBob",
