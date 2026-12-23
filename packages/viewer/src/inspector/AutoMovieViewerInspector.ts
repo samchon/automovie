@@ -38,7 +38,7 @@ export namespace AutoMovieViewerInspector {
   export interface IFindingLocationRequest {
     /** The inspection observation whose witness should be shown. */
     observation: IAutoMovieInspectionDiagnostics.IObservation;
-    /** The identity paths drawn by the mounted subject. */
+    /** The inspection paths drawn by the mounted subject. */
     paths: readonly string[];
   }
 

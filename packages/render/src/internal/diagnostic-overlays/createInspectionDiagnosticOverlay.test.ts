@@ -86,6 +86,36 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     assert.equal(scene.children.length, 0);
   });
 
+  test("outlines the part a finding names, for the picture alone", (): void => {
+    const { scene, overlay } = harness();
+    const [finding] = packet([{ x: 1 }]).findings;
+    const sizes: number[] = [];
+    function draw(changes: Partial<Diagnostics.IFinding>): void {
+      overlay.render({
+        scene,
+        diagnostics: { ...packet([]), findings: [{ ...finding!, ...changes }] },
+        width: 640,
+        height: 360,
+        stroke: 2,
+        render: (): void => {
+          sizes.push(new THREE.Box3().setFromObject(scene).max.y);
+        },
+      });
+      assert.equal(scene.children.length, 0);
+    }
+    const part = {
+      name: "instance",
+      index: 17,
+      bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 2, y: 6, z: 1 } },
+    };
+    draw({ subjects: [{ path: "herd", part }] });
+    draw({ subjects: [{ path: "herd" }] });
+    draw({ subjects: [{ path: "herd", part }], witness: { time: { filmTime: 3 } } });
+    assert.ok(Math.abs(sizes[0]! - 6) <= VERTEX_TOLERANCE);
+    assert.ok(sizes[1]! < 6);
+    assert.equal(sizes[2], -Infinity);
+  });
+
   test("rebuilds for another colour sequence or stroke and releases the old cubes", (): void => {
     const { seen, draw } = harness();
     draw([{ x: 2 }]);

@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerFinding } from "../../errors/IAutoMovieCompilerF
 import type { IAutoMovieConstraintError } from "../../errors/IAutoMovieConstraintError";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieDiagnostic } from "../../production/scene/IAutoMovieDiagnostic";
+import type { IAutoMovieSubjectBox } from "../../production/subject/IAutoMovieSubjectBox";
 
 /** Findings and coverage from one evaluated inspection sample. */
 export interface IAutoMovieInspectionDiagnostics {
@@ -117,9 +118,16 @@ export namespace IAutoMovieInspectionDiagnostics {
 
     /**
      * Canonically ordered entity or part paths. Empty for evidence that
-     * concerns an entire source stream.
+     * concerns an entire source stream. Each is one whole identity; a reader
+     * takes none apart.
      */
     readonly paths: readonly string[];
+
+    /**
+     * The drawn object each of `paths` stands for, in their order. Absent when
+     * every path is the inspection path of the whole object it concerns.
+     */
+    readonly subjects?: readonly ISubject[];
 
     /** Category to use when the evidence is confirmed. */
     readonly category: IAutoMovieDiagnostic["category"];
@@ -160,6 +168,31 @@ export namespace IAutoMovieInspectionDiagnostics {
 
     /** Original SDK finding when an operation used by the inspection was refused. */
     readonly source?: IAutoMovieConstraintError | IAutoMovieCompilerFinding;
+  }
+
+  /** An object a finding concerns, as the picture shows it. */
+  export interface ISubject {
+    /** Inspection path of the object. */
+    readonly path: string;
+
+    /** The part of it the finding concerns; the whole object when absent. */
+    readonly part?: ISubjectPart;
+  }
+
+  /** A part of an object that no inspection path names. */
+  export interface ISubjectPart {
+    /**
+     * What it is: `instance` of a batch, `segment` of a cord, `object` among
+     * those that share the path, a field such as `matrixWorld`, or whatever the
+     * object's owner calls it.
+     */
+    readonly name: string;
+
+    /** Which of those of its name, counted as their owner does. */
+    readonly index?: number;
+
+    /** World box around it at the sample, metres, when it has one. */
+    readonly bounds?: IAutoMovieSubjectBox;
   }
 
   /** The measurements and location of one finding. */

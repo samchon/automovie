@@ -10,6 +10,7 @@ import {
 
 import type { IAutoMovieViewerInspectorReports } from "../../../inspector/IAutoMovieViewerInspectorReports";
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
+import { describeFindingSubjects } from "../../inspection/describeFindingSubjects";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
 import { InspectorRows } from "../InspectorRows";
 
@@ -102,7 +103,7 @@ export function InspectorCoveragePanel(
               {(episode: IEpisode): JSX.Element => (
                 <div className="am-entry">
                   <code>{episode.worst.finding.code}</code>{" "}
-                  {episode.worst.finding.paths.join(" / ")}{" "}
+                  {describeFindingSubjects(episode.worst.finding)}{" "}
                   <button
                     type="button"
                     onClick={(): void => props.onShow(episode.first)}

@@ -1,5 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
+import { describeFindingSubjects } from "./describeFindingSubjects";
 import { describeInspectorTime } from "./describeInspectorTime";
 import { formatQuantity } from "./formatQuantity";
 
@@ -15,7 +16,7 @@ export function describeInspectorFinding(
   fps: number | null,
 ): string {
   const { finding, time } = observation;
-  const paths: string = finding.paths.join(" / ");
+  const subjects: string = describeFindingSubjects(finding);
   const measures: string[] = (finding.witness.measurements ?? []).map(
     ({
       name,
@@ -27,7 +28,7 @@ export function describeInspectorFinding(
   );
   return [
     `${describeInspectorTime(time, fps)} · ${finding.message}`,
-    ...(paths === "" ? [] : [paths]),
+    ...(subjects === "" ? [] : [subjects]),
     ...measures,
   ].join(" · ");
 }

@@ -11,6 +11,7 @@ import { syncPersistentCollisionWorld } from "../collision-inspection/syncPersis
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
 import type { IObserveLayerSettled } from "./IObserveLayerSettled";
 import { LIMIT_KINDS } from "./LIMIT_KINDS";
+import { nameFindingSubjects } from "./nameFindingSubjects";
 import { observeLayer } from "./observeLayer";
 
 /**
@@ -46,20 +47,22 @@ export function observePlacedSceneCollisions(
         "Placed collision layers need distinct nonempty identities",
       );
     layers.add(layer.id);
-    // Only settled samples supply a cache. Explicit replacement parts and
-    // ownership overrides retain their source's full collection semantics.
+    // Whether the layer's owner gave identities of its own: explicit
+    // replacement parts or ownership overrides.
+    let named: boolean = (layer.ownership?.size ?? 0) !== 0;
+    if (!named && layer.opaque !== undefined)
+      for (const parts of layer.opaque.values())
+        if (parts.length !== 0) {
+          named = true;
+          break;
+        }
+    // Only settled samples supply a cache. A layer with identities of its own
+    // retains its source's full collection semantics.
     if (cache !== undefined) {
       let world: IPersistentCollisionWorld | undefined = cache.worlds.get(
         layer.id,
       );
-      let replaced: boolean = false;
-      if (layer.opaque !== undefined)
-        for (const parts of layer.opaque.values())
-          if (parts.length !== 0) {
-            replaced = true;
-            break;
-          }
-      if (!layer.ownership?.size && !replaced) {
+      if (!named) {
         if (world === undefined || world.root !== layer.root ||
             !syncPersistentCollisionWorld(world, layer.opaque))
           world =
@@ -74,17 +77,23 @@ export function observePlacedSceneCollisions(
       }
       cache.worlds.delete(layer.id);
     }
+    // Only this layer knows the identities its owner gave, so its findings are
+    // named here. Every other is named with the whole placed scene.
+    const own: IAutoMovieInspectionDiagnostics.IFinding[] = named
+      ? []
+      : findings;
     observeLayer(
       props,
       layer,
       budget,
-      findings,
+      own,
       coverage,
       collect,
       onSettled,
       pairCache,
       stalePairs,
     );
+    if (named) findings.push(...nameFindingSubjects(own, layer.root, layer));
   }
   if (stalePairs !== undefined && pairCache !== undefined)
     for (const key of stalePairs) pairCache.delete(key);

@@ -5,6 +5,7 @@ import { AutoMovieViewerInspector } from "../../../inspector/AutoMovieViewerInsp
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
+import { describeFindingSubjects } from "../../inspection/describeFindingSubjects";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
 import type { IInspectorIncidentGroup } from "../../inspection/IInspectorIncidentGroup";
 import { groupInspectorIncidents } from "../../inspection/groupInspectorIncidents";
@@ -80,9 +81,8 @@ export function InspectorDiagnosticsPanel(
             row.kind === "finding" ? (
               <div>
                 <code>{row.group.finding.code}</code>{" "}
-                {row.group.finding.paths.length === 0
-                  ? row.group.finding.check
-                  : row.group.finding.paths.join(" / ")}
+                {describeFindingSubjects(row.group.finding) ||
+                  row.group.finding.check}
                 {row.group.visits.length === 1
                   ? ""
                   : ` · ${row.group.visits.length} times`}

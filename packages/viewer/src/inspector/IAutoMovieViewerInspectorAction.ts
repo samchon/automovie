@@ -117,7 +117,7 @@ export namespace IAutoMovieViewerInspectorAction {
     /** Subject second of the finding's witness, zero or more. */
     seconds: number;
 
-    /** Paths to label on the displayed subject. */
+    /** Patterns of the objects to label on the displayed subject. */
     label: string[];
   }
 

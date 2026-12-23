@@ -2,6 +2,7 @@ import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import { nameFindingSubjects } from "../inspection-identity/nameFindingSubjects";
 import type { IReuseDrawInspection } from "./IReuseDrawInspection";
 import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 import { inspectionKey } from "./inspectionKey";
@@ -12,7 +13,8 @@ import { updateInspectionTransforms } from "./updateInspectionTransforms";
 
 /**
  * Run a subject's `observe` steps on the settled scene and join what they
- * found, optionally reusing a stock draw.
+ * found, with the drawn object each finding concerns, optionally reusing a
+ * stock draw.
  */
 export function observePlacedInspection(
   subject: IAutoMovieRenderDrawScene,
@@ -97,9 +99,13 @@ export function observePlacedInspection(
       );
     packets.push(found);
   }
-  const packet: IAutoMovieInspectionDiagnostics | undefined =
+  const merged: IAutoMovieInspectionDiagnostics | undefined =
     mergeInspectionPackets(packets);
-  if (packet === undefined) return undefined;
+  if (merged === undefined) return undefined;
+  const findings: readonly IAutoMovieInspectionDiagnostics.IFinding[] =
+    nameFindingSubjects(merged.findings, scene);
+  const packet: IAutoMovieInspectionDiagnostics =
+    findings === merged.findings ? merged : { ...merged, findings };
   const diagnostics: IAutoMovieInspectionDiagnostics =
     outputFrame === undefined
       ? packet
