@@ -58,7 +58,7 @@ export function prepareGoals(
   const actors = new Set(subjects.map((actor) => actor.id));
   const actions = snapshot.timing.humans?.filter(({ row }) => actors.has(row.performer)) ?? [];
   const choices = new Map<string, string[]>();
-  const driven = drivenLimbs(actions);
+  const driven = drivenLimbs(actions, rigs);
   for (const { parts } of actions) for (const part of parts) {
     if (part.type !== "limb" || !part.props.alternatives) continue;
     const { group, goals } = part.props.alternatives;

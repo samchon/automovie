@@ -616,7 +616,7 @@ export function prepareCustody(
         (p.type === "gripOn" && p.props.place?.target.type === "wear"))) {
       const dressing = prepareDressing({ ...snapshot, timing: { ...timing, humans: [action] } }, {
         actors: new Set(timing.performers), props, rigs, base: base ?? (() => undefined),
-        declarations, custody, terminal, driven: driven ??= drivenLimbs(actions),
+        declarations, custody, terminal, driven: driven ??= drivenLimbs(actions, rigs),
       }, held);
       if (!dressing.success) return dressing;
       const plan = dressing.value;

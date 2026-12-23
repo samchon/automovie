@@ -53,7 +53,9 @@ import { prepareTraceRun } from "../human-trace/prepareTraceRun";
 import { prepareHandContacts } from "../human-hand/prepareHandContacts";
 import type { IPreparedGoals } from "../human-goals/IPreparedGoals";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { layTouchLeans } from "../human-goals/layTouchLeans";
 import { prepareGoals } from "../human-goals/prepareGoals";
+import { prepareTouchLeans } from "../human-goals/prepareTouchLeans";
 import { prepareFlights } from "../projectile-flight/prepareFlights";
 import { preparePropFracture } from "./preparePropFracture";
 import type { IRetainedProps } from "./retainedProps";
@@ -343,6 +345,7 @@ export function bindKinematicReader(
     arms.push(...result.arms);
   }
   const roots = new Map<string, RideRoot[]>();
+  let leans: Fits = new Map();
   function carry(ride: IRide) {
     collect(ride);
     for (const [id, root] of ride.roots) roots.set(id, [...roots.get(id) ?? [], root]);
@@ -351,7 +354,7 @@ export function bindKinematicReader(
   function refit() {
     visit?.(undefined);
     const combined = prepareGoalFits(mergeGrips(activeGrips, arms), rigs, terminal, bind);
-    if (combined.success) fits = fitRiders(roots, rigs, combined.value);
+    if (combined.success) fits = fitRiders(roots, rigs, layTouchLeans(leans, combined.value));
     return combined;
   }
   const launched = timing.humans?.some(({ parts }) =>
@@ -431,6 +434,12 @@ export function bindKinematicReader(
       const combined = refit();
       if (!combined.success) return combined;
     }
+    // The arms of a touch start from shoulders that have leaned as far as it needs.
+    if (timing.humans?.some(({ parts }) => parts.some((part) => part.type === "meetingLink"))) {
+      leans = prepareTouchLeans(context(fits), timing.humans, contacts, roots);
+      const combined = leans.size ? refit() : null;
+      if (combined && !combined.success) return combined;
+    }
     // A parry reads the incoming blade. A later take reads that fitted
     // parry, never its own moving grip or an unfinished opposing solve.
     const takes = new Set(timing.humans?.filter(({ parts }) => parts.some((part) =>
@@ -472,7 +481,7 @@ export function bindKinematicReader(
     const run = traces.length > 1 && prepareTraceRun(traces, context(fits), (span) => {
       const bound = prepareGoalFits(mergeGrips(grips.value, [...arms, span]), rigs, terminal, bind);
       if (!bound.success) return undefined;
-      const incoming = fitRiders(roots, rigs, bound.value);
+      const incoming = fitRiders(roots, rigs, layTouchLeans(leans, bound.value));
       return traceEntry(incoming);
     }, traceEntry(fits));
     if (run) {

@@ -765,13 +765,19 @@ test("a hand of a link closes and opens on its own instants and grips what it ho
     kind: "grip", counterpart: "b", support: { kind: "person", subject: "b", type: "bone", bone: "chest" } }]);
 });
 
-test("one hand on a body cannot take that body to a declared place", () => {
-  const result = prepare(action("a", { type: "meetingLink", props: {
+test("one hand on a body holds it at the declared place that it has come to, and refuses one that it is away from", () => {
+  const taken = (at: Frame) => prepare(action("a", { type: "meetingLink", props: {
     start: "meet", end: "release", role: "lead", partner: "b",
-    holds: [{ kind: "bear", effector: right, on: { type: "site", site: "sternum" }, at: { type: "world", transform: origin } }],
+    holds: [{ kind: "bear", effector: right, on: { type: "site", site: "sternum" }, at: { type: "world", transform: at } }],
   } }));
-  assert.ok(!result.success && result.errors[0]?.kind === "service");
-  assert.deepEqual(result.errors[0].segments, ["offer", "holds", "sternum", "at"]);
+  const result = taken({ position: forward, rotation });
+  assert.ok(result.success);
+  assert.ok(vclose(read(result.value.arms[0]!, 1.5).point, { ...palm, z: 1 }, precision));
+  const away = taken(origin);
+  assert.ok(!away.success && away.errors[0]?.kind === "reach");
+  assert.deepEqual(away.errors[0].segments, ["offer", "holds", "sternum", "at"]);
+  // The touched site is one metre from the place.
+  assert.equal(away.errors[0].value, 1);
 });
 
 test("an unsettled hand cannot use its own palm as an independent carrier", () => {

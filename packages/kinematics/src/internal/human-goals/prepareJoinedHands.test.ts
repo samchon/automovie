@@ -182,6 +182,20 @@ describe("prepareJoinedHands", () => {
     assert.equal(result.errors[0]?.kind, "reach");
   });
 
+  it("takes a hand that declares nothing to the place that its partner's touch declares", () => {
+    const context = scene();
+    const { arms, contacts, holds } = prepared(context, [touch("right", { at: world(-0.25, 1.1, 0.3) })], []);
+    assert.equal(holds.size, 1);
+    assert.deepEqual(arms.map(({ performer, limb, start, end }) => [performer, limb, start, end]), [["a", "rightArm", 0, 7], ["b", "leftArm", 0, 7]]);
+    const [first, second] = arms.map((arm) => palm(context, arm, 4));
+    assert.ok(vclose(first!.position, { x: -0.25, y: 1.1, z: 0.3 }, PRECISION));
+    assert.ok(vclose(second!.position, first!.position, PRECISION));
+    assert.ok(nclose(V.dot(Q.rotateVector(first!.rotation, UP), Q.rotateVector(second!.rotation, UP)), -1, PRECISION));
+    for (const arm of arms) assert.ok(admitted(context, arm, 4));
+    // Only the hand that declares the touch holds on.
+    assert.deepEqual(contacts.map(({ performer, part, counterpart }) => [performer, part, counterpart]), [["a", "rightHand", "b"]]);
+  });
+
   it("leaves a touch that only one of the two declares to other laws", () => {
     const { arms, holds } = prepared(scene(), [touch("right")], []);
     assert.equal(arms.length + holds.size, 0);

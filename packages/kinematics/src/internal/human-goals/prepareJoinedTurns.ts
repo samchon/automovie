@@ -134,8 +134,8 @@ export function prepareJoinedTurns(
     if (found.cost > 0 && before) found = descendByCompass([0, 0, 0, seed[3]!], spans, cost);
     if (found.cost > 0) {
       const { row, hold, partner } = first.holds[index]!;
-      // @todo Joined hands that neither body can bring together as it stands need
-      //   the bodies to give: a common solve of two bodies joined by a touch.
+      // @todo Joined hands that no lean on standing feet brings together need the
+      //   bodies to step or to turn: a common solve of two bodies joined by a touch.
       return motionFailure("motion.link", "reach", partner, "a place and an attitude of the joined hands that both arms reach",
         "No way for the joined hands to face keeps both arms within their reach and ranges.",
         [row.action, "holds", hold.on.site],

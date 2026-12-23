@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
+import { checkTakenPlace } from "./checkTakenPlace";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IPartnerHold } from "./IPartnerHold";
@@ -17,7 +18,8 @@ import { readPartnerHold } from "./readPartnerHold";
 /**
  * Lay the hands of a link on the partner's body, each for its own span.
  *
- * The partner's body carries the touch and does not answer it. A hand with
+ * The partner's body carries the touch and does not answer the hand. Where the
+ * touch has a declared place, that body has come there before. A hand with
  * several touches goes from one to the next where the time between them is too
  * short to go back. A hand turns freely about the touched surface's normal while
  * it closes, unless the touch says what may turn.
@@ -42,12 +44,10 @@ export function preparePartnerReaches(
     if (effector.type !== "hand" || (on.entity !== undefined && on.entity !== partner))
       return motionFailure("motion.link", "service", kind, "a hand bearing on its partner",
         "The hold requires a different chain or a grip solution.", [row.action, partner]);
-    // @todo A touch that one body takes to a declared place moves the other body
-    //   with it: a common solve of two bodies joined by a touch.
-    if (at) return motionFailure("motion.link", "service", on.site, "a place that both hands of a joined pair declare",
-      "The touched body has no motion of its own to the place.", [row.action, "holds", on.site, "at"]);
     const read = readPartnerHold(row, link, hold, effector.side);
     if (!read.success) return read;
+    const taken = at && checkTakenPlace(context, read.value, at);
+    if (taken && !taken.success) return taken;
     reads.push(read.value);
   }
   for (const read of reads.sort((a, b) => a.arrival - b.arrival)) {
