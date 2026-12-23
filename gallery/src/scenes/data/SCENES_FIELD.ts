@@ -751,8 +751,6 @@ export const SCENES_FIELD: readonly IScene[] = [
                   freeboard: SWIM_POOL.freeboard,
                   deck: 1,
                   ledge: 0.1,
-                  recess: 0.1,
-                  grip: 0.03,
                   mass: 3050,
                 },
               ),

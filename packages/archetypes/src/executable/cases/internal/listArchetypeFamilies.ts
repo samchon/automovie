@@ -261,7 +261,7 @@ const VARIANTS: Readonly<
   },
   AutoMovieArchetypePoolEdge: {
     deckEdge: { kind: "deckEdge" },
-    startingPlatform: { kind: "startingPlatform", gripHeight: 0.35 },
+    startingPlatform: { kind: "startingPlatform", gripHeight: 0.35, grip: 0.03, handRoom: 0.07 },
   },
   AutoMovieArchetypeMirror: MIRROR_INPUTS,
   AutoMovieArchetypeSanitary: SANITARY_INPUTS,

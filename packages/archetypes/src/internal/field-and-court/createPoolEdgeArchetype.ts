@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
+import { authoredLimits } from "../authored-measures/authoredLimits";
 import { POOL_EDGE_BANDS } from "./POOL_EDGE_BANDS";
 import { POOL_EDGE_FR_SOURCE } from "./POOL_EDGE_FR_SOURCE";
 import { POOL_EDGE_SLAB } from "./POOL_EDGE_SLAB";
@@ -20,6 +21,10 @@ export function createPoolEdgeArchetype(
     units: POOL_EDGE_UNITS,
     seed,
     limits: {
+      ...authoredLimits<AutoMovieArchetypePoolEdge.Dimension>(POOL_EDGE_UNITS, {
+        deck: "The deck behind the wall.",
+        ledge: "The rest ledge is solid.",
+      }),
       mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
     },
     fixed: params,
@@ -31,6 +36,10 @@ export function createPoolEdgeArchetype(
           startingPlatform: {
             bands: POOL_EDGE_BANDS.startingPlatform,
             limits: {
+              ...authoredLimits<AutoMovieArchetypePoolEdge.Dimension>(POOL_EDGE_UNITS, {
+                grip: "A hand closes round the backstroke bar.",
+                handRoom: "Fingers pass between the bar and the pedestal.",
+              }),
               gripHeight: {
                 unit: "m", minimum: 0.3, maximum: 0.6, required: true,
                 source: `${POOL_EDGE_FR_SOURCE} FR 2.7: backstroke grips 0.3 to 0.6 m above the water`,
@@ -46,8 +55,8 @@ export function createPoolEdgeArchetype(
     },
     constraints: params.kind === "deckEdge" ? [] : [
       {
-        terms: { platformHeight: 1, fall: -0.5, gripHeight: -1 },
-        minimum: POOL_EDGE_SLAB + params.grip / 2,
+        terms: { platformHeight: 1, fall: -0.5, gripHeight: -1, grip: -0.5 },
+        minimum: POOL_EDGE_SLAB,
         reason: "The backstroke grip hangs under the platform's front.",
       },
     ],

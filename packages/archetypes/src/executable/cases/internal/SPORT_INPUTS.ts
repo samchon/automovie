@@ -19,7 +19,7 @@ export const SPORT_INPUTS = {
   basketballHoop: { mass: 40 },
   volleyballNet: { netDensity: 0.05, mass: 40, postDiameter: 0.1, meshDepth: 0.005, antennaRadius: 0.005 },
   tennisNet: { netDensity: 0.05, mass: 30 },
-  poolEdge: { deck: 1, ledge: 0.1, recess: 0.1, grip: 0.03, mass: 3050 },
+  poolEdge: { deck: 1, ledge: 0.1, mass: 3050 },
   poolWater: { width: 10, length: 25 },
   waterPoloGoal: { depth: 0.55, mass: 35 },
   puttingGreen: { side: 6, mass: 1000 },

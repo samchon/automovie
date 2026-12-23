@@ -312,11 +312,13 @@ const DIVE_POOL: Readonly<IRowingBasin> = { x: 4, z: 0, lane: 2.5, length: 10, w
  * the water, inside FR 2.7's 0.5 to 0.75 m, so the dive's support is level.
  * Its backstroke grip hangs inside the rule's 0.3 to 0.6 m over the water.
  */
-const DIVE_EDGE = { deck: 1, ledge: 0.1, recess: 0.1, grip: 0.03, mass: 3050 };
+const DIVE_EDGE = { deck: 1, ledge: 0.1, mass: 3050 };
 const DIVE_BLOCK: Readonly<Record<string, number>> = {
   ...DIVE_EDGE,
   width: DIVE_POOL.lane,
   freeboard: DIVE_POOL.freeboard,
+  grip: 0.03,
+  handRoom: 0.07,
   platformHeight: 0.7,
   gripHeight: 0.355,
   slope: 0,
