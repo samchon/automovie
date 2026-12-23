@@ -9,12 +9,12 @@ import type { IFaceModel } from "../../internal/photo-runtime/face-fit/faceModel
 import { HM08_FACE_DESIGN } from "../../internal/photo-training/HM08_FACE_DESIGN";
 import type { IPhotoFace } from "../runtime/structures/IPhotoFace";
 import type { IPhotoFaceFit } from "./IPhotoFaceFit";
-import type { PhotoFaceOmissionReason } from "./PhotoFaceOmissionReason";
 import { fitPhotoFace } from "./fitPhotoFace";
+import { MEDIAPIPE_FACE_SITES } from "../../internal/photo-runtime/face-fit/MEDIAPIPE_FACE_SITES";
 import { AutoMovieRecoveryHumanPhoto as Photo } from "../AutoMovieRecoveryHumanPhoto";
+import type { IPhotoPartOptions } from "../IPhotoPartOptions";
 
 // The fixture's cheek chord is 14 cm, so an assumed 140 mm face width reads 10 mm per canonical centimetre.
-const PITCH: number = Math.cos(3 * Math.PI / 180);
 // Canonical eye corners 33, 133, 263 and 362 put the eye centres 6.302291 cm apart.
 const INTEROCULAR: number = 6.302291;
 // The canonical fissure from 133 to 33 projects to 2.589427 by 0.078746 cm.
@@ -23,7 +23,7 @@ const FISSURE: number = 10 * Math.hypot(2.589427, 0.078746);
 function near(actual: number | undefined, expected: number, tolerance: number = 1e-9): void {
   assert.ok(actual !== undefined && nclose(actual, expected, tolerance), `${actual} is not ${expected}`);
 }
-function reasons(fit: IPhotoFaceFit): Record<string, PhotoFaceOmissionReason> {
+function reasons(fit: IPhotoFaceFit): Record<string, string> {
   return Object.fromEntries(fit.omissions.map(({ field, reason }) => [field, reason]));
 }
 const FIELDS: string[] = [
@@ -46,14 +46,14 @@ test("a frontal portrait recovers its pose, mirrored widths, alare and lateralit
   // Alare is the most lateral outline pair, 64 and 294, not the nostril base 98 and 327 at 28 mm.
   near(fit.head.face.nose.width, 36);
   near(fit.head.face.mouth.width, 50);
-  near(fit.head.face.eyePair.left.palpebralFissureHeight, 7.5 * PITCH);
-  near(fit.head.face.eyePair.right.palpebralFissureHeight, 6 * PITCH);
-  near(fit.head.face.mouth.lowerVermilionHeight, 9 * PITCH);
+  near(fit.head.face.eyePair.left.palpebralFissureHeight, 7.5);
+  near(fit.head.face.eyePair.right.palpebralFissureHeight, 6);
+  near(fit.head.face.mouth.lowerVermilionHeight, 9);
   near(fit.head.face.mouth.upperVermilionHeight, head.face.mouth.upperVermilionHeight, 0);
   assert.deepEqual(fit.omissions, [{ field: "face.mouth.upperVermilionHeight", reason: "depth" }]);
   assert.deepEqual(fit.estimates.map((entry) => entry.field), FIELDS.filter((field) =>
     field !== "faceWidth" && field !== "face.mouth.upperVermilionHeight"));
-  near(fit.lipGap ?? undefined, 0, 1e-12);
+  near(fit.conditions.lips ?? undefined, 0, 1e-12);
   const frontal: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace());
   near(frontal.head.face.eyePair.left.palpebralFissureLength, FISSURE);
   near(frontal.head.face.eyePair.right.palpebralFissureLength, FISSURE);
@@ -78,12 +78,16 @@ test("the frontal tolerance and lip contact are inclusive bounds and refused fie
     assert.deepEqual(reasons(fit), Object.fromEntries(FIELDS.map((field) =>
       [field, field === "face.mouth.upperVermilionHeight" ? "depth" : "view"])));
   }
+  // The caller can bear a larger tilt. Mirrored pairs keep their full width.
+  const wide: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace({ yaw: 30 }), 1 / 3, undefined, { tiltDegrees: 35 });
+  near(wide.head.faceWidth, 140);
+  near(wide.head.face.mouth.width, 50);
 
   const touching: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace({ lipGap: 0.051 * INTEROCULAR }));
-  near(touching.lipGap ?? undefined, 0.051);
+  near(touching.conditions.lips ?? undefined, 0.051);
   assert.deepEqual(touching.omissions.map((entry) => entry.reason), ["depth"]);
   const parted: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace({ lipGap: 0.053 * INTEROCULAR }));
-  near(parted.lipGap ?? undefined, 0.053);
+  near(parted.conditions.lips ?? undefined, 0.053);
   assert.deepEqual(reasons(parted), {
     "face.eyePair.left.palpebralFissureHeight": "lips",
     "face.eyePair.right.palpebralFissureHeight": "lips",
@@ -98,7 +102,7 @@ test("the frontal tolerance and lip contact are inclusive bounds and refused fie
   near(parted.head.face.eyePair.right.palpebralFissureLength, FISSURE);
   // The widest pair decides, so a gap beside the midline parts the lips too.
   const corner: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace({ sites: { 178: [-1, -4.4, 5.2] } }));
-  near(corner.lipGap ?? undefined, 0.4 / INTEROCULAR, 1e-6);
+  near(corner.conditions.lips ?? undefined, 0.4 / INTEROCULAR, 1e-6);
   assert.equal(reasons(corner)["face.mouth.width"], "lips");
 });
 
@@ -129,7 +133,7 @@ test("learned corrections run once and only for a frontal portrait with closed l
   assert.deepEqual(record.fields.filter(({ source }) => source === "corrected").map(({ field }) => field),
     ["face.eyePair.left.palpebralFissureLength", "face.nose.height"]);
 
-  const refusals: [IPhotoFace, PhotoFaceOmissionReason][] = [
+  const refusals: [IPhotoFace, string][] = [
     [createPhotoFace({ lipGap: 0.5 }), "lips"], [createPhotoFace({ yaw: 8 }), "view"],
   ];
   for (const [face, reason] of refusals) {
@@ -165,7 +169,10 @@ test("a local portrait record preserves scale and omissions and expires on edit"
     assert.equal(await Photo.portraitEvidence(original, partial.document), null);
     const resized = author({ ...fit, head: { ...fit.head, faceWidth: fit.head.faceWidth + 1 } });
     const kept = await Photo.portraitEvidence(resized, record.document, original);
-    assert.equal(kept === null, scale === undefined);
+    // Values read at the assumed width go with it. What the photo could not show stays recorded.
+    assert.deepEqual(kept?.fields.map(({ field }) => field),
+      record.fields.filter(({ field, source }) => field !== "faceWidth" && (scale !== undefined || source === "depth"))
+        .map(({ field }) => field));
     assert.equal(await Photo.portraitEvidence(edited, record.document.replace("depth", "scale"), original), null);
     assert.equal(await Photo.portraitEvidence(edited, fit), null);
     assert.equal(await Photo.portraitEvidence(original, record.document.replace("depth", "scale")), null);
@@ -181,8 +188,9 @@ test("unusable scales, missing landmarks and out-of-range chords keep the baseli
     assert.deepEqual(fit.omissions.map((entry) => entry.reason), FIELDS.map((field) =>
       field === "face.mouth.upperVermilionHeight" ? "depth" : "scale"));
   }
+  const limits: IPhotoPartOptions["limits"] = Object.fromEntries(FIELDS.map((field) => [field, { minimum: 1, maximum: 200 }]));
   for (const scale of [Number.MAX_VALUE, Number.MIN_VALUE]) {
-    const fit: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace(), scale);
+    const fit: IPhotoFaceFit = fitPhotoFace(head, createPhotoFace(), scale, undefined, { limits });
     assert.equal(fit.estimates.length, 0);
     assert.ok(fit.omissions.every((entry) => entry.reason === "domain" || entry.reason === "depth"));
   }
@@ -194,11 +202,23 @@ test("unusable scales, missing landmarks and out-of-range chords keep the baseli
 
   const collapsed: IPhotoFace = createPhotoFace({ sites: { 234: [7, 0.7, -2.4] } });
   assert.equal(fitPhotoFace(head, collapsed).scale, null);
-  const poseless: IPhotoFace = createPhotoFace({ sites: { 4: null } });
+  // One hidden landmark leaves the pose known. A few points span no volume.
+  near(fitPhotoFace(head, createPhotoFace({ yaw: 4, sites: { 4: null } })).pose?.yaw, 4);
+  const poseless: IPhotoFace = createPhotoFace();
+  for (const [id, point] of poseless.points.entries()) if (id !== 133 && id !== 362) point.x = NaN;
   const unseen: IPhotoFaceFit = fitPhotoFace(head, poseless, 1 / 3);
   assert.equal(unseen.pose, null);
   assert.equal(reasons(unseen)["face.intercanthalWidth"], "view");
   poseless.points.length = 0;
   const empty: IPhotoFaceFit = fitPhotoFace(head, poseless);
-  assert.deepEqual([empty.pose, empty.lipGap, empty.scale, empty.estimates.length], [null, null, null, 0]);
+  assert.deepEqual([empty.pose, empty.conditions.lips, empty.scale, empty.estimates.length], [null, null, null, 0]);
+});
+
+test("another detector with other point numbers gives the same head", () => {
+  const face: IPhotoFace = createPhotoFace({ yaw: 4, roll: 12 });
+  const plain: IPhotoFaceFit = fitPhotoFace(baseline(), face, 1 / 3);
+  const points: IPhotoFace["points"] = [...face.points].reverse();
+  const sites: Record<string, number[]> = Object.fromEntries(Object.entries(MEDIAPIPE_FACE_SITES).map(
+    ([name, indices]): [string, number[]] => [name, indices.map((index) => points.length - 1 - index)]));
+  assert.deepEqual(fitPhotoFace(baseline(), { ...face, points }, 1 / 3, undefined, { sites }), plain);
 });

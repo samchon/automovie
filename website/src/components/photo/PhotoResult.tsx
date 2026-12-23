@@ -4,13 +4,13 @@ import type {
   IAutoMovieRecoveryHumanPhotoMeasurement,
   IAutoMovieRecoveryPhotoEstimate,
 } from "@automovie/interface";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ReactElement } from "react";
 
 import { LABELS } from "./photoMarks";
 import type { IPhotoSheet } from "./photoMarks";
 import { fitPhotoFace } from "@automovie/recovery/photo";
-import type { IFaceModel } from "@automovie/recovery/photo";
+import type { IFaceModel, IPhotoPartOptions } from "@automovie/recovery/photo";
 import { AutoMovieRecoveryHumanPhoto } from "@automovie/recovery";
 import { loadFaceFit } from "@automovie/recovery/photo";
 import { photoFaceScale } from "@automovie/recovery/photo";
@@ -93,9 +93,20 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
   const [modelError, setModelError] = useState(false);
   const [hair, setHair] = useState<IAutoMovieHumanScalpHair>();
   const scale = photo && photoFaceScale(photo.marks, measurement?.anatomy.stature);
+  const [limits, setLimits] = useState<IPhotoPartOptions["limits"]>();
+  const portrayed: boolean = !!photo?.face;
+  useEffect(() => {
+    if (!portrayed) return;
+    let current = true;
+    // Without the limits every value is offered, and generating the parameters checks it.
+    void import("@automovie/human").then(({ AutoMovieHumanParameters }) => {
+      if (current) setLimits(AutoMovieHumanParameters.limits("head"));
+    }, () => undefined);
+    return () => { current = false; };
+  }, [portrayed]);
   const fit = useMemo(() => photo?.face && useFace
-    ? fitPhotoFace(head.head, photo.face, scale, model)
-    : undefined, [head.head, photo?.face, useFace, scale, model]);
+    ? fitPhotoFace(head.head, photo.face, scale, model, { limits })
+    : undefined, [head.head, photo?.face, useFace, scale, model, limits]);
 
   async function toggleModel(): Promise<void> {
     edit("");

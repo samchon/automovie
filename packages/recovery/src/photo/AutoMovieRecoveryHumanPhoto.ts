@@ -28,35 +28,29 @@ import type { IRecoveryPhotoSharingSpec } from "../internal/human-photo/IRecover
 import type { IRecoveryShapeMetric } from "../internal/human-photo/IRecoveryShapeMetric";
 import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
 import { normalizeRecoveryLandmarkWeights } from "../internal/human-photo/normalizeRecoveryLandmarkWeights";
-import { photoPortraitEvidence } from "../internal/human-photo/photoPortraitEvidence";
 import { prepareRecoveryShapeMetric } from "../internal/human-photo/prepareRecoveryShapeMetric";
 import { projectHumanPhoto } from "../internal/human-photo/projectHumanPhoto";
 import { resolvePhotoParameters } from "../internal/human-photo/resolvePhotoParameters";
 import { validateRecoveryPhotoSharing } from "../internal/human-photo/validateRecoveryPhotoSharing";
 import { comparePhotoMarks } from "../internal/photo-measure/comparePhotoMarks";
 import { readPhotoKnown } from "../internal/photo-measure/readPhotoKnown";
+import { recordPhotoFit } from "../internal/photo-part/recordPhotoFit";
 import { HUMAN_PHOTO_SUBJECT } from "./HUMAN_PHOTO_SUBJECT";
 import type { IPhotoComparison } from "./IPhotoComparison";
+import type { IPhotoFitEvidence } from "./IPhotoFitEvidence";
 import type { IPhotoMarks } from "./IPhotoMarks";
-import type { IPhotoFaceFit, PhotoFaceOmissionReason } from "./fit";
+import type { IPhotoFaceFit } from "./fit";
 
 /** Editable human body measures read from photos. */
 export namespace AutoMovieRecoveryHumanPhoto {
-  /** Local portrait provenance bound to one admitted author document. */
-  export interface IPortraitEvidence {
-    /** Measured scale, assumed baseline width or no usable scale. */
-    scale: "measured" | "assumed" | null;
-    /** Head-relative fields and their projection, correction or omission. */
-    fields: { field: string; source: "projection" | "corrected" | PhotoFaceOmissionReason }[];
-    /** Save separately from the Human document. Contains no images or marks. */
-    document: string;
-  }
+  /** Local portrait provenance by head-relative field, bound to one admitted author document. */
+  export type IPortraitEvidence = IPhotoFitEvidence;
 
   /**
    * Record one portrait fit or reopen its separate local document against
    * the admitted author identity. To carry evidence across an edit, pass
    * the previous admission too. Only unchanged fields survive. Replacing
-   * an assumed reference width invalidates the entire estimate.
+   * an assumed reference width drops every value derived from it.
    * Returns null for a stale or malformed document. The checksum detects
    * mismatches and does not authenticate the author.
    */
@@ -65,7 +59,12 @@ export namespace AutoMovieRecoveryHumanPhoto {
     input: IPhotoFaceFit | string,
     previous?: IAdmission,
   ): Promise<IPortraitEvidence | null> {
-    return photoPortraitEvidence(author, input, previous);
+    function head({ parameters, identity }: IAdmission): IPhotoFitEvidence.ISubject {
+      return { parameters: parameters.head, identity };
+    }
+    return recordPhotoFit(
+      head(author), typeof input === "string" ? input : { fit: input, parameters: input.head }, previous && head(previous),
+    );
   }
 
   /**

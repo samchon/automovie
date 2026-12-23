@@ -1,0 +1,21 @@
+import type { IPhotoPart } from "../../photo/IPhotoPart";
+import type { IPhotoFacePoint } from "../../photo/runtime/structures/IPhotoFacePoint";
+
+/**
+ * Measure the widest gap of a condition in its unit.
+ *
+ * @returns Null when a point is missing or the unit has no length.
+ */
+export function measurePhotoCondition(
+  condition: IPhotoPart.ICondition,
+  places: ReadonlyMap<string, IPhotoFacePoint>,
+): number | null {
+  function distance([from, to]: readonly [string, string]): number {
+    const a: IPhotoFacePoint | undefined = places.get(from);
+    const b: IPhotoFacePoint | undefined = places.get(to);
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : NaN;
+  }
+  const ratio: number = Math.max(0, ...condition.pairs.map(distance)) / distance(condition.unit);
+  // Plain acceptance rejects a missing point, coincident unit points and overflow.
+  return ratio >= 0 && ratio < Infinity ? ratio : null;
+}

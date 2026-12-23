@@ -6,7 +6,7 @@ import { test } from "vitest";
 
 import { fitPhotoFace } from "../../../photo/fit/fitPhotoFace";
 import type { IPhotoFaceFit } from "../../../photo/fit/IPhotoFaceFit";
-import type { IPhotoFaceEstimate } from "../../../photo/fit/IPhotoFaceEstimate";
+import type { IPhotoPartEstimate } from "../../../photo/IPhotoPartEstimate";
 import { HM08_FACE_DESIGN } from "../../photo-training/HM08_FACE_DESIGN";
 import { HM08_FACE_SITES } from "../../photo-training/HM08_FACE_SITES";
 import type { IFaceSample } from "../../photo-training/IFaceSample";
@@ -49,13 +49,13 @@ test("the shipped face projection responds to shape independently of scale and r
   }
   const original: IPhotoFaceFit = fit(10, 0);
   const turned: IPhotoFaceFit = fit(20, 15);
-  const learned: IPhotoFaceEstimate[] = original.estimates.filter(
-    (estimate: IPhotoFaceEstimate): boolean => estimate.learned === true,
+  const learned: IPhotoPartEstimate[] = original.estimates.filter(
+    (estimate: IPhotoPartEstimate): boolean => estimate.learned === true,
   );
   assert.ok(learned.length > 0);
   for (const { field, value } of learned) {
-    const match: IPhotoFaceEstimate | undefined = turned.estimates.find(
-      (estimate: IPhotoFaceEstimate): boolean => estimate.field === field,
+    const match: IPhotoPartEstimate | undefined = turned.estimates.find(
+      (estimate: IPhotoPartEstimate): boolean => estimate.field === field,
     );
     assert.ok(match?.learned && Math.abs(match.value - value) < 1e-9);
   }

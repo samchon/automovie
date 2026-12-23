@@ -1,7 +1,9 @@
 import type { IPhotoFace } from "../../photo/runtime/structures/IPhotoFace";
 import type { IPhotoFacePoint } from "../../photo/runtime/structures/IPhotoFacePoint";
-import { PHOTO_FACE_POSE_BASIS } from "../photo-face/PHOTO_FACE_POSE_BASIS";
+import { HUMAN_PHOTO_FACE } from "../../photo/HUMAN_PHOTO_FACE";
+import { MEDIAPIPE_FACE_SITES } from "../photo-runtime/face-fit/MEDIAPIPE_FACE_SITES";
 import type { IPhotoFaceFixture } from "./IPhotoFaceFixture";
+import { turnPoint } from "./turnPoint";
 
 /**
  * Project a mirror-symmetric face orthographically into a 1000-pixel photo.
@@ -15,7 +17,7 @@ import type { IPhotoFaceFixture } from "./IPhotoFaceFixture";
  */
 export function createPhotoFace(fixture: IPhotoFaceFixture = {}): IPhotoFace {
   const sites: Map<number, readonly [number, number, number]> = new Map();
-  for (const [id, , x, y, z] of PHOTO_FACE_POSE_BASIS) sites.set(id, [x, y, z]);
+  for (const [name, { position }] of Object.entries(HUMAN_PHOTO_FACE.shape)) sites.set(MEDIAPIPE_FACE_SITES[name]![0]!, position);
   function pair(right: number, left: number, x: number, y: number, z: number): void {
     sites.set(right, [-x, y, z]);
     sites.set(left, [x, y, z]);
@@ -46,20 +48,12 @@ export function createPhotoFace(fixture: IPhotoFaceFixture = {}): IPhotoFace {
   }
   for (const [id, site] of Object.entries(fixture.sites ?? {})) sites.set(Number(id), site ?? [NaN, NaN, NaN]);
 
-  const radians: number = Math.PI / 180;
-  const yaw: number = (fixture.yaw ?? 0) * radians;
-  const tilt: number = -(fixture.pitch ?? 0) * radians;
-  const roll: number = (fixture.roll ?? 0) * radians;
   const scale: number = fixture.pixelsPerCentimetre ?? 30;
   const origin: IPhotoFacePoint = fixture.origin ?? { x: 500, y: 500 };
-  // Rz(roll) Rx(tilt) Ry(yaw), then photo rows run down.
-  function project([x, y, z]: readonly [number, number, number]): IPhotoFacePoint {
-    const x1: number = x * Math.cos(yaw) + z * Math.sin(yaw);
-    const z1: number = -x * Math.sin(yaw) + z * Math.cos(yaw);
-    const y2: number = y * Math.cos(tilt) - z1 * Math.sin(tilt);
-    const x3: number = x1 * Math.cos(roll) - y2 * Math.sin(roll);
-    const y3: number = x1 * Math.sin(roll) + y2 * Math.cos(roll);
-    return { x: origin.x + scale * x3, y: origin.y - scale * y3 };
+  // Photo rows run down.
+  function project(site: readonly [number, number, number]): IPhotoFacePoint {
+    const [x, y]: readonly number[] = turnPoint(site, fixture.yaw ?? 0, fixture.pitch ?? 0, fixture.roll ?? 0);
+    return { x: origin.x + scale * x!, y: origin.y - scale * y! };
   }
   const points: IPhotoFacePoint[] = Array.from({ length: 468 },
     (_: unknown, id: number): IPhotoFacePoint => project(sites.get(id) ?? [0, 0, 0]));

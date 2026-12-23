@@ -2,7 +2,7 @@ import type { IPhotoFacePoint } from "../../photo/runtime/structures/IPhotoFaceP
 
 /** A synthetic portrait's pose, placement and site edits. */
 export interface IPhotoFaceFixture {
-  /** Degrees, with IPhotoFacePose's conventions. */
+  /** Degrees, with IPhotoPartPose's conventions. */
   yaw?: number;
   pitch?: number;
   roll?: number;

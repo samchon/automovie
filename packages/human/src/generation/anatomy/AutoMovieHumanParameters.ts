@@ -11,6 +11,7 @@ import type {
 import { admitHumanParameters } from "../../internal/parameter-resolution/admitHumanParameters";
 import { decodeHumanParameters } from "../../internal/parameter-resolution/decodeHumanParameters";
 import { estimateHumanBody } from "../../internal/parameter-resolution/estimateHumanBody";
+import { listHumanParameterLimits } from "../../internal/parameter-resolution/listHumanParameterLimits";
 import { replayHumanParameters } from "../../internal/parameter-resolution/replayHumanParameters";
 import { resolveHumanParameters } from "../../internal/parameter-resolution/resolveHumanParameters";
 import { restoreHumanBodyEstimate } from "../../internal/parameter-resolution/restoreHumanBodyEstimate";
@@ -195,6 +196,19 @@ export namespace AutoMovieHumanParameters {
     parameters: IAutoMovieHumanParameters,
   ): IAutoMovieResult<IAdmission, IAutoMovieHumanError, null> {
     return admitHumanParameters(parameters);
+  }
+
+  /**
+   * List the smallest and largest value that {@link admit} accepts for each
+   * numeric field, in the unit of the field.
+   *
+   * @param group Path of a group, such as `"head"`. Its fields are then named
+   *   from there, such as `"face.mouth.width"`. Omit it for all fields.
+   */
+  export function limits(
+    group: string = "",
+  ): Readonly<Record<string, { readonly minimum: number; readonly maximum: number }>> {
+    return listHumanParameterLimits(group);
   }
 
   /**

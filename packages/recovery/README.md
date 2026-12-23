@@ -114,13 +114,13 @@ async function measurePerson(
 
 Pass `{ head: existingHuman.head }` as the baseline. For each view, return `{ levels: { stature: crownY, floor: floorY }, spans: {} }` and add visible spans such as `chestBreadth: { y, left, right }` on the front or `chestDepth: { y, left, right }` on the side. Omit occluded sites. Supply stature in millimetres or give a view a known reference using `length` in millimetres and `pixels`. Without scale, the report keeps ratios to height and the corresponding metric fields stay absent.
 
-Set `portrait: { index: 0, region: { left, top, width, height } }` to fit the neutral front face. The crop uses whole pixels of the oriented image. Without scale, the fit preserves baseline face width. Perspective, expression and clothing can distort the apparent dimensions. Inspect `face` and `measurement.fields` in memory. The report includes image marks. Keep photos, marks and the report out of saved records.
+Set `portrait: { index: 0, region: { left, top, width, height } }` to fit the neutral front face. The crop uses whole pixels of the oriented image. Without scale, the fit preserves baseline face width. Add `limits: AutoMovieHumanParameters.limits("head")` from `@automovie/human` to keep the baseline for values that a head cannot have. For another face detector, add `sites` with its point numbers by name, as in `MEDIAPIPE_FACE_SITES`. Perspective, expression and clothing can distort the apparent dimensions. Inspect `face` and `measurement.fields` in memory. The report includes image marks. Keep photos, marks and the report out of saved records.
 
 For an existing detector or a non-browser host, pass an `IPhotoReader` in `reader`. Its `read` method receives the blob, optional face crop and abort signal. The caller owns that reader and its resources. With confirmed marks alone, call `measureMarks(views, stature)` to skip detection and asset installation.
 
 To validate a plain or versioned document and inspect resolved defaults, install `@automovie/human` and call `AutoMovieRecoveryHumanPhoto.resolve(json, await import("@automovie/human"))` from the photo entry. The saved parameters include accepted portrait values but omit the list of estimated fields. Review `face` before saving.
 
-For a single portrait fitted with `fitPhotoFace`, call `await AutoMovieRecoveryHumanPhoto.portraitEvidence(value.author, fit)`. Save its `document` separately on the device. It records measured or assumed scale, projected and corrected fields and reasons for omissions. It excludes images, marks, pose and pixel scale. Pass the saved string in place of `fit` after reopening the Human record. A mismatched document returns `null`. To carry evidence through an edit, call `portraitEvidence(edited.author, document, value.author)`. Only unchanged fields retain their sources. Editing the width used as an assumed scale invalidates all dependent estimates.
+For a single portrait fitted with `fitPhotoFace`, call `await AutoMovieRecoveryHumanPhoto.portraitEvidence(value.author, fit)`. Save its `document` separately on the device. It records measured or assumed scale, projected and corrected fields and reasons for omissions. It excludes images, marks, pose and pixel scale. Pass the saved string in place of `fit` after reopening the Human record. A mismatched document returns `null`. To carry evidence through an edit, call `portraitEvidence(edited.author, document, value.author)`. Only unchanged fields retain their sources. Editing the width used as an assumed scale drops every value read at that scale. `recordFit` does the same for the parameters of any other subject.
 
 To estimate missing fields from survey data, pass a proposal with `baseline`, `measurement` and `prior` to `resolve`. Use the recovered `parameters.head` in that baseline to retain the portrait fit. Passing the original head discards the fit.
 
@@ -164,6 +164,30 @@ const quarter = turnPhotoView(car.views.front!, { yaw: 35 });
 - Pass known lengths as the third argument, such as `{ wheelbase: 2700 }`. The measures in `scales` carry the scale to photos that do not show it.
 
 `compareSubject` projects edited measures or a mesh into the same photos. `listPhotoSites` lists what an editor can offer for one angle. People use `HUMAN_PHOTO_SUBJECT` through `measureMarks`, `compareMarks` and `recover`, with the views `front`, `side` and `back` or any rotation.
+
+### Measure a part from a detector's points
+
+`measurePart` measures any rigid part that a detector marks with points, such as a horse's skull or a car's front. The face in `HUMAN_PHOTO_FACE` is one such part. Give each point a name, the places of at least four of them on the part, and the lengths to read:
+
+```ts
+import { measurePart, type IPhotoPart } from "@automovie/recovery/photo";
+
+const lamp: IPhotoPart = {
+  shape: {
+    hub: { position: [0, 0, 60], weight: 1 },
+    left: { position: [90, 0, 0], weight: 1 },
+    right: { position: [-90, 0, 0], weight: 1 },
+    top: { position: [0, 90, 0], weight: 1 },
+  },
+  tiltDegrees: 30,
+  scale: "width",
+  conditions: {},
+  spans: [{ field: "width", from: ["right"], to: ["left"], direction: [1, 0, 0] }],
+};
+const fit = measurePart(lamp, { hub: [0], left: [1], right: [2], top: [3] }, points, { mmPerPixel: 0.5 });
+```
+
+The places turn the part toward the camera, and each length is corrected for its turn. A length tilted out of the picture by more than `tiltDegrees` is left open with the reason `view`.
 
 ### Check the regenerated subject
 

@@ -4,6 +4,7 @@ import { correctFaceSpans } from "./correctFaceSpans";
 import { FACE_SPANS } from "./FACE_SPANS";
 import { faceProjection } from "./faceProjection";
 import type { IFaceModel } from "./IFaceModel";
+import type { IFaceSiteTable } from "./IFaceSiteTable";
 import type { IPoint } from "./IPoint";
 import type { IProjection } from "./IProjection";
 import { MEDIAPIPE_FACE_SITES } from "./MEDIAPIPE_FACE_SITES";
@@ -13,10 +14,11 @@ import { readFaceSites } from "./readFaceSites";
 export function predictFaceFit(
   model: IFaceModel,
   face: IPhotoFace,
+  sites: IFaceSiteTable = MEDIAPIPE_FACE_SITES,
 ): Record<string, number | null> | null {
   const projection: IProjection | null = faceProjection(
     FACE_SPANS,
-    readFaceSites(MEDIAPIPE_FACE_SITES, (index: number): IPoint => {
+    readFaceSites(sites, (index: number): IPoint => {
       const p: IPhotoFacePoint | null | undefined = face.points[index];
       return { x: p?.x ?? NaN, y: p?.y ?? NaN, depth: 0 };
     }),
