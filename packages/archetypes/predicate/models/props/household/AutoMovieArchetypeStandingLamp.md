@@ -14,6 +14,6 @@ Every size is a dimension: the product's come from its maker's pages, and a `spe
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Both kinds stand as tall, as wide and as heavy as IKEA prints. The light lies inside a ring of wall cells and off the wall, in the product and in a specimen of other sizes. The hold spans the free stem. A specimen without any one size is refused, and so are a stem that ends below or above the shade, a shade down on the plate, a shade no wider than the stem and a shade heavier than the lamp. A table lamp without an authored mass is refused. These tests are written and not run.
+Both kinds stand as tall, as wide and as heavy as IKEA prints. The light lies inside a ring of wall cells and off the wall, in the product and in a specimen of other sizes. The hold spans the free stem. A specimen without any one size is refused, and so are a stem that ends below or above the shade, a shade down on the plate, a shade no wider than the stem and a shade heavier than the lamp. A table lamp without an authored mass is refused.
 
-- satisfied: false
+- satisfied: true

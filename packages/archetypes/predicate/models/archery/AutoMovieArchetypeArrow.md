@@ -14,6 +14,6 @@ Drag is declared as a coefficient on the shaft's circular section, and only when
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeArrow.test.ts` places the nock at the origin and the tip at the length, weighs both specimens, and refuses a missing measure, an invalid pinch or drag and an unknown specimen. A case adds a head and feathers and reads their places and the unchanged mass. That case has not run.
+The test `AutoMovieArchetypeArrow.test.ts` places the nock at the origin and the tip at the length, weighs both specimens, and refuses a missing measure, an invalid pinch or drag and an unknown specimen. A case adds a head and feathers and reads their places and the unchanged mass.
 
-- satisfied: false
+- satisfied: true

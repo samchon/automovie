@@ -14,6 +14,6 @@ The barrel is the length less the head, and the radius is half the diameter. A s
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The two-cell and the three-cell torch come out at the length, weight and head diameter their maker prints. The button is drawn where it is pressed. Head, switch and travel follow the author, and each is refused when missing, not positive or outside the barrel, a travel past the axis among them. These tests are written and not run.
+The two-cell and the three-cell torch come out at the length, weight and head diameter their maker prints. The button is drawn where it is pressed. Head, switch and travel follow the author, and each is refused when missing, not positive or outside the barrel, a travel past the axis among them.
 
-- satisfied: false
+- satisfied: true

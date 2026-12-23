@@ -14,6 +14,6 @@ Every size is the author's, except the banded height. That a pressed button or a
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The switch cases press the button by its travel, tilt the rocker either way and find that end in and the other out, and keep both off the wall. They refuse a press beyond the travel, a travel or tilt into the wall, a button below its plate or not round and a rocker mounted out of reach. They are written and not run.
+The switch cases press the button by its travel, tilt the rocker either way and find that end in and the other out, and keep both off the wall. They refuse a press beyond the travel, a travel or tilt into the wall, a button below its plate or not round and a rocker mounted out of reach.
 
-- satisfied: false
+- satisfied: true

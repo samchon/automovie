@@ -14,6 +14,6 @@ The reflecting face is the frame less two rails, and a standing panel the height
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The mirror cases hang the glass's lower edge at 40 inches, exclude all four rails from the face and stand the cheval mirror at its three outside sizes. A measured mirror of each kind takes its author's sizes, and one that is all frame is refused. The cases are written and not run.
+The mirror cases hang the glass's lower edge at 40 inches, exclude all four rails from the face and stand the cheval mirror at its three outside sizes. A measured mirror of each kind takes its author's sizes, and one that is all frame is refused.
 
-- satisfied: false
+- satisfied: true

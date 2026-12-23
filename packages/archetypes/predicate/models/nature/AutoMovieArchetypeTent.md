@@ -14,6 +14,6 @@ Corners are halves of the named sizes, a sheet's upper face lies one `canvas` ab
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The structure cases draw fifty seeds and compare every size with the drawing and with the built sheets, find the jambs at the doors' edges, the lintels at their heights and the inner tent hollow, and refuse an inner tent wider than the outer one. The outdoor and plant cases stand the tent on the ground, find its ridge and set its outer doors at the vestibules' ends. They are written and not run.
+The structure cases draw fifty seeds and compare every size with the drawing and with the built sheets, find the jambs at the doors' edges, the lintels at their heights and the inner tent hollow, and refuse an inner tent wider than the outer one. The outdoor and plant cases stand the tent on the ground, find its ridge and set its outer doors at the vestibules' ends.
 
-- satisfied: false
+- satisfied: true

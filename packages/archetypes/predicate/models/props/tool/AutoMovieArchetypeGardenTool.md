@@ -14,6 +14,6 @@ Every outline is written as authored shares of the kind's banded or given dimens
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The trowel scoops beyond its neck, the opened shears spread to a hand's reach without the blade touching the fixed grip, and the soil ends at the foot of the pot's rim. Grips set as close as they may stand do not meet. Crossed handles, an over-thick pot wall and a measure from another kind are each refused. The cases are written and not run.
+The trowel scoops beyond its neck, the opened shears spread to a hand's reach without the blade touching the fixed grip, and the soil ends at the foot of the pot's rim. Grips set as close as they may stand do not meet. Crossed handles, an over-thick pot wall and a measure from another kind are each refused.
 
-- satisfied: false
+- satisfied: true

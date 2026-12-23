@@ -14,9 +14,9 @@ Every measure is the author's and a dimension of the draw. The post ends half a 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeSeesaw.test.ts` holds this post to the shared model laws for two beam lengths. It refuses a pivot too low for the level beam and a beam shorter than the post is wide. The tests are written and not run.
+The test `AutoMovieArchetypeSeesaw.test.ts` holds this post to the shared model laws for two beam lengths. It refuses a pivot too low for the level beam and a beam shorter than the post is wide.
 
-- satisfied: false
+- satisfied: true
 
 # src/models/architecture/structure/AutoMovieArchetypeSeesaw.ts#AutoMovieArchetypeSeesaw.beam
 
@@ -34,6 +34,6 @@ Every measure is the author's and a dimension of the draw. Seat tops, bar height
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit test seats a rider at each end behind a handle, facing the pivot. The seat case checks how far the front seat lies in from the end and above the beam. A beam so short that its handles would meet, a handle inside its seat and grips that overlap at the post are refused. The tests are written and not run.
+The unit test seats a rider at each end behind a handle, facing the pivot. The seat case checks how far the front seat lies in from the end and above the beam. A beam so short that its handles would meet, a handle inside its seat and grips that overlap at the post are refused.
 
-- satisfied: false
+- satisfied: true

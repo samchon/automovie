@@ -14,9 +14,9 @@ Every measure is the author's and a dimension of the draw. The posts stand an au
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeSwing.test.ts` hangs the chains at the frame's two sockets. It refuses a seat on the ground, over its pivot, too wide for its posts or unable to hang below its chain grips. The tests are written and not run.
+The test `AutoMovieArchetypeSwing.test.ts` hangs the chains at the frame's two sockets. It refuses a seat on the ground, over its pivot, too wide for its posts or unable to hang below its chain grips.
 
-- satisfied: false
+- satisfied: true
 
 # src/models/architecture/structure/AutoMovieArchetypeSwing.ts#AutoMovieArchetypeSwing.seat
 
@@ -34,6 +34,6 @@ Its hanging length is one law, the pivot less the clearance. Everything below is
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The unit test hangs the seat by that length and shows that clearance, depth and grip each change the compiled model. The seat case compares its width and depth with the swing's. The tests are written and not run.
+The unit test hangs the seat by that length and shows that clearance, depth and grip each change the compiled model. The seat case compares its width and depth with the swing's.
 
-- satisfied: false
+- satisfied: true
