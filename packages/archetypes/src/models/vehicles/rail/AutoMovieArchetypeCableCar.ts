@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CABLE_CAR_BUILD } from "../../../internal/cable-car/CABLE_CAR_BUILD";
 import { CABLE_CAR_REFERENCE } from "../../../internal/cable-car/CABLE_CAR_REFERENCE";
 import { CABLE_CAR_UNITS } from "../../../internal/cable-car/CABLE_CAR_UNITS";
 import { createCableCarArchetype } from "../../../internal/cable-car/createCableCarArchetype";
@@ -36,7 +37,8 @@ export namespace AutoMovieArchetypeCableCar {
   /**
    * Places and controls:
    *
-   * - `hanger`: the swing about `X` at the cable, 45 degrees either way.
+   * - `hanger`: the swing about `X` at the cable, as far either way as the build
+   *   gives it.
    * - `frontDoor`: slides toward `+Z` to open; the rear leaf follows.
    * - `rearDoor`: slides toward `-Z` as `frontDoor` opens.
    * - `floor`: where passengers stand.
@@ -72,13 +74,38 @@ export namespace AutoMovieArchetypeCableCar {
     | "seatDepth"
     | "mass";
 
-  /** Source location, optional scene ID and the measurements. */
+  /** How a cable car is made. */
+  export interface IBuild {
+    /** How far the cabin swings to either side along the cable, degrees. */
+    swing: number;
+
+    /** The grip on the cable, in hanger diameters. */
+    grip: IGrip;
+
+    /** Weight of a bench by volume beside the walls: a hollow box of seats. */
+    bench: number;
+  }
+
+  /** The grip, in hanger diameters. */
+  export interface IGrip {
+    width: number;
+    height: number;
+    depth: number;
+  }
+
+  /** The build of a car whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = CABLE_CAR_BUILD;
+
+  /** Source location, optional scene ID, the measurements and the build. */
   export interface IParams extends Record<Dimension, number> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `cableCar`. */
     id?: string;
+
+    /** What the car is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
   }
 
   /** Units of every measurement. */

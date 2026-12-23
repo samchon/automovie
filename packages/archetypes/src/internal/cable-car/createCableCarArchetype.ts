@@ -8,18 +8,10 @@ import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { CABLE_CAR_BUILD } from "./CABLE_CAR_BUILD";
 import { CABLE_CAR_UNITS } from "./CABLE_CAR_UNITS";
 
 type Dimension = AutoMovieArchetypeCableCar.Dimension;
-
-/** Authored swing along the cable, degrees to either side. */
-const SWING: number = 45;
-
-/** Authored size of the grip on the cable, in hanger diameters. */
-const GRIP = { width: 1.6, height: 1.4, depth: 4 } as const;
-
-/** Authored weight of a bench beside the walls: a hollow box of seats. */
-const BENCH_DENSITY: number = 0.15;
 
 const PAINT: string = "#c23b2c";
 const FRAME: string = "#d9dcdf";
@@ -42,7 +34,8 @@ export function createCableCarArchetype(
   params: AutoMovieArchetypeCableCar.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeCableCar.Affordance, Dimension> {
-  const { location, id, ...fixed } = params;
+  const { location, id, build, ...fixed } = params;
+  const { swing, grip, bench } = { ...CABLE_CAR_BUILD, ...build };
   const hangerLength = { dimension: "hangerLength" } as const;
   const hangerDiameter = { dimension: "hangerDiameter" } as const;
   const cabinLength = { dimension: "cabinLength" } as const;
@@ -134,9 +127,9 @@ export function createCableCarArchetype(
     parts: [
       boxPart<Dimension>(
         "grip",
-        scaled(GRIP.width, hangerDiameter),
-        scaled(GRIP.height, hangerDiameter),
-        scaled(GRIP.depth, hangerDiameter),
+        scaled(grip.width, hangerDiameter),
+        scaled(grip.height, hangerDiameter),
+        scaled(grip.depth, hangerDiameter),
         "#3a3f45",
       ),
       rodPart<Dimension>(
@@ -183,7 +176,7 @@ export function createCableCarArchetype(
           seatDepth,
           "#6b4a35",
         ),
-        density: BENCH_DENSITY,
+        density: bench,
       })),
     ],
     connections: [
@@ -258,8 +251,8 @@ export function createCableCarArchetype(
           part: null,
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: SWING,
-        reverse: SWING,
+        travel: swing,
+        reverse: swing,
         carries: cabin,
       },
       {
