@@ -4,9 +4,14 @@ import type { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/Aut
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
+/** An authored tilt and rise of a cartridge's blades, and their number. */
+const PIVOT: number = 40;
+const BLADE_RISE: number = 0.0003;
+const BLADES: number = 3;
+
 /**
  * A razor lying along `+Z` from its butt on a round handle, the cartridge's
- * shaving face up.
+ * shaving face up. The cartridge tilts back about its near lower edge.
  */
 export function createShavingRazorArchetype(
   params: AutoMovieArchetypeShavingRazor.IParams,
@@ -23,10 +28,12 @@ export function createShavingRazorArchetype(
   const headWidth = { dimension: "headWidth" } as const;
   const handle = { operator: "-", left: length, right: headLength } as const;
   const radius = { operator: "*", left: 0.5, right: width } as const;
+  const bladeRise = { dimension: "bladeRise" } as const;
+  const blades: number = params.blades ?? BLADES;
   return {
     type: "model", location: params.location, id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.razor,
-    draw: drawCareItem("razor", params, seed),
+    draw: drawCareItem("razor", { pivot: PIVOT, bladeRise: BLADE_RISE, ...params }, seed),
     parts: [
       {
         id: "handle",
@@ -49,10 +56,48 @@ export function createShavingRazorArchetype(
           height: headHeight,
           depth: headLength,
         },
-        color: "#b9bcc0",
+        color: "#2c2f33",
+      },
+      {
+        id: "blade",
+        shape: {
+          type: "box",
+          width: { operator: "*", left: 0.92, right: headWidth },
+          height: bladeRise,
+          depth: { operator: "*", left: 0.05, right: headLength },
+        },
+        color: "#d5d9dd",
+      },
+    ],
+    repeats: [
+      {
+        parts: ["blade"],
+        at: { part: "head", align: { y: "max" } },
+        course: {
+          type: "line", along: "z", align: "center", space: "around",
+          length: { operator: "*", left: 0.7, right: headLength },
+        },
+        count: blades,
+      },
+    ],
+    joints: [
+      {
+        // @todo Waits for the engine to drive a joint by a spring. Then the
+        //   cartridge returns by itself when the skin leaves it.
+        id: "pivot",
+        kind: "hinge",
+        at: {
+          part: "head",
+          align: { y: "min", z: "min" },
+          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        travel: { dimension: "pivot" },
+        carries: ["head", ...Array.from({ length: blades }, (_, index) => `blade-${index}`)],
+        rides: null,
       },
     ],
     connections: [
+      { parent: { part: null }, child: { part: "blade", align: { y: "min" } } },
       {
         parent: { part: null, offset: { z: length } },
         child: { part: "head", align: { y: "min", z: "max" } },
@@ -76,7 +121,8 @@ export function createShavingRazorArchetype(
         id: "face",
         kind: "surface",
         direction: "normal",
-        at: { part: "head", align: { y: "max" } },
+        // At the blades' edges, which stand out of the cartridge.
+        at: { part: "head", align: { y: "max" }, offset: { y: bladeRise } },
         width: headWidth,
         depth: headLength,
       },

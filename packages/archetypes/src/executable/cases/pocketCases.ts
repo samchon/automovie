@@ -64,6 +64,19 @@ function placed(
   };
 }
 
+/** A brush whose author chose its bristles. */
+function ownToothbrush(change: Partial<AutoMovieArchetypeToothbrush.IParams>) {
+  return AutoMovieArchetypeToothbrush.create({
+    location: { file: "src/executable/cases/pocketCases.ts", line: 72, column: 10 },
+    ...CARE_INPUTS.toothbrush,
+    length: 0.16,
+    width: 0.013,
+    bristleHeight: 0.012,
+    tuftGap: 0.0015,
+    ...change,
+  });
+}
+
 /** A brass table lighter of an author's sizes. */
 function ownLighter(change: Partial<AutoMovieArchetypeLighter.IParams>) {
   return AutoMovieArchetypeLighter.create({
@@ -316,6 +329,31 @@ export const pocketCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeToothbrush.create({ location: { file: "src/executable/cases/pocketCases.ts", line: 117, column: 19 }, ...CARE_INPUTS.toothbrush }, 1),
     promises: [RESTING, spans("z", "length"), spans("x", "width")],
   },
+  "pocket-toothbrush-with-long-bristles": {
+    create: () => ownToothbrush({}),
+    promises: [
+      RESTING,
+      spans("z", "length"),
+      spans("y", "bristleHeight", ["tuftMiddle-0"]),
+      {
+        name: "water runs between two tufts of a row",
+        each: "tuftMiddle-",
+        read: { type: "gap", from: ["$"], to: ["$next"] },
+        least: { read: { type: "dimension", id: "tuftGap" }, plus: -1e-6 },
+      },
+      {
+        name: "the rows stand apart",
+        read: { type: "gap", from: ["tuftMiddle-0"], to: ["tuftLeft-0"] },
+        least: 0.0005,
+      },
+    ],
+  },
+  ...refusalCases(ownToothbrush, {
+    "pocket-toothbrush-without-a-head-plate-refused": [
+      { bristleHeight: 0.02 },
+      "Value outside The bristles stand on a head plate.",
+    ],
+  }),
   "pocket-bugle": {
     create: () =>
       AutoMovieArchetypeBugle.create({

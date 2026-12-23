@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeInfant {
    * toward the head and `+Z` out of the face. `seat` is where a hand takes the
    * bundle from below; `nape` and `back` are the support sites behind the neck
    * and the back, facing `-Z`; `mouth` is the teat's place, facing `+Z`; `head`
-   * the head's centre.
+   * the head's centre. The head falls back by `neck`.
    *
    * @param params Measured prop, including the head in the total mass.
    * @param seed Optional draw identity. All measurements are supplied.
@@ -42,19 +42,38 @@ export namespace AutoMovieArchetypeInfant {
    * - `nape`: the support behind the neck, at the top of the body on its `-Z`
    *   side, a full-width surface whose `+Y` points out along `-Z`, where a hand
    *   cradles the neck.
-   * - `back`: the support behind the back, 55% of the way up the body on its `-Z`
-   *   side, a full-width surface whose `+Y` points out along `-Z`.
+   * - `back`: the support behind the back, the share `back` of the way up the body
+   *   on its `-Z` side, a full-width surface whose `+Y` points out along `-Z`.
    * - `mouth`: the mouth on the face, a socket whose `+Y` points out along `+Z`,
    *   where a bottle's teat goes.
    * - `head`: the head's centre, an unrotated socket.
+   * - `neck`: the hinge at the nape about which the head falls back, its travel the
+   *   dimension `neck`.
    */
-  export type Affordance = "seat" | "nape" | "back" | "mouth" | "head";
+  export type Affordance = "seat" | "nape" | "back" | "mouth" | "head" | "neck";
 
-  /** Crown-to-seat length, head diameter and bundle spans in metres, total and head masses in kilograms. */
-  export type Dimension = "length" | "head" | "width" | "depth" | "mass" | "headMass";
+  /**
+   * Crown-to-seat length, head diameter and bundle spans in metres, total and
+   * head masses in kilograms, the `back` support's share up the bundle and the
+   * degrees the head falls back by `neck`.
+   */
+  export type Dimension =
+    | "length"
+    | "head"
+    | "width"
+    | "depth"
+    | "mass"
+    | "headMass"
+    | "back"
+    | "neck";
 
-  /** Scene identity and fixed dimensions. */
-  export interface IParams extends Record<Dimension, number> {
+  /**
+   * Scene identity and fixed dimensions. The back is held at 0.55 of the bundle
+   * and the head falls back 45 degrees unless the author states others.
+   */
+  export interface IParams
+    extends Record<Exclude<Dimension, "back" | "neck">, number>,
+      Partial<Record<"back" | "neck", number>> {
     location: IAutoMovieCompilerLocation;
     /** Scene subject id. */
     id?: string;

@@ -53,6 +53,33 @@ describe("AutoMovieArchetypeCleaning", (): void => {
     }
   });
 
+  test("gives a sponge only where its squeeze is measured", (): void => {
+    const squeeze = {
+      type: "squeeze",
+      area: 0.002,
+      readings: [{ load: 10, depth: 0.008 }],
+      greatest: 0.013,
+      source: "Authored for this test.",
+    } as const;
+    for (const given of [undefined, squeeze]) {
+      const publication = requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeCleaning.create({
+            location: LOCATION,
+            ...ACCESSORY_INPUTS.cleaning.sponge,
+            squeeze: given,
+          }),
+        ),
+      );
+      assert.deepEqual(
+        requireArchetypeFixture(
+          compiler.model.product(publication, { type: "yields" }),
+        ),
+        given === undefined ? {} : { sponge: given },
+      );
+    }
+  });
+
   test("pinches a cloth and squeezes a sponge through its thickness at mid-height", (): void => {
     for (const [kind, grip] of [
       ["cloth", "precision"],

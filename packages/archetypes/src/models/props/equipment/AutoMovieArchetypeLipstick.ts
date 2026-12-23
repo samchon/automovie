@@ -7,8 +7,10 @@ export namespace AutoMovieArchetypeLipstick {
   /**
    * Build a horizontal lipstick case with its exposed bullet facing `+Z`.
    *
-   * The case starts at Z zero. The bullet extends beyond the measured case and
-   * its tip is the axial `face`.
+   * The case starts at Z zero with the ring that turns the bullet. The bullet
+   * extends beyond the measured case and its tip is the axial `face`; turning
+   * `twist` through its travel draws it down into the case. A stated `capLength`
+   * adds a cap over the bullet, which slides off by `cap`.
    *
    * @param params Source and specimen measurements in metres, kilograms and degrees.
    * @param seed Optional stream for catalogue choices and tube length.
@@ -25,16 +27,33 @@ export namespace AutoMovieArchetypeLipstick {
   }
 
   /**
-   * Precision `grip` across the case and axial `face` at the exposed bullet
-   * tip.
+   * Precision `grip` across the case, axial `face` at the exposed bullet tip, the
+   * ring `twist` that leads the slider `bullet`, and a stated cap's slider `cap`
+   * with its hold `capGrip`.
    */
-  export type Affordance = "face" | "grip";
+  export type Affordance =
+    | "face"
+    | "grip"
+    | "twist"
+    | "bullet"
+    | "cap"
+    | "capGrip";
 
   /**
    * Overall length and case diameter as `width` in metres. Mass is in
    * kilograms.
    */
-  export type Dimension = "mass" | "exposure" | "tipDiameter" | "caseLength" | "width" | "length";
+  export type Dimension =
+    | "mass"
+    | "exposure"
+    | "tipDiameter"
+    | "caseLength"
+    | "width"
+    | "length"
+    | "baseLength"
+    | "bore"
+    | "turn"
+    | "capLength";
   /** Measured inputs for the selected specimen. */
   export interface IParams {
     location: IAutoMovieCompilerLocation;
@@ -42,5 +61,14 @@ export namespace AutoMovieArchetypeLipstick {
     mass: number;
     exposure: number;
     tipDiameter: number;
+    /** Length and diameter of the case; the cited lipstick's when absent. */
+    caseLength?: number;
+    width?: number;
+    /** Length of the turning ring, less than the case; 0.35 of it when absent. */
+    baseLength?: number;
+    /** Degrees from the bullet out to the bullet in; one turn when absent. */
+    turn?: number;
+    /** Length of the cap, no less than the exposure; no cap when absent. */
+    capLength?: number;
   }
 }

@@ -2,6 +2,8 @@ import { CARE_INPUTS } from "../../../executable/cases/internal/CARE_INPUTS";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
 import { prepareStationery, stationerySite } from "../../../internal/test/archetypes/prepareStationery";
 import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
@@ -31,5 +33,25 @@ describe("AutoMovieArchetypeSqueezeTube", (): void => {
     assert.ok(Math.abs((grip.length ?? 0) - body.size) <= 1e-12);
     assert.ok(Math.abs(grip.frame.translation.z - body.size / 2) <= 1e-12);
     assert.equal(grip.aperture, 0.025);
+  });
+
+  test("builds an author's own tube, whose barrel gives only where it was measured", (): void => {
+    const squeeze = {
+      type: "squeeze", area: 0.0003, readings: [{ load: 8, depth: 0.006 }], greatest: 0.014,
+      source: "Authored for this test.",
+    } as const;
+    for (const given of [undefined, squeeze]) {
+      const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeSqueezeTube.create({
+        location: { file: "src/models/props/container/AutoMovieArchetypeSqueezeTube.test.ts", line: 47, column: 79 },
+        ...CARE_INPUTS.tube, length: 0.21, width: 0.045, capDiameter: 0.03, squeeze: given,
+      })));
+      const reader = requireArchetypeFixture(compiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
+      assert.ok(Math.abs(archetypeExtent(reader, "z").size - 0.21) <= 1e-12, "length");
+      assert.ok(Math.abs(archetypeExtent(reader, "x", ["body"]).size - 0.045) <= 1e-12, "width");
+      assert.deepEqual(
+        requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
+        given === undefined ? {} : { body: given },
+      );
+    }
   });
 });

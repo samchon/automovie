@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The tissue is one stiff flat sheet that will not crumple or hang. A blanket or handkerchief family declares cloth that drapes; this one offers only a pinch and a face.
+The tissue is one flat piece with a pinch and a face. Given a measured paper it is a limp sheet held at the pinch, which the compiler hangs; without one it lies stiff.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -14,6 +14,6 @@ Length, width, thickness and mass are all required and go straight into the shee
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests cover the whole upper side with the face, pinch through the middle, and keep the recorded sheet size.
+A test covers the whole upper side with the face and pinches through the middle. Another takes three sizes and weights, and `limpProps.test.ts` finds the sheet only where its paper is given; those two have not run.
 
 - satisfied: false

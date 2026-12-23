@@ -149,6 +149,31 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
     },
     kind: "cloth",
   }),
+  "dish-cleaning-cloth-of-an-own-size": wiper({
+    location: { file: "src/executable/cases/dishCases.ts", line: 153, column: 48 },
+    kind: "cloth",
+    width: 0.3,
+    length: 0.2,
+    thickness: 0.006,
+    mass: 0.03,
+  }),
+  "dish-cleaning-sponge-of-an-own-size": wiper({
+    location: { file: "src/executable/cases/dishCases.ts", line: 161, column: 49 },
+    kind: "sponge",
+    width: 0.1,
+    length: 0.16,
+    thickness: 0.05,
+    mass: 0.02,
+  }),
+  "dish-cleaning-cloth-without-width-refused": {
+    create: () =>
+      AutoMovieArchetypeCleaning.create({
+        location: { file: "src/executable/cases/dishCases.ts", line: 171, column: 7 },
+        kind: "cloth",
+        width: 0,
+      }),
+    refused: "Value outside The object has a width.",
+  },
   "dish-cleaning-sponge": wiper({
     location: {
       file: "src/executable/cases/dishCases.ts",

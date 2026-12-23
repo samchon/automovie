@@ -1,30 +1,49 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
+type Dimension = AutoMovieArchetypeCareItem.Dimension;
+
+/** The rows of tufts and how far each stands to `+X`, in shares of the width. */
+const ROWS = [
+  ["tuftRight", -0.32],
+  ["tuftMiddle", 0],
+  ["tuftLeft", 0.32],
+] as const;
+
+/** A tuft's thickness in shares of the width, which keeps the rows apart. */
+const TUFT: number = 0.25;
 
 /**
  * A toothbrush lying along `+Z`: a round handle from its butt and, as wide as
- * the handle, the bristle head that ends it.
+ * the handle, the head that ends it with three rows of tufts standing up.
  */
 export function createToothbrushArchetype(
   params: AutoMovieArchetypeToothbrush.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeToothbrush.Affordance,
-  AutoMovieArchetypeCareItem.Dimension
+  Dimension
 > {
-  const length = { dimension: "length" } as const;
-  const width = { dimension: "width" } as const;
-  const mass = { dimension: "mass" } as const;
-  const headLength = { dimension: "headLength" } as const;
-  const headHeight = { dimension: "headHeight" } as const;
-  const neck = { operator: "-", left: length, right: headLength } as const;
-  const radius = { operator: "*", left: 0.5, right: width } as const;
+  const width = quantity<Dimension>("width");
+  const length = quantity<Dimension>("length");
+  const headLength = quantity<Dimension>("headLength");
+  const bristleHeight = quantity<Dimension>("bristleHeight");
+  const neck = difference<Dimension>(length, headLength);
+  const radius = scaled<Dimension>(0.5, width);
+  const tuft = scaled<Dimension>(TUFT, width);
+  const { squeeze } = params;
   return {
-    type: "model", location: params.location, id: params.id ?? "careItem",
+    type: "model",
+    location: params.location,
+    id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.toothbrush,
     draw: drawCareItem("toothbrush", params, seed),
     parts: [
@@ -40,15 +59,49 @@ export function createToothbrushArchetype(
       },
       {
         id: "head",
-        shape: { type: "box", width, height: headHeight, depth: headLength },
-        color: "#eef2f5",
+        shape: {
+          type: "box",
+          width,
+          height: difference(quantity("headHeight"), bristleHeight),
+          depth: headLength,
+        },
+        color: "#3f8fc4",
       },
+      ...ROWS.map(([id]) => ({
+        id,
+        shape: {
+          type: "cylinder" as const,
+          radius: scaled<Dimension>(0.5, tuft),
+          height: bristleHeight,
+        },
+        color: "#eef2f5",
+        ...(squeeze === undefined ? {} : { yields: squeeze }),
+      })),
     ],
+    repeats: ROWS.map(([id, across]) => ({
+      parts: [id],
+      at: {
+        part: "head",
+        align: { y: "max" as const },
+        offset: { x: scaled<Dimension>(across, width) },
+      },
+      course: {
+        type: "line" as const,
+        along: "z" as const,
+        align: "center" as const,
+        length: difference<Dimension>(headLength, tuft),
+      },
+      spacing: { least: sum<Dimension>(tuft, quantity("tuftGap")) },
+    })),
     connections: [
       {
         parent: { part: null, offset: { z: length } },
         child: { part: "head", align: { y: "min", z: "max" } },
       },
+      ...ROWS.map(([id]) => ({
+        parent: { part: null },
+        child: { part: id, align: { y: "min" as const } },
+      })),
     ],
     sites: [
       {
@@ -68,11 +121,19 @@ export function createToothbrushArchetype(
         id: "face",
         kind: "surface",
         direction: "normal",
-        at: { part: "head", align: { y: "max" } },
+        at: {
+          part: "head",
+          align: { y: "max" },
+          offset: { y: bristleHeight },
+        },
         width,
         depth: headLength,
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: quantity("mass"),
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

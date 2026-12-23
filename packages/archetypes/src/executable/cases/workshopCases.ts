@@ -20,6 +20,38 @@ import { AutoMovieArchetypeTool } from "../../models/props/tool/AutoMovieArchety
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { refusalCases } from "./internal/refusalCases";
+import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
+
+/** A five-bladed razor no maker's record lists. */
+function ownRazor(change: Partial<AutoMovieArchetypeShavingRazor.IParams>) {
+  return AutoMovieArchetypeShavingRazor.create({
+    location: { file: "src/executable/cases/workshopCases.ts", line: 26, column: 10 },
+    ...CARE_INPUTS.razor,
+    length: 0.145,
+    mass: 0.05,
+    headWidth: 0.046,
+    pivot: 30,
+    blades: 5,
+    ...change,
+  });
+}
+
+/** A larger infant whose head falls back past its nape. */
+function ownInfant(change: Partial<AutoMovieArchetypeInfant.IParams>) {
+  return AutoMovieArchetypeInfant.create({
+    location: { file: "src/executable/cases/workshopCases.ts", line: 40, column: 10 },
+    length: 0.55,
+    head: 0.14,
+    width: 0.17,
+    depth: 0.12,
+    mass: 5.5,
+    headMass: 1.3,
+    back: 0.7,
+    neck: 60,
+    ...change,
+  });
+}
 
 /** The potter's wheel with some sizes of its author's. */
 function potteryWheel(fixed: Partial<AutoMovieArchetypePotteryWheel.ISize>) {
@@ -441,6 +473,42 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeLongTool.create(LONG_TOOL_INPUTS.broom, 1),
     promises: [RESTING, spans("y", "length")],
   },
+  "workshop-shaving-razor-of-an-own-size-tilted": {
+    create: () => ownRazor({}),
+    state: travelEndState("pivot"),
+    promises: [
+      spans("x", "headWidth", ["head"]),
+      travelPromise("pivot"),
+      {
+        name: "the blades tilt back by the stated angle",
+        read: { type: "angle", from: { site: "face", axis: "y" }, to: "y" },
+        equals: { read: { type: "dimension", id: "pivot" } },
+        within: 1e-6,
+      },
+      {
+        name: "five blades lie one behind the other",
+        each: "blade-",
+        read: { type: "gap", from: ["$"], to: ["$next"] },
+        least: 0.0005,
+      },
+      {
+        name: "the fifth blade is there",
+        read: { type: "extent", along: "x", parts: ["blade-4"] },
+        equals: { read: { type: "dimension", id: "headWidth" }, times: 0.92 },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownRazor, {
+    "workshop-shaving-razor-turning-over-refused": [
+      { pivot: 120 },
+      "Value outside The cartridge tilts back on the handle.",
+    ],
+    "workshop-shaving-razor-without-a-handle-refused": [
+      { headLength: 0.15 },
+      "Value outside The head leaves a positive handle length.",
+    ],
+  }),
   "workshop-shaving-razor": {
     create: () => AutoMovieArchetypeShavingRazor.create({ location: { file: "src/executable/cases/workshopCases.ts", line: 262, column: 19 }, ...CARE_INPUTS.razor, model: "edwinJagger" }),
     promises: [
@@ -523,4 +591,46 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
       spans("x", "head", ["head"]),
     ],
   },
+  "workshop-swaddled-infant-with-its-head-fallen-back": {
+    create: () => ownInfant({}),
+    state: travelEndState("neck"),
+    promises: [
+      travelPromise("neck"),
+      {
+        name: "the face turns up as the head falls back",
+        read: { type: "angle", from: { site: "mouth", axis: "y" }, to: "y" },
+        equals: { read: { type: "dimension", id: "neck" }, times: -1, plus: 90 },
+        within: 1e-6,
+      },
+      {
+        name: "the crown falls behind the nape's hand",
+        read: { type: "distance", from: { site: "nape" }, to: { site: "head" }, along: "z" },
+        most: 0,
+      },
+      {
+        name: "the hand on the back lies where it is stated",
+        read: {
+          type: "distance",
+          from: { parts: ["bundle"], align: { y: "min" } },
+          to: { site: "back" },
+          along: "y",
+        },
+        equals: {
+          read: { type: "extent", along: "y", parts: ["bundle"] },
+          times: 0.7,
+        },
+        within: 1e-9,
+      },
+    ],
+  },
+  ...refusalCases(ownInfant, {
+    "workshop-swaddled-infant-held-above-its-back-refused": [
+      { back: 1.1 },
+      "Value outside The hand lies on the bundle's back.",
+    ],
+    "workshop-swaddled-infant-with-a-broken-neck-refused": [
+      { neck: 120 },
+      "Value outside The head falls back until the neck ends it.",
+    ],
+  }),
 };

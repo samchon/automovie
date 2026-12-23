@@ -3,9 +3,14 @@ import type { AutoMovieArchetypeInfant } from "../../models/props/equipment/Auto
 import { INFANT_UNITS } from "./INFANT_UNITS";
 
 
+/** An authored place of the supporting hand up the back, and how far a head falls. */
+const BACK: number = 0.55;
+const NECK: number = 45;
+
 /**
  * A swaddled infant: a coarse bundle with a head, carried as a prop. Its seat
- * is the origin, the body runs up `+Y` and the face looks along `+Z`.
+ * is the origin, the body runs up `+Y` and the face looks along `+Z`. The head
+ * falls back about the nape when no hand is there.
  */
 export function createInfantArchetype(
   params: AutoMovieArchetypeInfant.IParams,
@@ -21,7 +26,7 @@ export function createInfantArchetype(
   const headMass = { dimension: "headMass" } as const;
   const length = { dimension: "length" } as const;
   const body = { operator: "-", left: length, right: head } as const;
-  const back = { operator: "*", left: 0.55, right: body } as const;
+  const back = { operator: "*", left: { dimension: "back" }, right: body } as const;
   const radius = { operator: "*", left: 0.5, right: head } as const;
   const behind = {
     out: { x: 0, y: 0, z: -1 },
@@ -39,12 +44,14 @@ export function createInfantArchetype(
     draw: {
       family: "infant",
       units: INFANT_UNITS,
-      fixed: params,
+      fixed: { back: BACK, neck: NECK, ...params },
       seed,
       limits: {
         width: span, depth: span, length: span,
         head: { ...span, maximum: "length", open: "both", source: "The head leaves a positive bundle length." },
         mass: { ...span, unit: "kg", source: "Complete prop on the scale." },
+        back: { ...span, unit: "", maximum: 1, source: "The hand lies on the bundle's back." },
+        neck: { ...span, unit: "degrees", maximum: 90, source: "The head falls back until the neck ends it." },
         headMass: {
           ...span, unit: "kg", maximum: "mass", open: "both",
           source: "The head and the wrapped body each carry positive mass.",
@@ -73,6 +80,21 @@ export function createInfantArchetype(
       {
         parent: { part: "bundle", align: { y: "max" } },
         child: { part: "head", align: { y: "min" } },
+      },
+    ],
+    joints: [
+      {
+        // About the nape, so the head leaves the bundle's top as it falls back.
+        id: "neck",
+        kind: "hinge",
+        at: {
+          part: "bundle",
+          align: { y: "max", z: "min" },
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        travel: { dimension: "neck" },
+        carries: ["head"],
+        rides: null,
       },
     ],
     sites: [

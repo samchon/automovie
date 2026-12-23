@@ -14,4 +14,6 @@ export const GROOMING_PROP_DRAW_UNITS: Readonly<
   headLength: "m", headHeight: "m", headWidth: "m",
   caseLength: "m", exposure: "m", tipDiameter: "m",
   toothHeight: "m", toothWidth: "m", toothGap: "m", toothThickness: "m",
+  baseLength: "m", bore: "m", turn: "degrees", pivot: "degrees", bladeRise: "m",
+  bristleHeight: "m", tuftGap: "m",
 };

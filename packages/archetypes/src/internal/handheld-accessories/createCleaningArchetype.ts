@@ -5,6 +5,8 @@ import type {
 
 import type { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
 import { authoredLimit } from "../authored-measures/authoredLimit";
+import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { sheetOf } from "../yielding-parts/sheetOf";
 import { CLEANING_BANDS } from "./CLEANING_BANDS";
 import { CLEANING_UNITS } from "./CLEANING_UNITS";
 
@@ -16,6 +18,16 @@ export function createCleaningArchetype(
   AutoMovieArchetypeCleaning.Affordance,
   AutoMovieArchetypeCleaning.Dimension
 > {
+  const cloth = statedOrPublished<AutoMovieArchetypeCleaning.Dimension>(
+    CLEANING_BANDS.cloth,
+    CLEANING_UNITS,
+    params,
+  );
+  const sponge = statedOrPublished<AutoMovieArchetypeCleaning.Dimension>(
+    CLEANING_BANDS.sponge,
+    CLEANING_UNITS,
+    params,
+  );
   const draw: IAutoMovieModelDraw<
     AutoMovieArchetypeCleaning.Dimension,
     { kind: AutoMovieArchetypeCleaning.Kind }
@@ -28,17 +40,20 @@ export function createCleaningArchetype(
       kind: {
         value: params.kind,
         options: {
-          cloth: { bands: CLEANING_BANDS.cloth },
+          cloth,
           sponge: {
-            bands: CLEANING_BANDS.sponge,
-            limits: { mass: authoredLimit("kg", "Measured sponge mass") },
+            bands: sponge.bands,
+            limits: {
+              ...sponge.limits,
+              mass: authoredLimit("kg", "Measured sponge mass"),
+            },
           },
         },
       },
     },
   };
   const { kind } = params;
-  const cloth: boolean = kind === "cloth";
+  const folded: boolean = kind === "cloth";
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
   const thickness = { dimension: "thickness" } as const;
@@ -52,7 +67,12 @@ export function createCleaningArchetype(
       {
         id: kind,
         shape: { type: "box", width, height: thickness, depth: length },
-        color: cloth ? "#4f86c6" : "#f2d24b",
+        color: folded ? "#4f86c6" : "#f2d24b",
+        ...(params.kind === "cloth"
+          ? sheetOf(params.sheet, "z", ["grip"])
+          : params.squeeze === undefined
+            ? {}
+            : { yields: params.squeeze }),
       },
     ],
     connections: [
@@ -64,7 +84,7 @@ export function createCleaningArchetype(
         kind: "handle",
         symmetry: "none",
         at: { part: kind },
-        grip: cloth ? "precision" : "power",
+        grip: folded ? "precision" : "power",
         aperture: thickness,
       },
       {
@@ -82,7 +102,7 @@ export function createCleaningArchetype(
     ],
     physics: {
       mass: { dimension: "mass" },
-      material: cloth ? "fabric" : "foam",
+      material: folded ? "fabric" : "foam",
     },
   };
 }

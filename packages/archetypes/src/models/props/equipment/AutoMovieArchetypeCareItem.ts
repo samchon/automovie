@@ -69,8 +69,10 @@ export namespace AutoMovieArchetypeCareItem {
    * - `face`: the working face: a tissue's wiping face up, a comb's teeth down, a
    *   toothbrush's bristles up, a razor's cartridge up, a lipstick bullet's tip
    *   along its axis, or a tube's nozzle along its axis.
-   * - `cap`: a tube's cap, a control with measured opening travel; only the tube has
-   *   it.
+   * - `cap`: a tube's cap, a control with measured opening travel, or a lipstick's,
+   *   which slides off, held at `capGrip`.
+   * - `twist`: the ring at a lipstick's end, which turns its `bullet` in.
+   * - `pivot`: a razor's cartridge, which tilts under the skin's push.
    */
   export type Affordance = GroomingPropDrawAffordance;
 

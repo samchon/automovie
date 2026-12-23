@@ -10,6 +10,9 @@ import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMov
 import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
 import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
+import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
+import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
+import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
@@ -79,6 +82,28 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
     parts: ["strap"],
     along: "x",
     held: ["buckle"],
+  },
+  tissue: {
+    create: (sheet) =>
+      AutoMovieArchetypeTissue.create({
+        location: { file: FILE, line: 84, column: 7 },
+        ...CARE_INPUTS.tissue,
+        sheet,
+      }),
+    parts: ["sheet"],
+    along: "z",
+    held: ["grip"],
+  },
+  "cleaning cloth": {
+    create: (sheet) =>
+      AutoMovieArchetypeCleaning.create({
+        location: { file: FILE, line: 95, column: 7 },
+        kind: "cloth",
+        sheet,
+      }),
+    parts: ["cloth"],
+    along: "z",
+    held: ["grip"],
   },
   "playing card": {
     create: (sheet) =>

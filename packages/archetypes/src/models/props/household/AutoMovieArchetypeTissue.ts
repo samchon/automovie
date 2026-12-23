@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet } from "@automovie/interface";
 import { createTissueArchetype } from "../../../internal/handheld-accessories/createTissueArchetype";
 import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";
 
@@ -40,5 +40,7 @@ export namespace AutoMovieArchetypeTissue {
     width: number;
     thickness: number;
     mass: number;
+    /** What was measured of the paper; absent, the tissue lies stiff. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 }

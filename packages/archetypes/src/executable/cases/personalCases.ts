@@ -23,6 +23,7 @@ import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovie
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { refusalCases } from "./internal/refusalCases";
 import { travelEndState } from "./internal/travelEndState";
+import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 
@@ -99,6 +100,21 @@ const CLIP_ON_BOARD: readonly IArchetypePromise[] = [
     least: 0.001,
   },
 ];
+
+/** A slim lipstick of an author's sizes. */
+function ownLipstick(change: Partial<AutoMovieArchetypeLipstick.IParams>) {
+  return AutoMovieArchetypeLipstick.create({
+    location: { file: "src/executable/cases/personalCases.ts", line: 120, column: 10 },
+    ...CARE_INPUTS.lipstick,
+    tipDiameter: 0.011,
+    exposure: 0.018,
+    width: 0.018,
+    caseLength: 0.08,
+    baseLength: 0.025,
+    turn: 540,
+    ...change,
+  });
+}
 
 /** A thumb comes up through the palette. */
 const THUMB_PASSES: IArchetypePromise = {
@@ -281,6 +297,78 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeLipstick.create({ location: { file: "src/executable/cases/personalCases.ts", line: 163, column: 19 }, ...CARE_INPUTS.lipstick }, 1),
     promises: [RESTING, spans("x", "width"), spans("z", "length")],
   },
+  "personal-lipstick-turned-in": {
+    create: () => ownLipstick({}),
+    state: travelEndState("twist"),
+    promises: [
+      spans("x", "width"),
+      travelPromise("twist"),
+      {
+        name: "the bullet's tip lies in the case's mouth",
+        read: {
+          type: "distance",
+          from: { parts: ["case"], align: { z: "max" } },
+          to: { site: "face" },
+          along: "z",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the bullet slides clear of the case's wall",
+        read: { type: "gap", from: ["bullet"], to: ["case"] },
+        least: 0.0005,
+      },
+    ],
+  },
+  "personal-lipstick-capped": {
+    create: () => ownLipstick({ capLength: 0.032 }),
+    promises: [
+      RESTING,
+      spans("z", "length"),
+      {
+        name: "the cap keeps clear of the bullet",
+        read: { type: "gap", from: ["bullet"], to: ["cap", "capEnd"] },
+        least: 0.0005,
+      },
+      {
+        name: "the hand draws the cap by its whole wall",
+        read: { type: "size", site: "capGrip", of: "length" },
+        equals: { read: { type: "extent", along: "z", parts: ["cap"] } },
+        within: 1e-9,
+      },
+    ],
+  },
+  "personal-lipstick-with-its-cap-drawn-off": {
+    create: () => ownLipstick({ capLength: 0.032 }),
+    state: travelEndState("cap"),
+    promises: [
+      {
+        name: "the cap has left the bullet",
+        read: {
+          type: "distance",
+          from: { parts: ["bullet"], align: { z: "max" } },
+          to: { parts: ["cap"], align: { z: "min" } },
+          along: "z",
+        },
+        least: 0.001,
+      },
+    ],
+  },
+  ...refusalCases(ownLipstick, {
+    "personal-lipstick-with-a-bullet-longer-than-its-bore-refused": [
+      { exposure: 0.06 },
+      "Value outside The bullet turns down into its case.",
+    ],
+    "personal-lipstick-with-a-short-cap-refused": [
+      { capLength: 0.01 },
+      "Value outside The cap covers the bullet.",
+    ],
+    "personal-lipstick-with-a-thick-bullet-refused": [
+      { tipDiameter: 0.02 },
+      "Value outside The bullet fits inside the case.",
+    ],
+  }),
   "personal-necklace": {
     create: () =>
       AutoMovieArchetypeNecklace.create(
