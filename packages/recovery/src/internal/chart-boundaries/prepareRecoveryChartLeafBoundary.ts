@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
  * Prepare fixed outer-collar coefficients from the declared fitted boundary
@@ -36,8 +37,7 @@ export function prepareRecoveryChartLeafBoundary(
     endpoints: Map<string, Readonly<AutoMovieVector3Tuple>> = new Map();
   for (const edge of registry.edges) {
     if (edge.line !== 0 && edge.line !== 1) continue;
-    const side: number =
-      edge.axis === 0 ? (edge.line === 0 ? 0 : 2) : edge.line === 0 ? 3 : 1;
+    const side: RecoveryTensorSide.Index = RecoveryTensorSide.at(edge.axis, edge.line);
     const knots: readonly number[] = input.knots[side]!;
     const span: number =
       knots.findIndex(
@@ -68,8 +68,7 @@ export function prepareRecoveryChartLeafBoundary(
       if (k === 0 || k === 3) {
         const phase: number = k === 0 ? edge.start : edge.end,
           local: number = k === 0 ? start : end;
-        const uv: [number, number] =
-            edge.axis === 0 ? [phase, edge.line] : [edge.line, phase],
+        const uv: [number, number] = RecoveryTensorSide.point(side, phase),
           key: string = uv.join(":");
         const canonical: Readonly<AutoMovieVector3Tuple> =
           local === 0

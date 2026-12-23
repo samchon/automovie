@@ -23,6 +23,7 @@ import {
   restrictRecoveryEventCurvePiece,
 } from "../event-curves/restrictRecoveryEventCurvePiece";
 import { sameRecoveryCurvePoint } from "../event-curves/sameRecoveryCurvePoint";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
  * Compile four named oriented cubic sides into a normalized bicubic Coons
@@ -264,12 +265,6 @@ export function compileRecoveryEventDomain(
     c11: Readonly<AutoMovieVector3Tuple> = readRecoveryEventCurveControls(
       top.pieces.at(-1)!,
     )[3];
-  const slots: number[][] = [
-    [0, 1, 2, 3],
-    [3, 7, 11, 15],
-    [12, 13, 14, 15],
-    [0, 4, 8, 12],
-  ];
   for (let j: number = 0; j < v.length - 1; j++)
     for (let i: number = 0; i < u.length - 1; i++) {
       const b: IAutoMovieRecoveryEventCurvePiece = cellPiece(
@@ -336,11 +331,13 @@ export function compileRecoveryEventDomain(
           controlIds: net.map(add),
         };
       recipe.patches.push(patch);
-      function edge(side: 0 | 1 | 2 | 3): Readonly<AutoMovieVector3Tuple>[] {
-      return slots[side]!.map(
-        (slot: number): Readonly<AutoMovieVector3Tuple> => net[slot]!,
-      );
-    }
+      function edge(side: RecoveryTensorSide.Index): Readonly<AutoMovieVector3Tuple>[] {
+        return Array.from(
+          { length: 4 },
+          (_: unknown, k: number): Readonly<AutoMovieVector3Tuple> =>
+            net[RecoveryTensorSide.control(side, 4, 4, k)]!,
+        );
+      }
       const names: [string, string][] = [
         [pointName(i, j), pointName(i + 1, j)],
         [pointName(i + 1, j), pointName(i + 1, j + 1)],
@@ -376,9 +373,10 @@ export function compileRecoveryEventDomain(
               edge(1),
               names[1]!,
             );
-      for (let side: number = 0; side < 4; side++)
+      for (const side of RecoveryTensorSide.ALL)
         for (let k: number = 0; k < 4; k++)
-          patch.controlIds[slots[side]![k]!] = ids[side]![k]!;
+          patch.controlIds[RecoveryTensorSide.control(side, 4, 4, k)] =
+            ids[side]![k]!;
       sourcePieces.push({
         patch: id,
         chart: [u[i]!, u[i + 1]!, v[j]!, v[j + 1]!],
@@ -396,11 +394,15 @@ export function compileRecoveryEventDomain(
         (_: unknown, j: number): number[] =>
           patch.controlIds.slice(4 * j, 4 * j + 4).reverse(),
       ).flat();
-    for (const binding of recipe.boundaryBindings!) {
-      if (binding.side === 0 || binding.side === 2)
-        [binding.start, binding.end] = [binding.end, binding.start];
-      else binding.side = binding.side === 1 ? 3 : 1;
-    }
+    for (const binding of recipe.boundaryBindings!)
+      Object.assign(
+        binding,
+        RecoveryTensorSide.mirror({
+          side: binding.side,
+          start: binding.start,
+          end: binding.end,
+        }),
+      );
   }
   return {
     complete: true,

@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
  * Partition the unit UV square into a rectangular boundary collar and local
@@ -59,11 +60,13 @@ export function prepareRecoveryChartCollar(
   );
   if (uL <= 0 || uL >= uR || uR >= 1 || vD <= 0 || vD >= vU || vU >= 1)
     return refuse("$input.knots", { uL, uR, vD, vU }, "The boundary collar has no representable positive frame");
+  const frame: [number, number, number, number] = [uL, uR, vD, vU];
   const cuts: number[][] = [];
   let initialLeaves: number = 5;
-  for (let side: number = 0; side < 4; side++) {
-    const lower: number = side % 2 === 0 ? uL : vD,
-      upper: number = side % 2 === 0 ? uR : vU;
+  for (const side of RecoveryTensorSide.ALL) {
+    const axis: 0 | 1 = RecoveryTensorSide.axis(side),
+      lower: number = frame[2 * axis]!,
+      upper: number = frame[2 * axis + 1]!;
     const values: number[] = [lower];
     for (const value of input.knots[side]!)
       if (value > lower && value < upper) values.push(value);
@@ -88,18 +91,16 @@ export function prepareRecoveryChartCollar(
     { id: "corner.top-right", bounds: [uR, 1, vU, 1] },
     { id: "center", bounds: [uL, uR, vD, vU] },
   ];
-  for (let side: number = 0; side < 4; side++)
+  for (const side of RecoveryTensorSide.ALL)
     for (let i: number = 0; i + 1 < cuts[side]!.length; i++) {
-      const a: number = cuts[side]![i]!,
-        b: number = cuts[side]![i + 1]!;
+      // The band reaches from the side to the frame line that faces it.
+      const facing: number = frame[RecoveryTensorSide.bound(side)],
+        along: 0 | 1 = RecoveryTensorSide.axis(side);
+      const across: [number, number] =
+        RecoveryTensorSide.line(side) === 0 ? [0, facing] : [facing, 1];
+      const interval: [number, number] = [cuts[side]![i]!, cuts[side]![i + 1]!];
       const bounds: [number, number, number, number] =
-        side === 0
-          ? [a, b, 0, vD]
-          : side === 1
-            ? [uR, 1, a, b]
-            : side === 2
-              ? [a, b, vU, 1]
-              : [0, uL, a, b];
+        along === 0 ? [...interval, ...across] : [...across, ...interval];
       roots.push({
         id: `${["bottom", "right", "top", "left"][side]}.${i}`,
         bounds,

@@ -9,6 +9,7 @@ import type {
 
 import { parameterizeRecoveryChart } from "../chart-topology/parameterizeRecoveryChart";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import { fitRecoveryChartLeaf } from "./fitRecoveryChartLeaf";
 
@@ -161,17 +162,10 @@ export function fitRecoveryChartSurface(
     partitions.push(knots);
   }
   const fixed: Map<number, IFitFixedEntry> = new Map();
-  for (const [side, ids] of input.sides.entries())
-    for (const [i, vertex] of ids.entries()) {
+  for (const side of RecoveryTensorSide.ALL)
+    for (const [i, vertex] of input.sides[side].entries()) {
       const value: number = registrations[side]![i]!,
-        pair: [number, number] =
-          side === 0
-            ? [value, 0]
-            : side === 1
-              ? [1, value]
-              : side === 2
-                ? [value, 1]
-                : [0, value];
+        pair: [number, number] = RecoveryTensorSide.point(side, value);
       const previous: IFitPrevious | undefined = fixed.get(vertex);
       if (previous && (previous.u !== pair[0] || previous.v !== pair[1]))
         return refuse(`$input.sides[${side}][${i}]`, { vertex, previous, current: pair }, "Boundary paths disagree at a private chart corner");

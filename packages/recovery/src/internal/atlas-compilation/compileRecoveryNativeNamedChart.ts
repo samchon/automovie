@@ -18,6 +18,7 @@ import {
   readRecoveryFullParentControls,
 } from "../event-curves/readRecoveryFullParentControls";
 import { sameRecoveryCurvePoint } from "../event-curves/sameRecoveryCurvePoint";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 import { compileRecoveryEventDomain } from "./compileRecoveryEventDomain";
 
 /**
@@ -159,12 +160,6 @@ export function compileRecoveryNativeNamedChart(
     }
     return owner;
   }
-  const slots: number[][] = [
-    [0, 1, 2, 3],
-    [3, 7, 11, 15],
-    [12, 13, 14, 15],
-    [0, 4, 8, 12],
-  ];
   const bindings: NonNullable<
     IAutoMovieBicubicAtlasGeometry["boundaryBindings"]
   > = [];
@@ -172,15 +167,11 @@ export function compileRecoveryNativeNamedChart(
     const patch: IAutoMovieBicubicAtlasGeometry["patches"][number] =
         recipe.patches[i]!,
       row: (typeof result.sourcePieces)[number] = result.sourcePieces[i]!;
-    const [a, b, c, d]: [number, number, number, number] = row.chart;
-    const sides: [0 | 1 | 2 | 3, boolean][] = [
-      [0, c === 0],
-      [2, d === 1],
-      [3, a === 0],
-      [1, b === 1],
-    ];
-    for (const [originalSide, external] of sides) {
-      if (!external) continue;
+    for (const originalSide of RecoveryTensorSide.ALL) {
+      const outer: boolean =
+        row.chart[RecoveryTensorSide.bound(originalSide)] ===
+        RecoveryTensorSide.line(originalSide);
+      if (!outer) continue;
       const occurrence: IAutoMovieRecoveryEventCurveSource =
         row.boundaryCoefficientSources[originalSide]!;
       const net: AutoMovieCubicBezierControls3 | undefined = parents.get(
@@ -192,13 +183,13 @@ export function compileRecoveryNativeNamedChart(
         );
       const source: IAutoMovieRecoveryEventCurveSource = occurrence;
       const owner: IAutoMovieRecoveryNativeCurveOwner = native(source);
-      let side: 0 | 1 | 2 | 3 = originalSide,
-        start: number = source.start,
-        end: number = source.end;
-      if (input.winding === -1) {
-        if (side === 0 || side === 2) [start, end] = [end, start];
-        else side = side === 1 ? 3 : 1;
-      }
+      const authored: RecoveryTensorSide.IInterval = {
+        side: originalSide,
+        start: source.start,
+        end: source.end,
+      };
+      const { side, start, end }: RecoveryTensorSide.IInterval =
+        input.winding === -1 ? RecoveryTensorSide.mirror(authored) : authored;
       bindings.push({
         patch: patch.id,
         side,
@@ -213,7 +204,7 @@ export function compileRecoveryNativeNamedChart(
       ] as const)
         if (phase === 0 || phase === 1)
           join(
-            patch.controlIds[slots[side]![k]!]!,
+            patch.controlIds[RecoveryTensorSide.control(side, 4, 4, k)]!,
             owner.controlIds[phase === 0 ? 0 : 3],
           );
     }

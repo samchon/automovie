@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
  * Split a unit-square rectangular leaf and propagate opposite interface
@@ -215,10 +216,9 @@ export function closeRecoveryChartRefinement(
   for (;;) {
     const lines: Map<string, Line> = new Map();
     for (const leaf of leaves.values())
-      for (const side of [0, 1, 2, 3] as const) {
-        const axis: 0 | 1 = side % 2 === 0 ? 0 : 1,
-          value: number =
-            leaf.bounds[side === 0 ? 2 : side === 1 ? 1 : side === 2 ? 3 : 0]!;
+      for (const side of RecoveryTensorSide.ALL) {
+        const axis: 0 | 1 = RecoveryTensorSide.axis(side),
+          value: number = leaf.bounds[RecoveryTensorSide.bound(side)];
         if (value === 0 || value === 1) continue;
         const key: string = `${axis}:${value}`;
         if (!lines.has(key))
@@ -226,7 +226,7 @@ export function closeRecoveryChartRefinement(
         lines
           .get(key)!
           [
-            side < 2 ? "positive" : "negative"
+            RecoveryTensorSide.walk(side) === 1 ? "positive" : "negative"
           ].push({ leaf: leaf.id, start: leaf.bounds[2 * axis]!, end: leaf.bounds[2 * axis + 1]! });
       }
     let next: Split | undefined;

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
+import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
 
 /**
  * Publish a fitted rectangular leaf atlas using declared canonical boundary
@@ -95,8 +96,7 @@ export function assembleRecoveryChartLeaf(
         offset + edge.controlIds[3],
       ];
       if (edge.line === 0 || edge.line === 1) {
-        const side: number =
-          edge.axis === 0 ? (edge.line === 0 ? 0 : 2) : edge.line === 0 ? 3 : 1;
+        const side: RecoveryTensorSide.Index = RecoveryTensorSide.at(edge.axis, edge.line);
         normalFan = `${chart.name}.boundary-bank.${side}`;
         const whole: (typeof chart.boundaries)[number] & {
           pieces?: {
@@ -120,7 +120,7 @@ export function assembleRecoveryChartLeaf(
         const boundary: (typeof chart.boundaries)[number] =
           piece?.boundary ?? whole;
         normalFan =
-          `${chart.name}.arc.${boundary.id}.walk.${(side < 2 ? 1 : -1) * (boundary.reversed ? -1 : 1)}`;
+          `${chart.name}.arc.${boundary.id}.walk.${RecoveryTensorSide.walk(side) * (boundary.reversed ? -1 : 1)}`;
         function parameter(value: number): number {
           const knot: number = (piece?.knots ?? boundary.knots).indexOf(value);
           const local: number = piece
@@ -209,12 +209,6 @@ export function assembleRecoveryChartLeaf(
         ): [string, (typeof chart.patches)[number]] => [patch.id, patch],
       ),
     );
-    const sideSlots: readonly (readonly number[])[] = [
-      [0, 1, 2, 3],
-      [3, 7, 11, 15],
-      [12, 13, 14, 15],
-      [0, 4, 8, 12],
-    ];
     for (const [index, binding] of chart.leafLayout.bindings.entries()) {
       const path: string = `${chartPath}.leafLayout.bindings[${index}]`;
       const master: IRecoveryChartLeafAssemblyMaster | undefined = local.get(
@@ -280,7 +274,9 @@ export function assembleRecoveryChartLeaf(
       if (start > end) net.reverse();
       for (let k: number = 0; k < 4; k++) {
         const point: Readonly<AutoMovieVector3Tuple> =
-          chart.controlsMm[patch.controlIds[sideSlots[binding.side]![k]!]!]!;
+          chart.controlsMm[
+            patch.controlIds[RecoveryTensorSide.control(binding.side, 4, 4, k)]!
+          ]!;
         maximumCanonicalRestrictionDifferenceMm = Math.max(
           maximumCanonicalRestrictionDifferenceMm,
           Math.hypot(
