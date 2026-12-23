@@ -109,7 +109,7 @@ import { underlayLegend } from "./underlayLegend";
  *    size, with the first pin's pixel on its floor point; corners lay it
  *    unturned. The legend lists it with the resolved metres per pixel and
  *    turn. A name the references lack, a texture without pixels, and a corner
- *    rectangle whose aspect ratio differs from the image's by more than 1%
+ *    rectangle whose shape is not the image's to half a pixel on each side
  *    throw before anything changes.
  * 7. **Section.** With `section`, the plane is given to every material in the
  *    scene, marks included. It cuts three.js's built-in materials, the guide

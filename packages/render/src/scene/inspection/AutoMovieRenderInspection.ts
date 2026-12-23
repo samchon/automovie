@@ -462,7 +462,7 @@ export namespace AutoMovieRenderInspection {
    *
    * With section clipping, custom shader materials must include Three.js clipping
    * chunks. Underlay pins set scale and rotation. Corner layouts must match the
-   * image aspect ratio within 1%.
+   * image's shape to half a pixel on each side.
    */
   export function apply(
     props: IAutoMovieRenderApplyInspectionProps,

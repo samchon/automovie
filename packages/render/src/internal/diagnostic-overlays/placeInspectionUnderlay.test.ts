@@ -1,0 +1,46 @@
+import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { placeInspectionUnderlay } from "./placeInspectionUnderlay";
+
+/** A corner underlay whose rectangle spans `across` by `deep` metres. */
+function corners(across: number, deep: number): IAutoMovieInspectionUnderlay {
+  return {
+    kind: "corners",
+    name: "plan",
+    min: { x: 0, z: 0 },
+    max: { x: across, z: deep },
+    y: 0,
+    opacity: 1,
+  };
+}
+
+test("a corner rectangle fits an image whose sides were rounded to pixels", (): void => {
+  // 1920 by 1080 scaled to 853 pixels across is 479.8 pixels deep.
+  for (const scale of [1e-4, 1, 1e4])
+    assert.equal(
+      placeInspectionUnderlay(corners(19.2 * scale, 10.8 * scale), {
+        width: 853,
+        height: 480,
+      }).depth,
+      10.8 * scale,
+    );
+});
+
+test("a corner rectangle off by more than rounding is refused at every size", (): void => {
+  for (const [deep, height] of [
+    [10.9, 1080],
+    [10.8, 1090],
+    [10.7, 1080],
+  ] as const)
+    for (const scale of [1e-4, 1, 1e4])
+      assert.throws(
+        (): unknown =>
+          placeInspectionUnderlay(corners(19.2 * scale, deep * scale), {
+            width: 1920,
+            height,
+          }),
+        /half a pixel of rounding/,
+      );
+});
