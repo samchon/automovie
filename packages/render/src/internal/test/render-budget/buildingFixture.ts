@@ -1,6 +1,6 @@
 import type { IAutoMovieBuiltEnvironment } from "@automovie/interface";
 import { boxCell } from "./boxCell";
-import { renderFixtureIdentity } from "./renderFixtureIdentity";
+import { IDENTITY_TRANSFORM } from "../engine/IDENTITY_TRANSFORM";
 
 /**
  * The existing two-storey tower: an exterior-connected hall, a sealed vault and
@@ -19,7 +19,7 @@ export function buildingFixture(): IAutoMovieBuiltEnvironment {
         id: "shell",
         kind: "building",
         parent: null,
-        transform: renderFixtureIdentity,
+        transform: IDENTITY_TRANSFORM,
         model: null,
         space: "site",
       },
@@ -27,7 +27,7 @@ export function buildingFixture(): IAutoMovieBuiltEnvironment {
         id: "hall-wall",
         kind: "wall",
         parent: "shell",
-        transform: renderFixtureIdentity,
+        transform: IDENTITY_TRANSFORM,
         model: "wall-model",
         space: "ground-hall",
       },
@@ -35,7 +35,7 @@ export function buildingFixture(): IAutoMovieBuiltEnvironment {
         id: "vault-wall",
         kind: "wall",
         parent: "shell",
-        transform: renderFixtureIdentity,
+        transform: IDENTITY_TRANSFORM,
         model: "wall-model",
         space: "ground-vault",
       },
@@ -43,7 +43,7 @@ export function buildingFixture(): IAutoMovieBuiltEnvironment {
         id: "hall-door-leaf",
         kind: "door-leaf",
         parent: "hall-wall",
-        transform: renderFixtureIdentity,
+        transform: IDENTITY_TRANSFORM,
         model: "door-model",
         space: "ground-hall",
       },
@@ -51,7 +51,7 @@ export function buildingFixture(): IAutoMovieBuiltEnvironment {
         id: "loft-slab",
         kind: "slab",
         parent: "shell",
-        transform: renderFixtureIdentity,
+        transform: IDENTITY_TRANSFORM,
         model: "slab-model",
         space: "upper-loft",
       },

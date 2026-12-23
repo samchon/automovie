@@ -1,5 +1,5 @@
 import type { IAutoMovieMaterial, IAutoMovieModel } from "@automovie/interface";
-import { boxModel } from "./boxModel";
+import { boxModel } from "../engine/boxModel";
 import { material } from "./material";
 
 /**
