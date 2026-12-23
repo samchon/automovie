@@ -1,3 +1,5 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import { HUMAN_HAIR_SOURCE_HEAD as HEAD } from "./HUMAN_HAIR_SOURCE_HEAD";
 import type { IHumanHairCut } from "./IHumanHairCut";
@@ -8,6 +10,7 @@ import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { createHumanHairRandom } from "./createHumanHairRandom";
 import { easeHumanHair as ease } from "./easeHumanHair";
 import { reachHumanHair } from "./reachHumanHair";
+import { turnHumanHairWhorl } from "./turnHumanHairWhorl";
 
 /**
  * Grow every hair of a crop or a short cut from its own follicle.
@@ -19,7 +22,10 @@ import { reachHumanHair } from "./reachHumanHair";
  *
  * The contract gives what the source draws per cut: the longest hair, how a
  * short cut tapers to the sides and the back, and the curl. The source's own
- * coil law winds the contract's helix.
+ * coil law winds the contract's helix. Coils also turn about the whorl of a
+ * standing crop, in the share that it has of that crop's lay of 0.65. They turn
+ * the other way, as whorls of either sense occur: the locks here lean toward the
+ * whorl's side, and the crop's own sense would open the scalp between them.
  *
  * The source writes its laws for one head and one curvature. `outsideSkin` of
  * Humanoit's src/hair-studio/render.js at ab8ca9cf (MIT) keeps the result off
@@ -118,9 +124,14 @@ export function growHumanHair(
       (1 + 0.10 * grain + 0.105 * scatter * random.signed()) / (1.10 + 0.105 * scatter);
     lift *= 0.87 + 0.13 * random.signed();
 
-    const fx: number = (1 - top) * 0.15 * Math.sign(x) + top * comb[0];
-    const fy: number = top - 1 + top * comb[1];
-    const fz: number = (1 - top) * (-0.32 + 0.37 * ease(14, 40, z)) + top * comb[2];
+    const [forward, up, right]: AutoMovieVector3Tuple = helix === null ? [0, 0, 0] : turnHumanHairWhorl(
+      [roots.positions[3 * i]! - cx, roots.positions[3 * i + 1]! - cy, roots.positions[3 * i + 2]! - cz],
+      [nz, ny, nx],
+      cranium.height,
+    );
+    const fx: number = (1 - top) * 0.15 * Math.sign(x) + top * comb[0] - right / 0.65;
+    const fy: number = top - 1 + top * comb[1] - up / 0.65;
+    const fz: number = (1 - top) * (-0.32 + 0.37 * ease(14, 40, z)) + top * comb[2] - forward / 0.65;
     const lean: number = fx * nx + fy * ny + fz * nz;
     let dx: number = fx - lean * nx;
     let dy: number = fy - lean * ny;

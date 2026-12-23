@@ -331,7 +331,7 @@ THE SOFTWARE.
 models, textures or measured data.
 
   Files: internal/scalp-hair/hangHumanHair, standHumanHair,
-  spreadHumanHairLocks and spanHumanHair
+  spreadHumanHairLocks, spanHumanHair and turnHumanHairWhorl
   From: src/charbaby/hair/qc_artist_grooms.py
   Changes: the part is central, the cut is level, each strand is a place on the
   scalp, and the waves shrink with hair shorter than the source's.

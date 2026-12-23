@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import type { IHumanHairRandom } from "./IHumanHairRandom";
@@ -10,6 +11,7 @@ import { drawHumanHairNormal } from "./drawHumanHairNormal";
 import { easeHumanHair as ease } from "./easeHumanHair";
 import { rangeHumanHair } from "./rangeHumanHair";
 import { spreadHumanHairLocks } from "./spreadHumanHairLocks";
+import { turnHumanHairWhorl } from "./turnHumanHairWhorl";
 
 /**
  * Stand a straight crop on the head, every hair from its own follicle.
@@ -97,19 +99,7 @@ export function standHumanHair(
     const nz: number = normals[3 * i + 2]!;
     const top: number = crown(y, 0.022, 0.070);
 
-    // The turn about the whorl.
-    const wx: number = x - WHORL[0];
-    const wy: number = y - WHORL[1] * height / 0.1;
-    const wz: number = z - WHORL[2];
-    const away: number = Math.max(1e-4, Math.hypot(wx, wy, wz));
-    let tx: number = ny * wz - nz * wy;
-    let ty: number = nz * wx - nx * wz;
-    let tz: number = nx * wy - ny * wx;
-    const turn: number = 0.35 * Math.exp(-0.5 * (away / 0.045) ** 2) / Math.max(1e-6, Math.hypot(tx, ty, tz));
-    tx *= turn;
-    ty *= turn;
-    tz *= turn;
-
+    const [tx, ty, tz]: AutoMovieVector3Tuple = turnHumanHairWhorl([x, y, z], [nx, ny, nz], height);
     const rise: number = 0.45 + 0.55 * top;
     // Down and back at the sides, forward over the crown.
     const ahead: number = LAY * (top * CREW[0] - (1 - top) * 0.15);
@@ -150,9 +140,6 @@ const LOCKS: number = 110;
 
 /** Middle length of the source's hair over the crown, metres. */
 const LENGTH: number = 0.053;
-
-/** Whorl of the source from the centre of the head: forward, up, right, metres. */
-const WHORL: readonly [number, number, number] = [-0.052, 0.088, 0.012];
 
 /** Weight of the lay beside the rise. */
 const LAY: number = 0.65;
