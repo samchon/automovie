@@ -13,6 +13,7 @@ import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeC
 import { BLADE_PROP_INPUTS } from "./internal/BLADE_PROP_INPUTS";
 import { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
 import { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
+import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
 import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
@@ -80,6 +81,42 @@ const youthBat = (changes: Partial<AutoMovieArchetypeCricketBat.IParams> = {}) =
     ridge: 0.012,
     bow: 0.01,
     handleDiameter: 0.028,
+    ...changes,
+  });
+
+/** A youth's bat whose barrel narrows to its tip, held low. */
+const shortBat = (changes: Partial<AutoMovieArchetypeBaseballBat.IParams> = {}) =>
+  AutoMovieArchetypeBaseballBat.create({
+    location: { file: FILE, line: 88, column: 3 },
+    model: "specimen",
+    length: 0.76,
+    mass: 0.62,
+    diameter: 0.057,
+    handleDiameter: 0.022,
+    knobDiameter: 0.045,
+    knobLength: 0.018,
+    handleLength: 0.26,
+    barrelLength: 0.22,
+    hands: 0.2,
+    sweet: 0.13,
+    tipDiameter: 0.045,
+    tipLength: 0.05,
+    ...changes,
+  });
+
+/** A short thin baton held high. */
+const shortBaton = (
+  changes: Partial<AutoMovieArchetypePracticeBaton.IParams> = {},
+) =>
+  AutoMovieArchetypePracticeBaton.create({
+    location: { file: FILE, line: 111, column: 3 },
+    model: "specimen",
+    length: 0.5,
+    mass: 0.4,
+    diameter: 0.028,
+    hold: 0.1,
+    gripLength: 0.1,
+    sweet: 0.09,
     ...changes,
   });
 
@@ -721,6 +758,61 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "weapon-practice-baton-short": {
+    create: () => shortBaton(),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      partReaches("shaft", "y", "max", 0.5),
+      partReaches("shaft", "z", "max", 0.014),
+      ...placedAt("grip", { x: 0, y: 0.1, z: 0 }),
+      ...placedAt("strike", { x: 0, y: 0.41, z: 0.014 }),
+    ],
+  },
+  "sport-baseball-bat-short": {
+    create: () => shortBat(),
+    promises: [
+      MASS_PROMISE,
+      RESTING_PROMISE,
+      partReaches("knob", "y", "max", 0.018),
+      partReaches("handle", "y", "max", 0.26),
+      partReaches("taper", "y", "max", 0.54),
+      partReaches("barrel", "y", "max", 0.76),
+      partReaches("barrel", "z", "max", 0.0285),
+      ...placedAt("strike", { x: 0, y: 0.63, z: 0.0285 }),
+      ...placedAt("grip", { x: 0, y: 0.118, z: 0 }),
+      ...placedAt("primaryGrip", { x: 0, y: 0.168, z: 0 }),
+      ...placedAt("supportGrip", { x: 0, y: 0.068, z: 0 }),
+    ],
+  },
+  ...refusalCases(shortBaton, {
+    "weapon-practice-baton-strikes-hand": [
+      { sweet: 0.36 },
+      "The baton strikes above the hand.",
+    ],
+    "weapon-practice-baton-held-off-its-butt": [
+      { hold: 0.04 },
+      "The whole hand is on the baton.",
+    ],
+  }),
+  ...refusalCases(shortBat, {
+    "sport-baseball-bat-without-taper": [
+      { handleLength: 0.56 },
+      "The bat widens between its handle and its barrel.",
+    ],
+    "sport-baseball-bat-held-by-its-taper": [
+      { hands: 0.25 },
+      "Both hands are on the handle.",
+    ],
+    "sport-baseball-bat-strikes-at-its-tip": [
+      { sweet: 0.04 },
+      "The ball meets the full barrel.",
+    ],
+    "sport-baseball-bat-unweighed": [
+      { mass: undefined },
+      "Supply the required measurement from Weigh the author's bat.",
+    ],
+  }),
   "weapon-club-bat": {
     create: () =>
       AutoMovieArchetypeClub.create(

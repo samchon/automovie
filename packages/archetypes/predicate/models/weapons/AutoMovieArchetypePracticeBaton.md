@@ -8,12 +8,12 @@ A straight fixed-length plastic baton stands on its butt, with a one-hand grip n
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Two catalogued lengths and a cited diameter range size the shaft, and its mass must be weighed by the author. The strike mark borrows the baseball bat's distance from the tip.
+Two catalogued batons fix their length, and a specimen's is stated like every baton's mass. The maker's diameter is the reference. Where the hand holds, how much it takes and where the baton strikes are authored references of the baton's own, and each can be stated.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The shorter model's named case reads its stance, length and strike direction. The club test refuses one whose mass is zero.
+The shorter catalogued baton's case reads its stance, length and strike direction. A specimen's reads the hand's and the blow's places at its own sizes, and two refuse a hand past the butt and a blow on the hand. They have not run since the sizes became the author's; run `src/executable/cases/strikingCases.ts`.
 
-- satisfied: true
+- satisfied: false

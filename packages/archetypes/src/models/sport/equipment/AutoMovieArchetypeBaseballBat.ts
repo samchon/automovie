@@ -1,4 +1,11 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { CLUB_BUILD_UNITS } from "../../../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
+import { CLUB_REFERENCE } from "../../../internal/stage-prop-geometry/CLUB_REFERENCE";
 import { createBaseballBatArchetype } from "../../../internal/stage-prop-geometry/createBaseballBatArchetype";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 
@@ -10,8 +17,8 @@ export namespace AutoMovieArchetypeBaseballBat {
    * The model stands along +Y on its knob. The strike contact faces +Z on the
    * barrel.
    *
-   * @param params The identifier, measured bat profile, and any free diameters
-   *   set within their bands.
+   * @param params The identifier, a measured bat or the author's own, its
+   *   diameters and any other size.
    * @param seed Supply a seed for any unfixed choices or measurements.
    * @returns The model declaration.
    */
@@ -20,30 +27,70 @@ export namespace AutoMovieArchetypeBaseballBat {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBaseballBat.Affordance,
-    AutoMovieArchetypeBaseballBat.Dimension
+    AutoMovieArchetypeClub.Dimension
   > {
     return createBaseballBatArchetype(params, seed);
   }
+
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The sizes that are the reference's unless the author states them, metres:
+   *
+   * - `barrelLength`: the thick end, up to the tip.
+   * - `knobDiameter`, `knobLength`: the knob under the lower hand.
+   * - `sweet`: from the tip down to where the bat meets the ball.
+   * - `tipLength`: the end of the barrel over which it narrows to `tipDiameter`.
    */
-  export type Dimension = "diameter" | "handleDiameter" | "length" | "mass";
+  export type Shape =
+    | "barrelLength"
+    | "knobDiameter"
+    | "knobLength"
+    | "sweet"
+    | "tipLength";
+
+  /**
+   * The sizes that follow the others unless the author states them, metres:
+   *
+   * - `handleLength`: from the knob's end to where the bat begins to widen; three
+   *   tenths of the bat.
+   * - `tipDiameter`: the barrel's at its tip; the full barrel's. A torpedo bat's
+   *   is less.
+   * - `hands`: the run of the handle above the knob that both hands take; 0.25 m,
+   *   or the whole handle where it is shorter.
+   */
+  export type Followed = "handleLength" | "tipDiameter" | "hands";
+
+  /**
+   * The dimensions: a {@link Shape}, a {@link Followed}, and `diameter`, the
+   * barrel's, `handleDiameter` and `length`, metres, and `mass`, kilograms.
+   */
+  export type Dimension =
+    | Shape
+    | Followed
+    | "diameter"
+    | "handleDiameter"
+    | "length"
+    | "mass";
+
+  /** Each dimension's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    CLUB_BUILD_UNITS;
+
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Record<Shape, number>> = CLUB_REFERENCE.bat;
 
   /**
    * The affordance ids:
    *
    * - `grip`: the run of the slender handle that both hands take, one above the
    *   other, in a two-hand power grip. The run starts at the top of the knob
-   *   and is 0.25 m long, or ends where the handle starts to taper when the
-   *   handle is shorter. Its frame sits on the bat's axis at the run's middle,
+   *   and is `hands` long. Its frame sits on the bat's axis at the run's middle,
    *   with `+X` along the bat toward the barrel and `+Y` toward `-Z`, the side
    *   the hands close from. The handle is round, so any turn about it is the
    *   same grasp.
    * - `primaryGrip`, `supportGrip`: separate single-hand halves of that run,
    *   nearest the barrel and knob respectively.
-   * - `strike`: the barrel's sweet spot, 5.5 in (0.14 m) below the bat's tip on
-   *   the barrel's `+Z` surface, where a swing meets the ball. Its `+Y` points
+   * - `strike`: the barrel's sweet spot, `sweet` below the bat's tip on the
+   *   barrel's `+Z` surface, where a swing meets the ball. Its `+Y` points
    *   out of the barrel along `+Z` and its `+X` along the model's `+X`.
    */
   export type Affordance = "grip" | "primaryGrip" | "supportGrip" | "strike";
@@ -58,18 +105,25 @@ export namespace AutoMovieArchetypeBaseballBat {
    */
   export type Model = "s154" | "s155" | "t153" | "t156";
 
-  /** The identifier, recorded model choice and adjustable dimensions. */
-  export interface IParams extends Pick<
-    AutoMovieArchetypeClub.IParams,
-    "id" | "diameter" | "handleDiameter"
-  > {
+  /** The bat's sizes and identity. */
+  export interface IParams extends Partial<Record<Shape | Followed, number>> {
     location: IAutoMovieCompilerLocation;
     diameter: number;
     handleDiameter: number;
+
+    /** Of a `specimen`, metres; a recorded bat has its own. */
+    length?: number;
+
+    /** Of a `specimen`, kilograms; a recorded bat has its own. */
+    mass?: number;
+
     /**
-     * A recorded profile, drawn from the seed when absent and refused without
-     * one.
+     * A recorded bat, or `specimen`, whose `length` and `mass` the author
+     * states. Drawn from the seed when absent and refused without one.
      */
-    model?: Model;
+    model?: Model | "specimen";
+
+    /** The model's id, unique in a scene; `club` when absent. */
+    id?: string;
   }
 }

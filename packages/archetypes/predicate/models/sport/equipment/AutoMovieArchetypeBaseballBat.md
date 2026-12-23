@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Knob, handle, taper and barrel follow four bats whose length, balance and swing moment were measured. The compiler has to meet the published swing from those pieces; the wood's curve between them is a straight taper.
+Knob, handle, taper and barrel are turned round one axis, each from where the last one ends. The barrel may narrow to its tip, as a torpedo bat's does. The compiler finds the swing moment from those pieces and the stated mass.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The handle takes an authored three tenths of the length, and the space for the hands is the smaller of a stated width and the room on it. Barrel and handle diameters come from the author under the rule's largest barrel.
+A measured bat brings its length and weight, and a specimen's are its author's. Barrel and handle diameters are stated under the rule's largest barrel. Every other size can be stated too: the barrel, knob, sweet spot and tip stand at the reference until then, and the handle, the hands' run and the tip's diameter follow the bat by laws that a stated value replaces.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-One case holds the measured bat `s154` to 35.2 inches with its sweet spot below the tip. Others compare the swing moment of every measured bat with the published one, within a tenth.
+Cases compare the swing moment of the four measured bats with the published ones, within a tenth, and hold `s154` to 35.2 inches. A short bat of the author's own sizes places each piece and hand, and four more refuse a bat without a taper, hands on it, a blow at the tip and an unweighed specimen. None has run since the parts took their sizes from the draw; run `src/executable/cases/strikingCases.ts` and `batCases.ts`.
 
-- satisfied: true
+- satisfied: false

@@ -8,15 +8,15 @@ This selects by kind between the baseball bat and the practice baton and hands t
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Only the choice of producer happens here. Lengths and bat masses come from the measured models, and a bat's diameters and a baton's mass from the author.
+Only the choice of producer happens here. Its parameters are those of the two families, and `REFERENCE` shows what either takes for a size left out.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests check that either kind builds exactly as its own family does from the same seed, and refuse an oversize barrel, a handle wider than its barrel and a massless baton. Four bat cases bring the swing moment within ten percent of the published one, and another finds the sweet spot at its stated distance from the tip.
+Tests check that either kind builds exactly as its own family does from the same seed, and refuse an oversize barrel, a handle wider than its barrel and a massless baton. They have not run since both families changed; run `src/models/weapons/AutoMovieArchetypeClub.test.ts`.
 
-- satisfied: true
+- satisfied: false
 
 # src/models/weapons/AutoMovieArchetypeClub.ts#AutoMovieArchetypeClub.IProducers.bat
 
@@ -34,7 +34,7 @@ No value is supplied or changed on the way; the entry refers to the producer its
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The kind selection test compares a bat made through the club with one made by the producer this entry names.
+A test reads this entry from the table and compares it with the function of the bat's own family. It is written and has not run; run `src/models/weapons/AutoMovieArchetypeClub.test.ts`.
 
 - satisfied: false
 
@@ -54,6 +54,6 @@ Parameters pass to that producer as written, including the mass the author must 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The same selection test covers the baton, setting the club's build beside this producer's build for one seed.
+The same test takes the baton's entry from the table and holds it to the baton family's function; it waits for its first run.
 
 - satisfied: false

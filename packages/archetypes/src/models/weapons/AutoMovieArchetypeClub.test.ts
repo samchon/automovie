@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { inspectArchetypeKindRefusals } from "../../executable/cases/internal/inspectArchetypeKindRefusals";
 import { inspectArchetypeKindSelection } from "../../executable/cases/internal/inspectArchetypeKindSelection";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { SPORT_INPUTS } from "../../executable/cases/internal/SPORT_INPUTS";
@@ -32,13 +31,11 @@ test("builds each kind as that kind's own family builds it from the same seed", 
   );
 });
 
-test("refuses every kind's banded dimension at twice its maximum, naming it", (): void => {
-  assert.deepEqual(
-    inspectArchetypeKindRefusals(AutoMovieArchetypeClub.BANDS, (kind, dimensions) =>
-      select(kind, 1, dimensions),
-    ),
-    [],
-  );
+test("lists the function of each kind's own family", (): void => {
+  const { PRODUCERS } = AutoMovieArchetypeClub;
+  assert.equal(PRODUCERS.bat, AutoMovieArchetypeBaseballBat.create);
+  assert.equal(PRODUCERS.baton, AutoMovieArchetypePracticeBaton.create);
+  assert.deepEqual(Object.keys(PRODUCERS), [...AutoMovieArchetypeClub.KINDS]);
 });
 
 function select(
