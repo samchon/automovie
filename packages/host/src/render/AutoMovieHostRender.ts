@@ -80,7 +80,15 @@ export namespace AutoMovieHostRender {
     /** Points followed through the film beside the guide passes. */
     tracks?: readonly IAutoMovieTrackSeed[];
 
-    /** What the pose pass draws; `coco18` when absent. */
+    /**
+     * What the pose pass draws; `coco18` when absent.
+     *
+     * @todo Waits for a keypoint declaration in `interface` that names points,
+     *   lines, colours and the joint or surface point each is bound to, for
+     *   `render` to draw it and `human` to hold the two COCO sets as such
+     *   data. Then a render takes one set for each subject, and this field and
+     *   `landmarks` become that. `bone-segments` draws any rig today.
+     */
     pose?: AutoMovieInspectionPosePreset;
 
     /**
@@ -316,6 +324,11 @@ export namespace AutoMovieHostRender {
 
     /**
      * Provide the dialogue mouths before the first draw.
+     *
+     * @todo Waits for `film` to return the parameters a sound moves as
+     *   ordinary channels, and for `render` to open a session with them. Then
+     *   anything can move with a sound, and this method, the plan in
+     *   `capturePreparedSession` and the held track of the checkpoint go.
      *
      * @param track The dialogue mouth track.
      * @returns When the subject has taken the track.

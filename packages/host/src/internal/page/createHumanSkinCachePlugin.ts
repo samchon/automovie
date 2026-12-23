@@ -41,6 +41,12 @@ import { runHumanSkinPreparation } from "./runHumanSkinPreparation";
  * The resolved SDK route accepts only verified preparations. The separate
  * human-skin transport serves the restricted executable's specimen archives.
  * Neither path retries a refusal through the other.
+ *
+ * @todo Waits for a producer record of `compiler` and `human`: a name, a
+ *   version, the module that makes the bytes and the one that verifies them.
+ *   Then one route serves the product of any body under the digest of that
+ *   record and its input, kept by `createCompilerStorage`, and the skin routes,
+ *   the check of the input's fields and the archive check leave the host.
  */
 export function createHumanSkinCachePlugin(
   root: string,

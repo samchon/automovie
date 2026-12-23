@@ -81,6 +81,7 @@ export function readRenderOptions(
   } else if (checkpointDir !== undefined)
     checkpoint = { directory: checkpointDir };
   const track: string | undefined = taken.get("track");
+  const landmarks: string | undefined = taken.get("landmarks");
   if (draft)
     request.set(
       "shade",
@@ -98,6 +99,7 @@ export function readRenderOptions(
     ...(delivery === undefined ? {} : { delivery }),
     checkpoint,
     ...(track === undefined ? {} : { tracks: readTrackSeeds(track) }),
+    ...(landmarks === undefined ? {} : { landmarks }),
     ...(taken.has("flow") ? { flow: true } : {}),
     ...(draft
       ? {
