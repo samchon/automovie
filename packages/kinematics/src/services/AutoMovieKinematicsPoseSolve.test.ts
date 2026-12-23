@@ -106,13 +106,15 @@ describe("The pose of one moment", (): void => {
     const first = solve(staging, part, near).pose;
     const there: IAutoMovieResolvedPose = { bodies: near.bodies.map((body) => first.bodies.find((one) => one.body === body.body) ?? body) };
     const freedoms: number = part.unknowns.reduce((sum, one) => sum + (one.root ? 6 : 0) + one.coordinates.length, 0);
-    const ask = (from: IAutoMovieResolvedPose): AutoMovieKinematicsPoseSolve.ISpeed => ({
+    const ask = (from: IAutoMovieResolvedPose, share: number = Number.NaN): AutoMovieKinematicsPoseSolve.ISpeed => ({
       statement: part.statements[0] ?? -1, direction: { x: 0, y: 1, z: 0 }, wanted: null, tolerance: 0.1, from,
-      over: new Float64Array(freedoms).fill(0.5), peaks: new Float64Array(freedoms).fill(0.5),
+      over: new Float64Array(freedoms).fill(0.5), peaks: new Float64Array(freedoms).fill(0.5), shares: new Float64Array(freedoms).fill(share),
     });
     const away: IAutoMovieResolvedPose = { bodies: there.bodies.map((body) => ({ ...body, values: body.values.map((value) => value - 5) })) };
-    const { speeds } = solve(staging, part, there, [ask(there), ask(away)]);
+    const { speeds } = solve(staging, part, there, [ask(there), ask(away), ask(away, 0.9)]);
     assert.ok(Math.abs(speeds[0] ?? 1) < 1e-6 && (speeds[1] ?? 0) > 0.01);
+    // A movement that is nearly over is slower than one that may be at its fastest.
+    assert.ok((speeds[2] ?? 1) < (speeds[1] ?? 0));
   });
 
   test("the order of the statements changes nothing", (): void => {

@@ -191,6 +191,14 @@ export namespace AutoMovieKinematicsPoseSolve {
 
     /** Share at which the movement of each freedom is fastest, in their order. */
     readonly peaks: Float64Array;
+
+    /**
+     * Share of the time of its movement that each freedom has done here, in their
+     * order. Not a number where nobody has stated one: the least share that the range
+     * of the freedom admits then counts, and never one before its peak. So a stated
+     * share tells what the way will give, and a missing one the most it could.
+     */
+    readonly shares: Float64Array;
   }
 
   /** The solved pose. */

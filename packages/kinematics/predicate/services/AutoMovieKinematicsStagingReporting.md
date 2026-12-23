@@ -14,6 +14,6 @@ Missing: the source of the bound that compares two motions.
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieKinematicsStagingReporting.test.ts` reports a hinge that goes beyond its range by a known angle, one that stays inside, and a motion that differs from the one before it by a known parabola. The tests cannot pass before the body exists.
+`AutoMovieKinematicsStagingReporting.test.ts` reports a hinge that goes beyond its range by a known angle, one that stays inside, a motion that differs from the one before it by a known parabola, and an assumed begin that stands at its own statement alone. The tests cannot pass before the body exists.
 
 - satisfied: false

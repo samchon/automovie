@@ -1,4 +1,4 @@
-import type { IAutoMovieStagedMotion, IAutoMovieStagingReport } from "@automovie/interface";
+import type { IAutoMovieStagedMotion, IAutoMovieStagingAssumed, IAutoMovieStagingReport } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -7,9 +7,11 @@ import { writeBoom } from "../internal/test/writeBoom";
 import { AutoMovieKinematicsStagingReporting } from "./AutoMovieKinematicsStagingReporting";
 
 describe("What a motion shows of its staging", (): void => {
-  const report = (highest: number, laid: IAutoMovieStagedMotion | null = null): IAutoMovieStagingReport => {
+  const report = (
+    highest: number, laid: IAutoMovieStagedMotion | null = null, assumed: readonly AutoMovieKinematicsStagingReporting.IAssumed[] = [],
+  ): IAutoMovieStagingReport => {
     const { staging, schedule, motion } = writeBoom(highest);
-    return acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid, masses: [], held: [], rounds: [], untested: [] }));
+    return acceptStaged(AutoMovieKinematicsStagingReporting.report({ staging, schedule, motion, laid, masses: [], held: [], rounds: [], untested: [], assumed }));
   };
 
   test("a range that is left between two knots stands in it", (): void => {
@@ -26,6 +28,12 @@ describe("What a motion shows of its staging", (): void => {
 
   test("every instant has its entry", (): void => {
     assert.equal(report(30).statements.length, writeBoom(30).staging.statements.length);
+  });
+
+  test("a begin that was assumed stands at its statement and at no other", (): void => {
+    const what: IAutoMovieStagingAssumed = { type: "start", coordinates: [{ body: "excavator", of: "boom" }], roots: [], taken: 1.5 };
+    const { statements } = report(30, null, [{ statement: 1, what }]);
+    statements.forEach((statement, index) => assert.deepEqual(statement.assumed.filter((one) => one.type === "start"), index === 1 ? [what] : []));
   });
 
   test("the difference to the motion before is measured at its greatest", (): void => {

@@ -65,15 +65,6 @@ export namespace AutoMovieKinematicsApproachLaying {
 
     /** Movements of stated size that are added to the ones that are found. */
     readonly beside: readonly IBeside[];
-
-    /**
-     * Seconds in which what still moves at this target comes to rest, or `null` when it
-     * runs out by its own step. Only at the last target, such as a touch that leaves
-     * little room behind it. The acceleration then jumps there.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly stop: number | null;
   }
 
   /** When a movement runs. */
@@ -89,6 +80,16 @@ export namespace AutoMovieKinematicsApproachLaying {
      * follows from the speed.
      */
     readonly share: number | null;
+
+    /**
+     * Seconds in which it comes to rest when it still moves at the target, or `null`
+     * when it runs out by its own step. Only at the last target, such as a touch that
+     * leaves a coordinate little room behind it. Its acceleration then jumps there. One
+     * that has less room than others states its own, and the others go on as they were.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly stop: number | null;
   }
 
   /** The time of one coordinate. */

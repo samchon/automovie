@@ -1,6 +1,7 @@
 import type { IAutoMovieCompilerLocation } from "../../compiler/IAutoMovieCompilerLocation";
 import type { IAutoMovieStagingAddress } from "./IAutoMovieStagingAddress";
 import type { IAutoMovieStagingAnswer } from "./IAutoMovieStagingAnswer";
+import type { IAutoMovieStagingAssumed } from "./IAutoMovieStagingAssumed";
 
 /** Everything that is known about one occurrence of a statement. */
 export interface IAutoMovieStagingReportStatement {
@@ -24,17 +25,9 @@ export interface IAutoMovieStagingReportStatement {
 
   /**
    * What the author left open and the compiler had to assume, although nothing that
-   * was measured decides it.
-   *
-   * - `duration`: nobody wanted a duration, so the movement takes the least time that
-   *   its limits allow.
-   * - `costs`: the rig states no comfort for what a correction moved, so all turns
-   *   cost the same.
-   * - `pose`: its body has no base at that time, so what the wishes leave open takes
-   *   the easiest values. Such a pose is possible, and nothing says that it is the one
-   *   that such a body takes. A base states it.
+   * was measured decides it. Coordinates with one number stand in one entry.
    */
-  readonly assumed: readonly ("duration" | "costs" | "pose")[];
+  readonly assumed: readonly IAutoMovieStagingAssumed[];
 
   /** Greatest share of an addition that was taken away, or `null` for others. */
   readonly removed: number | null;

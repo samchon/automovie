@@ -2,6 +2,7 @@ import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedMass,
   IAutoMovieStagedMotion,
+  IAutoMovieStagingAssumed,
   IAutoMovieStagingHeld,
   IAutoMovieStagingReport,
   IAutoMovieStagingReportRound,
@@ -32,6 +33,22 @@ export namespace AutoMovieKinematicsStagingReporting {
 
     /** What could not be tested, for example because a rig lacks a number. */
     readonly untested: readonly AutoMovieKinematicsBaseChecking.IUntested[];
+
+    /**
+     * What was decided for the author while times, ways and poses were found. They are
+     * decisions and no successes, so they are taken over as they come. `costs` and
+     * `pose` are found here and are not handed over.
+     */
+    readonly assumed: readonly IAssumed[];
+  }
+
+  /** One decision for one statement. */
+  export interface IAssumed {
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** What was assumed. */
+    readonly what: IAutoMovieStagingAssumed;
   }
 
   /**
