@@ -128,7 +128,13 @@ export function buildMeshSeparationQuery(
         },
       );
     }
-    const allowed: Set<number> = new Set();
+    for (const id of options.contact ?? [])
+      if (triangles[id] === undefined)
+        return refuseGeometry("mesh", "Mesh separation contact triangle is not resident.", {
+          path: "$input.options.contact",
+          value: id,
+        });
+    const allowed: Set<number> = new Set(options.contact);
     const attachmentCaps: IAutoMovieMeshAttachmentCap[] = [];
     if (options.attachment !== undefined) {
       const metadata: IAutoMovieMeshSeparationAttachment = options.attachment;
