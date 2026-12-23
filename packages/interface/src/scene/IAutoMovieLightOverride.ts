@@ -21,6 +21,12 @@ export interface IAutoMovieLightOverride {
   /** Cone half-angle in degrees, when a `coneAngle` track wrote one. */
   coneAngle?: number;
 
+  /** Width of an area panel in metres, when a `width` track wrote one. */
+  width?: number;
+
+  /** Height of an area panel in metres, when a `height` track wrote one. */
+  height?: number;
+
   /** World translation in metres, when a `position` track wrote one. */
   position?: IAutoMovieVector3;
 
