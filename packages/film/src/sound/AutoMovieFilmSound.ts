@@ -163,12 +163,12 @@ export namespace AutoMovieFilmSound {
     return masterProductionSoundInternal(props);
   }
 
-  /** Number of frames needed on each side of a dialogue line for lag measurement. */
-  export function lipSyncWindowFrames(fps: number): number {
-    return lipSyncWindowFramesInternal(fps);
+  /** Number of frames `seconds` of lag need on each side of a measured span. */
+  export function lipSyncWindowFrames(fps: number, seconds: number): number {
+    return lipSyncWindowFramesInternal(fps, seconds);
   }
 
-  /** Measures the relative timing of one dialogue line's mouth and level. */
+  /** Measures how far a sound's level lies from the channel that moves with it. */
   export function measureLipSyncLag(
     props: IAutoMovieMeasureLipSyncLag.IProps,
   ): IAutoMovieMeasureLipSyncLag.IResult {

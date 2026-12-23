@@ -1,4 +1,4 @@
-import { AutoMovieFilmSound } from "@automovie/film";
+import { AutoMovieFilmLipSync, AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieCompilerMotion,
   IAutoMovieDialogueLipSync,
@@ -17,8 +17,9 @@ import { unmeasured } from "./unmeasured";
  *
  * Mark lines without a bound actor, a phoneme track or drawn visemes as
  * unmeasured. Compare viseme jaw weights, scaled by the drawn voice effort, and
- * dialogue levels, with missing readings treated as zero. Widen the speech window by `ceil(0.25 * fps)`
- * frames on each side and clip it to the film bounds.
+ * dialogue levels, with missing readings treated as zero. Widen the speech window
+ * by the frames `AutoMovieFilmLipSync` searches on each side and clip it to the
+ * film bounds.
  *
  * @param props The adopted lines, handed mouth track, film plan and drawn
  *   frame mouths.
@@ -29,7 +30,10 @@ export function measureDialogueLipSync(
   props: IMeasureDialogueLipSyncProps,
 ): IAutoMovieDialogueLipSync[] {
   const fps: number = props.track.fps;
-  const reach: number = AutoMovieFilmSound.lipSyncWindowFrames(fps);
+  const reach: number = AutoMovieFilmSound.lipSyncWindowFrames(
+    fps,
+    AutoMovieFilmLipSync.windowSeconds,
+  );
   function read(
     frame: number,
     actor: string,
@@ -123,7 +127,13 @@ export function measureDialogueLipSync(
       line: entry.line.id,
       actor: planned.actor,
       status: "measured",
-      ...AutoMovieFilmSound.measureLipSyncLag({ mouth, level, fps }),
+      ...AutoMovieFilmSound.measureLipSyncLag({
+        channel: mouth,
+        level,
+        fps,
+        windowSeconds: AutoMovieFilmLipSync.windowSeconds,
+        minimumCorrelation: AutoMovieFilmLipSync.minimumCorrelation,
+      }),
     };
   }
 }

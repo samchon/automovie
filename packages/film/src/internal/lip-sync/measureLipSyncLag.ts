@@ -8,25 +8,30 @@ import { standardizeSeries } from "./standardizeSeries";
 export function measureLipSyncLag(
   props: IAutoMovieMeasureLipSyncLag.IProps,
 ): IAutoMovieMeasureLipSyncLag.IResult {
-  const length: number = props.mouth.length;
+  const length: number = props.channel.length;
   if (props.level.length !== length)
     throw new Error(
-      `A lip-sync measurement needs mouth and level series of one length and a positive rate, not ${length} and ${props.level.length} frames at ${props.fps} fps.`,
+      `A lip-sync measurement needs channel and level series of one length, not ${length} and ${props.level.length} frames.`,
     );
-  const reach: number = Math.min(length - 1, lipSyncWindowFrames(props.fps));
-  const mouth: Float64Array | null = standardizeSeries(props.mouth);
+  const reach: number = Math.min(
+    length - 1,
+    lipSyncWindowFrames(props.fps, props.windowSeconds),
+  );
+  const channel: Float64Array | null = standardizeSeries(props.channel);
   const level: Float64Array | null = standardizeSeries(props.level);
-  if (mouth === null || level === null)
+  if (channel === null || level === null)
     return {
       lagFrames: 0,
       lagMilliseconds: 0,
       correlation: 0,
+      samples: 0,
       verdict: "inconclusive",
     };
 
   let best: IMeasureLipSyncLagBest = {
     lag: 0,
     correlation: -Infinity,
+    samples: 0,
   };
   for (let step: number = 0; step <= reach; ++step)
     for (const lag of step === 0 ? [0] : [-step, step]) {
@@ -37,11 +42,11 @@ export function measureLipSyncLag(
         t < Math.min(length, length - lag);
         ++t
       ) {
-        sum += mouth[t]! * level[t + lag]!;
+        sum += channel[t]! * level[t + lag]!;
         ++count;
       }
       const correlation: number = count === 0 ? -Infinity : sum / count;
-      if (correlation > best.correlation) best = { lag, correlation };
+      if (correlation > best.correlation) best = { lag, correlation, samples: count };
     }
 
   const milliseconds: number = (best.lag * 1000) / props.fps;
@@ -49,8 +54,9 @@ export function measureLipSyncLag(
     lagFrames: best.lag,
     lagMilliseconds: milliseconds,
     correlation: best.correlation,
+    samples: best.samples,
     verdict:
-      best.correlation < AutoMovieFilmLipSync.minimumCorrelation
+      best.correlation < props.minimumCorrelation
         ? "inconclusive"
         : milliseconds >= AutoMovieFilmLipSync.leadMilliseconds &&
             milliseconds <= AutoMovieFilmLipSync.lagMilliseconds
