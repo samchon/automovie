@@ -10,9 +10,9 @@ a=\frac{\Delta x}{h^{2}},\qquad f=\frac{\lambda n}{h^{2}}.
 
 Convert every physical limit through these relations. A torque cap $\tau$ becomes an impulse cap $\tau h$ over the substep. Fix each substep's mass blocks before projecting its constraints.
 
-Keep cloth, garment barrier, soft-body and fluid coupling inside the same deterministic step schedule. Start each cloth time step from the last accepted pose and its velocities. Advance moving colliders and cloth together across each substep. Preserve material rest coordinates. Report any unresolved swept contact or inverted element instead of clipping or damping it.
+Keep cloth, cloth barrier, soft-body and fluid coupling inside the same deterministic step schedule. Start each cloth time step from the last accepted pose and its velocities. Advance moving colliders and cloth together across each substep. Preserve material rest coordinates. Report any unresolved swept contact or inverted element instead of clipping or damping it.
 
-For a garment passed to a new support, match the incoming anchor to the outgoing position and velocity. Preserve particle state through release.
+For cloth passed to a new support, match the incoming anchor to the outgoing position and velocity. Preserve particle state through release.
 
 ## Checkpoints
 

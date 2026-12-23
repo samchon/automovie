@@ -22,7 +22,7 @@ Check the full face, including when every edge passes: its area ratio, signed an
 
 ## Calibrate the response
 
-Calibrate tension from directional strip tests, shear from in-plane distortion and bending from out-of-plane deflection. Check the fitted laws against independent loads and bias samples. Keep measured thickness separate from extra collision clearance.
+Calibrate tension from directional strip tests, shear from in-plane distortion and bending from out-of-plane deflection. Check the fitted laws against independent loads and bias samples. Use one set of coefficients for every piece cut from the same fabric. Keep measured thickness separate from extra collision clearance.
 
 Keep a measured limit on material extension separate from a delivery threshold. A constraint that stops stretching carries load. Include its reaction in force balance. Check the delivered strain independently.
 

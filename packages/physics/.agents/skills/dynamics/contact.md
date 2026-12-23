@@ -4,7 +4,7 @@ Separate proximity, contact and support. A prescribed grip can keep surfaces tog
 
 ## What the observation establishes
 
-Identify the two material regions, the frame of the measurement and the interval it covers. Interpret separation, relative motion and transmitted load independently. Keep an absent load distinct from a measured force. A symmetric pose alone cannot establish how two supports share a load. Preserve an existing load distribution unless the action or a governing law changes it.
+Identify the two material regions, the frame of the measurement and the interval it covers. Interpret separation, relative motion and transmitted load independently. Keep an absent load distinct from a measured force. A symmetric pose alone cannot establish how two supports share a load. Preserve an existing load distribution unless a declared change of contact or a governing law changes it.
 
 ## What the interval establishes
 
@@ -26,8 +26,8 @@ Resolve an impact response relative to the surface velocity at the contact point
 | --- | --- | --- | --- |
 | Accepted penetration of rigid bodies | 0.02 m | Depth below which no correction is made | Jolt Physics `PhysicsSettings::mPenetrationSlop` |
 | Accepted penetration of a whole body on its support | 0.001 m | A planned contact at rest | Drake `MultibodyPlantConfig::penetration_allowance` |
-| Foot on its surface | 0.01 m | The distance at which a foot counts as standing | O3DE EMotionFX `BlendTreeFootIKNode` |
+| Contact site on its surface | 0.01 m | The distance at which the site counts as resting | O3DE EMotionFX `BlendTreeFootIKNode::s_surfaceThreshold` |
 | Distance at which contact is detected | 0.02 m | Generating contacts before they touch | Jolt Physics `mSpeculativeContactDistance`; PhysX `PxShape::setContactOffset` |
-| Cloth against a body | 0.01 m | Thickness of the cloth surface | Adopted value |
+| Cloth against another surface | 0.01 m | Collision clearance, apart from the fabric's measured thickness | Adopted value |
 
 A slop states where a correction starts, not how exact a drawn contact looks. Judge a drawn contact by the film tolerance and never by a smaller value than the solver accepts.
