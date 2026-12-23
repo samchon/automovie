@@ -81,6 +81,32 @@ describe("MotionInventory.templates", () => {
       assert.ok(!kiss.bind({ ...timing, ...input }).success);
   });
 
+  test("names the input a saved strike, pour or stage prop owes, and takes one that has it", () => {
+    for (const [name, params, field] of [
+      ["closeStrike", { technique: "horizontalElbow" }, "at"],
+      ["footStrike", { technique: "side" }, "at"],
+      ["pour", { source: "jug", target: "cup" }, "timing"],
+      ["stageProp", { prop: "fixture" }, "beat"],
+    ] as const) {
+      const bound = MotionInventory.templates.get(name)!.bind(params);
+      assert.ok(!bound.success, name);
+      assert.deepEqual(
+        bound.errors.map((error) => error.domain === "constraint" ? error.path : error.domain), [`params.${field}`], name,
+      );
+    }
+    const fist = { fist: { type: "site", site: "chin" } };
+    const guards = { lead: fist, rear: fist };
+    const missed = { at: { kind: "none" }, body: { type: "entered", props: {} } };
+    for (const [name, params] of [
+      ["footStrike", { ...missed, technique: "side" }],
+      ["stageProp", { beat: "linked", prop: "fixture" }],
+      ["jab", { ...missed, gloves: { left: guards, right: guards } }],
+    ] as const) {
+      const bound = MotionInventory.templates.get(name)!.bind(params);
+      assert.ok(bound.success, `${name}: ${JSON.stringify(bound.success ? null : bound.errors)}`);
+    }
+  });
+
   test("plays an agreed action under the program its partners look for", () => {
     const hold = {
       type: "grip", effector: { type: "hand", side: "left", surface: "palm" },

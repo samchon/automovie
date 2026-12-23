@@ -70,6 +70,22 @@ test("scene code prints each track, its cues and a shared act as the chain takes
   assert.match(code, /id: "dan", .*actions: \[\] \}/);
 });
 
+test("scene code prints a cut at a share of its action as the chain takes it", (): void => {
+  const { act, person } = SceneBuild;
+  const code: string = formatSceneChain({
+    version: 3,
+    seed: "share-source",
+    performers: [
+      person("ana", "f1", 0, 0, 0, [{ ...act("stand", { hold: 1 }), until: { type: "share", ratio: 0.5 } }]),
+    ],
+    mutuals: [],
+  }, {
+    rows: { stand: { expression: "AutoMovieMotionHumanEveryday.stand", public: true } },
+    mutuals: [], frames: [], formats: [],
+  });
+  assert.match(code, /\.play\(AutoMovieMotionHumanEveryday\.stand\(\{ hold: 1 \}\)\)\s*\.until\(\{\s*type: "share",\s*ratio: 0\.5,?\s*\}\)/);
+});
+
 test("scene code hands the performance the garment that follows its wearer", (): void => {
   const code: string = formatSceneChain({
     version: 3,
