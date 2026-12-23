@@ -9,8 +9,8 @@ import { cutInnerEdges } from "./cutInnerEdges";
 
 /**
  * GarmentCode d449629979, BoxMesh.gen_panel_mesh. A constrained Delaunay
- * mesh keeps every seam station in place. Refine the interior by shape as
- * well as length so long ears cannot generate slivers inside cloth thickness.
+ * mesh keeps every seam station in place. A lattice fills the interior, so long
+ * ears cannot generate slivers inside cloth thickness.
  *
  * @param lines Lines drawn on the piece, which the faces never cross.
  * @returns The edges of each line as pairs of draw vertices, on the piece's
@@ -46,7 +46,7 @@ export function cutTriangles(
   );
   if (!plan.success) throw new RangeError(plan.errors.map(({ reason }) => reason).join(" "));
   const drawn = plan.value.triangles.map(({ vertices }) => vertices);
-  const faces = spacing ? refinePlanarMesh(points, drawn, 1.43 * spacing, [...held.values()]) : drawn;
+  const faces = spacing ? refinePlanarMesh(points, drawn, spacing, [...held.values()]) : drawn;
   const offset: number = flat.length - ring.length;
   const draw = (vertex: number): number => vertex < ring.length ? ring[vertex]! : offset + vertex;
   for (const [x, y] of points.slice(ring.length)) {

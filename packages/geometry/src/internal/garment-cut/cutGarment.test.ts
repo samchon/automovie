@@ -613,8 +613,9 @@ test("a piece with a finer spacing passes it to its seam, and leaves the rest of
     const w: number = indices[i % 3 === 2 ? i - 2 : i + 1]!;
     lengths[panels[v]!]!.push(Math.hypot(flat[v]!.x - flat[w]!.x, flat[v]!.y - flat[w]!.y));
   }
-  assert.ok(Math.max(...lengths.a!) <= 1.43 * 0.1 + 1e-9);
-  assert.ok(Math.max(...lengths.b!) > 0.2 && Math.max(...lengths.b!) <= 1.43 * 0.4 + 1e-9);
+  // The bound that refinePlanarMesh derives for straight sides.
+  assert.ok(Math.max(...lengths.a!) <= 1.87 * 0.1);
+  assert.ok(Math.max(...lengths.b!) > 0.2 && Math.max(...lengths.b!) <= 1.87 * 0.4);
   // One metre of seam.
   assert.equal(seams[0]!.a.length, 11);
   const refused = cutGarment({ sections: {}, garment: { ...base, pieces: [{ ...rectangle("a"), spacing: 0 }] } });

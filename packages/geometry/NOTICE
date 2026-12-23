@@ -12,6 +12,11 @@ textures, measured data or learned weights.
   From: src/clothing/pattern.js, arcSamples
   Changes: the number of steps follows from the curve's second derivative.
 
+  File: internal/planar-refinement/refinePlanarMesh
+  From: src/clothing/pattern-mesh.js, triangulate
+  Changes: exact predicates replace the tolerances, and the lattice keeps clear
+  of lines drawn on the piece.
+
 MIT License
 
 Copyright (c) 2026 Avetis Zakharyan and Humanoit contributors

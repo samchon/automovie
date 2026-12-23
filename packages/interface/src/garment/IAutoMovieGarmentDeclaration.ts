@@ -84,8 +84,9 @@ export interface IAutoMovieGarmentDeclaration extends IAutoMovieCompilerNode {
 
   /**
    * Largest distance between neighbouring vertices along the sewn outlines.
-   * Edges inside a piece reach up to 1.43 times as far. Absent keeps only the
-   * vertices that the outlines and seams need.
+   * Edges inside a piece are as long, and beside its outline they reach up to
+   * 1.87 times as far. Absent keeps only the vertices that the outlines and
+   * seams need.
    *
    * @exclusiveMinimum 0
    */
