@@ -448,12 +448,10 @@ export namespace AutoMovieRenderSceneLayout {
    * including objects not yet attached to the group; successful return
    * transfers them to the caller. Texture wrappers stay with the resolver's
    * owner. A nested producer retires its own failed allocation. An anisotropic
-   * rigid mesh without morph targets or normal maps receives native computed
-   * tangents when its indexed normal/UV geometry supports them. Mapped and
-   * deforming meshes retain their derivative frame: a rest tangent cannot
-   * follow a morph or replace a transformed normal-map frame. This changes no
-   * source arrays or material coefficients, is not a MikkTSpace bake guarantee
-   * and leaves degenerate UVs on their existing fallback. Fully transparent,
+   * highlight runs along the first texture coordinates of the surface as it is
+   * drawn, skinned and morphed; where they give no direction it is the plain
+   * one, and a part without any is reported in `geometryFindings`. Fully
+   * transparent,
    * non-transmissive parts stay hidden when a guide swaps materials. A part
    * whose material declares `wear` gets its own material instance and is drawn
    * non-indexed with its bind-pose feature edges, by

@@ -5,11 +5,13 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { createRigBone } from "./createRigBone";
+
 /**
  * Build the bones of a skeleton's helpers, {@link IAutoMovieSkeleton.helpers},
  * each at its rest frame under its parent bone or an earlier helper.
  *
- * Rest scale is ignored, as it is for a humanoid bone. A helper whose parent is
+ * {@link createRigBone} places each. A helper whose parent is
  * neither throws, the class of a skin naming a missing bone (#1106): model
  * validation refuses that order, and a root-parented helper would render its
  * vertices frozen at the origin.
@@ -36,19 +38,7 @@ export function buildSkeletonHelperBones(
       throw new Error(
         `skeleton helper "${helper.bone}" references missing parent "${helper.parent}"`,
       );
-    const bone: THREE.Bone = new THREE.Bone();
-    bone.name = helper.bone;
-    bone.position.set(
-      helper.rest.translation.x,
-      helper.rest.translation.y,
-      helper.rest.translation.z,
-    );
-    bone.quaternion.set(
-      helper.rest.rotation.x,
-      helper.rest.rotation.y,
-      helper.rest.rotation.z,
-      helper.rest.rotation.w,
-    );
+    const bone: THREE.Bone = createRigBone(helper.bone, helper.rest);
     const skin: THREE.Bone = new THREE.Bone();
     skin.name = helper.bone;
     skin.userData.automovieHelperSkin = true;

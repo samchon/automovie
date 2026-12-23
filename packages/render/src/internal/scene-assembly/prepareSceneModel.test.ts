@@ -3,7 +3,7 @@ import { readRenderRig } from "../skeletal-pose/readRenderRig";
 import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { Vector3 } from "three";
+import { type Material, Vector3 } from "three";
 
 import type {
   IAutoMovieMesh,
@@ -205,6 +205,28 @@ describe("prepareSceneModel multi-instance sharing and lifecycle (#3183)", (): v
     near(turn("leftUpperArm"), 45);
     instance.dispose();
     assert.throws(() => instance.applySample({ pose, expression: null }), /disposed/);
+    template.dispose();
+  });
+
+  test("draws a model placed once as one placed many times", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const template = prepareSceneModel(model);
+    const instance = template.instantiate();
+    const built = buildSceneModel(model);
+    const read = (part: PosedSkinnedMesh): unknown[] =>
+      [part, ...part.children.filter(isMorphRegionMesh)].map((piece): unknown => ({
+        attributes: Object.entries(piece.geometry.attributes).map(([name, { array }]): unknown => [name, [...array]]),
+        bones: piece.skeleton.bones.map(({ name }): string => name),
+        material: (piece.material as Material).customProgramCacheKey(),
+        shadow: piece.customDepthMaterial?.customProgramCacheKey(),
+        deformations: readVertexDeformations(piece),
+      }));
+    assert.deepEqual(
+      read(built.parts.get("tube") as PosedSkinnedMesh),
+      read(instance.model.parts.get("tube") as PosedSkinnedMesh),
+    );
+    assert.equal(built.object.userData.automovieMorphBytes, template.morphBytes);
+    instance.dispose();
     template.dispose();
   });
 

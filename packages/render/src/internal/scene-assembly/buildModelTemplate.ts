@@ -1,0 +1,230 @@
+import type {
+  IAutoMovieGeometry,
+  IAutoMovieGeometryError,
+  IAutoMovieMaterial,
+  IAutoMovieMesh,
+  IAutoMovieMeshPartSkin,
+  IAutoMovieMeshSkin,
+  IAutoMovieModel,
+} from "@automovie/interface";
+import * as THREE from "three";
+
+import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
+import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
+import { createDefaultRenderMaterial } from "../material-textures/createDefaultRenderMaterial";
+import { listSkinDeformations } from "../skeletal-pose/listSkinDeformations";
+import { prepareRenderContact } from "../skeletal-pose/prepareRenderContact";
+import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterialWearResult";
+import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
+import { applyWearShading } from "../surface-shaders/applyWearShading";
+import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
+import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
+import type { IModelPartTemplate } from "./IModelPartTemplate";
+import type { IModelTemplate } from "./IModelTemplate";
+import type { IMorphRegionTemplate } from "./IMorphRegionTemplate";
+import type { IOwnedResource } from "./IOwnedResource";
+import type { IUndrawnPartTemplate } from "./IUndrawnPartTemplate";
+import { buildGeometry } from "./buildGeometry";
+import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
+import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
+import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
+import { readSparseMorphLayout } from "./readSparseMorphLayout";
+import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
+
+/**
+ * Build what every copy of a model shares: the geometry, morph data and
+ * material of each part, with its skin, its contact binding and its regional
+ * morph pieces. Nothing of it knows a place, a pose or a time.
+ *
+ * A mesh with skin data and no rigid attachment is a skin, and one with a part
+ * skin is bound to its model's own joint parts. An `attachedBone` wins over
+ * either, so such a part is a rigid prop. A skinned part without a worn
+ * material draws its targets on the pieces of {@link splitMeshMorphRegions}, so
+ * `three.js` packs one morph texture for each region. A part whose material
+ * declares `wear` gets its own material and is drawn non-indexed with its
+ * bind-pose feature edges; every other part shares the material of its
+ * declaration with the parts of the same vertex attributes and blend.
+ *
+ * Every geometry and material is given to `own` as soon as it exists, so the
+ * caller releases them if a later part fails.
+ */
+export function buildModelTemplate(
+  model: IAutoMovieModel,
+  resolveTexture: AutoMovieRenderTextureResolver | undefined,
+  own: <Resource extends IOwnedResource>(resource: Resource) => Resource,
+): IModelTemplate {
+  const definitions: Map<string, IAutoMovieMaterial> = new Map(
+    model.materials.map(
+      (m: IAutoMovieMaterial): [string, IAutoMovieMaterial] => [m.id, m],
+    ),
+  );
+  const materialCache: Map<string, THREE.MeshStandardMaterial> = new Map();
+  const parts: (IModelPartTemplate | IUndrawnPartTemplate)[] = [];
+  const geometryFindings: Map<string, readonly IAutoMovieGeometryError[]> =
+    new Map();
+  let morphBytes: number = 0;
+  for (const part of model.parts) {
+    const skin: IAutoMovieMeshSkin | null =
+      part.attachedBone === null && part.geometry.type === "mesh"
+        ? part.geometry.mesh.skin
+        : null;
+    const partSkin: IAutoMovieMeshPartSkin | undefined =
+      part.attachedBone === null && part.geometry.type === "mesh"
+        ? part.geometry.mesh.partSkin
+        : undefined;
+    const definition: IAutoMovieMaterial | undefined =
+      part.material === null ? undefined : definitions.get(part.material);
+    // A skin draws its morph targets on regional pieces, the first of which
+    // is the part's own mesh. A worn material keeps one geometry, whose
+    // feature edges would otherwise trace the piece borders.
+    const pieces: IAutoMovieMesh[] =
+      skin !== null &&
+      part.geometry.type === "mesh" &&
+      definition?.wear === undefined
+        ? splitMeshMorphRegions(part.geometry.mesh)
+        : [];
+    const drawnGeometry: IAutoMovieGeometry =
+      pieces.length > 1 ? { type: "mesh", mesh: pieces[0]! } : part.geometry;
+    const built: ReturnType<typeof buildGeometry> =
+      buildGeometry(drawnGeometry);
+    const findings: IAutoMovieGeometryError[] = [
+      ...(built.success ? [] : built.errors),
+      ...(built.warnings ?? []),
+    ];
+    if (
+      (definition?.anisotropy?.strength ?? 0) > 0 &&
+      built.value !== null &&
+      !built.value.hasAttribute("uv")
+    )
+      findings.push({
+        domain: "geometry",
+        kind: "mesh",
+        severity: "warning",
+        path: `parts.${part.id}.geometry.mesh.uvs`,
+        value: null,
+        expected: "texture coordinates on a part with an anisotropic material",
+        reason:
+          "the direction of the highlight is given along the texture coordinates",
+        fix: "give the mesh texture coordinates, or the material no anisotropy",
+      });
+    if (findings.length !== 0) geometryFindings.set(part.id, findings);
+    if (built.value === null) {
+      parts.push({ part, geometry: null });
+      continue;
+    }
+    let geo: THREE.BufferGeometry = own(built.value);
+    if (skin !== null || partSkin !== undefined)
+      normalizeGeometrySkinWeights(
+        geo,
+        drawnGeometry.type === "mesh"
+          ? (drawnGeometry.mesh.skin ?? drawnGeometry.mesh.partSkin)?.weights
+          : null,
+      );
+    const regions: IMorphRegionTemplate[] = pieces
+      .slice(1)
+      .map((piece: IAutoMovieMesh): IMorphRegionTemplate => {
+        const geometry: THREE.BufferGeometry = own(
+          buildGeometry({ type: "mesh", mesh: piece }).value!,
+        );
+        normalizeGeometrySkinWeights(geometry, piece.skin?.weights);
+        morphBytes += readSparseMorphLayout(geometry)?.bytes ?? 0;
+        return { geometry, joints: { geometry }, driven: listDrivenMorphTargets(piece.targets) };
+      });
+    const colored: boolean = geo.hasAttribute("color");
+    const weighted: boolean = geo.hasAttribute("reliefWeight");
+    const dualQuaternion: boolean =
+      (skin ?? partSkin)?.method === "dual-quaternion";
+    const eightSlot: boolean = skin?.influences === 8;
+    const sparseMorph: boolean =
+      readSparseMorphLayout(geo) !== undefined ||
+      regions.some(
+        (region: IMorphRegionTemplate): boolean =>
+          readSparseMorphLayout(region.geometry) !== undefined,
+      );
+    const vertexDeformations: readonly IVertexDeformation[] =
+      listSkinDeformations({ dualQuaternion, eightSlot, sparseMorph });
+    let mat: THREE.MeshStandardMaterial;
+    if (definition?.wear !== undefined) {
+      // A worn material reads this geometry's own feature edges, so each
+      // part gets its own material and its non-indexed geometry.
+      mat = own(buildRenderMaterial(definition, resolveTexture));
+      mat.vertexColors = colored;
+      if (weighted && mat.normalMap !== null) applyReliefWeightShading(mat);
+      installVertexDeformations(mat, vertexDeformations);
+      const sourceGeo: THREE.BufferGeometry = geo;
+      const worn: IApplyMaterialWearResult = applyWearShading(
+        sourceGeo,
+        mat,
+        definition.wear,
+      );
+      // Only the material's compiled program reads the edge texture, so
+      // whoever disposes the part's material releases it too.
+      mat.addEventListener("dispose", (): void => worn.texture.dispose());
+      geo = own(worn.geometry);
+      // The worn geometry owns its expanded layout, so the indexed one goes.
+      sourceGeo.dispose();
+      if (part.geometry.type === "mesh") {
+        const rawIndices:
+          | Uint16Array
+          | Uint32Array
+          | readonly number[]
+          | null =
+          readPreparedMeshBuffers(part.geometry.mesh)?.indices ??
+          part.geometry.mesh.indices;
+        if (rawIndices !== null)
+          geo.userData.automovieSourceVertices = Int32Array.from(rawIndices);
+      }
+    } else {
+      const cacheKey: string = `${definition === undefined ? "none" : `id:${definition.id}`}|c=${colored ? 1 : 0}|w=${weighted ? 1 : 0}|dq=${dualQuaternion ? 1 : 0}|i8=${eightSlot ? 1 : 0}|sm=${sparseMorph ? 1 : 0}`;
+      const cached: THREE.MeshStandardMaterial | undefined =
+        materialCache.get(cacheKey);
+      if (cached === undefined) {
+        if (definition === undefined) {
+          mat = own(createDefaultRenderMaterial());
+          mat.vertexColors = colored;
+          installVertexDeformations(mat, vertexDeformations);
+        } else {
+          mat = own(buildRenderMaterial(definition, resolveTexture));
+          mat.vertexColors = colored;
+          if (weighted && mat.normalMap !== null)
+            applyReliefWeightShading(mat);
+          installVertexDeformations(mat, vertexDeformations);
+        }
+        materialCache.set(cacheKey, mat);
+      } else mat = cached;
+    }
+    morphBytes += readSparseMorphLayout(geo)?.bytes ?? 0;
+    parts.push({
+      part,
+      contact:
+        skin !== null &&
+        model.skeleton !== null &&
+        part.geometry.type === "mesh" &&
+        (part.geometry.mesh.contact !== undefined ||
+          part.geometry.mesh.skin?.strain !== undefined ||
+          part.geometry.mesh.skin?.correctives !== undefined)
+          ? prepareRenderContact(part.geometry.mesh, model.skeleton, [
+              geo,
+              ...regions.map(
+                (region: IMorphRegionTemplate): THREE.BufferGeometry =>
+                  region.geometry,
+              ),
+            ])
+          : undefined,
+      geometry: geo,
+      joints: skin !== null || partSkin !== undefined ? { geometry: geo } : undefined,
+      material: mat,
+      skin,
+      partSkin,
+      dualQuaternion,
+      eightSlot,
+      driven: listDrivenMorphTargets(
+        drawnGeometry.type === "mesh"
+          ? drawnGeometry.mesh.targets
+          : undefined,
+      ),
+      regions,
+    });
+  }
+  return { parts, geometryFindings, morphBytes };
+}

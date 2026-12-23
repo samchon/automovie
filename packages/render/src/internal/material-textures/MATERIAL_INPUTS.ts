@@ -7,6 +7,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/inspection/IAutoMovieRenderMaterialOverlayShading";
 import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
 import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalShading";
+import { applyAnisotropyFrameShading } from "../surface-shaders/applyAnisotropyFrameShading";
 import { applyMaterialOverlayShading } from "../surface-shaders/applyMaterialOverlayShading";
 import { applyProceduralSurfaceShading } from "../surface-shaders/applyProceduralSurfaceShading";
 import { AUTHORED_BLEND } from "./AUTHORED_BLEND";
@@ -213,6 +214,7 @@ export const MATERIAL_INPUTS: {
         anisotropy.rotationDeg,
       );
       target.anisotropyMap = texture(anisotropy.texture, "linear");
+      applyAnisotropyFrameShading(target);
     },
   },
   overlays: {
