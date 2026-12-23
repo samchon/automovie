@@ -147,6 +147,30 @@ describe("AutoMovieMotionCannon", () => {
       { field: { speed: true, above: true }, naval: { speed: true, above: true }, farther: true },
     );
   });
+
+  test("shot keeps above ground that slopes, and lies on it at last", (): void => {
+    const normal = { x: 0, y: Math.cos(Math.PI / 36), z: -Math.sin(Math.PI / 36) };
+    const moved = playMovement(AutoMovieMotionCannon.shot({
+      model: ball.reference, site: "muzzle", at: "fire", gyration: 2 / 5,
+      gun: AutoMovieMotionCannon.recoil({
+        model: gun.reference, placement: ORIGIN,
+        recoil: { link: "recoil", start: 0.2, travel: 0.8, mass: 900, shot: { mass: SHOT_MASS, speed: 60 } },
+      }),
+      speed: 60, calibre: CALIBRE,
+      // The ground rises by 5 degrees along the line of fire.
+      ground: { point: ORIGIN.position, normal, restitution: 0.2, friction: 0.5 },
+      end: 8,
+    }), gun, ball);
+    if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+    const shot = moved.value.bodies.at(-1)!;
+    const over = (time: number): number => {
+      const { y, z } = shot.pose(time).root.position;
+      return y * normal.y + z * normal.z - CALIBRE / 2;
+    };
+    const heights: readonly number[] = Array.from({ length: 77 }, (_, i) => over(0.3 + i / 10));
+    assert.ok(Math.min(...heights) >= -RIGID, `it passes ${-Math.min(...heights)} m below the ground`);
+    assert.ok(Math.abs(over(8)) <= RIGID, "it does not come to lie on the ground");
+  });
 });
 
 /** The 6-pdr's bore, metres: 3.67 in (1861 Ordnance Manual). */

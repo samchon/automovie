@@ -190,3 +190,46 @@ test("wallBreak breaks the wall where the projectile lands", (): void => {
     assert.ok(Math.abs(piece.pose(3).root.position.y + 1) <= 0.005, `a piece ends at ${piece.pose(3).root.position.y} m`);
   }
 });
+
+/** Pieces with given rates fly off from the strike; a shot that never lands breaks nothing. */
+test("wallBreak sends its pieces off at their own rates and refuses a shot that does not land", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const wall: IMovementModel = movementModel(movementRig.entity("rampart", [
+    movementRig.bone("base", null, zero, { type: "fixed" }),
+  ]));
+  const { stone } = siegeRig();
+  const struck = (end: number) => playMovement(
+    AutoMovieMotionSiege.wallBreak({
+      wall: AutoMovieMotionProp.articulate({ model: wall.reference, placement: { ...movementRig.ORIGIN, position: { x: 4, y: 2, z: 0 } }, tracks: [] }),
+      projectile: {
+        type: "rigid",
+        bodies: [{
+          model: stone.reference, shape: { type: "round", radius: 0.2, gyration: 2 / 5 },
+          from: { position: { x: 0, y: 5.2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, velocity: { x: 4, y: 0, z: 0 }, start: 1,
+        }],
+        planes: [{ point: zero, normal: { x: 0, y: 1, z: 0 } }],
+        end,
+      },
+      geometry: {
+        corners: [0, 3].flatMap((x) => [0, 1].flatMap((y) => [0, 0.5].map((z) => ({ x, y, z })))),
+        sites: [0.5, 1.5, 2.5].map((x) => ({ x, y: 0.5, z: 0.25 })),
+      },
+      end: 6, floor: 0, velocities: [{ x: 1, z: 0 }, { x: 2, z: 0 }, { x: 3, z: 0 }],
+    }),
+    wall,
+    stone,
+  );
+  const moved = struck(4);
+  if (!moved.success) assert.fail(JSON.stringify(moved.errors));
+  // It falls 5 m from the first second on.
+  const landing: number = 1 + Math.sqrt(10 / 9.80665);
+  const pieces = moved.value.bodies.filter((body) => body.piece !== undefined);
+  assert.equal(pieces.length, 3);
+  pieces.forEach((piece, i) => {
+    assert.ok(Math.abs(piece.start - landing) <= 0.01, `piece ${i} leaves at ${piece.start} s`);
+    const gone: number = piece.pose(landing + 0.3).root.position.x - piece.pose(landing).root.position.x;
+    assert.ok(Math.abs(gone - 0.3 * (i + 1)) <= 0.05, `piece ${i} goes ${gone} m`);
+    assert.ok(Math.abs(piece.pose(6).root.position.y) <= 0.005, `piece ${i} ends at ${piece.pose(6).root.position.y} m`);
+  });
+  assert.equal(struck(1.5).success, false);
+});

@@ -22,12 +22,18 @@ The beam is at its cocked angle when wound and at its release angle at the launc
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The wall breaks at the projectile's `landing`, and its pieces fall or fly off at given rates. The second of the strike is read from the projectile's simulated flight.
+The wall breaks at the projectile's `landing`, and its pieces fall or fly off at given rates. The second of the strike is read from the projectile's simulated flight. A floor that slopes can be stated and is refused by the solver today; the `@todo` at `floorPlane.Floor` waits for bodies that land, slide and rest on one.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 The choice between falling and separating depends only on whether the author gave velocities.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The test throws a projectile at a wall and counts two pieces. How they lie afterwards is left open.
+Two walls stand until their stone lands, by the second its fall takes, and break into as many pieces as they have sites. The pieces fall to their floor or fly off at the given rates, and a stone that never lands is refused.
+
+- satisfied: true

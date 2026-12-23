@@ -10,26 +10,14 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { MUZZLE_VELOCITIES as SPEEDS } from "../../../internal/ballistics/MUZZLE_VELOCITIES";
+import { floorPlane } from "../../../internal/ballistics/floorPlane";
 import { AutoMovieMotionProjectile } from "../prop/AutoMovieMotionProjectile";
 
 /** A cannon's carriage thrown back by its shot, and the shot's flight. */
 export namespace AutoMovieMotionCannon {
-  /**
-   * Measured speeds of the round shot at the muzzle, metres per second.
-   *
-   * - `fieldGun`: the 6-pdr's with 1.25 lb of powder, 1439 ft/s on the ballistic
-   *   pendulum at Washington Arsenal (1861 Ordnance Manual, p. 393,
-   *   https://archive.org/details/ordnancemanualfo00unitrich).
-   * - `navalGun`: the 32-pounder's with 10 lb of powder, 1600 ft/s (Douglas, A
-   *   Treatise on Naval Gunnery, 5th ed., 1860, p. 110,
-   *   https://archive.org/details/atreatiseonnava00douggoog).
-   */
-  export const MUZZLE_VELOCITIES: Readonly<
-    Record<"fieldGun" | "navalGun", number>
-  > = {
-    fieldGun: 1439 * 0.3048,
-    navalGun: 1600 * 0.3048,
-  };
+  /** Measured speeds of the round shot of two guns at the muzzle, metres per second. */
+  export const MUZZLE_VELOCITIES = SPEEDS;
 
   /** The crew running the carriage forward again. */
   export interface IRecoilRunUp {
@@ -95,20 +83,17 @@ export namespace AutoMovieMotionCannon {
     /** Moment of inertia divided by mass times radius squared. */
     gyration: number;
 
-    /** The level ground it bounds over. */
+    /** The ground it bounds over. */
     ground: IGround;
 
     /** The last film second. */
     end: number;
   }
 
-  /** The level ground a shot bounds over. */
-  export interface IGround
-    extends
-      Required<Pick<IAutoMovieMotionSupportPlane, "restitution" | "friction">> {
-    /** Its world height, metres. */
-    height: number;
-  }
+  /** The ground a shot bounds over: level at a world height in metres, or any plane. */
+  export type IGround =
+    & Required<Pick<IAutoMovieMotionSupportPlane, "restitution" | "friction">>
+    & ({ height: number } | Pick<IAutoMovieMotionSupportPlane, "point" | "normal">);
 
   /**
    * Fire a cannon: the carriage runs back, is braked to rest and may be run up
@@ -163,7 +148,7 @@ export namespace AutoMovieMotionCannon {
     };
   }
 
-  /** Send a round shot from the muzzle, bounding over level ground. */
+  /** Send a round shot from the muzzle, bounding over the ground. */
   export function shot(
     props: IShotProps,
   ): IAutoMovieMotionMovementRigid {
@@ -178,12 +163,9 @@ export namespace AutoMovieMotionCannon {
         speed,
       },
       planes: [
-        {
-          point: { x: 0, y: ground.height, z: 0 },
-          normal: { x: 0, y: 1, z: 0 },
-          friction: ground.friction,
-          restitution: ground.restitution,
-        },
+        floorPlane("height" in ground ? ground.height : ground, {
+          friction: ground.friction, restitution: ground.restitution,
+        }),
       ],
       end,
     });

@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { floorPlane } from "../../../internal/ballistics/floorPlane";
 import { AutoMovieMotionProp } from "../prop/AutoMovieMotionProp";
 import { AutoMovieMotionProjectile } from "../prop/AutoMovieMotionProjectile";
 
@@ -118,8 +119,8 @@ export namespace AutoMovieMotionSiege {
     /** The wall it may strike before the floor; none when absent. */
     impactPlane?: Pick<IAutoMovieMotionSupportPlane, "point" | "normal">;
 
-    /** The level floor's world height, metres. */
-    floor: number;
+    /** The floor it lands on: level at a world height in metres, or any plane. */
+    floor: AutoMovieMotionProp.Floor;
 
     /** The stone's authored contact and inertia. */
     shape: AutoMovieMotionProjectile.IBound["shape"];
@@ -199,10 +200,7 @@ export namespace AutoMovieMotionSiege {
         },
         planes: [
           ...(impactPlane === undefined ? [] : [impactPlane]),
-          {
-            point: { x: 0, y: props.floor, z: 0 },
-            normal: { x: 0, y: 1, z: 0 },
-          },
+          floorPlane(props.floor),
         ],
         end,
       }),
