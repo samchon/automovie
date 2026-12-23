@@ -15,10 +15,10 @@ export const PARALLEL_BARS_BANDS: Readonly<
 > = {
   dipStation: {},
   parallelBars: {
-    top: AutoMovieArchetypeBand.metres(2, 2, PARALLEL_BARS_FIG_SOURCE),
-    length: AutoMovieArchetypeBand.metres(3.5, 3.5, PARALLEL_BARS_FIG_SOURCE),
-    diameter: AutoMovieArchetypeBand.metres(0.04, 0.04, PARALLEL_BARS_FIG_SOURCE),
-    rise: AutoMovieArchetypeBand.metres(0.05, 0.05, PARALLEL_BARS_FIG_SOURCE),
-    posts: AutoMovieArchetypeBand.metres(2.3, 2.3, PARALLEL_BARS_FIG_SOURCE),
+    top: AutoMovieArchetypeBand.metres(1.99, 2.01, PARALLEL_BARS_FIG_SOURCE),
+    length: AutoMovieArchetypeBand.metres(3.49, 3.51, PARALLEL_BARS_FIG_SOURCE),
+    diameter: AutoMovieArchetypeBand.metres(0.039, 0.041, PARALLEL_BARS_FIG_SOURCE),
+    rise: AutoMovieArchetypeBand.metres(0.049, 0.051, PARALLEL_BARS_FIG_SOURCE),
+    posts: AutoMovieArchetypeBand.metres(2.29, 2.31, PARALLEL_BARS_FIG_SOURCE),
   },
 };

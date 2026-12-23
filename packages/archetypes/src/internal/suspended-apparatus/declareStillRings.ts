@@ -4,14 +4,21 @@ import type {
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
+  IAutoMovieModelLine,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
 /**
- * Two wooden rings on straps and cables, each swinging from a frame's beam. The
- * frame's sizes and the thickness of the cables and straps are authored.
+ * Two wooden rings on straps and cables, each swinging every way from a frame's
+ * beam, which four cables hold to the floor.
+ *
+ * @todo Strap and cable stay taut and straight, so a ring cannot be lifted. The
+ *   engine's loose cord, which goes slack, replaces the stiff strap and cable and
+ *   their three hinges.
  */
 export function declareStillRings(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStillRings.Dimension>,
@@ -39,11 +46,16 @@ export function declareStillRings(
   const inner = { operator: "*", left: -1, right: bore } as const;
   const apart = { operator: "*", left: 0.5, right: spacing } as const;
   const hung = { operator: "*", left: -1, right: radius } as const;
-  const footHeight = 0.08;
+  const footHeight = quantity<AutoMovieArchetypeStillRings.Dimension>("footHeight");
+  const cable = scaled(0.5, quantity<AutoMovieArchetypeStillRings.Dimension>("cable"));
+  const post = quantity<AutoMovieArchetypeStillRings.Dimension>("post");
+  const brace = scaled(0.5, quantity<AutoMovieArchetypeStillRings.Dimension>("brace"));
+  const guy = scaled(0.5, quantity<AutoMovieArchetypeStillRings.Dimension>("guyDiameter"));
+  const guyDepth = quantity<AutoMovieArchetypeStillRings.Dimension>("guyDepth");
   const sections: number = 12;
   const posts = [
-    { name: "left", end: "max" },
-    { name: "right", end: "min" },
+    { name: "left", end: "max", side: 1 },
+    { name: "right", end: "min", side: -1 },
   ] as const;
   const rings = [
     { name: "left", x: apart },
@@ -57,18 +69,20 @@ export function declareStillRings(
       {
         id: "beam",
         color: "#929ba2",
-        shape: { type: "box", width: 3.24, height: 0.1, depth: 0.12 },
+        shape: {
+          type: "box", width: quantity("beamLength"), height: quantity("beamHeight"), depth: quantity("beamDepth"),
+        },
       },
       ...posts.flatMap(({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStillRings.Dimension>[] => [
         {
           id: `${name}-post`,
           color: "#929ba2",
-          shape: { type: "box", width: 0.1, height: { operator: "-", left: pivot, right: footHeight }, depth: 0.1 },
+          shape: { type: "box", width: post, height: { operator: "-", left: pivot, right: footHeight }, depth: post },
         },
         {
           id: `${name}-foot`,
           color: "#626d75",
-          shape: { type: "box", width: 0.18, height: footHeight, depth: 2.8 },
+          shape: { type: "box", width: quantity("footWidth"), height: footHeight, depth: quantity("footDepth") },
         },
         ...[-1, 1].map(
           (side: number): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStillRings.Dimension> => ({
@@ -76,16 +90,16 @@ export function declareStillRings(
             color: "#929ba2",
             shape: {
               type: "strut",
-              radius: 0.021,
+              radius: brace,
               from: {
                 part: `${name}-foot`,
                 align: { y: "max" },
-                offset: { z: side * 1.3 },
+                offset: { z: scaled(side, quantity("braceReach")) },
               },
               to: {
                 part: `${name}-post`,
                 align: { y: "min" },
-                offset: { y: 2.3 },
+                offset: { y: quantity("braceHeight") },
               },
             },
           }),
@@ -98,7 +112,7 @@ export function declareStillRings(
           color: "#45474b",
           shape: {
             type: "strut",
-            radius: 0.006,
+            radius: cable,
             from: { part: `${name}-strap`, align: { y: "max" } },
             to: { part: "beam", align: { y: "min" }, offset: { x } },
           },
@@ -111,7 +125,7 @@ export function declareStillRings(
             type: "box",
             width: strapWidth,
             height: strapLength,
-            depth: 0.006,
+            depth: quantity("strapThickness"),
           },
         },
         {
@@ -166,24 +180,40 @@ export function declareStillRings(
         },
       ]),
     ],
-    joints: rings.map(
-      ({
-        name,
-        x,
-      }): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeStillRings.Affordance>, AutoMovieArchetypeStillRings.Dimension> => ({
-        id: `${name}Pivot`,
-        kind: "hinge",
-        at: {
-          part: "beam",
-          align: { y: "min" },
-          offset: { x },
-          facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
-        },
-        travel: 80,
-        reverse: 80,
-        carries: [`${name}-cable`, `${name}-strap`, `${name}-ring`],
-      }),
-    ),
+    lines: posts.flatMap(({ name, end, side }) =>
+      ([["front", 1], ["back", -1]] as const).map(
+        ([way, ahead]): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeStillRings.Dimension> => ({
+          id: `${name}-guy-${way}`,
+          color: "#8b9096",
+          radius: guy,
+          from: { part: "beam", align: { x: end, y: "max" } },
+          to: {
+            part: null,
+            offset: { x: scaled(side * 0.5, quantity("guySpan")), y: guy, z: scaled(ahead * 0.5, guyDepth) },
+          },
+        }),
+      )),
+    joints: rings.flatMap(({ name, x }) =>
+      ([
+        { id: `${name}Pivot`, out: { x: 1, y: 0, z: 0 }, travel: 80, rides: null },
+        { id: `${name}Sway`, out: { x: 0, y: 0, z: 1 }, travel: 80, rides: `${name}Pivot` },
+        { id: `${name}Twist`, out: { x: 0, y: 1, z: 0 }, travel: 180, rides: `${name}Sway` },
+      ] as const).map(
+        ({ id, out, travel, rides }): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeStillRings.Affordance>, AutoMovieArchetypeStillRings.Dimension> => ({
+          id,
+          kind: "hinge",
+          at: {
+            part: "beam",
+            align: { y: "min" },
+            offset: { x },
+            facing: { out, along: out.z === 1 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 } },
+          },
+          travel,
+          reverse: travel,
+          carries: id === `${name}Twist` ? [`${name}-cable`, `${name}-strap`, `${name}-ring`] : [],
+          rides,
+        }),
+      )),
     sites: rings.map(
       ({
         name,

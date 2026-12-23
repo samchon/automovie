@@ -11,4 +11,6 @@ export const PARALLEL_BARS_UNITS: Readonly<
   spacing: "m",
   diameter: "m",
   mass: "kg",
+  girder: "m",
+  foot: "m",
 };

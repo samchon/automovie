@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
 import { BOXING_GLOVE_BANDS } from "../../internal/training-apparatus/BOXING_GLOVE_BANDS";
@@ -15,14 +16,15 @@ import { createBoxingGloveArchetype } from "../../internal/training-apparatus/cr
 export namespace AutoMovieArchetypeBoxingGlove {
   /**
    * A boxing glove, lying on its palm with the fist toward `+Z` and the cuff
-   * back along `-Z`.
+   * back along `-Z`: a rounded fist that swells from the cuff to the knuckles and a
+   * thumb along one side of it.
    *
    * `wear` is the socket the hand goes into: the fist's hollow where the palm's
    * middle sits, `+Y` out of the cuff's mouth along `-Z`, the way the hand
    * comes in. `face` is the striking face, the knuckle end of the fist, `+Y`
    * out along `+Z`, the way a punch lands.
    *
-   * @param params Measurements and source for this specimen.
+   * @param params The glove's measures, its hand and how far its padding gives.
    * @param seed Selects remaining catalogue or regulation dimensions.
    * @returns A model declaration for the compiler.
    */
@@ -39,7 +41,8 @@ export namespace AutoMovieArchetypeBoxingGlove {
   /**
    * The cuff's width and height as a share of the fist's, about three quarters
    * as IBA Appendix 11's side view draws it: a construction proportion read off
-   * the figure, which places no contact.
+   * the figure, which places no contact. It holds until the author states a
+   * `cuffShare`.
    */
   export const CUFF: number = BOXING_GLOVE_CUFF;
 
@@ -59,8 +62,12 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * - `width`: the fist's across, along `X`.
    * - `cuff`: the cuff's length behind the fist.
    * - `mass`: kilograms.
+   * - `cuffShare`: the cuff's width and height as a share of the fist's.
+   * - `thumb`, `thumbLength`: the thumb's thickness and its length along `Z`.
    */
-  export type Dimension = "length" | "height" | "width" | "cuff" | "mass";
+  export type Dimension =
+    | "length" | "height" | "width" | "cuff" | "mass"
+    | "cuffShare" | "thumb" | "thumbLength";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -87,6 +94,13 @@ export namespace AutoMovieArchetypeBoxingGlove {
   > {
     location: IAutoMovieCompilerLocation;
     width: number;
+
+    /** The hand it is worn on, whose thumb it shows; the left when absent. */
+    hand?: "left" | "right";
+
+    /** How deep the padding gives under a measured load; rigid when absent. */
+    squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** The glove's weight; drawn from the seed when absent. */
     weight?: Weight;
 
@@ -96,6 +110,6 @@ export namespace AutoMovieArchetypeBoxingGlove {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<
-    Record<Exclude<Dimension, "mass" | "width">, IAutoMovieModelBand>
+    Record<"length" | "height" | "cuff", IAutoMovieModelBand>
   > = BOXING_GLOVE_BANDS;
 }

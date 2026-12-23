@@ -12,4 +12,12 @@ export const BALANCE_BEAM_UNITS: Readonly<
   sectionWidth: "m",
   sectionDepth: "m",
   mass: "kg",
+  padding: "m",
+  stands: "m",
+  baseWidth: "m",
+  baseHeight: "m",
+  baseDepth: "m",
+  postWidth: "m",
+  postDepth: "m",
+  brace: "m",
 };

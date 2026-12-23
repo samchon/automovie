@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The board is a block with a level top at the rule's height. It has no curve and no springs, so it marks where the feet land and adds no push.
+A deck rises in an arch from its run-up edge to a level crest, over a base and two rows of springs. A hinge at that edge turns it down as a landing does. It gives no push back: `src/internal/training-apparatus/declareSpringboard.ts` names the engine's springs that yield, which press it up again.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Three banded sizes and one weighed mass go straight into a box. No number is derived.
+The norm gives the outline and its tolerances. `src/internal/training-apparatus/SPRINGBOARD_SHARES.ts` holds what it leaves to the maker, as authored figures that stand until the author states others. The arch is a parabola over the straight way from edge to crest. Inequalities written by hand in `src/internal/training-apparatus/createSpringboardArchetype.ts` keep the deck above the floor and its base; geometry's relation between parts replaces them.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The gym case stands the board on the floor and reads its width, its length and the height of its top.
+The unit tests read the edge, the crest, the landing place and the springs of a board of the norm and of a low one at an author's own sizes, press the second down by its greatest turn and find it still over its base. They refuse a deck thicker than its edge is high and a crest past the end. The gym case stands the board on the floor and reads its width, its length and its height. Until continuous integration runs them on this source, the section stays open.
 
-- satisfied: true
+- satisfied: false

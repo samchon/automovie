@@ -12,8 +12,8 @@ import { createBalanceBeamArchetype } from "../../internal/balance-apparatus/cre
 /** Constructs the balance beam archetype from its recipe. */
 export namespace AutoMovieArchetypeBalanceBeam {
   /**
-   * A competition balance beam with a narrow flat bearing surface, shaped sides
-   * and two floor stands. The beam runs along Z with its base at floor level
+   * A competition balance beam with a narrow flat bearing surface, shaped sides,
+   * padded ends and two braced floor stands. The beam runs along Z with its base at floor level
    * and its top socket at the centre of the bearing surface.
    *
    * @param params Installed mass, regulation dimensions and source.
@@ -42,6 +42,11 @@ export namespace AutoMovieArchetypeBalanceBeam {
   /**
    * Length along Z, top height, top width, section width and depth, and total
    * mass.
+   *
+   * `padding` is the thickness of the pad at either end, within the length.
+   * `stands` sets the two stands apart along the beam. A stand's base measures
+   * `baseWidth` across the beam, `baseHeight` and `baseDepth`, its post `postWidth`
+   * by `postDepth`, and `brace` is the diameter of its slanting braces.
    */
   export type Dimension =
     | "length"
@@ -49,7 +54,10 @@ export namespace AutoMovieArchetypeBalanceBeam {
     | "width"
     | "sectionWidth"
     | "sectionDepth"
-    | "mass";
+    | "mass"
+    | "padding" | "stands"
+    | "baseWidth" | "baseHeight" | "baseDepth"
+    | "postWidth" | "postDepth" | "brace";
 
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {

@@ -97,15 +97,15 @@ test("loop rotation carries the outer cable edge and leaves the handles fixed", 
 });
 
 test("FIG rail height refers to the upper edge and the oval section clears both supports", () => {
-  const { reader } = prepare(AutoMovieArchetypeParallelBars.create({
+  const { reader, dimensions } = prepare(AutoMovieArchetypeParallelBars.create({
     location: { file, line: 90, column: 30 }, ...GYM_INPUTS.parallel.parallelBars,
   }, 1));
   for (const side of ["left", "right"]) {
     const rail = [`bar-${side}`];
     const vertical = archetypeExtent(reader, "y", rail);
-    near(vertical.high, 2);
-    near(vertical.size, 0.05);
-    near(archetypeExtent(reader, "x", rail).size, 0.04);
+    near(vertical.high, dimensions.top!);
+    near(vertical.size, dimensions.rise!);
+    near(archetypeExtent(reader, "x", rail).size, dimensions.diameter!);
     for (const end of ["front", "back"])
       near(archetypeExtent(reader, "y", [`upright-${side}-${end}`]).high, vertical.low);
   }
@@ -144,11 +144,14 @@ test("the left suspension swings without carrying the other ring or the beam", (
   }
 });
 
-test("a straight rope may touch the floor but cannot keep hidden length below it", () => {
+test("a rope may touch the floor and lays what is longer on it, but cannot lack a length", () => {
   const input = GYM_INPUTS.climbingRope;
   const { reader } = prepare(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 141, column: 30 },  ...input, length: input.anchor }));
   near(archetypeExtent(reader, "y", ["rope"]).low, 0);
-  const result = compiler.model.compile(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 143, column: 41 },  ...input, length: 5.01 }));
+  const longer = prepare(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 143, column: 26 },  ...input, length: 5.01 })).reader;
+  near(archetypeExtent(longer, "y", ["tail"]).low, 0);
+  near(archetypeExtent(longer, "y", ["rope"]).size + archetypeExtent(longer, "z", ["tail"]).size, 5.01);
+  const result = compiler.model.compile(AutoMovieArchetypeClimbingRope.create({ location: { file: "src/executable/cases/gymMechanisms.test.ts", line: 146, column: 41 },  ...input, length: 0 }));
   assert.ok(!result.success);
   assert.ok(result.errors.some(({ segments }) => segments.includes("length")));
 });

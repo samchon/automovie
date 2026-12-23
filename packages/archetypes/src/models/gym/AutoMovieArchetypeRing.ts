@@ -80,9 +80,13 @@ export namespace AutoMovieArchetypeRing {
    * - `size`: the square inside the ropes.
    * - `platform`: the canvas's height above the floor.
    * - `topRope`: the top rope above the canvas.
+   * - `postDiameter`: a corner post's.
+   * - `apron`: the deck beyond the ropes on each side.
+   * - `rope`: a rope's thickness.
    * - `mass`: kilograms.
    */
-  export type Dimension = "size" | "platform" | "topRope" | "postDiameter" | "mass";
+  export type Dimension =
+    | "size" | "platform" | "topRope" | "postDiameter" | "apron" | "rope" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
@@ -94,6 +98,15 @@ export namespace AutoMovieArchetypeRing {
     location: IAutoMovieCompilerLocation;
     postDiameter: number;
     mass: number;
+
+    /**
+     * Each rope's height above the canvas, metres; the guide's four when absent.
+     * With a `topRope` they are spread as shares of it.
+     *
+     * @minItems 1
+     */
+    levels?: readonly number[];
+
     /** The model's id, unique in a scene; `ring` when absent. */
     id?: string;
   }

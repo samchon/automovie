@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeUnevenBars {
   /**
    * Competition uneven bars at the chosen inner diagonal distance. The bars run
    * along X, with the higher bar toward +Z and the origin on the floor between
-   * them. `lowBar` and `highBar` mark the centres of their respective grip
+   * them. A cable holds each post to the floor. `lowBar` and `highBar` mark the centres of their respective grip
    * axes.
    *
    * @param params Installed mass, regulation dimensions and source.
@@ -46,8 +46,18 @@ export namespace AutoMovieArchetypeUnevenBars {
   export type Affordance = "lowBar" | "highBar";
 
   /**
-   * Rail dimensions, upper edge heights, the inner diagonal separation, and
-   * model mass.
+   * The dimensions, metres unless stated:
+   *
+   * - `length`, `diameter`: a rail's.
+   * - `lowHeight`, `highHeight`: the rails' upper edges above the floor.
+   * - `diagonal`: the inner distance between the rails.
+   * - `mass`: kilograms.
+   * - `between`: between the two posts of a rail.
+   * - `post`: a post's diameter.
+   * - `foot`, `footWidth`: a foot's thickness and its width.
+   * - `overhang`: how far a foot reaches beyond each rail.
+   * - `guySpan`, `guyDepth`: between the floor anchors along the rails and across.
+   * - `guyDiameter`: a cable's thickness.
    */
   export type Dimension =
     | "length"
@@ -55,7 +65,9 @@ export namespace AutoMovieArchetypeUnevenBars {
     | "lowHeight"
     | "highHeight"
     | "diagonal"
-    | "mass";
+    | "mass"
+    | "between" | "post" | "foot" | "footWidth" | "overhang"
+    | "guySpan" | "guyDepth" | "guyDiameter";
 
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {

@@ -1,0 +1,28 @@
+/**
+ * Sizes of the still rings' frame, cables and straps that hold until the author
+ * states others, metres.
+ *
+ * The norm gives the floor anchors and the greatest floor cable. The other sizes
+ * are authored within what it allows.
+ *
+ * @reference https://www.gymnastics.sport/publicdir/rules/files/en_Apparatus%20Norms.pdf#page=32,
+ *   MAG 3 §1.5, §2.3 and §2.4: cables of at most 1 cm, supports at least 260 cm
+ *   apart on the floor, anchors 550 by 400 cm apart.
+ */
+export const STILL_RINGS_REFERENCE = {
+  strapThickness: 0.006,
+  cable: 0.012,
+  beamLength: 3.24,
+  beamHeight: 0.1,
+  beamDepth: 0.12,
+  post: 0.1,
+  footWidth: 0.18,
+  footHeight: 0.08,
+  footDepth: 2.8,
+  brace: 0.042,
+  braceReach: 1.3,
+  braceHeight: 2.3,
+  guySpan: 5.5,
+  guyDepth: 4,
+  guyDiameter: 0.01,
+} as const;

@@ -11,4 +11,7 @@ export const BOXING_GLOVE_UNITS: Readonly<
   width: "m",
   cuff: "m",
   mass: "kg",
+  cuffShare: "",
+  thumb: "m",
+  thumbLength: "m",
 };

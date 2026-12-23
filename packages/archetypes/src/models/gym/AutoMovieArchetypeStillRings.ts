@@ -12,9 +12,10 @@ import { createStillRingsArchetype } from "../../internal/suspended-apparatus/cr
 /** Constructs the still rings archetype from its recipe. */
 export namespace AutoMovieArchetypeStillRings {
   /**
-   * A competition still-rings frame. Each ring has its own grip and fore-aft
-   * travel around its cable attachment. The model stands on the floor and the
-   * two rings sit side by side along X.
+   * A competition still-rings frame, held to the floor by four cables. Each ring
+   * has its own grip and swings fore and aft, sideways and round about its cable's
+   * attachment. The model stands on the floor and the two rings sit side by side
+   * along X.
    *
    * @param params Installed masses, optional dimensions and source.
    * @param seed Selects unspecified competition dimensions.
@@ -38,6 +39,9 @@ export namespace AutoMovieArchetypeStillRings {
    *   height plus the `suspension` above the floor. Each is a hinge whose `+Y`
    *   axis runs along `X`, so the cable, strap and ring swing fore and aft, up
    *   to 80 degrees either way.
+   * - `leftSway`, `rightSway`: the hinge sideways at the same place, positive
+   *   toward `+X`, up to 80 degrees either way.
+   * - `leftTwist`, `rightTwist`: the turn of the ring about its cable.
    * - `leftGrip`, `rightGrip`: the bottom of each ring, the tube's axis at the
    *   ring's lowest point, where a hand closes round the tube's diameter
    *   (`diameter`); any turn about it is the same grasp. Each frame is
@@ -49,11 +53,23 @@ export namespace AutoMovieArchetypeStillRings {
     | "leftGrip"
     | "rightGrip"
     | "leftPivot"
-    | "rightPivot";
+    | "rightPivot"
+    | "leftSway"
+    | "rightSway"
+    | "leftTwist"
+    | "rightTwist";
 
   /**
    * Ring bore, wall thickness, lower inner edge above the floor, attachment
    * span and spacing, strap dimensions, and model mass.
+   *
+   * `strapThickness` and `cable`, a cable's diameter, complete what a ring hangs
+   * on. `beamLength`, `beamHeight` and `beamDepth` size the beam, `post` the side
+   * of a post, `footWidth`, `footHeight` and `footDepth` its foot. `brace` is the
+   * diameter of a slanting brace, `braceReach` its place on the foot from the post
+   * and `braceHeight` its place up the post. `guySpan` and `guyDepth` set the floor
+   * anchors apart along the beam and across it, and `guyDiameter` is a floor
+   * cable's thickness.
    */
   export type Dimension =
     | "opening"
@@ -66,7 +82,12 @@ export namespace AutoMovieArchetypeStillRings {
     | "ringMass"
     | "strapMass"
     | "cableMass"
-    | "mass";
+    | "mass"
+    | "strapThickness" | "cable"
+    | "beamLength" | "beamHeight" | "beamDepth"
+    | "post" | "footWidth" | "footHeight" | "footDepth"
+    | "brace" | "braceReach" | "braceHeight"
+    | "guySpan" | "guyDepth" | "guyDiameter";
 
   /** Fixed dimension overrides and the scene model id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
