@@ -1,6 +1,53 @@
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { partReaches } from "./internal/partReaches";
+import { refusalCases } from "./internal/refusalCases";
+import { spanPromise } from "./internal/spanPromise";
+
+/** The bar with both its end pieces. */
+const BAR = ["crossbar", "barEnd-left", "barEnd-right"] as const;
+
+/** Each end piece lies on what holds it. */
+const held = (by: string): IArchetypePromise[] =>
+  (["left", "right"] as const).map((hand) => ({
+    name: `the ${hand} end of the bar lies on its ${by}`,
+    read: { type: "gap", from: [`barEnd-${hand}`], to: [`${by}-${hand}`] },
+    equals: 0,
+    within: 1e-6,
+  }));
+
+/** A school's low high jump, every size its author's. */
+const schoolJump = (
+  changes: Partial<AutoMovieArchetypeHighJump.IParams> = {},
+) =>
+  AutoMovieArchetypeHighJump.create({
+    location: { file: "src/executable/cases/highJumpCases.ts", line: 28, column: 3 },
+    kind: "highJump",
+    sizes: "specimen",
+    height: 1.1,
+    length: 3,
+    diameter: 0.025,
+    endLength: 0.12,
+    endWidth: 0.028,
+    span: 3.06,
+    above: 0.4,
+    uprightDiameter: 0.04,
+    uprightDensity: 2,
+    barDensity: 0.4,
+    supportLength: 0.05,
+    supportWidth: 0.03,
+    supportThickness: 0.004,
+    baseLength: 0.6,
+    baseWidth: 0.3,
+    baseHeight: 0.01,
+    plateThickness: 0.02,
+    mass: 14,
+    dislodge: 0.5,
+    ...changes,
+  });
 
 /** The box as World Athletics' figure states it, without its tolerance. */
 const BOX = {
@@ -22,7 +69,7 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the crossbar is 4 m long",
-        read: { type: "extent", parts: ["crossbar"], along: "x" },
+        read: { type: "extent", parts: BAR, along: "x" },
         equals: 4,
         within: 1e-9,
       },
@@ -54,36 +101,52 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["upright-left"], align: { y: "min" } },
+          to: { parts: ["base-left"], align: { y: "min" } },
           along: "y",
         },
         equals: 0,
-        within: 1e-3,
-      },
-      {
-        name: "the crossbar's left end lies on the left standard",
-        read: {
-          type: "distance",
-          from: { parts: ["crossbar"], align: { x: "max" } },
-          to: { parts: ["upright-left"], align: { x: "min" } },
-          along: "x",
-        },
-        most: 0,
         within: 1e-9,
       },
+      ...held("support"),
       {
-        name: "the crossbar's right end lies on the right standard",
-        read: {
-          type: "distance",
-          from: { parts: ["crossbar"], align: { x: "min" } },
-          to: { parts: ["upright-right"], align: { x: "max" } },
-          along: "x",
-        },
-        least: 0,
-        within: 1e-9,
+        name: "the bar's left end keeps 10 mm from its upright, as the rule's figure asks",
+        read: { type: "gap", from: ["barEnd-left"], to: ["upright-left"] },
+        equals: 0.01,
+        within: 1e-6,
       },
+      {
+        name: "the uprights stand the span apart",
+        read: { type: "gap", from: ["upright-left"], to: ["upright-right"] },
+        equals: 4.02,
+        within: 1e-6,
+      },
+      partReaches("upright-left", "y", "max", 2.1),
+      MASS_PROMISE,
     ],
   },
+  "high-jump-school": {
+    create: () => schoolJump(),
+    promises: [
+      MASS_PROMISE,
+      spanPromise("x", "length", BAR),
+      spanPromise("y", "diameter", ["crossbar"]),
+      spanPromise("x", "endLength", ["barEnd-left"]),
+      spanPromise("z", "endWidth", ["barEnd-left"]),
+      spanPromise("x", "supportLength", ["support-right"]),
+      spanPromise("z", "supportWidth", ["support-right"]),
+      spanPromise("y", "supportThickness", ["support-right"]),
+      spanPromise("z", "baseLength", ["base-right"]),
+      partReaches("crossbar", "y", "max", 1.1),
+      partReaches("upright-right", "y", "max", 1.5),
+      partReaches("upright-right", "x", "max", -1.53),
+      ...held("support"),
+    ],
+  },
+  ...refusalCases(schoolJump, {
+    "high-jump-bar-between-the-uprights": [{ span: 2.95 }, "into upright-"],
+    "high-jump-specimen-without-a-bar": [{ length: undefined }, "The specimen has a length."],
+    "high-jump-bar-in-the-feet": [{ height: 0.02 }, "The bar lies above the standards' feet."],
+  }),
   "pole-vault-4-m": {
     create: () =>
       AutoMovieArchetypeHighJump.create({ location: { file: "src/executable/cases/highJumpCases.ts", line: 79, column: 7 },  ...SPORT_INPUTS.poleVault, kind: "poleVault",
@@ -98,7 +161,7 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the crossbar is 4.5 m long",
-        read: { type: "extent", parts: ["crossbar"], along: "x" },
+        read: { type: "extent", parts: BAR, along: "x" },
         equals: 4.5,
         within: 1e-9,
       },
@@ -106,8 +169,8 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the pegs are the set span apart",
         read: {
           type: "distance",
-          from: { parts: ["arm-right"], align: { x: "max" } },
-          to: { parts: ["arm-left"], align: { x: "min" } },
+          from: { parts: ["peg-right"], align: { x: "max" } },
+          to: { parts: ["peg-left"], align: { x: "min" } },
           along: "x",
         },
         equals: 4.3,
@@ -128,22 +191,25 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the left standard stands clear of the bar's end",
         read: {
           type: "distance",
-          from: { parts: ["crossbar"], align: { x: "max" } },
+          from: { parts: ["barEnd-left"], align: { x: "max" } },
           to: { parts: ["upright-left"], align: { x: "min" } },
           along: "x",
         },
-        least: 0,
+        equals: 0.2,
         within: 1e-9,
       },
+      ...held("peg"),
+      ...held("backing"),
+      MASS_PROMISE,
       {
         name: "the right standard stands clear of the bar's end",
         read: {
           type: "distance",
           from: { parts: ["upright-right"], align: { x: "max" } },
-          to: { parts: ["crossbar"], align: { x: "min" } },
+          to: { parts: ["barEnd-right"], align: { x: "min" } },
           along: "x",
         },
-        least: 0,
+        equals: 0.2,
         within: 1e-9,
       },
       {
@@ -152,13 +218,13 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
           type: "distance",
           from: { at: {} },
           to: {
-            parts: ["upright-left", "upright-right"],
+            parts: ["base-left", "base-right"],
             align: { y: "min" },
           },
           along: "y",
         },
         equals: 0,
-        within: 1e-3,
+        within: 1e-9,
       },
       {
         name: "the box socket is sunk 0.2 m under the runway",

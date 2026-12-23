@@ -21,9 +21,7 @@ type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
  * face runs through the rule's own corners, with the plates' thickness behind
  * it, and the socket lies at the foot.
  */
-export function declarePoleVaultBox(
-  plateThickness: number,
-): Required<
+export function declarePoleVaultBox(): Required<
   Pick<
     IAutoMovieModelDeclaration<
       AutoMovieArchetypeHighJump.Affordance,
@@ -32,6 +30,7 @@ export function declarePoleVaultBox(
     "parts" | "sites"
   >
 > {
+  const plateThickness = quantity<Dimension>("plateThickness");
   const back = scaled(-1, quantity("boxLength"));
   const sunk = scaled(-1, quantity("boxDepth"));
   // The floor's length along its slope from the front, at the box's depth.
@@ -44,7 +43,7 @@ export function declarePoleVaultBox(
     },
   } as const;
   /** A corner of an inside face, and the same one moved behind the face. */
-  type Shift = Readonly<{ x?: number; y?: number; z?: number }>;
+  type Shift = Readonly<{ x?: Value; y?: Value; z?: Value }>;
   const corner = (
     width: Value,
     side: number,
@@ -76,7 +75,7 @@ export function declarePoleVaultBox(
   ] as const;
   const both = (at: (side: number) => readonly Anchor[]): readonly Anchor[] =>
     sides.flatMap(({ side }) => at(side));
-  const under: Shift = { y: -plateThickness };
+  const under: Shift = { y: scaled(-1, plateThickness) };
   const behind: Shift = { z: plateThickness };
   return {
     parts: [
@@ -99,7 +98,7 @@ export function declarePoleVaultBox(
         ]),
       ),
       ...sides.map(({ name, side }) => {
-        const outside: Shift = { x: side * plateThickness };
+        const outside: Shift = { x: scaled(side, plateThickness) };
         return plate(`box-side-${name}`, [
           front(side),
           front(side, outside),
