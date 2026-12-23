@@ -17,11 +17,17 @@ import type {
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
 import type { IExportChannelPathTrie } from "./IExportChannelPathTrie";
+import type { IExportCut } from "./IExportCut";
 import { claimExportChannelPath } from "./claimExportChannelPath";
 import { exportFrameError } from "./exportFrameError";
 import { exportOutputTime } from "./exportOutputTime";
+import { repeatExportTrack } from "./repeatExportTrack";
 
-/** Keep exact authored cut identities across the inverse and forward shot clock. */
+/**
+ * Keep exact authored cut identities across the inverse and forward shot clock.
+ *
+ * A looping clip is written out over the whole interval.
+ */
 export function prepareExportOptics(
   props: AutoMovieRenderExport.IOptics,
 ): IAutoMovieResult<IAutoMovieExportSource.IClip, IAutoMovieExportError, null> {
@@ -43,7 +49,7 @@ export function prepareExportOptics(
     [0, offset],
     [duration, end],
   ]);
-  const previous: Map<number, number[]>[] = [];
+  const cuts: ReadonlyMap<number, IExportCut>[] = [];
   const seen: IExportChannelPathTrie = { children: new Map(), paths: new Set() };
   const lights: Map<string, IAutoMovieLight> = new Map(
     scene.lights.map((light: IAutoMovieLight): [string, IAutoMovieLight] => [
@@ -60,18 +66,11 @@ export function prepareExportOptics(
   return { success: true, value: { id, duration, channels, sample } };
 
   function append(clip: IAutoMovieClip, field: string, camera: boolean): void {
-    if (clip.loop !== "none") {
-      errors.push(
-        exportFrameError(
-          field + ".loop",
-          clip.loop,
-          "a composed, non-looping occurrence",
-        ),
-      );
-      return;
-    }
+    // One cycle on its own clock, read where a loop has its keys.
+    let cycle: AutoMovieKinematicsSequence.ISampleClip;
     try {
       samplers.push(AutoMovieKinematicsSequence.prepareSampleClip(clip));
+      cycle = AutoMovieKinematicsSequence.prepareSampleClip({ ...clip, loop: "none" });
     } catch (error) {
       if (!(error instanceof Error &&
         "path" in error &&
@@ -107,8 +106,33 @@ export function prepareExportOptics(
             "one final curve per staged property",
           ),
         );
+      const interpolation: IAutoMovieExportSource.IChannel["interpolation"] =
+        track.interpolation === "step"
+          ? "STEP"
+          : track.interpolation === "linear"
+            ? "LINEAR"
+            : "sampled";
+      if (clip.loop !== "none" && clip.duration > 0) {
+        const written: ReturnType<typeof repeatExportTrack> = repeatExportTrack({
+          track, clip, start: offset, end,
+          instant: (second: number): number =>
+            exportOutputTime(second, offset, rate, duration, end),
+          read: (second: number): number[] => cycle.sample(second)[slot]!.value,
+        });
+        if (written === null)
+          errors.push(
+            exportFrameError(
+              path + ".times",
+              clip.duration,
+              "a distinct output second for every cut of every cycle",
+            ),
+          );
+        cuts.push(written?.cuts ?? new Map());
+        channels.push({ ...target, times: written?.times ?? [], interpolation });
+        continue;
+      }
       const times: number[] = [];
-      const limits: Map<number, number[]> = new Map();
+      const limits: Map<number, IExportCut> = new Map();
       const width: number = track.values.length / track.times.length;
       for (const [index, second] of track.times.entries()) {
         if (second < offset || second > end) continue;
@@ -132,18 +156,12 @@ export function prepareExportOptics(
         knots.set(instant, second);
         times.push(instant);
         if (track.interpolation === "step" && index > 0)
-          limits.set(instant, track.values.slice(width * (index - 1), width * index));
+          limits.set(instant, {
+            before: track.values.slice(width * (index - 1), width * index),
+          });
       }
-      previous.push(limits);
-      channels.push({
-        ...target,
-        times,
-        interpolation: track.interpolation === "step"
-          ? "STEP"
-          : track.interpolation === "linear"
-            ? "LINEAR"
-            : "sampled",
-      });
+      cuts.push(limits);
+      channels.push({ ...target, times, interpolation });
     }
   }
 
@@ -192,9 +210,9 @@ export function prepareExportOptics(
       const rows: IAutoMovieSampledChannel[] = sampler.sample(source);
       for (const row of rows) {
         const index: number = values.length;
-        const value: number[] = side === "before"
-          ? (previous[index]!.get(seconds) ?? row.value)
-          : row.value;
+        const cut: IExportCut | undefined = cuts[index]!.get(seconds);
+        const value: number[] =
+          (side === "before" ? cut?.before : cut?.at) ?? row.value;
         values.push(
           channels[index]!.path === "coneAngle"
             ? [value[0]! * Math.PI / 180]

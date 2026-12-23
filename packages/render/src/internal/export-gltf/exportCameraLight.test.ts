@@ -201,7 +201,66 @@ describe("staged camera and light delivery", (): void => {
     });
     assert.ok(!invalid.success);
     assert.deepEqual(invalid.errors.map((error: IAutoMovieExportError): string => error.path),
-      ["lightMotions[1].tracks[0]", "lightMotions[1].tracks[1]", "lightMotions[2].loop"]);
+      ["lightMotions[1].tracks[0]", "lightMotions[1].tracks[1]",
+        "lightMotions[2].tracks[0]", "lightMotions[2].tracks[1]"]);
+  });
+
+  test("writes out a blinking and a swinging light to the end of the shot", (): void => {
+    function bind(
+      loop: IAutoMovieClip["loop"],
+      interpolation: IAutoMovieClip["tracks"][number]["interpolation"],
+      duration: number,
+      times: number[],
+      values: number[],
+    ): IAutoMovieExportSource.IClip {
+      const bound: ReturnType<typeof AutoMovieRenderExport.prepareOptics> = AutoMovieRenderExport.prepareOptics({
+        id: "take", scene: stage(), duration: 10,
+        shot: { camera: "wide", cameraMotion: null, lightMotions: [{
+          id: "cue", duration, loop, name: null,
+          tracks: [{ channel: { kind: "pointer", pointer: "/lights/key/intensity", valueType: "scalar" },
+            interpolation, times, values }],
+        }] },
+      });
+      assert.ok(bound.success, JSON.stringify(bound));
+      return bound.value;
+    }
+    function read(clip: IAutoMovieExportSource.IClip, seconds: number, side: "at" | "before" | "after"): number {
+      const rows: readonly ArrayLike<number>[] | IAutoMovieExportError = clip.sample!(seconds, side);
+      assert.ok(!("domain" in rows));
+      return rows[0]![0]!;
+    }
+
+    // On for a quarter of a second and off for a quarter: 20 periods in ten seconds.
+    const blink: IAutoMovieExportSource.IClip = bind("repeat", "step", 0.5, [0, 0.25], [8, 0]);
+    const keys: readonly number[] = blink.channels![0]!.times;
+    assert.deepEqual(keys, Array.from({ length: 41 }, (_: unknown, i: number): number => i / 4));
+    for (const [i, time] of keys.entries()) {
+      assert.equal(read(blink, time, "at"), i % 2 === 0 ? 8 : 0);
+      if (i > 0) assert.equal(read(blink, time, "before"), i % 2 === 0 ? 0 : 8);
+    }
+
+    // Up in two seconds and down in two: a key at each turn, none doubled.
+    const swing: IAutoMovieExportSource.IClip = bind("mirror", "linear", 2, [0, 2], [0, 6]);
+    assert.deepEqual(swing.channels![0]!.times, [0, 2, 4, 6, 8, 10]);
+    assert.deepEqual([0, 1, 2, 3, 4, 10].map((time: number): number => read(swing, time, "at")), [0, 3, 6, 3, 0, 6]);
+
+    // A key passed backwards gives way to the earlier one.
+    const stairs: IAutoMovieExportSource.IClip = bind("mirror", "step", 2, [0, 1], [1, 5]);
+    assert.deepEqual(stairs.channels![0]!.times, [0, 1, 3, 5, 7, 9]);
+    assert.deepEqual([[3, "before"], [3, "at"], [5, "before"], [5, "at"]].map(
+      ([time, side]: (string | number)[]): number => read(stairs, Number(time), side === "at" ? "at" : "before"),
+    ), [5, 1, 1, 5]);
+
+    // A saw falls back within one binary32 step before each seam.
+    const saw: IAutoMovieExportSource.IClip = bind("repeat", "linear", 4, [0, 4], [0, 8]);
+    const times: readonly number[] = saw.channels![0]!.times;
+    assert.deepEqual(times.map((time: number): number => Math.round(time)), [0, 4, 4, 8, 8]);
+    assert.equal(times[2], 4);
+    assert.equal(times[1], 4 - 2 ** -22);
+    assert.equal(read(saw, times[1]!, "at"), 8);
+    assert.equal(read(saw, 4, "before"), 0);
+    assert.equal(read(saw, 4, "at"), 0);
+    assert.equal(read(saw, 6, "at"), 4);
   });
 
   test("retains an exactly playable STEP after inverse cancellation without moving a nearby cut", (): void => {
