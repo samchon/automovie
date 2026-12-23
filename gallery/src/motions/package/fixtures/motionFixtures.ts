@@ -26,6 +26,7 @@ import { ritualFixtures } from "./ritualFixtures";
 import { serviceFixtures } from "./serviceFixtures";
 import { showcaseFixtures } from "./showcaseFixtures";
 import { techFixtures } from "./techFixtures";
+import { transitFixtures } from "./transitFixtures";
 import { wardrobeFixtures } from "./wardrobeFixtures";
 import { weatherFixtures } from "./weatherFixtures";
 import type { MotionFixture } from "./MotionFixture";
@@ -66,6 +67,7 @@ export function motionFixtures(): ReadonlyMap<string, MotionFixture> {
     ...serviceFixtures(),
     ...showcaseFixtures(),
     ...techFixtures(),
+    ...transitFixtures(),
     ...wardrobeFixtures(),
     ...weatherFixtures(),
   ]) {

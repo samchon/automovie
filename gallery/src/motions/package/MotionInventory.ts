@@ -254,6 +254,7 @@ export namespace MotionInventory {
       pushCart: "pushCart",
       push: "push",
       holdHandles: "holdHandles",
+      pushStrollerOrCart: "pushStrollerOrCart",
     },
     AutoMovieMotionHumanCarrying: {
       slideOnSurface: "slideOnSurface",
@@ -866,6 +867,11 @@ export namespace MotionInventory {
       handOnHeart: { name: "handOnHeart", family: "emblem" },
       blownKiss: { name: "blownKiss", family: "emblem" },
       blownKissSend: { name: "blownKissSend", family: "emblem" },
+    },
+    AutoMovieMotionHumanTransit: {
+      boardAndAlightTransit: "boardAndAlightTransit",
+      standRideWithStrapOrPole: "standRideWithStrapOrPole",
+      rollAndLiftSuitcase: "rollAndLiftSuitcase",
     },
     AutoMovieMotionHumanUtensilTasks: {
       snip: "snip",
