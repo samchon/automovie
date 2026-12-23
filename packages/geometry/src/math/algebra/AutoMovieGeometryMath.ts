@@ -33,9 +33,12 @@ import {
 
 import {
   adjacentFloat64 as adjacentFloat64Implementation,
+  cosBinary64 as cosBinary64Implementation,
   decomposeFiniteBinary64 as decomposeFiniteBinary64Implementation,
+  expBinary64 as expBinary64Implementation,
   fitsBinary64Product as fitsBinary64ProductImplementation,
   powBinary64 as powBinary64Implementation,
+  sinBinary64 as sinBinary64Implementation,
 } from "../../internal/binary64/binary64Operations";
 import { overflowsBinary64 as isBinary64Overflow } from "../../internal/binary64/overflowsBinary64";
 import {
@@ -2000,6 +2003,40 @@ export namespace AutoMovieGeometryMath {
    */
   export function pow(base: number, exponent: number): number {
     return powBinary64Implementation(base, exponent);
+  }
+
+  /**
+   * Evaluate the sine of an angle identically on every IEEE 754 binary64 host.
+   *
+   * `Math.sin` can differ in its last bit between hosts. The error is below one unit in
+   * the last place for every finite angle, however great.
+   *
+   * @param angle Angle in radians.
+   * @returns The sine, or NaN for an infinite angle.
+   */
+  export function sin(angle: number): number {
+    return sinBinary64Implementation(angle);
+  }
+
+  /**
+   * Evaluate the cosine of an angle identically on every IEEE 754 binary64 host, as
+   * {@link sin} does the sine.
+   *
+   * @param angle Angle in radians.
+   * @returns The cosine, or NaN for an infinite angle.
+   */
+  export function cos(angle: number): number {
+    return cosBinary64Implementation(angle);
+  }
+
+  /**
+   * Evaluate the exponential of a number identically on every IEEE 754 binary64 host.
+   *
+   * `Math.exp` can differ in its last bit between hosts. The error is below one unit in
+   * the last place.
+   */
+  export function exp(exponent: number): number {
+    return expBinary64Implementation(exponent);
   }
 
   /**
