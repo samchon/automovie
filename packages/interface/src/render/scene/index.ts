@@ -6,7 +6,7 @@ export type * from "./IAutoMovieControlRecord";
 export type * from "./IAutoMovieControlRecordAlbedoBaseColour";
 export type * from "./IAutoMovieControlRecordFlow";
 export type * from "./IAutoMovieControlRecordGraphicsPlate";
-export type * from "./IAutoMovieControlRecordMaskByName";
+export type * from "./IAutoMovieControlRecordMaskPositional";
 export type * from "./IAutoMovieControlRecordMaskSemantic";
 export type * from "./IAutoMovieControlRecordLandmark";
 export type * from "./IAutoMovieControlRecordOutlineHull";

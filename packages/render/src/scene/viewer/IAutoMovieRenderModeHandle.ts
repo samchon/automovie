@@ -1,4 +1,5 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
+import type * as THREE from "three";
 
 /**
  * A reversible render-mode override. Successful `restore()` puts every touched
@@ -24,7 +25,7 @@ export interface IAutoMovieRenderModeHandle {
 
   /**
    * What the `mask` pass segmented, or `null` for every other pass and for a
-   * mask pass drawn from the index ramp.
+   * mask pass of a scene without a palette.
    *
    * A structural pass is evidence, and evidence has to answer for what it left
    * out. These are the same three counts
@@ -33,6 +34,12 @@ export interface IAutoMovieRenderModeHandle {
    * handle it was given.
    */
   semantic: IAutoMovieRenderModeHandle.ISemanticCoverage | null;
+
+  /**
+   * The colour of each top-level object by its declared id or name, on a `mask`
+   * pass of a scene without a palette.
+   */
+  palette?: ReadonlyMap<string, THREE.Color>;
 
   /**
    * What the beauty picture draws and this pass cannot: point clouds, lines and

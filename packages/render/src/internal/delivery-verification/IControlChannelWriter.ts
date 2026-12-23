@@ -21,8 +21,8 @@ export interface IControlChannelWriter extends Readonly<IControlChannelWriterPro
   readonly frames: IAutoMovieControlRecord.IFrame[][];
 
   /**
-   * The mask palette the first mask frame reported, null for the positional
-   * ramp, undefined before any mask frame.
+   * The mask palette the first mask frame reported, null for colours by
+   * name, undefined before any mask frame.
    */
   mask: IAutoMovieSemanticMask | null | undefined;
 }

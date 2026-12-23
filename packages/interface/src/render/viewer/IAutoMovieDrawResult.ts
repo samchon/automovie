@@ -101,7 +101,7 @@ export interface IAutoMovieDrawResult {
   /**
    * For the `mask` shade only: the semantic palette attached to the scene,
    * which `applyRenderMode` painted the mask with, or null when the scene
-   * carries none and the mask is the positional ramp. Absent for every other
+   * carries none and the mask colours each object by its name. Absent for every other
    * shade. The choice is made in the page, so the page reports it for a host
    * that records the mask's convention.
    */

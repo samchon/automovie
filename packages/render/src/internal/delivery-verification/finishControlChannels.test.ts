@@ -39,14 +39,14 @@ describe("finishControlChannels", (): void => {
     assert.equal(depth?.convention.kind, "linear");
   });
 
-  test("reads the mask convention from the adopted palette, or the positional ramp without one", (): void => {
+  test("reads the mask convention from the adopted palette, or colours by name without one", (): void => {
     const open = (): IControlChannelWriter =>
       createControlChannelWriter({ passes: ["mask"], frameDir: "c", write: async (): Promise<void> => {} });
     const unwritten: IControlChannelWriter = open();
-    assert.deepEqual(finishControlChannels(unwritten)[0]?.convention, { pass: "mask", kind: "positional" });
+    assert.deepEqual(finishControlChannels(unwritten)[0]?.convention, { pass: "mask", kind: "by-name" });
     const ramp: IControlChannelWriter = open();
     ramp.mask = null;
-    assert.deepEqual(finishControlChannels(ramp)[0]?.convention, { pass: "mask", kind: "positional" });
+    assert.deepEqual(finishControlChannels(ramp)[0]?.convention, { pass: "mask", kind: "by-name" });
     const semantic: IControlChannelWriter = open();
     semantic.mask = {
       version: 2,

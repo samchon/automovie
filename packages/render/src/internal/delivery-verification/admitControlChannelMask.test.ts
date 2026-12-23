@@ -17,14 +17,14 @@ function palette(digest: string): IAutoMovieSemanticMask {
 }
 
 describe("admitControlChannelMask", (): void => {
-  test("keeps the first frame's palette, or null for the positional ramp", (): void => {
+  test("keeps the first frame's palette, or null for the colours by name", (): void => {
     const first: IAutoMovieSemanticMask = palette("sha256:a");
     const semantic: Pick<IControlChannelWriter, "mask"> = { mask: undefined };
     admitControlChannelMask(semantic, 0, first);
     assert.equal(semantic.mask, first);
-    const positional: Pick<IControlChannelWriter, "mask"> = { mask: undefined };
-    admitControlChannelMask(positional, 0, null);
-    assert.equal(positional.mask, null);
+    const named: Pick<IControlChannelWriter, "mask"> = { mask: undefined };
+    admitControlChannelMask(named, 0, null);
+    assert.equal(named.mask, null);
   });
 
   test("admits a later frame whose palette has the same digest and keeps the first object", (): void => {

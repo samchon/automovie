@@ -22,7 +22,7 @@ import { EDGE_WIDTH } from "../render-modes/EDGE_WIDTH";
  * `bone-segments`.
  * `outline` extrudes by `EDGE_WIDTH`. The `mask` pass picks its palette in
  * the page, so its convention comes from the palette the page reported:
- * semantic with the palette's digest and entries, or positional when the
+ * semantic with the palette's digest and entries, or by name when the
  * scene carries none.
  *
  * @param pass The control pass the channel was drawn with.
@@ -52,7 +52,7 @@ export function controlConvention(
           };
     case "mask":
       return semanticMask === null
-        ? { pass, kind: "positional" }
+        ? { pass, kind: "by-name" }
         : {
             pass,
             kind: "semantic",

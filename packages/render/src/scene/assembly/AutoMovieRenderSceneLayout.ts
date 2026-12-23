@@ -295,13 +295,8 @@ export namespace AutoMovieRenderSceneLayout {
    * Cameras and the four light kinds (point, area, directional and spot) map
    * onto their `three.js` equivalents.
    *
-   * **The first `scene.nodes.length` top-level children ARE the designed nodes,
-   * in design order.** Both mask passes read that: the index ramp colours the
-   * Nth child with the Nth colour, and the stable semantic palette resolves a
-   * designed node to `root.children[index]` (see
-   * `AutoMovieRenderSemanticMask.apply`). Anything this function adds of its
-   * own goes after them, and a host that prepends a child of its own breaks the
-   * second one exactly as it always broke the first.
+   * Each node's group is named and bound to its node, so a mask finds it in any
+   * order of the scene's children (see `AutoMovieRenderSemanticMask.bindNode`).
    *
    * A scene carrying a `space` also gets its structural ground (#1173): the
    * standable surfaces become real meshes under one
@@ -309,9 +304,8 @@ export namespace AutoMovieRenderSceneLayout {
    * {@link AutoMovieRenderSceneSpace.buildObject}), so guide passes describe a
    * world instead of actors floating in a void. Their ordinary material writes
    * no beauty colour or depth, because a semantic support declaration is not
-   * evidence that physical floor geometry exists. The group follows the nodes
-   * and lights so the whole ground reads as one mask colour rather than one per
-   * surface.
+   * evidence that physical floor geometry exists. The whole ground
+   * reads as one mask colour rather than one per surface.
    *
    * An optional frame of soft props follows the designed scene objects. Its
    * returned handle updates plain surfaces at later times and releases the

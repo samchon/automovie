@@ -7,6 +7,7 @@ import type {
 import type * as THREE from "three";
 
 import { applySceneSemanticMask } from "../../internal/semantic-mask/applySceneSemanticMask";
+import { SCENE_NODE_IDS } from "../../internal/semantic-mask/SCENE_NODE_IDS";
 import { attachSceneSemanticMask } from "../../internal/semantic-mask/attachSceneSemanticMask";
 import { auditSceneSemanticMask } from "../../internal/semantic-mask/auditSceneSemanticMask";
 import { colorForSemanticMaskIndex } from "../../internal/semantic-mask/colorForSemanticMaskIndex";
@@ -19,7 +20,7 @@ export namespace AutoMovieRenderSemanticMask {
   export interface IAuditSceneProps {
     /** The built scene. */
     scene: THREE.Scene;
-    /** The design the scene was built from, in its own declaration order. */
+    /** The design the scene was built from. */
     design: IAutoMovieSceneDisplay;
     /** Palette derived from the same production. */
     mask: IAutoMovieSemanticMask;
@@ -29,7 +30,7 @@ export namespace AutoMovieRenderSemanticMask {
   export interface IApplyProps {
     /** The built scene. */
     scene: THREE.Scene;
-    /** The design the scene was built from, in its own declaration order. */
+    /** The design the scene was built from. */
     design: IAutoMovieSceneDisplay;
     /** Palette derived from the same production. */
     mask: IAutoMovieSemanticMask;
@@ -76,15 +77,25 @@ export namespace AutoMovieRenderSemanticMask {
    * that needs it is several calls below whoever knows it. A compiled shot's
    * runtime hands `applyRenderMode` a pass name and nothing else, so a mask that
    * had to arrive as an argument could only arrive by widening every signature
-   * between the page and the pass. A scene given no palette draws the index
-   * ramp, which is what an asset turntable and any host without a compiled
-   * design draw.
+   * between the page and the pass. A scene given no palette colours each
+   * top-level object by its own id or name, which is what an asset turntable
+   * and any host without a compiled design draw.
    */
   export function attach(
     scene: THREE.Scene,
     binding: IAutoMovieSemanticMaskBinding,
   ): void {
     attachSceneSemanticMask(scene, binding);
+  }
+
+  /**
+   * State the declared node an object was built for, so that a mask finds it
+   * wherever it stands and whatever it is called. `buildScene` states it for
+   * every node; a host that assembles its own scene states it here or names the
+   * object after the node.
+   */
+  export function bindNode(object: THREE.Object3D, node: string): void {
+    SCENE_NODE_IDS.set(object, node);
   }
 
   /** The palette a scene was given, or `null` when it was given none. */

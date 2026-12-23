@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderSemanticMask } from "../../scene/viewer/AutoMovieRenderSemanticMask";
 import { sceneFixture } from "../test/engine/sceneFixture";
 import { maskRoots } from "./maskRoots";
 
@@ -25,67 +26,56 @@ function mask(entries: IAutoMovieSemanticMaskEntry[]): IAutoMovieSemanticMask {
   };
 }
 
+/** A scene of anonymous groups, each bound to its node, in reversed order. */
 function staged(design: IAutoMovieSceneDisplay): THREE.Scene {
   const scene: THREE.Scene = new THREE.Scene();
-  design.nodes.forEach((): void => {
-    scene.add(new THREE.Group());
-  });
+  for (const node of [...design.nodes].reverse()) {
+    const group: THREE.Group = new THREE.Group();
+    AutoMovieRenderSemanticMask.bindNode(group, node.id);
+    scene.add(group);
+  }
   return scene;
 }
 
 describe("maskRoots", (): void => {
-  test("binds each designed node's entry to the top-level child at its index", (): void => {
+  test("finds the object of each node an entry lists, in any order of the scene", (): void => {
     const design: IAutoMovieSceneDisplay = sceneFixture();
     const scene: THREE.Scene = staged(design);
-    const wall: IAutoMovieSemanticMaskEntry = entry("wall", "element", ["tower/hall-wall", "tower/vault-wall"]);
-    const lantern: IAutoMovieSemanticMaskEntry = entry("lantern", "node", ["lantern"]);
     const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = maskRoots({
       scene,
-      design,
-      mask: mask([wall, lantern]),
+      mask: mask([
+        entry("wall", "element", ["tower/hall-wall", "tower/vault-wall"]),
+        entry("lantern", "node", ["lantern"]),
+      ]),
     });
     assert.deepEqual(
-      [...roots].map(([object, bound]): [number, string] => [scene.children.indexOf(object), bound.id]),
+      [...roots].map(([object, bound]): [string, string] =>
+        [design.nodes[design.nodes.length - 1 - scene.children.indexOf(object)]!.id, bound.id]),
       [
-        [0, "wall"],
-        [1, "wall"],
-        [4, "lantern"],
+        ["lantern", "lantern"],
+        ["tower/vault-wall", "wall"],
+        ["tower/hall-wall", "wall"],
       ],
     );
   });
 
-  test("also binds any descendant named after a node an entry lists", (): void => {
-    const design: IAutoMovieSceneDisplay = sceneFixture();
-    const scene: THREE.Scene = staged(design);
+  test("also finds any descendant by its name", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
     const crowd: THREE.Group = new THREE.Group();
     crowd.name = "crowd";
     const leaf: THREE.Mesh = new THREE.Mesh();
     leaf.name = "tower/loft-slab";
-    scene.children[2]?.add(crowd, leaf);
+    scene.add(new THREE.Group().add(crowd, leaf));
     const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = maskRoots({
       scene,
-      design,
       mask: mask([entry("crowd", "instance-set", ["crowd"]), entry("slab", "element", ["tower/loft-slab"])]),
     });
-    // Node order first (child 3 is the slab), then traversal order.
     assert.deepEqual(
       [...roots].map(([object, bound]): [string, string] => [object.name, bound.id]),
       [
-        ["", "slab"],
         ["crowd", "crowd"],
         ["tower/loft-slab", "slab"],
       ],
-    );
-    assert.equal(roots.has(scene.children[3] ?? leaf), true);
-  });
-
-  test("refuses a scene with fewer top-level children than designed nodes", (): void => {
-    const design: IAutoMovieSceneDisplay = sceneFixture();
-    const scene: THREE.Scene = new THREE.Scene();
-    scene.add(new THREE.Group());
-    assert.throws(
-      (): unknown => maskRoots({ scene, design, mask: mask([]) }),
-      /^Error: semantic mask cannot resolve staged nodes: the scene holds 1 top-level children for 5 designed nodes$/,
     );
   });
 });

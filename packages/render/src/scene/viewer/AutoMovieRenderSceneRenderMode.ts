@@ -44,8 +44,7 @@ export namespace AutoMovieRenderSceneRenderMode {
    *
    * A guide pass draws every other mesh and instance. It cannot draw a point
    * cloud, line or sprite, so it leaves an unmarked one out and names it in the
-   * handle's `omitted`. Mark an object after its
-   * children are attached.
+   * handle's `omitted`. Mark an object after its children are attached.
    */
   export function markHelper(object: THREE.Object3D): void {
     markSceneHelper(object);

@@ -123,11 +123,10 @@ export function measureCameraOcclusionPixels(
   const binding: IAutoMovieSemanticMaskBinding | null = readSceneSemanticMask(
     scene,
   );
-  if (binding === null || scene.children.length < binding.design.nodes.length)
+  if (binding === null)
     return unsupported("no admitted source semantic binding");
   const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = maskRoots({
     scene,
-    design: binding.design,
     mask: binding.mask,
   });
   const required: IAutoMovieSemanticMaskEntry | undefined = roots.get(target);

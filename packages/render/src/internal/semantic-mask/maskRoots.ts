@@ -1,48 +1,26 @@
 import { AutoMovieFilmRenderSemanticMask } from "@automovie/film";
-import type {
-  IAutoMovieSceneNode,
-  IAutoMovieSemanticMaskEntry,
-} from "@automovie/interface";
+import type { IAutoMovieSemanticMaskEntry } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderSemanticMask } from "../../scene/viewer/AutoMovieRenderSemanticMask";
+import { SCENE_NODE_IDS } from "./SCENE_NODE_IDS";
 
 /**
  * Objects whose whole subtree belongs to one entry.
  *
- * Staged nodes are matched positionally because buildScene adds one
- * group per designed node, in order; everything else is matched by its own
- * name. Both readings are kept because a host is free to leave those groups
- * anonymous, and the mask must resolve the scene the viewer builds rather than
- * the scene a test found convenient to assemble.
+ * An object belongs to the entry of the declared node it was built for, or of
+ * the node its name states. The order of the scene's children says nothing.
  */
 export function maskRoots(
-  props: AutoMovieRenderSemanticMask.IApplyProps,
+  props: Pick<AutoMovieRenderSemanticMask.IApplyProps, "scene" | "mask">,
 ): Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> {
-  const { scene, design, mask }: AutoMovieRenderSemanticMask.IApplyProps =
-    props;
-  if (scene.children.length < design.nodes.length)
-    throw new Error(
-      `semantic mask cannot resolve staged nodes: the scene holds ${scene.children.length} top-level children for ${design.nodes.length} designed nodes`,
-    );
   const byNode: ReturnType<
     typeof AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex
-  > = AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex(mask);
-  const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = new Map<
-    THREE.Object3D,
-    IAutoMovieSemanticMaskEntry
-  >();
-  design.nodes.forEach(
-    (node: IAutoMovieSceneNode, index: number): void => {
-      const entry: IAutoMovieSemanticMaskEntry | undefined = byNode.get(
-        node.id,
-      );
-      if (entry !== undefined) roots.set(scene.children[index]!, entry);
-    },
-  );
-  scene.traverse((object: THREE.Object3D): void => {
+  > = AutoMovieFilmRenderSemanticMask.autoMovieSemanticMaskNodeIndex(props.mask);
+  const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> = new Map();
+  props.scene.traverse((object: THREE.Object3D): void => {
     const entry: IAutoMovieSemanticMaskEntry | undefined = byNode.get(
-      object.name,
+      SCENE_NODE_IDS.get(object) ?? object.name,
     );
     if (entry !== undefined) roots.set(object, entry);
   });
