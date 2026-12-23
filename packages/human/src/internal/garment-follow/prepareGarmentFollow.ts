@@ -13,14 +13,18 @@ import type {
 import { garmentWearerRows } from "../garment-wearer/garmentWearerRows";
 import type { IGarmentBind } from "./IGarmentBind";
 import { bindGarmentPoint } from "./bindGarmentPoint";
+import { frameGarmentFace } from "./frameGarmentFace";
 import type { GarmentFollow } from "./GarmentFollow";
-import { prepareGarmentTurns } from "./prepareGarmentTurns";
 
 const { refuseGeometry } = AutoMovieGeometryResultOperations;
 const { buildMeshQueryHierarchy, boundMeshQueryPoint } = AutoMovieGeometryMeshQueryHierarchyOperations;
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
-type Vector = readonly [number, number, number];
+type Vector = IGarmentBind.Vector;
+
+/** Edge of a cell of the lattice in metres, as in the cited program. */
+const CELL: number = 0.022;
+
 interface ITriangle extends IAutoMovieMeshQueryHierarchy.IEntry {
   readonly rows: Vector;
 }
@@ -29,11 +33,16 @@ interface ITriangle extends IAutoMovieMeshQueryHierarchy.IEntry {
  * Bind points to a neutral skin, so that they keep their place on it and their
  * distance from it in every pose.
  *
- * A point holds on to the nearest point of the skin by its barycentric shares.
- * Each corner of that face carries the way from itself to the cloth as the skin
- * round it turns and stretches, and the point lies at the mean of the three by
- * the shares. Both the shares and the turns run on across an edge, so the cloth
- * passes from face to face without a step.
+ * The points lie in the cells of a sparse lattice. Each corner of a cell follows
+ * the face of the skin nearest to it with its offset from there, and a point
+ * takes the mean of the corners of its cell by its place in it. A trim, its
+ * stitching and the cloth below so move by one field without a step and do not
+ * part. A cell that reaches two limbs mixes them.
+ *
+ * Ported from Humanoit, `bind` in `src/clothing/tailored-bind.js` (revision
+ * ab8ca9cf, MIT). There the offset of a corner turns with the joint of the
+ * nearest skin. Here it turns with the face, as the pins do there, because a
+ * posed skin comes without its joints.
  *
  * @returns The binding of `XYZ` triples in metres, or why the skin cannot
  *   carry them.
@@ -49,17 +58,13 @@ export function prepareGarmentFollow(
   const count: number = positions.length / 3;
   const shared: Uint32Array | undefined = garmentWearerRows(wearer, accepts);
   const row = (vertex: number): number => shared?.[vertex] ?? vertex;
-  const around: Map<number, Vector[]> = new Map();
   const sides: Map<number, number> = new Map();
   const triangles: ITriangle[] = [];
   for (let i: number = 0; i < indices.length; i += 3) {
     const [a, b, c] = [row(indices[i]!), row(indices[i + 1]!), row(indices[i + 2]!)];
     if (a === b || b === c || c === a) continue;
     if (accepts && !(accepts(a) && accepts(b) && accepts(c))) continue;
-    for (const rows of [[a, b, c], [b, c, a], [c, a, b]] as const) {
-      const fan: Vector[] | undefined = around.get(rows[0]);
-      if (fan) fan.push(rows);
-      else around.set(rows[0], [rows]);
+    for (const rows of [[a, b], [b, c], [c, a]] as const) {
       const side: number = Math.min(rows[0], rows[1]) * count + Math.max(rows[0], rows[1]);
       const faces: number = (sides.get(side) ?? 0) + 1;
       if (faces > 2)
@@ -78,33 +83,42 @@ export function prepareGarmentFollow(
   if (!triangles.length)
     return refuseGeometry("mesh", "The skin has no face that may carry cloth.", { path: "wearer.indices" });
   const root: IAutoMovieMeshQueryHierarchy<ITriangle> = buildMeshQueryHierarchy(triangles);
-  const turnAt: ReturnType<typeof prepareGarmentTurns> = prepareGarmentTurns(positions, around);
   return { success: true, value: bind };
 
   function bind(
     points: ArrayLike<number>,
   ): IAutoMovieResult<GarmentFollow, IAutoMovieGeometryError, null> {
-    const binds: IGarmentBind[] = [];
-    const turns: Map<number, NonNullable<ReturnType<typeof turnAt>>> = new Map();
+    const corners: IGarmentBind[] = [];
+    const known: Map<string, number> = new Map();
+    const places: Uint32Array = new Uint32Array(8 * points.length / 3);
+    const weights: Float64Array = new Float64Array(places.length);
     for (let i: number = 0; i < points.length; i += 3) {
-      const point: Vector = [points[i]!, points[i + 1]!, points[i + 2]!];
-      const { rows, shares } = findNearestPoint(root, positions, point);
-      for (const row of rows) {
-        if (turns.has(row)) continue;
-        const turn: ReturnType<typeof turnAt> = turnAt(row);
-        if (!turn)
-          return refuseGeometry("mesh", "The skin below the cloth has no area.",
-            { path: "wearer.positions", value: row });
-        turns.set(row, turn);
+      const cell: number[] = [0, 1, 2].map((axis) => Math.floor(points[i + axis]! / CELL));
+      const within: number[] = cell.map((low, axis) => points[i + axis]! / CELL - low);
+      for (let k: number = 0; k < 8; ++k) {
+        const step: number[] = [k & 1, k >> 1 & 1, k >> 2];
+        const weight: number = within.reduce((product, share, axis) => product * (step[axis] ? share : 1 - share), 1);
+        // A point on a wall of its cell counts fewer corners.
+        if (weight === 0) continue;
+        const spot: number[] = cell.map((low, axis) => low + step[axis]!);
+        const key: string = spot.join();
+        let id: number | undefined = known.get(key);
+        if (id === undefined) {
+          const place: Vector = [spot[0]! * CELL, spot[1]! * CELL, spot[2]! * CELL];
+          const { rows, shares } = findNearestPoint(root, positions, place);
+          const bound: IGarmentBind | null = bindGarmentPoint(positions, place, rows, shares);
+          if (!bound)
+            return refuseGeometry("mesh", "The skin below the cloth has no area.",
+              { path: "wearer.positions", value: rows[0] });
+          id = corners.length;
+          known.set(key, id);
+          corners.push(bound);
+        }
+        places[8 * i / 3 + k] = id;
+        weights[8 * i / 3 + k] = weight;
       }
-      binds.push(bindGarmentPoint(positions, point, rows, shares));
     }
-    const order: Map<number, number> = new Map([...turns.keys()].map((row, i) => [row, 9 * i]));
-    return { success: true, value: (skin, out) => {
-      const posed: Float64Array = new Float64Array(9 * turns.size);
-      for (const [row, turn] of turns) turn(skin, posed, order.get(row)!);
-      followGarment(binds, order, posed, skin, out);
-    } };
+    return { success: true, value: (skin, out) => followGarment(corners, places, weights, skin, out) };
   }
 }
 
@@ -152,23 +166,28 @@ function findNearestPoint(
   }
 }
 
-/** Carry each point with the corners of its face and the turn of the skin at each. */
+/** Carry the corners of the lattice with their faces, and every point with the corners of its cell. */
 function followGarment(
-  binds: readonly IGarmentBind[],
-  order: ReadonlyMap<number, number>,
-  turns: Float64Array,
+  corners: readonly IGarmentBind[],
+  places: Uint32Array,
+  weights: Float64Array,
   skin: ArrayLike<number>,
   out: Float32Array | Float64Array,
 ): void {
-  for (const [i, { rows, shares, ways }] of binds.entries())
+  const posed: Float64Array = new Float64Array(3 * corners.length);
+  for (const [i, { rows, shares, offset }] of corners.entries()) {
+    const axes: readonly [Vector, Vector, Vector] | null = frameGarmentFace(skin, rows);
     for (let axis: number = 0; axis < 3; ++axis) {
       let place: number = 0;
-      for (let corner: number = 0; corner < 3; ++corner) {
-        const row: number = rows[corner]!;
-        const at: number = order.get(row)! + 3 * axis;
-        const [x, y, z] = ways[corner]!;
-        place += shares[corner]! * (skin[3 * row + axis]! + turns[at]! * x + turns[at + 1]! * y + turns[at + 2]! * z);
-      }
+      for (let k: number = 0; k < 3; ++k)
+        place += shares[k]! * skin[3 * rows[k]! + axis]! + (axes ? offset[k]! * axes[k]![axis]! : 0);
+      posed[3 * i + axis] = place;
+    }
+  }
+  for (let i: number = 0; 8 * i < places.length; ++i)
+    for (let axis: number = 0; axis < 3; ++axis) {
+      let place: number = 0;
+      for (let k: number = 8 * i; k < 8 * i + 8; ++k) place += weights[k]! * posed[3 * places[k]! + axis]!;
       out[3 * i + axis] = place;
     }
 }

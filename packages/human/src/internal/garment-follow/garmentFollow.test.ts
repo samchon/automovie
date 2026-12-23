@@ -29,7 +29,7 @@ function move(skin: readonly number[], run: GarmentFollow, count: number): Float
 }
 
 const points: readonly number[] = [
-  0.1, 0.05, 0.02, 0.4, 0.1, 0.01, 0.3, -0.45, 0.03, 0.9, 0.3, 0.02, -0.7, 0.1, -0.01,
+  0.1, 0.05, 0.02, 0.4, 0.1, 0.01, 0.3, -0.45, 0.03, 0.7, 0.3, 0.02, -0.7, 0.1, -0.01,
 ];
 
 describe("garment follow", () => {
@@ -52,13 +52,13 @@ describe("garment follow", () => {
       assert.ok(nclose(out[i]!, i % 3 === 2 ? value : 1.5 * value, 1e-6));
   });
 
-  it("keeps a point over a vertex on the skin's mean way out", () => {
-    // The ring sinks evenly, so the way out over the middle stays upright.
+  it("keeps layers over one another together on a bent skin", () => {
     const cone = Array.from(hexagon.positions, (value, i) => i > 2 && i % 3 === 2 ? -0.5 : value);
-    const [x, y, z] = move(cone, follow(hexagon, [0, 0, 0.01]), 1);
-    assert.ok(nclose(x!, 0, 1e-12) && nclose(y!, 0, 1e-12));
-    // Each face leans by the same angle from the upright.
-    assert.ok(nclose(z!, 0.01 * Math.cos(Math.atan2(0.5, Math.sqrt(3) / 2)), 1e-12));
+    // The middle layer stays in the middle, though the faces below turn apart.
+    const out = move(cone, follow(hexagon, [0.003, 0.002, 0.004, 0.003, 0.002, 0.01, 0.003, 0.002, 0.016]), 3);
+    for (const i of [0, 1, 2]) assert.ok(nclose(out[3 + i]!, (out[i]! + out[6 + i]!) / 2, 1e-12));
+    const apart = Math.hypot(...[0, 1, 2].map((i) => out[6 + i]! - out[i]!));
+    assert.ok(apart > 0.009 && apart <= 0.012, `${apart}`);
   });
 
   it("carries cloth across an edge of a bent skin without a step", () => {
@@ -78,12 +78,12 @@ describe("garment follow", () => {
         sources: [{ domain: "skin", id: 0 }, { domain: "skin", id: 1 }],
       },
     };
-    // Lift the far corner: a point over the seam follows both faces.
+    // Lift the far corner: a point over the seam lies between both faces.
     const posed = Array.from(split.positions);
     posed[14] = 0.3;
     const z = (wearer: IAutoMovieGarmentWearer): number =>
       move(posed, follow(wearer, [0.5, 0.5, 0]), 1)[2]!;
-    assert.ok(nclose(z(split), 0, 1e-9));
+    assert.ok(z(split) >= 0 && z(split) < 0.3 * 0.022);
     const beside = (wearer: IAutoMovieGarmentWearer): number =>
       move(posed, follow(wearer, [0.6, 0.6, 0]), 1)[2]!;
     assert.ok(beside(split) > 0);

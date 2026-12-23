@@ -262,6 +262,13 @@ textures, measured data or learned weights.
   places follow this skeleton's joints. The folds of the collar, the lips and
   the corners of the mouth are left out, and every fold sets in with its bend.
 
+  Files: internal/garment-follow/prepareGarmentFollow, bindGarmentPoint and
+  frameGarmentFace
+  From: src/clothing/tailored-bind.js, bind, and src/clothing/pattern-fit.js,
+  axes, attachAnchors and updateAnchors
+  Changes: the offset of a lattice corner turns with its face of the skin, not
+  with a joint. A skin that cannot carry cloth is refused.
+
   File: internal/skin-marks/drawHumanSkinMarks
   From: src/skin/identity-material.js
   Changes: only the rule is kept that each spot has one place and one rank, which
