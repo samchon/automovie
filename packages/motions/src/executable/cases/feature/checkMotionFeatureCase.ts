@@ -112,7 +112,7 @@ function listNamed(
   }
   for (const promise of promises) {
     if (promise.type === "order" || promise.type === "extreme" || promise.type === "lands") promise.instants.forEach(add);
-    else if (promise.type === "last" || promise.type === "travel")
+    else if (promise.type === "last" || promise.type === "travel" || promise.type === "launch")
       [promise.from, promise.to].forEach(add);
     else if (promise.type === "turned")
       [promise.from, promise.about.at, promise.to].forEach(add);

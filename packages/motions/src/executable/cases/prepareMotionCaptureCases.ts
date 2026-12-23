@@ -16,8 +16,6 @@ export namespace prepareMotionCaptureCases {
     diversityCapture?: Parameters<typeof import("./motionDiversityCases").motionDiversityCases>[1];
     crossing?: Parameters<typeof import("./everydayStepCases").everydayStepCases>[1];
     lookTiming?: Parameters<typeof import("./everydayLookCases").everydayLookCases>[1];
-    throwCapture?: Parameters<typeof import("./throwCases").throwCases>[1];
-    throwVariation?: Parameters<typeof import("./throwVariationCases").throwVariationCases>[1];
     variation?: Parameters<typeof import("./variationCases").variationCases>[1];
   }
 }
@@ -136,12 +134,8 @@ export async function prepareMotionCaptureCases(
       return (await import("./variationCases")).variationCases(only, stage?.variation);
     case "diversity":
       return (await import("./motionDiversityCases")).motionDiversityCases(only, stage?.diversityCapture);
-    case "throw":
-      return (await import("./throwCases")).throwCases(undefined, stage?.throwCapture);
-    case "throw-sweep":
-      return (await import("./throwCases")).throwCases(CAPTURE_BODIES, stage?.throwCapture);
     case "throw-variation":
-      return (await import("./throwVariationCases")).throwVariationCases(undefined, stage?.throwVariation);
+      return (await import("./throwVariationCases")).throwVariationCases(undefined, stage?.throw?.overarm);
     case "climb":
       return (await import("./climbCases")).climbCases(undefined, stage?.climbCapture);
     case "climb-sweep":

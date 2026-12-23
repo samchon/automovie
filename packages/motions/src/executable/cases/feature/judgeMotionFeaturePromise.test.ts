@@ -27,9 +27,10 @@ function comparing(values: Partial<Record<Measure, number>>): Motion {
   } as unknown as Motion;
 }
 
-/** Two seconds of "a", whose one action publishes `stroke` at half a second. */
+/** Two seconds of "a", whose one action publishes `stroke` at half a second and lets a ball go there. */
 const FILM = {
   interval: { start: 0, end: 2 },
+  interactions: [{ id: "throw", kind: "release", actor: "a", object: "ball", filmSecond: 0.5 }],
   actions: [{
     performer: "a", action: "swing", overlay: null, interval: { start: 0, end: 2 },
     events: [{ name: "stroke", filmSecond: 0.5 }],
@@ -79,6 +80,25 @@ test("a way is read as an angle off its direction, and only with one", () => {
   assert.equal(judge({ ...way, along: { x: 0, y: 1, z: 0 }, minimum: 50, maximum: 70 }, { projection: 0.5, distance: 1 }).passed, false);
   assert.equal(judge(way, { projection: 0.5, distance: 1 }).passed, false);
   assert.equal(judge({ ...way, along: { x: 0, y: 1, z: 0 } }, { projection: 0.5, distance: 0 }).passed, false);
+});
+
+test("a launch asks for the hand's own speed and for a way that ends on the target", () => {
+  const launch = {
+    type: "launch", prop: "ball", from: "stroke", target: { type: "world", point: { x: 0, y: 1, z: 4 } },
+    to: { type: "after", of: "stroke", seconds: 0.5 }, within: 0.01,
+  } as const;
+  const thrown = (speed: number, miss: number, promise: IMotionFeaturePromise.ILaunch = launch) => {
+    const compared = comparing({ projection: 0 });
+    const motion = {
+      audit: { ...compared.audit, release: () => ({ success: true, value: { speed: 10, elevation: 20, incoming: { speed, miss } } }) },
+    } as unknown as Motion;
+    return judgeMotionFeaturePromise(motion, FILM, promise, ["a"]).passed;
+  };
+  assert.equal(thrown(9.5, 0.005), true);
+  assert.equal(thrown(8, 0.005), false);
+  assert.equal(thrown(9.5, 0.02), false);
+  assert.equal(thrown(9.5, 0.005, { ...launch, prop: "cup" }), false);
+  assert.equal(thrown(9.5, 0.005, { ...launch, from: { type: "film", bound: "start" } }), false);
 });
 
 test("a surface faces a direction within its angle, and a joint faces nothing", () => {

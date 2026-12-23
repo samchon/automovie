@@ -29,6 +29,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `height` | Both feet are off the floor at the apex |
  * | `contact` | The right hand holds the bottle from the grip on |
  * | `custody` | The receiver carries the ball after the catch |
+ * | `launch` | The throwing hand sends the ball to the mark |
  * | `touches` | The hand comes down on the shoulder three times |
  * | `circles` | The crown goes round twice in a neck roll |
  * | `swings` | The club goes back twice in a waggle |
@@ -53,6 +54,7 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.IHeight
   | IMotionFeaturePromise.IContact
   | IMotionFeaturePromise.ICustody
+  | IMotionFeaturePromise.ILaunch
   | IMotionFeaturePromise.ITouches
   | IMotionFeaturePromise.ICircles
   | IMotionFeaturePromise.ISwings
@@ -396,6 +398,39 @@ export namespace IMotionFeaturePromise {
     subject: string;
     prop: string;
     during: IMotionFeatureCase.Span;
+  }
+
+  /**
+   * The hand itself sends a prop on its way. Just before it lets go the prop
+   * already moves within a tenth of the speed it leaves with, and with that
+   * motion gravity alone would take it to the target, so a prop that is given its
+   * speed only once the hand has opened fails.
+   */
+  export interface ILaunch {
+    /** A launch. */
+    type: "launch";
+
+    /** Whose hand; the first performer when absent. */
+    subject?: string;
+
+    /** The prop. */
+    prop: string;
+
+    /** When it is let go. */
+    from: IMotionFeatureCase.Instant;
+
+    /** Where it is sent. */
+    target: IMotionFeaturePoint;
+
+    /** When it gets there. */
+    to: IMotionFeatureCase.Instant;
+
+    /**
+     * Metres by which it may miss.
+     *
+     * @minimum 0
+     */
+    within: number;
   }
 
   /**

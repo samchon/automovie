@@ -184,6 +184,33 @@ export function judgeMotionFeaturePromise(
       throw error;
     }
   }
+  if (promise.type === "launch") {
+    const from = instant(promise.from);
+    if (typeof from === "string") return fail(from);
+    const to = instant(promise.to);
+    if (typeof to === "string") return fail(to);
+    const releases = film.interactions.filter((row) => row.kind === "release" &&
+      row.actor === subject && row.object === promise.prop && row.filmSecond === from);
+    if (releases.length !== 1) return fail(`${subject} lets go of ${promise.prop} ${releases.length} times at ${from.toFixed(3)} s`);
+    const target: number[] = [];
+    for (const axis of [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]) {
+      const place = readPlace(promise.target, axis)(to);
+      if (typeof place === "string") return fail(place);
+      target.push(place);
+    }
+    const sent = motion.audit.release(film, {
+      interaction: releases[0]!.id,
+      incoming: { step: 1 / 480, until: to, target: { x: target[0]!, y: target[1]!, z: target[2]! } },
+    });
+    if (!sent.success) return fail(JSON.stringify(sent.errors));
+    const { speed, incoming } = sent.value;
+    if (incoming === undefined) return fail("the hand's motion before the release was not read");
+    return {
+      name,
+      passed: incoming.miss <= promise.within && Math.abs(incoming.speed - speed) <= 0.1 * speed,
+      detail: `${incoming.speed.toFixed(2)} m/s in the hand, ${speed.toFixed(2)} m/s after it, ${(1000 * incoming.miss).toFixed(1)} mm off`,
+    };
+  }
   const times = listMotionFeatureTimes(film, promise.during, first);
   if (typeof times === "string") return fail(times);
   switch (promise.type) {

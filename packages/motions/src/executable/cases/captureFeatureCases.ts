@@ -73,6 +73,7 @@ export namespace captureFeatureCases {
     martial: ["martial-*"],
     racket: ["sport-racket-*"],
     "team-ball": ["sport-ball-*", "court-*"],
+    throw: ["throw-*", "catch-*"],
   } as const satisfies Readonly<Record<string, readonly string[]>>;
 
   /**

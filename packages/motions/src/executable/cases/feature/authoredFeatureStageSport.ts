@@ -279,7 +279,7 @@ export function authoredFeatureStageSport(): Pick<
         recover: 0.4,
       },
       paired: chestPassStage,
-      unplacedGive: 0.55,
+      give: 0.55,
     },
     court: {
       jumpShot: {

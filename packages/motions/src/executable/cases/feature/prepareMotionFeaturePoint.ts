@@ -63,6 +63,7 @@ export namespace prepareMotionFeaturePoint {
       else if (promise.type === "travel" || promise.type === "extreme" || promise.type === "fastest" ||
         promise.type === "faces" || promise.type === "swings") add(promise.point);
       else if (promise.type === "aim") add(promise.at);
+      else if (promise.type === "launch") add(promise.target);
     }
     return frames;
   }
