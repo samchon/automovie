@@ -6,6 +6,7 @@ import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
 import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
 import { weighHumanSkinTexel } from "../skin-charts/weighHumanSkinTexel";
+import { HUMAN_SKIN_MARK_COLOR } from "./HUMAN_SKIN_MARK_COLOR";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
 
@@ -117,12 +118,12 @@ test("marks multiply bare white by their ratio in linear light", (): void => {
   const unwrap: IHumanSkinUnwrap = layout(surface, 128, 0.0008);
   const owners: Int32Array = rasterizeHumanSkinTexels(unwrap);
   const pixels: Uint8Array = bakeHumanSkinMarks(unwrap, owners, {
-    sample(triangle: number, _a: number, _b: number, _c: number, out: [number, number, number]): void {
+    sample(triangle: number, _a: number, _b: number, _c: number, out: number[] | Float64Array): void {
       out[0] = triangle === 0 ? 1 : 0;
       out[1] = triangle === 1 ? 0.5 : 0;
       out[2] = triangle === 2 ? 1 : 0;
     },
-  });
+  }, [HUMAN_SKIN_MARK_COLOR.pigment, HUMAN_SKIN_MARK_COLOR.pigment, HUMAN_SKIN_MARK_COLOR.inflamed]);
   function bytes(triangle: number): number[] {
     const at: number = owners.indexOf(triangle);
     assert.ok(at >= 0);

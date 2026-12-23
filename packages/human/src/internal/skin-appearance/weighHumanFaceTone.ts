@@ -22,6 +22,7 @@ import { noiseHumanIris } from "./noiseHumanIris";
  * @param z Rightward rest place, metres.
  * @param facing Forward component of the unit surface normal.
  * @param out Receives the flush and the shade.
+ * @param seed Pattern of the mottling, an unsigned 32-bit integer.
  */
 export function weighHumanFaceTone(
   face: Pick<
@@ -33,6 +34,7 @@ export function weighHumanFaceTone(
   z: number,
   facing: number,
   out: [number, number],
+  seed: number = 0,
 ): void {
   const bare: number = weighHumanFaceSkin(face, 1000 * y, facing);
   if (bare === 0) {
@@ -49,7 +51,7 @@ export function weighHumanFaceTone(
   const lid: number = (u - 32) / 18;
   const under: number = v - 1585 - 6 * lid * lid;
   const mottle: number = UNEVEN * (0.42 + flush) *
-    (noiseHumanIris(0.13 * across, 0.13 * v, MOTTLE) - 0.5);
+    (noiseHumanIris(0.13 * across, 0.13 * v, MOTTLE + seed) - 0.5);
   out[0] = bare * (flush + mottle);
   out[1] = bare * (1 - smoothHumanRelief(0.55, 1.23, Math.abs(lid))) *
     Math.exp(-0.029 * Math.LN2 * under * under);

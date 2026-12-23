@@ -35,9 +35,12 @@ import { weighHumanFaceTone } from "./weighHumanFaceTone";
  * missed.
  *
  * Absent rims, skin weights, normals or hand joints leave that region empty.
+ *
+ * @param seed Pattern of the face's mottling, an unsigned 32-bit integer.
  */
 export function prepareHumanSkinRegions(
   skin: IHumanSkinAppearanceSkin,
+  seed: number = 0,
 ): IHumanSkinRegions {
   const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
     skin.bodyMesh,
@@ -65,7 +68,7 @@ export function prepareHumanSkinRegions(
     vermilion,
     lip: vermilion === null ? mask([], []) : weighLip(skin.coordinates, positions, vermilion),
     palm: glabrous(skin, positions, normals, count),
-    ...complexion(skin, positions, indices, normals, inLining),
+    ...complexion(skin, positions, indices, normals, inLining, seed),
     ...nails(skin),
   };
 }
@@ -77,6 +80,7 @@ function complexion(
   indices: ArrayLike<number>,
   normals: ArrayLike<number> | null,
   inLining: Uint8Array,
+  seed: number,
 ): Pick<IHumanSkinRegions, "flush" | "shade"> {
   const { stomion, width, upper, lower, subnasale, menton }: typeof skin.mouth = skin.mouth;
   const face: IHumanFaceLandmarks | null =
@@ -109,7 +113,7 @@ function complexion(
     const owner: number = skin.coordinates[v3]!;
     if (inLining[owner] === 1) continue;
     weighHumanFaceTone(
-      face, positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!, normals[v3]!, weights,
+      face, positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!, normals[v3]!, weights, seed,
     );
     const red: number = weights[0] + free[v]! * (EAR - weights[0]);
     if (red !== 0) {

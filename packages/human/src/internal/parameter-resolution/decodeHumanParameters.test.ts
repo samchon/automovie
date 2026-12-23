@@ -29,6 +29,10 @@ test("admits independent pigmentation and appearance without losing a fractional
     skin: {
       oiliness: 0, wrinkles: 1, seed: 0xffffffff,
       moles: { count: 1.5, diameterMm: 2, contrast: 0.3 },
+      marks: {
+        freckle: { amount: 0 }, vitiligo: { amount: 1, seed: 0, sizeMm: 200, contrast: 0.5, sites: { hands: 1, feet: 0 } },
+      },
+      flush: 0, eyeShade: 1, pores: 0.25,
     },
     hair: { style: "bob", color: "black", length: 170, curl: "III", hairline: "round" },
     browPair: { left: { color: "red", density: 0 }, right: { color: "gray" } },
@@ -39,6 +43,8 @@ test("admits independent pigmentation and appearance without losing a fractional
     AutoMovieHumanParameters.decode(JSON.stringify(input));
   assert.ok(valid.success);
   assert.deepEqual(valid.value.parameters, input);
+  input.appearance.skin.marks!.vitiligo = { amount: 1.5, sizeMm: 0, sites: { hands: 2 } };
+  input.appearance.skin.pores = -1;
   input.appearance.skin.seed = 0.5;
   input.appearance.underwear.color = "#abz123";
   input.pigmentation.melanin = 0.51;
@@ -46,7 +52,8 @@ test("admits independent pigmentation and appearance without losing a fractional
     AutoMovieHumanParameters.decode(JSON.stringify(input));
   assert.equal(invalid.success, false);
   assert.deepEqual(invalid.errors.map((error: IAutoMovieHumanError): string => error.path), [
-    "$.appearance.skin.seed", "$.appearance.underwear.color", "$.pigmentation.melanin",
+    "$.appearance.skin.seed", "$.appearance.skin.marks.vitiligo.amount", "$.appearance.skin.marks.vitiligo.sizeMm",
+    "$.appearance.skin.marks.vitiligo.sites.hands", "$.appearance.skin.pores", "$.appearance.underwear.color", "$.pigmentation.melanin",
   ]);
 });
 

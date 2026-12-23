@@ -1,0 +1,70 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { encodeHumanSrgb } from "./encodeHumanSrgb";
+import { humanSkinReflectance } from "./humanSkinReflectance";
+import { liftHumanSkinTone } from "./liftHumanSkinTone";
+import { tintHumanSkinMark } from "./tintHumanSkinMark";
+
+type ITriple = [number, number, number];
+
+test("untouched skin keeps its colour and a lighter mark reaches white at most", (): void => {
+  const corners: number[] = [0, 1, 2, 2, 1, 3];
+  const wall: Uint8Array = Uint8Array.from([0, 1]);
+  const white: ITriple = [0.9, 0.8, 0.8];
+  // The last vertex lies near white, as a palm does.
+  const factors: Float32Array = Float32Array.from([1, 1, 1, 0.6, 0.5, 0.5, 0.8, 0.9, 1, 1, 0.99, 0.98]);
+  for (const base of [[0.12, 0.05, 0.03], [0.55, 0.35, 0.25], [0.95, 0.9, 0.85]] as ITriple[])
+    for (const lift of [[1.2, 1.5, 2], [3, 6, 9]] as ITriple[]) {
+      const lifted: ReturnType<typeof liftHumanSkinTone> =
+        liftHumanSkinTone(base, factors, corners, lift, { color: white, triangles: wall });
+      assert.ok(lifted.base.every((value: number): boolean => value > 0 && value <= 1));
+      assert.ok(lifted.factors.every((value: number): boolean => value > 0 && value <= 1));
+      const rise: ITriple = [0, 0, 0];
+      for (let k: number = 0; k < 3; ++k) {
+        lifted.headroom.read(0, [Number(k === 0), Number(k === 1), Number(k === 2)], rise);
+        for (let c: number = 0; c < 3; ++c) {
+          const own: number = base[c]! * factors[3 * k + c]!;
+          const drawn: number = lifted.base[c]! * lifted.factors[3 * k + c]!;
+          assert.ok(nclose(drawn / rise[c]!, own, 1e-6), `${base} ${lift} ${k} ${c}`);
+          // The image may stay white over a full mark, or the skin reaches white.
+          assert.ok(rise[c]! >= lift[c]! * (1 - 1e-6) || nclose(drawn, 1, 1e-6), `room ${rise[c]} of ${lift[c]}`);
+        }
+      }
+      lifted.headroom.read(1, [1 / 3, 1 / 3, 1 / 3], rise);
+      for (let c: number = 0; c < 3; ++c) {
+        assert.ok(nclose(lifted.wall![c]! / rise[c]!, white[c]!, 1e-9));
+        // One byte stands for untouched skin without a rounding of its own.
+        const s: number = encodeHumanSrgb(1 / lifted.headroom.full[c]!) / 255;
+        const linear: number = s <= 0.04045 ? s / 12.92 : AutoMovieGeometryMath.pow((s + 0.055) / 1.055, 2.4);
+        assert.ok(nclose(linear * lifted.headroom.full[c]!, 1, 1e-9));
+      }
+    }
+  assert.equal(liftHumanSkinTone([0.5, 0.5, 0.5], factors, corners, [2, 2, 2], null).wall, null);
+});
+
+test("a mark's ratio follows its pigments and the skin under it", (): void => {
+  const fair = { melanin: 0.04, eumelaninShare: 0.6, haemoglobin: 0.02 };
+  const dark = { melanin: 0.35, eumelaninShare: 0.9, haemoglobin: 0.02 };
+  const same = { scale: 1, add: 0 };
+  const none: readonly number[] = tintHumanSkinMark({ melanin: same, haemoglobin: same }, fair);
+  assert.ok(none.every((ratio: number): boolean => ratio === 1));
+  const spot = { melanin: { scale: 1, add: 0.06 }, haemoglobin: same };
+  const [r, g, b]: readonly number[] = tintHumanSkinMark(spot, fair);
+  assert.ok(b! < g! && g! < r! && r! < 1, "melanin takes blue most");
+  const pale: readonly number[] = tintHumanSkinMark({ melanin: { scale: 0, add: 0 }, haemoglobin: same }, dark);
+  assert.ok(pale.every((ratio: number): boolean => ratio > 1), "lost pigment lightens");
+  // A patch without pigment looks the same on every skin.
+  const bare: readonly number[] = humanSkinReflectance(0, 0.6, 0.02).rgb;
+  const own: readonly number[] = humanSkinReflectance(0.35, 0.9, 0.02).rgb;
+  pale.forEach((ratio: number, c: number): void => assert.ok(nclose(ratio * own[c]!, bare[c]!, 1e-9)));
+  // Pigments stop at the public maxima and a plain ratio passes through.
+  const deepest: readonly number[] = tintHumanSkinMark(
+    { melanin: { scale: 9, add: 0 }, haemoglobin: { scale: 99, add: 0 } }, dark,
+  );
+  const most: readonly number[] = humanSkinReflectance(0.5, 0.9, 0.32).rgb;
+  deepest.forEach((ratio: number, c: number): void => assert.ok(nclose(ratio * own[c]!, most[c]!, 1e-9)));
+  assert.deepEqual(tintHumanSkinMark([0.1, 0.2, 0.3], fair), [0.1, 0.2, 0.3]);
+});

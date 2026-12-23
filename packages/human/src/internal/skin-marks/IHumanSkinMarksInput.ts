@@ -1,10 +1,9 @@
-import type {
-  IAutoMovieHumanSkinAppearance,
-  IAutoMovieMeshPhysicalVertices,
-} from "@automovie/interface";
+import type { IAutoMovieMeshPhysicalVertices } from "@automovie/interface";
+
+import type { IHumanSkinMarkField } from "./IHumanSkinMarkField";
 
 /**
- * The rest skin and authored fields seeded marks are drawn on.
+ * The rest skin and the fields seeded marks are drawn on.
  *
  * Every array is read during preparation only; the prepared marks keep their
  * own copies, so writing posed positions into a shared buffer afterwards
@@ -32,29 +31,8 @@ export interface IHumanSkinMarksInput {
   /** Surface owner names by owner index. */
   owners: readonly string[];
 
-  /**
-   * Freckle exposure per vertex in `[0, 1]`: one where freckling is strongest
-   * (face, shoulders, upper chest and back), a fraction on less exposed skin
-   * and zero where no freckle may centre. Interpolated linearly over each
-   * triangle. Read only when freckles are requested.
-   */
-  freckleWeights: ArrayLike<number>;
-
-  /**
-   * Mole eligibility per vertex in `[0, 1]`: zero on palms, soles, lips and
-   * every lining, so no mole centres there. Interpolated linearly over each
-   * triangle. Read only when moles are requested.
-   */
-  moleWeights: ArrayLike<number>;
-
-  /**
-   * Inflamed spot density per vertex relative to the authored one, in `[0, 1]`.
-   * Interpolated linearly over each triangle. Read only when acne is requested.
-   */
-  acneWeights: ArrayLike<number>;
-
-  /** The authored seed and mark fields. */
-  appearance: Pick<IAutoMovieHumanSkinAppearance, "seed" | "freckles" | "moles" | "acne">;
+  /** Every kind of mark to draw. Their order orders the tables and samples. */
+  fields: readonly IHumanSkinMarkField[];
 
   /**
    * Radius of the disc each coverage sample averages on the rest surface,

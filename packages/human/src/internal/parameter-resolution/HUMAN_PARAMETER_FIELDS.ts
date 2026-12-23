@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { HUMAN_PARAMETER_HAIR_COLOR } from "./HUMAN_PARAMETER_HAIR_COLOR";
+import { HUMAN_PARAMETER_SKIN_MARK } from "./HUMAN_PARAMETER_SKIN_MARK";
 import type { IHumanParameterLayout } from "./IHumanParameterLayout";
 import { humanBodyParameterConstraints } from "./humanBodyParameterConstraints";
 import { humanHeadParameterConstraints } from "./humanHeadParameterConstraints";
@@ -204,6 +205,17 @@ export const HUMAN_PARAMETER_FIELDS: IHumanParameterLayout<
               density: { type: "range", min: 0, max: 10 }, diameterMm: { type: "range", min: 3, max: 10 }, severity: { type: "range", min: 0, max: 1 },
             },
           },
+          marks: {
+            type: "group", optional: true, fields: {
+              freckle: HUMAN_PARAMETER_SKIN_MARK, lentigo: HUMAN_PARAMETER_SKIN_MARK, mole: HUMAN_PARAMETER_SKIN_MARK,
+              blemish: HUMAN_PARAMETER_SKIN_MARK, scar: HUMAN_PARAMETER_SKIN_MARK, angioma: HUMAN_PARAMETER_SKIN_MARK,
+              cafeAuLait: HUMAN_PARAMETER_SKIN_MARK, portWine: HUMAN_PARAMETER_SKIN_MARK, vitiligo: HUMAN_PARAMETER_SKIN_MARK,
+              melasma: HUMAN_PARAMETER_SKIN_MARK, mottling: HUMAN_PARAMETER_SKIN_MARK,
+            },
+          },
+          flush: { type: "range", min: 0, max: 1, optional: true },
+          eyeShade: { type: "range", min: 0, max: 1, optional: true },
+          pores: { type: "range", min: 0, max: 1, optional: true },
         },
       },
       hair: {

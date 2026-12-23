@@ -42,7 +42,10 @@ import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
  * reflection of a rough dielectric of index 1.4, whose microfacet width stays
  * 0.35. It never changes diffuse colour.
  *
- * Regions are located once per generation. Pigment, oil and iris edits
+ * The flush and the shade under the eyes blend toward their colours by their
+ * weight times twice the authored share, so half keeps the usual face.
+ *
+ * Regions are located once per generation and seed. Pigment, oil and iris edits
  * recompute only their own output. The reader retains the last result.
  *
  * @param imaged Whether an image over the skin colours the vermilion
@@ -56,11 +59,14 @@ export function prepareHumanSkinAppearance(
   imaged: boolean = false,
 ): (
   pigmentation?: IAutoMovieHumanPigmentation,
-  appearance?: Pick<IAutoMovieHumanSkinAppearance, "oiliness">,
+  appearance?: Pick<IAutoMovieHumanSkinAppearance, "oiliness" | "seed" | "flush" | "eyeShade">,
 ) => IHumanSkinPaint | undefined {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   let rows: IRows | undefined;
+  let seed: number = 0;
+  let flush: number = USUAL;
+  let shade: number = USUAL;
   let pigment: Parameters<typeof prepareHumanSkinTone>[0] | undefined;
   let tone: IHumanSkinTone | undefined;
   let factors: Float32Array = EMPTY_FACTORS;
@@ -69,7 +75,7 @@ export function prepareHumanSkinAppearance(
   let last: IHumanSkinPaint | undefined;
   return (
     pigmentation?: IAutoMovieHumanPigmentation,
-    appearance?: Pick<IAutoMovieHumanSkinAppearance, "oiliness">,
+    appearance?: Pick<IAutoMovieHumanSkinAppearance, "oiliness" | "seed" | "flush" | "eyeShade">,
   ): IHumanSkinPaint | undefined => {
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale skin appearance generation");
@@ -100,18 +106,32 @@ export function prepareHumanSkinAppearance(
       throw new RangeError("Haemoglobin outside the pigmentation contract");
     if (!Object.prototype.hasOwnProperty.call(HUMAN_IRIS_PALETTE, color))
       throw new RangeError("Iris colour outside the pigmentation contract");
+    const pattern: number = appearance?.seed ?? 0;
+    const redness: number = appearance?.flush ?? USUAL;
+    const darkness: number = appearance?.eyeShade ?? USUAL;
+    const validComplexion: boolean = redness >= 0 && redness <= 1 && darkness >= 0 && darkness <= 1;
+    if (!validComplexion)
+      throw new RangeError("Skin flush or eye shade outside the appearance contract");
+    if (rows !== undefined && pattern !== seed) {
+      rows = undefined;
+      tone = undefined;
+    }
     // The spectrum multiplies both melanin species by the total fraction.
     if (tone === undefined || pigment === undefined || pigment.melanin !== melanin ||
         (melanin !== 0 &&
-          pigment.eumelaninShare !== eumelaninShare) || pigment.haemoglobin !== haemoglobin) {
-      rows ??= prepareRows(skin, profile, imaged);
+          pigment.eumelaninShare !== eumelaninShare) || pigment.haemoglobin !== haemoglobin ||
+        flush !== redness || shade !== darkness) {
+      rows ??= prepareRows(skin, profile, imaged, pattern);
       const input: Parameters<typeof prepareHumanSkinTone>[0] = {
         melanin,
         eumelaninShare,
         haemoglobin,
       };
       const next: IHumanSkinTone = prepareHumanSkinTone(input);
-      factors = paintRows(rows, next);
+      factors = paintRows(rows, next, { flush: redness / USUAL, shade: darkness / USUAL });
+      seed = pattern;
+      flush = redness;
+      shade = darkness;
       tone = next;
       pigment = input;
       if (profile) ++profile.tones;
@@ -144,6 +164,9 @@ export function prepareHumanSkinAppearance(
     return last;
   };
 }
+
+/** Flush and eye shade of an omitted share. */
+const USUAL: number = 0.5;
 
 /** Regions that blend toward a tone of their own. */
 const TONES: readonly ["lip", "palm", "flush", "shade", "nail", "edge"] =
@@ -185,8 +208,9 @@ function prepareRows(
   skin: IHumanSkinAppearanceSkin,
   profile: IHumanSkinAppearanceProfile | undefined,
   imaged: boolean,
+  seed: number,
 ): IRows {
-  const regions: IHumanSkinRegions = prepareHumanSkinRegions(skin);
+  const regions: IHumanSkinRegions = prepareHumanSkinRegions(skin, seed);
   if (profile) ++profile.regions;
   const material: IAutoMovieMaterial | undefined = skin.model.materials.find(
     (entry: IAutoMovieMaterial): boolean => entry.id === "human.skin",
@@ -257,7 +281,11 @@ function prepareRows(
   return rows;
 }
 
-function paintRows(rows: IRows, tone: IHumanSkinTone): Float32Array {
+function paintRows(
+  rows: IRows,
+  tone: IHumanSkinTone,
+  scales: Readonly<Partial<Record<(typeof TONES)[number], number>>>,
+): Float32Array {
   const skin: readonly [number, number, number] = tone.skin.rgb;
   if (skin[0] <= 0 || skin[1] <= 0 || skin[2] <= 0)
     throw new RangeError("Skin albedo must be positive to carry regional factors");
@@ -269,7 +297,8 @@ function paintRows(rows: IRows, tone: IHumanSkinTone): Float32Array {
     name: (typeof TONES)[number],
   ): number[] => {
     const { rgb }: IHumanSkinReflectance = tone[name];
-    return [rgb[0] * inv0 - 1, rgb[1] * inv1 - 1, rgb[2] * inv2 - 1];
+    const scale: number = scales[name] ?? 1;
+    return [scale * (rgb[0] * inv0 - 1), scale * (rgb[1] * inv1 - 1), scale * (rgb[2] * inv2 - 1)];
   });
   const prepared: Float32Array = rows.prepared;
   const lining: Float32Array = rows.lining;
