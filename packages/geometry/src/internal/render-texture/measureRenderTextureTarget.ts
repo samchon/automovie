@@ -6,6 +6,7 @@ import { measureTextureStorage } from "./measureTextureStorage";
 export function measureRenderTextureTarget(
   target: IAutoMovieRenderTextureTarget,
 ): number | null {
+  if (target.storageBytes !== undefined) return target.storageBytes;
   if (
     target.samples < 0 ||
     target.formats.length === 0 ||

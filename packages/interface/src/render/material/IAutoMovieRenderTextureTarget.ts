@@ -34,6 +34,20 @@ export interface IAutoMovieRenderTextureTarget {
    */
   formats: readonly IAutoMovieRenderTextureSource["format"][];
 
+  /**
+   * Bytes of the whole target as its host counts them from the real formats:
+   * colour with its levels, samples and depth, on every face and layer. Null
+   * when a format has no known size. It replaces the count from the other
+   * fields; omitted, that count is used.
+   */
+  storageBytes?: number | null;
+
+  /**
+   * True for a target that does not exist yet and is described from the rule
+   * the renderer will make it by; omitted for a target that was read.
+   */
+  predicted?: boolean;
+
   /** Whether resolved color attachments retain their full integer mip chain. */
   mipmapped: boolean;
 

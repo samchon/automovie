@@ -41,6 +41,7 @@ export function planShadowTextureTarget(
   return {
     owner: `shadow-target:${JSON.stringify([scope, light, role, "planned"])}`,
     shadow: { scope, light, role },
+    predicted: true,
     width,
     height,
     faces: point ? 6 : 1,

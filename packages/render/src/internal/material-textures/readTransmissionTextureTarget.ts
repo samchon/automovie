@@ -31,6 +31,7 @@ export function readTransmissionTextureTarget(
   return {
     owner,
     transmissionScope,
+    predicted: true,
     width: Math.floor(width * renderer.transmissionResolutionScale),
     height: Math.floor(height * renderer.transmissionResolutionScale),
     formats: [half ? "rgba16f" : "rgba8"],

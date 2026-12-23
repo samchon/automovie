@@ -14,6 +14,9 @@ describe("readSceneRenderTarget", (): void => {
       width: 4,
       height: 4,
       formats: ["rgba8", "rgba16f"],
+      // 21 texels in three levels and 16 in each sample at 4 and 8 bytes, and 4
+      // bytes of depth in the resolved attachment and in each sample.
+      storageBytes: (21 + 16 * 4) * (4 + 8) + 16 * (1 + 4) * 4,
       mipmapped: true,
       samples: 4,
       // A depth buffer without a texture is bounded by D24/D24S8.
@@ -71,21 +74,12 @@ describe("readSceneRenderTarget", (): void => {
     assert.equal(readSceneRenderTarget("view", target).mipmapped, true);
   });
 
-  test("keeps a cube's six faces and leaves layered or volume targets unformatted", (): void => {
+  test("counts a cube's six faces and every layer of a layered target", (): void => {
     const cube = new THREE.WebGLCubeRenderTarget(4);
     const read = readSceneRenderTarget("cube", cube);
-    assert.deepEqual([read.formats, read.faces], [["rgba8"], 6]);
-    const volume = new THREE.WebGLRenderTarget(4, 4, { count: 2 });
-    volume.depth = 2;
-    assert.deepEqual(readSceneRenderTarget("volume", volume).formats, [undefined, undefined]);
-    for (const layered of [
-      new THREE.DataArrayTexture(new Uint8Array(64), 4, 4, 1),
-      new THREE.Data3DTexture(new Uint8Array(64), 4, 4, 1),
-    ]) {
-      const target = new THREE.WebGLRenderTarget(4, 4);
-      target.texture = layered;
-      assert.deepEqual(readSceneRenderTarget("layered", target).formats, [undefined]);
-      assert.equal(readSceneRenderTarget("layered", target).faces, 1);
-    }
+    assert.deepEqual([read.formats, read.faces, read.storageBytes], [["rgba8"], 6, 6 * 16 * (4 + 4)]);
+    const layered = new THREE.WebGLRenderTarget(4, 4, { depth: 3, depthBuffer: false });
+    const layers = readSceneRenderTarget("layered", layered);
+    assert.deepEqual([layers.formats, layers.faces, layers.storageBytes], [["rgba8"], 1, 3 * 16 * 4]);
   });
 });

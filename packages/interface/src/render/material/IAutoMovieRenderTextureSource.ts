@@ -82,6 +82,14 @@ export interface IAutoMovieRenderTextureSource {
   format?: "r16f" | "rgba8" | "rg16f" | "rgba16f" | "rgba32f";
 
   /**
+   * Bytes of the whole texture as its host counts them from the real format:
+   * every level, layer and face, whole blocks of a compressed format. Null when
+   * the format has no known size. It replaces the count from {@link format} and
+   * the extents; omitted, that count is used.
+   */
+  storageBytes?: number | null;
+
+  /**
    * The decoded source's inherited sampler, reported by its host when known.
    * Binding samplers replace it; UV transforms do not replace upload state.
    */

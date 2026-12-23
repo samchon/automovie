@@ -368,6 +368,22 @@ describe("measureRenderTextureClosure", () => {
     );
   });
 
+  test("takes the host's own count of a target before the count from its words", () => {
+    const result = measure({
+      residency: {
+        owner: "current",
+        residents: [],
+        dfgRetained: false,
+        pmremRetained: null,
+        renderTargets: [
+          { owner: "map", faces: 1, width: 2, height: 2, formats: [undefined], storageBytes: 2 * 2 * 3, mipmapped: false, samples: 0, depthBytesPerTexel: 0, depthTexture: false },
+        ],
+      },
+    });
+    assert.ok(result.success);
+    assert.equal(row(result.value, "render-target:map")[5], 12);
+  });
+
   test("refuses repeated runtime, target and compositor owners and leaves their allocations unknown", () => {
     const result = measure({
       residency: {

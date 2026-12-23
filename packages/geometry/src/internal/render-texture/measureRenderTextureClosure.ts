@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { materialTextureSlots } from "../model-validation/materialTextureSlots";
-import { readTextureFormatBytes } from "../render-inventory/readTextureFormatBytes";
 import { requiredRenderTexturePurposes } from "../render-material/requiredRenderTexturePurposes";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IMeasureRenderTextureClosureEntry } from "./IMeasureRenderTextureClosureEntry";
@@ -17,6 +16,7 @@ import type { IMeasureRenderTextureClosureEntryShape } from "./IMeasureRenderTex
 import type { IMeasureRenderTextureClosureVariantsEntry } from "./IMeasureRenderTextureClosureVariantsEntry";
 import { backgroundBytes } from "./backgroundBytes";
 import { measureRenderTextureTarget } from "./measureRenderTextureTarget";
+import { measureTextureSource } from "./measureTextureSource";
 import { measureTextureStorage } from "./measureTextureStorage";
 import { pmremBytes } from "./pmremBytes";
 import { textureBindingStateKey } from "./textureBindingStateKey";
@@ -159,12 +159,7 @@ export function measureRenderTextureClosure(
       const bytes: number | null =
         !allocationKnown || source === undefined
           ? null
-          : measureTextureStorage({
-              width: source.width,
-              height: source.height,
-              mipmapped,
-              bytesPerTexel: readTextureFormatBytes(source.format),
-            });
+          : measureTextureSource(source, mipmapped);
       const key: string = JSON.stringify([
         source?.sourceIdentity ?? [scope.owner, asset],
         variant,
@@ -448,12 +443,7 @@ export function measureRenderTextureClosure(
       source.uploadState !== undefined;
     const bytes: number | null = !allocationKnown
       ? null
-      : measureTextureStorage({
-          width: source.width,
-          height: source.height,
-          bytesPerTexel: readTextureFormatBytes(source.format),
-          mipmapped: source.mipmapped,
-        });
+      : measureTextureSource(source, source.mipmapped);
     let entry: IMeasureRenderTextureClosureEntryShape | undefined =
       variants.get(key);
     if (entry === undefined) {
