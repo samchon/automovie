@@ -13,6 +13,7 @@ import { expandSparseMorphLayout } from "../scene-assembly/expandSparseMorphLayo
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import { readSkinRest } from "../scene-assembly/readSkinRest";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
+import { editShader } from "../shader-program/editShader";
 import type { IApplyMaterialWearResult } from "./IApplyMaterialWearResult";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import { proceduralFractalGlsl } from "./proceduralFractalGlsl";
@@ -140,29 +141,17 @@ export function applyWearShading(
     uniforms,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);
-      shader.vertexShader = shader.vertexShader
-        .replace(
-          "#include <common>",
-          [
-            "#include <common>",
-            "attribute vec2 wearList;",
-            "flat varying vec2 vWearList;",
-            "varying vec3 vWearPoint;",
-          ].join("\n"),
-        )
-        .replace(
-          "#include <begin_vertex>",
-          [
-            "#include <begin_vertex>",
-            "vWearList = wearList;",
-            "vWearPoint = position;",
-          ].join("\n\t"),
-        );
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          "#include <common>",
-          [
-            "#include <common>",
+      shader.vertexShader = editShader(shader.vertexShader, [
+        {
+          place: "common",
+          after: "attribute vec2 wearList;\nflat varying vec2 vWearList;\nvarying vec3 vWearPoint;",
+        },
+        { place: "begin_vertex", after: "vWearList = wearList;\nvWearPoint = position;" },
+      ]);
+      shader.fragmentShader = editShader(shader.fragmentShader, [
+        {
+          place: "common",
+          after: [
             PROCEDURAL_NOISE_GLSL,
             "uniform highp sampler2D uWearEdges;",
             "uniform uint uWearSeed;",
@@ -210,10 +199,10 @@ export function applyWearShading(
             `\treturn vec2( ${weight("edge")}, ${weight("grime")} );`,
             "}",
           ].join("\n"),
-        )
-        .replace(
-          "#include <alphamap_fragment>",
-          [
+        },
+        {
+          place: "alphamap_fragment",
+          before: [
             "vec2 autoMovieWear = autoMovieWearWeights();",
             ...(wear.edge === undefined
               ? []
@@ -225,12 +214,11 @@ export function applyWearShading(
               : [
                   "diffuseColor.rgb = mix( diffuseColor.rgb, uWearGrimeColor, autoMovieWear.y );",
                 ]),
-            "#include <alphamap_fragment>",
-          ].join("\n\t"),
-        )
-        .replace(
-          "#include <metalnessmap_fragment>",
-          [
+          ].join("\n"),
+        },
+        {
+          place: "metalnessmap_fragment",
+          before: [
             ...(wear.edge === undefined
               ? []
               : [
@@ -241,9 +229,9 @@ export function applyWearShading(
               : [
                   "roughnessFactor = mix( roughnessFactor, uWearGrimeRoughness, autoMovieWear.y );",
                 ]),
-            "#include <metalnessmap_fragment>",
-          ].join("\n\t"),
-        );
+          ].join("\n"),
+        },
+      ]);
     },
   });
   return { geometry: worn, texture };
