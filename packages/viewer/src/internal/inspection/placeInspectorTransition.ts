@@ -29,10 +29,8 @@ export async function placeInspectorTransition<
       ? AutoMovieRenderDraw.composeLayers(plan.layers, plan.shown)
       : null;
   transition.compositor = compositor;
-  if (plan.filler) {
-    if (!compositor) throw new Error("A film gap requires a compositor.");
-    return;
-  }
+  // A gap has no shot to place.
+  if (plan.filler) return;
   // Only a compositor composes layers, so without one nothing is held.
   if (compositor !== null)
     for (const drawing of transition.composition?.beforeShown ?? []) {

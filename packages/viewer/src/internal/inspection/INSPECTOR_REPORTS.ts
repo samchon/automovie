@@ -9,6 +9,7 @@ export const INSPECTOR_REPORTS: IAutoMovieViewerInspectorReports.IOwn = {
     initial: { labels: [], dropped: 0, droppedLabels: [] },
   },
   trails: { id: "automovie.trails", initial: null },
+  sampling: { id: "automovie.sampling", initial: false },
   picks: { id: "automovie.picks", initial: [] },
   drawing: { id: "automovie.drawing", initial: null },
   unprepared: { id: "automovie.unprepared", initial: [] },

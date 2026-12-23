@@ -55,6 +55,8 @@ export interface IInspectorTransition<
    * transition.
    */
   composition: AutoMovieRenderDraw.ILayerComposition | null;
+
+  /** The colour of a film gap at the planned second, or absent. */
   filler?: AutoMovieRenderDraw.IPlanPicture["filler"];
 
   /**

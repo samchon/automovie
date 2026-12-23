@@ -529,11 +529,17 @@ describe("scene mount motion trails", () => {
     try {
       await settle();
       assert.ok(nrows(positions(), [[2]]), "present origin");
+      // The rest of the request is painted before its trail is sampled.
       frame!(0);
+      await settle();
+      assert.ok(nrows(positions(), [[2]]), "untraced origin");
+      assert.equal(paints, 1);
+      assert.deepEqual(legend, []);
+      frame!(16);
       await settle();
       assert.ok(nrows(positions(), [[2], [1.5], [2], [2.5], [2]]), "sampled origins");
       assert.equal(playhead.getSnapshot().seconds, 2);
-      assert.equal(paints, 1);
+      assert.equal(paints, 2);
       assert.deepEqual(legend.map(({ label, count }) => [label, count]), [
         ["trail", 2],
         ["trail at the drawn second", 1],
@@ -541,7 +547,7 @@ describe("scene mount motion trails", () => {
       assert.ok(nrows([reads], [[1.5, 2, 2.5]]), "source reads");
       assert.equal(reports.length, 1);
       assert.equal(reports[0]!.seconds, 2);
-      assert.equal(reports[0]!.paints, 1);
+      assert.equal(reports[0]!.paints, 2);
       assert.deepEqual(
         reports[0]!.trails.map(({ motion, positions }) => ({
           positions,
@@ -582,25 +588,84 @@ describe("scene mount motion trails", () => {
       release();
       await settle();
       // The held trail is discarded without a paint.
-      assert.equal(paints, 1);
+      assert.equal(paints, 2);
       assert.ok(nrows(positions(), []), "no origins");
       assert.equal(playhead.getSnapshot().seconds, 3);
       frame!(200);
       await settle();
-      assert.equal(paints, 2);
+      assert.equal(paints, 3);
       assert.ok(nrows(positions(), [[3]]), "settled origin");
       assert.deepEqual(legend, []);
 
       playhead.play();
       frame!(450);
       await settle();
-      assert.equal(paints, 3);
+      assert.equal(paints, 4);
       assert.ok(nrows(positions(), [[3.25]]), "played origin");
-      assert.deepEqual(reports.slice(1), [{ trails: [], seconds: 2, paints: 1 }]);
+      assert.deepEqual(reports.slice(1), [{ trails: [], seconds: 2, paints: 2 }]);
       assert.ok(nrows([reads], [[1.5, 2, 2.5, 1]]), "all source reads");
       assert.deepEqual(errors, []);
     } finally {
       release();
+      mounted.dispose();
+    }
+  });
+
+  /*
+   * The trail source of this subject always throws. The link also hides a part,
+   * which is hidden in the first picture and stays hidden after the trail is
+   * refused, and the page hears that it waited for the trail.
+   */
+  test("shows the rest of a link at once and keeps it when the trail cannot be read", async (): Promise<void> => {
+    const host = new InspectorMountRecording.Host();
+    const subject = new InspectorMountRecording.Subject(2);
+    const sampling: boolean[] = [];
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      sampling: (active: boolean): void => {
+        sampling.push(active);
+      },
+    });
+    const mounted = mountInspectorScene({
+      name: "gearbox",
+      subject: {
+        create: async (): Promise<IAutoMovieRenderDrawScene> => {
+          void subject.create();
+          await subject.arrive();
+          return Object.assign(subject.instance!, {
+            inspectMotionTrail: {
+              read: (): never => {
+                throw new Error("no shaft angle");
+              },
+            },
+          });
+        },
+      },
+      request: readInspectorAddress("at=0.5&hide=prop&trail=hero&marks=trail"),
+      playhead: new AutoMovieViewerInspectorPlayhead(),
+      host,
+      report,
+    });
+    try {
+      await settle();
+      await settle();
+      await host.run(0);
+      const prop: THREE.Object3D = subject.instance!.scene.getObjectByName("prop")!;
+      assert.equal(host.renderers[0]!.renders, 1);
+      assert.equal(prop.layers.mask, 0);
+      assert.equal(report.refusals.length, 0);
+      await host.run(16);
+      await settle();
+      assert.deepEqual(sampling, [true, false]);
+      assert.equal(report.refusals.length, 1);
+      const [kept, reason] = report.refusals[0]!;
+      assert.ok(reason.includes("no shaft angle"), reason);
+      assert.deepEqual(kept.inspection.hide, ["prop"]);
+      assert.deepEqual([kept.inspection.trail, kept.inspection.marks], [[], []]);
+      await host.run(32);
+      assert.equal(prop.layers.mask, 0);
+      assert.equal(host.renderers[0]!.renders, 2);
+      assert.deepEqual(report.errors, []);
+    } finally {
       mounted.dispose();
     }
   });

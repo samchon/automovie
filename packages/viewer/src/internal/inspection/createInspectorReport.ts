@@ -31,6 +31,8 @@ export function createInspectorReport(
         INSPECTOR_REPORTS.trails,
         trails.length === 0 ? null : { trails, seconds },
       ),
+    sampling: (active): void =>
+      store.publish(INSPECTOR_REPORTS.sampling, active),
     picks: (picks): void => store.publish(INSPECTOR_REPORTS.picks, picks),
     drawing: (size): void => store.publish(INSPECTOR_REPORTS.drawing, size),
     unprepared: (steps): void =>

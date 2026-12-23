@@ -12,8 +12,8 @@ import { inspectInspectorRequest } from "./inspectInspectorRequest";
  * Install a request's inspection on the mount's subject.
  *
  * The inspection carries the placed second's marks. When the scene refuses it,
- * the applied request is installed again, so the preceding inspection stays in
- * force, and the refusal goes to `refused`.
+ * the applied request is installed again, without the refused trail marks, so
+ * the preceding inspection stays in force, and the refusal goes to `refused`.
  *
  * @param props The mount's live state, the request, the placed second, its
  *   trail marks and the refusal handler.
@@ -37,19 +37,20 @@ export function installInspectorRequest(
   function install(
     request: IAutoMovieCapturePlanRequest,
     supplied: readonly IAutoMovieMark[] | undefined,
+    trailMarks?: readonly IAutoMovieMark[],
   ): void {
     now.inspection = inspectInspectorRequest({
       instance: now.instance,
       renderer: now.renderer,
       request,
       marks:
-        props.trailMarks === undefined
+        trailMarks === undefined
           ? supplied
-          : [...(supplied ?? []), ...props.trailMarks],
+          : [...(supplied ?? []), ...trailMarks],
     });
   }
   try {
-    install(props.request, marks);
+    install(props.request, marks, props.trailMarks);
     now.readMarks = readMarks;
     return true;
   } catch (error) {

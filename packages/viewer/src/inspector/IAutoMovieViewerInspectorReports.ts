@@ -51,6 +51,9 @@ export namespace IAutoMovieViewerInspectorReports {
     /** The motion trails of the drawn selection, or null without one. */
     readonly trails: IKind<ITrails | null>;
 
+    /** Whether a paused picture still waits for its trails. */
+    readonly sampling: IKind<boolean>;
+
     /** The picks of a paused picture in the request's order. */
     readonly picks: IKind<readonly IAutoMovieInspectionPick[]>;
 

@@ -39,7 +39,10 @@ import { createInspectorTransition } from "./createInspectorTransition";
 import { disposeInspectorBeauty } from "./disposeInspectorBeauty";
 import { disposeInspectorDiagnosticLog } from "./disposeInspectorDiagnosticLog";
 import { disposeInspectorTransition } from "./disposeInspectorTransition";
+import { differsBeyondInspectorTrails } from "./differsBeyondInspectorTrails";
 import { drawInspectorBeauty } from "./drawInspectorBeauty";
+import { drawInspectorFiller } from "./drawInspectorFiller";
+import { dropInspectorTrails } from "./dropInspectorTrails";
 import { finishInspectorTransition } from "./finishInspectorTransition";
 import { firstInspectorSecond } from "./firstInspectorSecond";
 import { followInspectorSampling } from "./followInspectorSampling";
@@ -86,11 +89,13 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  * refuses it is refused then. Beauty pictures draw through `drawInspectorBeauty` with
  * the subject's optics and indirect shading, as delivery draws one sample.
  * While a seek is pending no other starts, and the next frame seeks the newest
- * second, so a slow subject drops intermediate seconds. A trail request shares
- * Draw's bounded sampler; after sampling, the host restores the requested
- * pose, and a newer request or playhead jump discards the pending trace before
- * paint. A drawing error pauses playback and is reported once until a frame
- * draws again.
+ * second, so a slow subject drops intermediate seconds. A request with a trail
+ * is painted without it first, since only the trail needs the subject at other
+ * seconds. The next frame samples it through Draw's bounded sampler while the
+ * picture stays, places the drawn second again and paints both; a newer request
+ * or playhead jump discards the pending samples. A trail that cannot be read is
+ * refused alone, and the rest of the request stays. A drawing error pauses
+ * playback and is reported once until a frame draws again.
  *
  * The picture's aspect is the subject's raster, not the canvas's, so a view
  * frames what a capture of the same subject frames; the page gives the canvas
@@ -156,6 +161,7 @@ export function mountInspectorScene(
   let reportedTrails = false;
   let reportedPicks: boolean = false;
   let reportedUnprepared: readonly string[] = [];
+  let reportedSampling: boolean = false;
   let shadeDraw: AutoMovieRenderInspection.IPreparedShadeDraw | undefined;
 
   // The instance arrives later; one that arrives after dispose is released at once.
@@ -237,14 +243,8 @@ export function mountInspectorScene(
       const transition: IInspectorTransition = createInspectorTransition();
       held.push((): void => disposeInspectorTransition(transition));
 
-      // The newest request, or the one that asks for nothing when the scene refuses it.
-      let applied: IAutoMovieCapturePlanRequest =
-        wanted.inspection.trail.length === 0
-          ? wanted
-          : {
-              ...wanted,
-              inspection: readInspectorAddress("").inspection,
-            };
+      // The newest request, or the one that asks for nothing when the scene refuses it. A request that names its trail's marks can be judged only with their samples, so its refusal waits for them.
+      let applied: IAutoMovieCapturePlanRequest = wanted;
       let inspection: IAutoMovieRenderInspectionHandle;
       let refusal: string | null = null;
       try {
@@ -253,12 +253,14 @@ export function mountInspectorScene(
           request: applied,
         });
       } catch (error) {
-        refusal = messageOfInspectorError(error);
         applied = {
           ...readInspectorAddress(""),
           subject: wanted.subject,
         };
-        wanted = applied;
+        if (wanted.inspection.trail.length === 0) {
+          refusal = messageOfInspectorError(error);
+          wanted = applied;
+        }
         inspection = inspectInspectorRequest({
           ...{ instance, renderer, marks },
           request: applied,
@@ -289,7 +291,7 @@ export function mountInspectorScene(
         dirty: true,
         seeking: false,
         lifted: false,
-        trailRequestPending: false,
+        ahead: undefined,
         error: null,
         labelled: false,
       };
@@ -367,10 +369,13 @@ export function mountInspectorScene(
     now.drawn = snapshot;
     now.seeking = true;
     const request: IAutoMovieCapturePlanRequest = wanted;
-    const bindingTrails: boolean =
-      now.trailRequestPending ||
-      request.inspection.trail.length !== 0 ||
-      now.applied.inspection.trail.length !== 0;
+    // Trails are sampled once the rest of their request is on the canvas.
+    const sampling: boolean =
+      request.inspection.trail.length !== 0 &&
+      (now.ahead === request ||
+        (now.viewed !== undefined &&
+          !differsBeyondInspectorTrails(request, now.applied)));
+    if (sampling && !snapshot.playing) tellSampling(true);
     function current(): boolean {
       const wantedPosition = playhead.getSnapshot();
       return (
@@ -383,48 +388,63 @@ export function mountInspectorScene(
     placePicture()
       .then((trails): void => {
         now.seeking = false;
-        if (live !== now || (bindingTrails && !current())) return;
-        paint(now, snapshot, bindingTrails ? { request, trails } : undefined);
+        tellSampling(false);
+        if (live !== now || trails === null || (sampling && !current())) return;
+        paint(now, snapshot, sampling ? { request, trails } : undefined);
       })
       .catch((error: unknown): void => {
         now.seeking = false;
-        if (live === now && (!bindingTrails || current()))
+        tellSampling(false);
+        if (live === now && (!sampling || current()))
           fail(now, snapshot, error);
       });
 
-    async function placePicture(): Promise<IAutoMovieInspectionTrail[]> {
-      // Sample the subject's objects before the previous inspection changes them.
+    /** Sample the trails, or refuse them alone and give null. */
+    async function sampleTrails(): Promise<IAutoMovieInspectionTrail[] | null> {
+      try {
+        return await AutoMovieRenderDraw.samplePlayedTrails(
+          props.name,
+          now.instance,
+          request.inspection,
+          snapshot.seconds,
+          current,
+        );
+      } catch (error) {
+        if (current()) refuseTrails(now, request, snapshot.seconds, error);
+        return null;
+      }
+    }
+
+    async function placePicture(): Promise<IAutoMovieInspectionTrail[] | null> {
+      // The subject is sampled, and another request's layers are painted, without the inspection in force.
       if (
-        bindingTrails ||
+        sampling ||
+        (request !== now.applied &&
+          writeInspectorInspection(request) !==
+            writeInspectorInspection(now.applied)) ||
         AutoMovieRenderDraw.disturbsPlacedSteps(
           now.instance,
           now.inspection.effects,
         )
       )
         lift(now);
-      const trails: IAutoMovieInspectionTrail[] =
-        request.inspection.trail.length === 0
-          ? []
-          : await AutoMovieRenderDraw.samplePlayedTrails(
-              props.name,
-              now.instance,
-              request.inspection,
-              snapshot.seconds,
-              current,
-            );
-      if (bindingTrails && !current()) return [];
+      const trails: IAutoMovieInspectionTrail[] | null = sampling
+        ? await sampleTrails()
+        : [];
+      if (trails === null || (sampling && !current())) return null;
       // This last placement restores the actual playhead pose and any transition.
       await placeInspectorTransition(now.transition, {
         name: props.name,
         instance: now.instance,
-        request: bindingTrails ? request.inspection : now.applied.inspection,
+        request: request.inspection,
         compositor: now.compositor,
         seconds: snapshot.seconds,
         paint: (): void => {
-          if (!bindingTrails || current())
+          if (!sampling || current())
             beauty(
               now,
-              viewCamera(now, snapshot.seconds, now.resolveHeldView).camera,
+              viewCamera(now, snapshot.seconds, request, now.resolveHeldView)
+                .camera,
               snapshot.seconds,
             );
         },
@@ -446,9 +466,8 @@ export function mountInspectorScene(
     markFindings = [];
     try {
       if (now.transition.filler) {
-        finishInspectorTransition(now.transition, (): never => {
-          throw new Error("A gap has no shot to paint.");
-        });
+        if (!finishInspectorTransition(now.transition, (): void => {}))
+          drawInspectorFiller(now.renderer, now.transition.filler);
         if (reportedPicks) report.picks?.([], snapshot.seconds);
         reportedPicks = false;
         clearTrails(snapshot.seconds);
@@ -516,12 +535,8 @@ export function mountInspectorScene(
               (trail) => trail.motion !== undefined,
             );
         }
-        now.trailRequestPending = false;
       } else {
-        // A request with a trail waits for the draw that samples it.
-        const next: IAutoMovieCapturePlanRequest = now.trailRequestPending
-          ? now.applied
-          : wanted;
+        const next: IAutoMovieCapturePlanRequest = wanted;
         const changed: boolean =
           next !== now.applied &&
           writeInspectorInspection(next) !==
@@ -536,6 +551,10 @@ export function mountInspectorScene(
         } else {
           now.applied = next;
           now.inspection.update(now.readMarks?.(snapshot.seconds));
+        }
+        if (next.inspection.trail.length !== 0) {
+          now.ahead = next;
+          now.dirty = true;
         }
       }
       const diagnostics: IAutoMovieInspectionDiagnostics | undefined =
@@ -617,18 +636,20 @@ export function mountInspectorScene(
   }
 
   /**
-   * The applied view's camera at a placed second, with its record.
+   * A request's view at a placed second, the applied one's by default, with
+   * its record.
    */
   function viewCamera(
     now: IInspectorLive,
     seconds: number,
+    request: IAutoMovieCapturePlanRequest = now.applied,
     resolveView: typeof AutoMovieRenderInspectionCamera.resolveView =
       now.resolveView,
   ): AutoMovieRenderInspectionCamera.IResolveViewResult {
     return resolveInspectorCamera({
       resolveView,
       instance: now.instance,
-      text: now.applied.views[0]!,
+      text: request.views[0]!,
       inspection: now.inspection,
       seconds,
     });
@@ -702,6 +723,29 @@ export function mountInspectorScene(
     now.lifted = true;
   }
 
+  /** Tell whether the picture waits for its trails, once per change. */
+  function tellSampling(active: boolean): void {
+    if (active === reportedSampling) return;
+    reportedSampling = active;
+    report.sampling?.(active);
+  }
+
+  /** Go on without a request's trails, and tell why they are missing. */
+  function refuseTrails(
+    now: IInspectorLive,
+    request: IAutoMovieCapturePlanRequest,
+    seconds: number,
+    error: unknown,
+  ): void {
+    wanted = dropInspectorTrails({
+      request,
+      marks: now.instance.marks?.(seconds),
+      markKinds: now.instance.markKinds,
+    });
+    now.dirty = true;
+    report.refused(wanted, messageOfInspectorError(error));
+  }
+
   /** Tell which drawing steps the picture lacks, once per change. */
   function tellUnprepared(steps: readonly string[]): void {
     if (steps.join("\n") === reportedUnprepared.join("\n")) return;
@@ -749,6 +793,15 @@ export function mountInspectorScene(
       reportMarkFindings: recordMarkFindings,
       ...(trailMarks === undefined ? {} : { trailMarks }),
       refused: (error: unknown): void => {
+        now.dirty = true;
+        // Without its samples a request with a trail is not judged yet, and one refused only with them keeps the rest.
+        if (request.inspection.trail.length !== 0) {
+          if (trailMarks === undefined) return;
+          if (request === now.applied) {
+            refuseTrails(now, request, seconds, error);
+            return;
+          }
+        }
         wanted = now.applied;
         // The playhead goes back with the request to the second it samples.
         const asked: ReturnType<typeof firstSecond> = firstSecond(
@@ -810,11 +863,6 @@ export function mountInspectorScene(
         followInspectorSampling(playhead, request);
 
       // The next frame places the subject and installs the request then.
-      now.trailRequestPending =
-        now.trailRequestPending ||
-        request.inspection.trail.length !== 0 ||
-        previous.inspection.trail.length !== 0 ||
-        now.applied.inspection.trail.length !== 0;
       if (!prior.success || next.value !== prior.value)
         playhead.seek(next.value);
       now.dirty = true;

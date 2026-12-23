@@ -303,6 +303,12 @@ export namespace IAutoMovieViewerInspectorScene {
     ): void;
 
     /**
+     * Hear whether a paused picture still waits for its trails, whose samples
+     * need the subject at other seconds.
+     */
+    sampling?(active: boolean): void;
+
+    /**
      * Report picks in request order after each paused draw.
      *
      * An empty list clears the picks on playback or when no point is requested.

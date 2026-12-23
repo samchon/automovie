@@ -9,8 +9,9 @@ import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
 import { useInspectorReport } from "./useInspectorReport";
 
 /**
- * What the picture does not show: detail the device cannot give, work of the
- * scene that needs a renderer the page lacks, and labels left out.
+ * What the picture does not show: detail the device cannot give, a trail that
+ * is still sampled, work of the scene that needs a renderer the page lacks, and
+ * labels left out.
  */
 export function InspectorPictureNotes(
   props: IInspectorPictureNotesProps,
@@ -20,6 +21,10 @@ export function InspectorPictureNotes(
   const labels: IAutoMovieViewerInspectorScene.ILabels = useInspectorReport(
     props.reports,
     INSPECTOR_REPORTS.labels,
+  );
+  const sampling: boolean = useInspectorReport(
+    props.reports,
+    INSPECTOR_REPORTS.sampling,
   );
   const unprepared: readonly string[] = useInspectorReport(
     props.reports,
@@ -34,6 +39,9 @@ export function InspectorPictureNotes(
           graphics device gives.
         </p>
       )}
+      {sampling ? (
+        <p role="status">The motion trail is being sampled.</p>
+      ) : null}
       {unprepared.length === 0 ? null : (
         <p role="status">
           Not drawn without a WebGL renderer: {unprepared.join(", ")}

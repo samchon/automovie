@@ -110,8 +110,11 @@ export interface IInspectorLive {
    */
   lifted: boolean;
 
-  /** Whether a change involving trails still needs a settled inspection. */
-  trailRequestPending: boolean;
+  /**
+   * The request with a trail whose other settings are already painted, so its
+   * trail can be sampled; none before one is.
+   */
+  ahead: IAutoMovieCapturePlanRequest | undefined;
 
   /**
    * The drawing error last reported, or null.
