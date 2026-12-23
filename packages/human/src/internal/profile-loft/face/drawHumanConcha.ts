@@ -3,7 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanEar } from "./IHumanEar";
 
-const DETAIL: number = 1.4;
+const DETAIL: number = 1.2;
 const SKETCHES: number = 18;
 /** Points of the floor as shares of the way from wall to wall, and how far each lies over it, in millimetres. */
 const FLOOR: readonly (readonly [across: number, over: number])[] =

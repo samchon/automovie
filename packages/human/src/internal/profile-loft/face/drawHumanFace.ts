@@ -12,9 +12,11 @@ import type { IHumanLidOpening } from "./IHumanLidOpening";
 import type { IHumanMouth } from "./IHumanMouth";
 import { closeHumanLips } from "./closeHumanLips";
 import { drawHumanConcha } from "./drawHumanConcha";
+import { drawHumanConchaBack } from "./drawHumanConchaBack";
 import { drawHumanEar } from "./drawHumanEar";
 import { drawHumanEyePocket } from "./drawHumanEyePocket";
 import { drawHumanHead } from "./drawHumanHead";
+import { drawHumanHelix } from "./drawHumanHelix";
 import { drawHumanLids } from "./drawHumanLids";
 import { drawHumanLipSlit } from "./drawHumanLipSlit";
 import { drawHumanLips } from "./drawHumanLips";
@@ -51,7 +53,8 @@ export function drawHumanFace(
   const { landmarks } = head;
   return {
     sketches: {
-      head: drawHumanHead(head, lids, mouth), ear: drawHumanEar(ear, beside), concha: drawHumanConcha(ear),
+      head: drawHumanHead(head, lids, mouth), ear: drawHumanEar(ear, beside), helix: drawHumanHelix(ear, beside),
+      concha: drawHumanConcha(ear), conchaBack: drawHumanConchaBack(ear),
       lids: drawHumanLids(head, lids), globe: drawHumanEyePocket(lids),
       nostril: drawHumanNostril(head), lips: drawHumanLips(head, mouth), lipSlit: drawHumanLipSlit(mouth),
     },

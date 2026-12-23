@@ -6,7 +6,7 @@ import type { IHumanEar } from "./IHumanEar";
 
 type P2 = readonly [back: number, up: number];
 
-const DETAIL: number = 1.4;
+const DETAIL: number = 1.6;
 /** Points of a sketch: up the back edge and down the front one. */
 const POINTS: number = 52;
 /** Middle of the auricle in which all sketches lie one in another: shares of the breadth at its height, and of the length. */
@@ -16,6 +16,10 @@ const FACE: readonly number[] = [0.15, 0.3, 0.44, 0.57, 0.68, 0.78, 0.87, 0.94, 
 /** Turns of the sketches round the edge from the face to the rear, in degrees, and the depth of the edge against its thickness. */
 const TURNS: readonly number[] = [30, 60, 90, 120, 150, 180];
 const EDGE: number = 0.55;
+const INSET: number = 0.4;
+const RIM: number = 80;
+/** The helix is off the head where it stands this far over it, in millimetres. */
+const FLANK: number = 6;
 /** Sketches on the rear, and those of the root under the skin of the head with their depths under the tragion in millimetres. */
 const REAR: readonly number[] = [0.88, 0.76, 0.66];
 const ROOT: readonly (readonly [share: number, deep: number])[] = [[0.52, 9], [0.34, 15]];
@@ -33,6 +37,7 @@ const PAST: number = 8;
 const SLOPE: number = 6;
 const HOLD: number = 3;
 const DIVE: number = 0.7;
+const GROWN: number = 4;
 /** That skin runs straight ahead. It fades where the front edge leans over by this much to twice as much ahead for each millimetre up. */
 const LEAN: number = 0.5;
 
@@ -44,20 +49,34 @@ const LEAN: number = 0.5;
  * @param skin How far the skin of the head stands out at a place back and up on the ear's axes.
  */
 export function drawHumanEar(
-  { from, to, span, face, rear, thickness, place }: IHumanEar, skin: (back: number, up: number) => number,
+  { from, to, span, face, rear, rolled, helix, thickness, place }: IHumanEar, skin: (back: number, up: number) => number,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const height: number = from + MIDDLE.along * (to - from);
   const [before, behind] = span(height);
   const middle: P2 = [before + MIDDLE.across * (behind - before), height];
+  const rim: readonly IHumanEar.IHelix[] = Array.from({ length: RIM }, (_, i) => helix(i / (RIM - 1)));
+  /** How far the helix at the nearest place stands off the head. */
+  const lift = (at: P2): number => {
+    const { at: [back, up], crest } = rim.reduce((one, other) => Math.hypot(other.at[0] - at[0], other.at[1] - at[1]) < Math.hypot(one.at[0] - at[0], one.at[1] - at[1]) ? other : one);
+    return crest - thickness - skin(back, up);
+  };
   const edge: readonly IEdge[] = Array.from({ length: POINTS }, (_, i): IEdge => {
     const turn: number = 2 * (i + 0.5) / POINTS;
     const along: number = (1 - Math.cos(Math.PI * turn)) / 2;
     const up: number = from + along * (to - from);
     const [front, back] = span(up);
-    const at: P2 = [turn < 1 ? back : front, up];
+    const out: P2 = [turn < 1 ? back : front, up];
+    const rolls: number = rolled(turn < 1 ? "back" : "front", up);
+    /** Where the front of the helix stands on the head, its flank runs out into the head's skin. */
+    const flank: number = turn < 1 ? 0 : rolls * smoothHumanShare(1 - lift(out) / FLANK);
+    const roll: number = rolls - flank;
+    // Under the helix the plate ends in the middle of the rim.
+    const way: number = Math.hypot(out[0] - middle[0], out[1] - middle[1]);
+    const inset: number = 1 - roll * INSET * thickness / way;
+    const at: P2 = [middle[0] + inset * (out[0] - middle[0]), middle[1] + inset * (out[1] - middle[1])];
     const lean: number = (span(up + 1)[0] - span(up - 1)[0]) / 2;
     // The rear edge is free, and so are the top and the bottom, where the front edge leans over.
-    const root: number = turn < 1 ? 0 : smoothHumanShare(1 - (rear(...at) - skin(...at)) / FREE) * smoothHumanShare(2 - Math.abs(lean) / LEAN);
+    const root: number = turn < 1 ? 0 : flank + (1 - rolls) * smoothHumanShare(1 - (rear(...at) - skin(...at)) / FREE) * smoothHumanShare(2 - Math.abs(lean) / LEAN);
     return { at, far: Math.hypot(at[0] - middle[0], at[1] - middle[1]), root };
   });
   const endOf = ({ far, root }: IEdge): number => far + root * PAST;
@@ -73,8 +92,10 @@ export function drawHumanEar(
     const held: P2 = past > 0 ? at(side, side.far + HOLD * (1 - Math.exp(-past / HOLD))) : p;
     const own: number = (1 - share) * face(...held) + share * rear(...held);
     if (past <= 0) return place(...p, own);
-    const kept: number = 1 - side.root * (1 - smoothHumanShare(1 - past / SLOPE));
-    return place(...p, kept * own + (1 - kept) * (skin(...p) - DIVE * Math.max(0, past - SLOPE) - share * thickness));
+    // However short the way past the edge is, it ends in the head.
+    const slope: number = SLOPE * side.root;
+    const kept: number = 1 - Math.min(1, GROWN * side.root) * (1 - smoothHumanShare(1 - past / slope));
+    return place(...p, kept * own + (1 - kept) * (skin(...p) - DIVE * Math.max(0, past - slope) - share * thickness));
   };
   const deep: number = EDGE * thickness;
   const rows: AutoMovieVector3Tuple[][] = [

@@ -21,7 +21,11 @@ export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(20,
     // The neck of the trunk ends inside the head, so the mouth opens both.
     union(20, "trunk",
       // The rims of the nostril and the concha are round. The other cuts are sharp.
-      cut(1, union(2.8, union(1, "head", "lips", pair("lids")), pair("ear")), pair("nostril"), pair("concha"))),
+      cut(1.8,
+        cut(1,
+          union(2.8, union(1, "head", "lips", pair("lids")), pair(union(1, union(2.5, "ear", "conchaBack"), "helix"))),
+          pair("nostril")),
+        pair("concha"))),
     pair("globe"),
     "lipSlit",
     // Drawn from the size of the mouth where the surface is built.
