@@ -568,20 +568,18 @@ function hanging(
           location: here(),
           ...AutoMovieMotionHumanGait.walk({ to: WALK }),
         })
-        .over((overlay) =>
-          overlay.play({
-            id: "carryHang",
-            location: here(),
-            ...AutoMovieMotionHumanCarrying.carryHang({
-              loads: [
-                { prop: "bellL", side: "left", ...hang },
-                { prop: "bellR", side: "right", ...hang },
-              ],
-              seconds: 0.7,
-              hold,
-            }),
+        .over({
+          id: "carryHang",
+          location: here(),
+          ...AutoMovieMotionHumanCarrying.carryHang({
+            loads: [
+              { prop: "bellL", side: "left", ...hang },
+              { prop: "bellR", side: "right", ...hang },
+            ],
+            seconds: 0.7,
+            hold,
           }),
-        );
+        });
     },
     promises: [
       ...(["left", "right"] as const).flatMap((side) => hangs(side, {

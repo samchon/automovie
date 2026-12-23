@@ -61,16 +61,15 @@ export function socialDuet(): IAutoMovieMotionPerformance {
   const embraced = AutoMovieMotionHumanChain.duet(
     "hug",
     [arrived, waiting],
-    (first, second) =>
-      AutoMovieMotionHumanSocial.hug({
-        // @todo The compiler has no law for `chestGapMetres`, the gap that two
-        // bodies close, so it refuses this act. Once it has one, the act plays
-        // as it stands.
-        ...AutoMovieMotionHumanSocial.HUGS.warm,
-        ...TOUCH.hug,
-        first,
-        second,
-      }),
+    AutoMovieMotionHumanSocial.hug({
+      // @todo The compiler has no law for `chestGapMetres`, the gap that two
+      // bodies close, so it refuses this act. Once it has one, the act plays
+      // as it stands.
+      ...AutoMovieMotionHumanSocial.HUGS.warm,
+      ...TOUCH.hug,
+      first: AutoMovieMotionHumanChain.key("ana", "hug"),
+      second: AutoMovieMotionHumanChain.key("ben", "hug"),
+    }),
   );
 
   // One whispered sentence.
@@ -78,7 +77,7 @@ export function socialDuet(): IAutoMovieMotionPerformance {
   // of another, nor one for a lean beside another movement of the trunk, so it
   // refuses this act. Once it has both, the act plays as it stands.
   const murmur = { ...TOUCH.whisper, hold: 1.4 } as const;
-  const [ana, ben] = AutoMovieMotionHumanChain.duet("whisper", embraced, () => [
+  const [ana, ben] = AutoMovieMotionHumanChain.duet("whisper", embraced, [
     AutoMovieMotionHumanSocial.whisper({
       ...murmur,
       partner: "ben",
@@ -105,24 +104,23 @@ export function socialDuet(): IAutoMovieMotionPerformance {
         }),
       ),
     ],
-    (lead, follow) =>
-      AutoMovieMotionHumanSocial.handHoldWalk({
-        ...TOUCH.hands,
-        hold: (LEAVE - MEET) / STROLL,
-        lead,
-        follow,
-        route: {
-          target: {
-            type: "world",
-            transform: {
-              position: { x: 0, y: 0, z: LEAVE },
-              rotation: UPRIGHT,
-            },
+    AutoMovieMotionHumanSocial.handHoldWalk({
+      ...TOUCH.hands,
+      hold: (LEAVE - MEET) / STROLL,
+      lead: AutoMovieMotionHumanChain.key("ana", "handInHand"),
+      follow: AutoMovieMotionHumanChain.key("ben", "handInHand"),
+      route: {
+        target: {
+          type: "world",
+          transform: {
+            position: { x: 0, y: 0, z: LEAVE },
+            rotation: UPRIGHT,
           },
         },
-        side: "right",
-        fingers: AutoMovieMotionHumanSocial.HAND_HOLDS.palmToPalm,
-      }),
+      },
+      side: "right",
+      fingers: AutoMovieMotionHumanSocial.HAND_HOLDS.palmToPalm,
+    }),
   );
 
   const stage = new AutoMoviePerformanceBuilder({ id: "socialDuet", location });

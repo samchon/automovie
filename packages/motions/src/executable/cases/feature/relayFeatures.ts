@@ -41,22 +41,20 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
       location: here(),
       ...AutoMovieMotionHumanGait.sprint({ to: { x: 8, y: 0, z: 0 } }),
     })
-    .over((overlay) =>
-      overlay.play({
-        id: "relayPass",
-        location: here(),
-        ...AutoMovieMotionHumanSport.relayPass({
-          role: "incoming",
-          hold,
-          partner: "b",
-          time,
-          hand: "right",
-          partnerHand: "left",
-          approach: 0.45,
-          back: 0.45,
-        }),
+    .over({
+      id: "relayPass",
+      location: here(),
+      ...AutoMovieMotionHumanSport.relayPass({
+        role: "incoming",
+        hold,
+        partner: "b",
+        time,
+        hand: "right",
+        partnerHand: "left",
+        approach: 0.45,
+        back: 0.45,
       }),
-    );
+    });
   const outgoing = AutoMovieMotionHumanChain.subject("b")
     .play({
       id: "stand",
@@ -68,22 +66,20 @@ function mimedPass(stage: IRelayStage): IMotionFeatureCase {
       location: here(),
       ...AutoMovieMotionHumanGait.sprint({ to: { x: 8.04, y: 0, z: 0.42 } }),
     })
-    .over((overlay) =>
-      overlay.play({
-        id: "relayPass",
-        location: here(),
-        ...AutoMovieMotionHumanSport.relayPass({
-          role: "outgoing",
-          hold,
-          partner: "a",
-          time,
-          hand: "left",
-          palm: { x: 0.2, y: 0.1, z: -0.3 },
-          approach: 0.45,
-          back: 0.45,
-        }),
+    .over({
+      id: "relayPass",
+      location: here(),
+      ...AutoMovieMotionHumanSport.relayPass({
+        role: "outgoing",
+        hold,
+        partner: "a",
+        time,
+        hand: "left",
+        palm: { x: 0.2, y: 0.1, z: -0.3 },
+        approach: 0.45,
+        back: 0.45,
       }),
-    )
+    })
     .sync({ type: "instant", performer: "a", anchor: "sprint", calls: [], iterations: [], name: "start" });
   return {
     name: "sport-relay-pass",

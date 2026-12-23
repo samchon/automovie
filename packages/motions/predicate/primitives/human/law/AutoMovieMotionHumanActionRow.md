@@ -2,12 +2,18 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-A named action is an owner with some parameters fixed. The play that comes out is the owner's, compiled like any other.
+A play that an action returned gets the name of a special case. It keeps a family, because the compiler decides by it what may follow or cut the action. An action that uses the same channels under another family is therefore treated differently. That waits for an interruption by channels and contacts, marked `@todo` at `of`.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The fixed parameters are laid over the caller's, and only the name changes.
+Only the name changes, and the family of the action is written down when the play states none.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The owner has to be called once with the fixed values and the family has to stay that of the owner.
+Two lengths of a stand are named and compared with the play that was given, also a second time. A row of a row has to keep the declared family.
+
+- satisfied: true

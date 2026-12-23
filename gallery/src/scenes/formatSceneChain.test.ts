@@ -86,6 +86,32 @@ test("scene code prints a cut at a share of its action as the chain takes it", (
   assert.match(code, /\.play\(AutoMovieMotionHumanEveryday\.stand\(\{ hold: 1 \}\)\)\s*\.until\(\{\s*type: "share",\s*ratio: 0\.5,?\s*\}\)/);
 });
 
+test("scene code lists an overlay of several acts in order, one over another by its name", (): void => {
+  const { act, person } = SceneBuild;
+  type Act = IPlaygroundComposition.IAction;
+  const inner: Act[] = [act("stand", { hold: 2 }), act("stand", { hold: 3 })];
+  const first: Act = { ...act("stand", { hold: 1 }), anchor: "first", over: inner };
+  const last: Act = { ...act("stand", { hold: 4 }), sync: { of: "carrier", event: "end", align: "settled" } };
+  const carrier: Act = { ...act("stand", { hold: 9 }), anchor: "carrier", over: [first, last] };
+  const code: string = formatSceneChain({
+    version: 3,
+    seed: "overlay-source",
+    performers: [{ ...person("ana", "f1", 0, 0, 0, []), actions: [carrier] }],
+    mutuals: [],
+  }, {
+    rows: { stand: { expression: "AutoMovieMotionHumanEveryday.stand", public: true } },
+    mutuals: [], frames: [], formats: [],
+  });
+  const [, listed] = /\.over\(\[([\s\S]*?)\n\s*\]\);/.exec(code) ?? [];
+  assert.ok(listed !== undefined, code);
+  const flat: string = listed.replace(/\s+/gu, " ");
+  assert.deepEqual([...flat.matchAll(/hold: (\d)/gu)].map(([, hold]) => hold), ["1", "2", "3", "4"]);
+  assert.match(flat, /hold: 2 \}\), id: "stand-cut-1", overlay: "first" \}/);
+  assert.match(flat, /hold: 3 \}\), id: "stand-cut-2", overlay: "first", at: \{[^}]*anchor: "stand-cut-1"[^}]*name: "end"/);
+  assert.match(flat, /hold: 4 \}\), pins: \[ ?\{ name: "settled", at: \{[^}]*anchor: "carrier"/);
+  assert.doesNotMatch(code, /overlay\) =>/);
+});
+
 test("scene code hands the performance the garment that follows its wearer", (): void => {
   const code: string = formatSceneChain({
     version: 3,

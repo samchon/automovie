@@ -1,4 +1,4 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionPerformance } from "@automovie/interface";
 
 import { ArchetypeRegistry } from "../archetypes/ArchetypeRegistry";
 import { PlaygroundConstraintRefusal } from "../playground/package/PlaygroundConstraintRefusal";
@@ -636,16 +636,49 @@ function actionSource(
   function playing(
     name: string,
     params: object,
-    placed: { id?: string; role?: string } = {},
+    placed: { id?: string; role?: string } & Pick<IAutoMovieMotionPerformance.IAction, "at" | "until" | "pins" | "overlay"> = {},
   ): string {
     const row = Object.hasOwn(rows, name) ? rows[name] : undefined;
     const bound: string = value({ ...params, ...row?.fixed });
     if (row?.public !== true && !templates.has(name)) templates.set(name, claim(`template${templates.size}`));
     const play: string = `${row?.public === true ? use(row.expression) : templates.get(name)!}(${bound})`;
     const own: string = Object.entries(placed)
-      .map(([key, stated]): string => `, ${key}: ${JSON.stringify(stated)}`)
+      .map(([key, stated]): string => `, ${key}: ${typeof stated === "string" ? JSON.stringify(stated) : value(stated)}`)
       .join("");
     return own === "" ? play : `{ ...${play}${own} }`;
+  }
+
+  /**
+   * The plays of one overlay in order. One laid over another names it, and begins
+   * where the one before it on the same carrier ends unless it is synced.
+   */
+  function laid(
+    subject: string,
+    actions: readonly IPlaygroundComposition.IAction[],
+    overlay?: string,
+  ): string[] {
+    let before: string | undefined;
+    return actions.flatMap((action): string[] => {
+      const { anchor, over = [], sync, until } = action;
+      const named: boolean = until?.type === "event" || over.length !== 0 || (overlay !== undefined && actions.length > 1);
+      const id: string | undefined = anchor ?? (named ? `${action.name}-cut-${++cuts}` : undefined);
+      const synced = sync === undefined ? undefined : cues.sync(sync);
+      const at: IAutoMovieMotionPerformance.IStart | undefined = synced
+        ?? (overlay === undefined || before === undefined
+          ? undefined
+          : { type: "instant", performer: subject, anchor: before, name: "end" });
+      before = id;
+      return [
+        playing(action.name, action.params, {
+          ...(id === undefined ? {} : { id }),
+          ...(overlay === undefined ? {} : { overlay }),
+          ...(at === undefined ? {}
+            : synced !== undefined && sync?.align !== undefined ? { pins: [{ name: sync.align, at }] } : { at }),
+          ...(until === undefined ? {} : { until: cues.until(until, subject, id ?? "") }),
+        }),
+        ...laid(subject, over, id),
+      ];
+    });
   }
 
   function calls(
@@ -669,7 +702,7 @@ function actionSource(
         const placed = first!.anchor === undefined ? {} : { id: first!.anchor };
         out.push(`${by}.over(${indent(playing(first!.name, first!.params, placed), by)})`);
       } else if (over.length !== 0)
-        out.push(`${by}.over((overlay) =>`, `${by}  overlay`, ...calls(subject, over, `${by}    `), `${by})`);
+        out.push(`${by}.over([`, ...laid(subject, over).map((play): string => `${by}  ${indent(play, `${by}  `)},`), `${by}])`);
       const at = sync === undefined ? undefined : cues.sync(sync);
       if (at !== undefined)
         out.push(`${by}.sync(${indent(value(at), by)}${sync?.align === undefined ? "" : `, ${JSON.stringify(sync.align)}`})`);

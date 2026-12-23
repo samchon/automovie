@@ -116,20 +116,35 @@ export class AutoMovieMotionHumanChainCore {
   }
 
   /**
-   * Lay an action over the carrier, or a track of actions one after another.
-   * Only the declarations of a built track survive.
+   * Lay an action over the carrier, or actions one after another.
+   *
+   * An action that states neither `at` nor `pins` begins where the one before it
+   * in the same overlay ends; the first begins with the carrier. Separate overlays
+   * of one carrier begin together.
+   *
+   * @example
+   *   // Tilt the head on the word, then nod.
+   *   ana.over([{ ...tilt, at: word }, nod]);
+   *
+   * @param overlay One play, several in order, or a track built apart. The plays of
+   *   such a track need ids of their own, since both tracks number theirs from 0.
+   * @returns The track with the overlay on its last carrier.
    */
   public over(
     overlay:
       | AutoMovieMotionHumanChainCore.IProps
-      | ((chain: AutoMovieMotionHumanChainCore) => AutoMovieMotionHumanChainCore),
+      | readonly AutoMovieMotionHumanChainCore.IProps[]
+      | AutoMovieMotionHumanChainCore,
   ): AutoMovieMotionHumanChainCore {
     const carrier: IAutoMovieMotionPerformance.IAction = this.carrier();
-    const empty = new AutoMovieMotionHumanChainCore(
-      this.subject, [], this.location, this.offset + this.actions.length,
-    );
-    const track: AutoMovieMotionHumanChainCore =
-      typeof overlay === "function" ? overlay(empty) : empty.play(overlay);
+    const plays: readonly AutoMovieMotionHumanChainCore.IProps[] | AutoMovieMotionHumanChainCore =
+      "name" in overlay ? [overlay] : overlay;
+    const track: AutoMovieMotionHumanChainCore = plays instanceof AutoMovieMotionHumanChainCore
+      ? plays
+      : plays.reduce<AutoMovieMotionHumanChainCore>(
+          (built, play) => built.play(play),
+          new AutoMovieMotionHumanChainCore(this.subject, [], this.location, this.offset + this.actions.length),
+        );
     if (track.subject !== this.subject)
       throw new Error("An overlay must belong to its carrier's performer.");
     let previous: IAutoMovieMotionPerformance.IAction | undefined;
@@ -190,7 +205,7 @@ export namespace AutoMovieMotionHumanChainCore {
   /** A play and where it stands on its track. */
   export interface IProps extends IAutoMovieMotionHumanPlay,
     Partial<IAutoMovieCompilerNode>,
-    Pick<IAutoMovieMotionPerformance.IAction, "duration" | "interruptedBy"> {
+    Pick<IAutoMovieMotionPerformance.IAction, "duration" | "interruptedBy" | "at" | "until" | "pins" | "overlay"> {
     /**
      * Name of this occurrence, unique on the track. The play's name and the
      * number of actions before it when absent, such as `nod#2`.

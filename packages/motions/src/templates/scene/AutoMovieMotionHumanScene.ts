@@ -64,9 +64,9 @@ export namespace AutoMovieMotionHumanScene {
         }) },
         groups: { grips },
       },
-    }).over((arm) => {
-      const shown = arm.play({ id: anchor, location, ...Stage.propCue({ ...display, performer: chain.subject }) });
-      return cue === undefined ? shown : shown.sync(cue, "accent");
+    }).over({
+      id: anchor, location, ...Stage.propCue({ ...display, performer: chain.subject }),
+      ...(cue === undefined ? {} : { pins: [{ name: "accent", at: cue }] }),
     });
   }
 
@@ -110,7 +110,7 @@ export namespace AutoMovieMotionHumanScene {
       ? chain.play({
           id: "travel", location,
           ...(look.travel.kind === "run" ? Gait.run(look.travel.params) : Gait.walk(look.travel.params)),
-        }).over((head) => head.play(glance))
+        }).over(glance)
       : chain.play(glance);
     const timed = trigger === undefined ? started : started.sync(trigger);
     return look.type !== "turn" ? timed

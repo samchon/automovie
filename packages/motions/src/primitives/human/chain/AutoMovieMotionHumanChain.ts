@@ -57,29 +57,37 @@ export namespace AutoMovieMotionHumanChain {
   /**
    * Play one act of two performers whose declarations name each other.
    *
-   * Both occurrences take the act's name as their id, and `act` receives the
-   * two keys, so no id is written twice.
+   * Both occurrences take the act's name as their id. A role that names the other
+   * one's action takes that performer's {@link key}.
    *
    * @example
-   *   const [ana, ben] = AutoMovieMotionHumanChain.duet("handshake", [a, b], (first, second) => [
-   *     greet({ ...shared, partner: second }),
-   *     greet({ ...shared, partner: first }),
+   *   const [ana, ben] = AutoMovieMotionHumanChain.duet("handshake", [a, b], [
+   *     greet({ ...shared, partner: AutoMovieMotionHumanChain.key("ben", "handshake") }),
+   *     greet({ ...shared, partner: AutoMovieMotionHumanChain.key("ana", "handshake") }),
    *   ]);
    *
    * @param id The act's name, unique on both tracks.
    * @param chains The two prefixes.
-   * @param act The plays of the two roles, in the order of the prefixes.
+   * @param plays The plays of the two roles, in the order of the prefixes.
    */
   export function duet(
     id: string,
     chains: readonly [AutoMovieMotionHumanChainCore, AutoMovieMotionHumanChainCore],
-    act: (
-      first: IAutoMovieMotionPerformance.IActionKey,
-      second: IAutoMovieMotionPerformance.IActionKey,
-    ) => readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay],
+    plays: readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay],
   ): readonly [AutoMovieMotionHumanChainCore, AutoMovieMotionHumanChainCore] {
-    const [first, second] = ensemble(id, chains, ([a, b]) => act(a!, b!));
+    const [first, second] = ensemble(id, chains, plays);
     return [first!, second!];
+  }
+
+  /**
+   * Name one performer's action, such as a partner's role in a shared act.
+   *
+   * @param performer The performer.
+   * @param action The id of the action; the act's name in a {@link duet} or an
+   *   {@link ensemble}.
+   */
+  export function key(performer: string, action: string): IAutoMovieMotionPerformance.IActionKey {
+    return { performer, action };
   }
 
   /**
@@ -88,16 +96,13 @@ export namespace AutoMovieMotionHumanChain {
    *
    * @param id The act's name, unique on every track.
    * @param chains The prefixes.
-   * @param act One play for each prefix, in their order.
+   * @param plays One play for each prefix, in their order.
    */
   export function ensemble(
     id: string,
     chains: readonly AutoMovieMotionHumanChainCore[],
-    act: (
-      keys: readonly IAutoMovieMotionPerformance.IActionKey[],
-    ) => readonly IAutoMovieMotionHumanPlay[],
+    plays: readonly IAutoMovieMotionHumanPlay[],
   ): readonly AutoMovieMotionHumanChainCore[] {
-    const plays = act(chains.map(({ subject: performer }) => ({ performer, action: id })));
     return together(chains.map((chain, index) => ({ chain, playing: { ...plays[index]!, id } })));
   }
 

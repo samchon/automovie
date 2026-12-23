@@ -55,13 +55,11 @@ export function releaseFeatures(stage: IReleaseStage = {}): readonly IMotionFeat
           location: here(),
           ...AutoMovieMotionHumanEveryday.stand({ hold: 1.5 }),
         })
-        .over((overlay) =>
-          overlay.play({
-            id: "release",
-            location: here(),
-            ...AutoMovieMotionHumanPropActs.release({ ...timing, hand: "right", prop: THROW_CASE_BALL.id }),
-          }),
-        ),
+        .over({
+          id: "release",
+          location: here(),
+          ...AutoMovieMotionHumanPropActs.release({ ...timing, hand: "right", prop: THROW_CASE_BALL.id }),
+        }),
       promises: [
         held({ type: "film", bound: "start" }, true),
         held(end, false),

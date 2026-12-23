@@ -154,35 +154,29 @@ export function dialogueShot(): IAutoMovieSequence {
     layers: TALKING,
     actions: AutoMovieMotionHumanChain.subject("ana", location)
       .play(AutoMovieMotionHumanEveryday.stand({ hold: LENGTH }))
-      .over((track) =>
-        track
-          .play(
-            AutoMovieMotionHumanChain.modify(
-              AutoMovieMotionHumanGestureTemplates.chinLift({
-                lift: { head: 6, neck: 3 },
-                approach: 0.3,
-                hold: 0.2,
-                retract: 0.4,
-              }),
-              { posture: OPENING },
-            ),
-          )
-          .sync(ACCENT, "strokeStart"),
-      )
-      .over((track) =>
-        track
-          .play(
-            AutoMovieMotionHumanFacial.joy(
-              AutoMovieMotionHumanFacial.JOY.polite,
-            ),
-          )
-          .sync({
-            type: "speech",
-            performer: ANSWER.speaker,
-            line: ANSWER.line,
-            anchor: "start",
+      .over({
+        ...AutoMovieMotionHumanChain.modify(
+          AutoMovieMotionHumanGestureTemplates.chinLift({
+            lift: { head: 6, neck: 3 },
+            approach: 0.3,
+            hold: 0.2,
+            retract: 0.4,
           }),
-      ).actions,
+          { posture: OPENING },
+        ),
+        pins: [{ name: "strokeStart", at: ACCENT }],
+      })
+      .over({
+        ...AutoMovieMotionHumanFacial.joy(
+          AutoMovieMotionHumanFacial.JOY.polite,
+        ),
+        at: {
+          type: "speech",
+          performer: ANSWER.speaker,
+          line: ANSWER.line,
+          anchor: "start",
+        },
+      }).actions,
   });
   stage.actor("ben", adult("ben", MAN), {
     at: { x: 0, y: 0, z: APART },
@@ -191,15 +185,12 @@ export function dialogueShot(): IAutoMovieSequence {
     layers: TALKING,
     actions: AutoMovieMotionHumanChain.subject("ben", location)
       .play(AutoMovieMotionHumanEveryday.stand({ hold: LENGTH }))
-      .over((track) =>
-        track
-          .play(
-            AutoMovieMotionHumanGestureTemplates.nod(
-              AutoMovieMotionHumanGestureTemplates.NODS.quickAcknowledge,
-            ),
-          )
-          .sync(ACCENT),
-      ).actions,
+      .over({
+        ...AutoMovieMotionHumanGestureTemplates.nod(
+          AutoMovieMotionHumanGestureTemplates.NODS.quickAcknowledge,
+        ),
+        at: ACCENT,
+      }).actions,
   });
 
   for (const line of LINES) stage.speech(speak(line));
