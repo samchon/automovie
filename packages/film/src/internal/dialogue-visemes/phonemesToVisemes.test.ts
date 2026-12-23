@@ -33,7 +33,7 @@ describe("phonemesToVisemes", (): void => {
     );
   });
 
-  test("IPA phoneme symbols map to the MPEG-4 viseme set by place of articulation, and symbols outside the table are refused", (): void => {
+  test("IPA phoneme symbols map to the MPEG-4 viseme set by place of articulation, and letters outside the alphabet are refused", (): void => {
     const rows: [string, AutoMovieViseme][] = [
       ["p", "PP"],
       ["b", "PP"],
@@ -90,7 +90,7 @@ describe("phonemesToVisemes", (): void => {
         ["m", "PP", 600],
       ], "stress, length and whitespace take no share");
 
-    assert.ok(throwsError(() => map("hAlo"), ['"A"', "chunk 0"]), "a symbol outside the table is refused by name");
+    assert.ok(throwsError(() => map("hAlo"), ['"A"', "chunk 0"]), "a letter outside the alphabet is refused by name");
   });
 
   test("shares chunk samples equally across timed phonemes", (): void => {
