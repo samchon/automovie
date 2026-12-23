@@ -46,8 +46,15 @@ export namespace IAutoMovieExportOptions {
     /** Exact glTF extension names the recipient understands. */
     readonly extensions: readonly string[];
 
-    /** Maximum positive influences per vertex across all banks. */
-    readonly influences: 4 | 8;
+    /**
+     * Most positive influences per vertex that the recipient reads, across all
+     * banks. The file holds them in banks of four, and a skin with more loses
+     * its smallest ones under the influence budget.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly influences: number;
 
     /**
      * Fraction of a spot's cone occupied by the transition.
