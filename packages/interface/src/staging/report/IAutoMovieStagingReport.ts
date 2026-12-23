@@ -28,8 +28,8 @@ export interface IAutoMovieStagingReport {
   readonly statements: readonly IAutoMovieStagingReportStatement[];
 
   /**
-   * Where the played motion left a base, by how much and for what, in order of
-   * body, coordinate and time. A staging without a base has none.
+   * Where the played motion left a base or the way that was laid for a wish, by how much
+   * and for what, in order of body, coordinate and time. A staging with neither has none.
    */
   readonly corrections: readonly IAutoMovieStagingReportCorrection[];
 

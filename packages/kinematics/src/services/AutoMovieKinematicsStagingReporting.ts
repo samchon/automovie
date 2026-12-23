@@ -60,9 +60,9 @@ export namespace AutoMovieKinematicsStagingReporting {
    * reached and whether that is proven.
    *
    * Each occurrence of a statement has an entry, in the author's order. One whose
-   * time never came has it too, with that reason. How far the motion left its base
-   * is measured between the two motions, after all corrections of one coordinate
-   * have been summed.
+   * time never came has it too, with that reason. How far the motion left its base or
+   * the way that was laid is measured between the two motions, after all corrections of
+   * one coordinate have been summed.
    *
    * The place in the source of each statement is the one that the staging states.
    * `AutoMovieKinematicsReportLocating` puts in another one when lines have moved

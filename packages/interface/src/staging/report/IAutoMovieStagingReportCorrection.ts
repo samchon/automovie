@@ -16,7 +16,7 @@ export interface IAutoMovieStagingReportCorrection {
   /** The coordinate, or `null` for the root link. */
   readonly coordinate: IAutoMovieRigCoordinate | null;
 
-  /** Seconds in which it differs from the base, with growth and fading. */
+  /** Seconds in which it differs from that base or way, with growth and fading. */
   readonly interval: IAutoMovieMotionInterval;
 
   /**
