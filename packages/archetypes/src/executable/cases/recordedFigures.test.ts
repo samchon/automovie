@@ -7,8 +7,8 @@ import { listArchetypeFamilies } from "./internal/listArchetypeFamilies";
 
 /**
  * Figures a model publishes in `dimensions`: a bow's draw force, a cannon's
- * shot, a throwing arm's beam, box and stone, a reel's line per turn, a door's
- * reference force and an equid's stride tempo. This holds the record and its
+ * shot, a reel's line per turn, a door's reference force and an equid's stride
+ * tempo. This holds the record and its
  * band only; what a motion does with a figure is checked where it moves.
  */
 const RECORDED: Readonly<Record<string, readonly string[]>> = {
@@ -19,9 +19,7 @@ const RECORDED: Readonly<Record<string, readonly string[]>> = {
   AutoMovieArchetypeHorse: ["tempo"],
   AutoMovieArchetypeMule: ["tempo"],
   AutoMovieArchetypePony: ["tempo"],
-  AutoMovieArchetypeSiegeEngine: ["armMass", "counterweight", "projectile"],
   AutoMovieArchetypeSpinningRod: ["retrieve"],
-  AutoMovieArchetypeTrebuchet: ["armMass", "counterweight", "projectile"],
   AutoMovieArchetypeVaultingPole: ["rating"],
 };
 

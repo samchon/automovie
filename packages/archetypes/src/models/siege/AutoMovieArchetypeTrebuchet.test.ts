@@ -72,17 +72,17 @@ test("raises the pouch from the cocked arm to the release, and the counterweight
   }
 });
 
-test("refuses a counterweight beyond its band and an arm turned past its reach", (): void => {
-  const overweight = compiler.model.compile(
+test("refuses a weightless counterweight and an arm turned past its reach", (): void => {
+  const weightless = compiler.model.compile(
     AutoMovieArchetypeTrebuchet.create({
       location: LOCATION,
       ...TREBUCHET_INPUTS,
-      counterweight: 999999,
+      counterweight: 0,
     }),
   );
-  assert.equal(overweight.success, false);
+  assert.equal(weightless.success, false);
   assert.ok(
-    overweight.errors.some(({ segments }) => segments.includes("counterweight")),
+    weightless.errors.some(({ segments }) => segments.includes("counterweight")),
   );
 
   const publication = requireArchetypeFixture(

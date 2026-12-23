@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A trebuchet or traction mangonel is declared with frame, tapered arm, pouch, release pin and windlass. The pouch rides the arm rigidly on its slings, and the throw's force and timing are left to motion.
+A trebuchet or traction mangonel is declared as frame, tapered arm, cradle, release rod and windlass, with the arm and the counterweight box each at its own weight. A hung sling adds a hook and a hinge about the arm's tip. The engine cannot yet let a joint swing freely under the arm that carries it, so by default the cradle lies folded on the tip and turns with the arm. Once `declareSiegeEngine.ts` can declare such a joint, every engine hangs its sling.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Joint relations state that the counterweight box turns against the arm to stay upright and that the windlass turns by the author's ratio. Arm mass, counterweight and projectile are recorded values that shape no part.
+The measured arms, axles, stones and cocked angle of Hansen's and Tarver's engines stand until the author states others. Timbers follow the long arm by authored shares, and every section, the box, the pouch and the sling can be stated instead. Reach and the cocked tip's drop are laws. Constraints keep the arm, box and drum clear of each other through the whole turn.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A named trebuchet case stands on its base with the arm hinged at the axle's height. The family sweep builds both engines and checks their joints, sites and banded sizes. A second case throws the arm to its stop and finds the counterweight turned back by the same angle, its box still upright.
+Two cases stand a trebuchet on its base and throw its arm to the stop, where the box has turned back by the same angle. A third places the arm and pouch of Tarver's mangonel. A smaller trebuchet of the author's own sizes checks its hung sling, its folded-back pouch and the weights of arm and box, and six more are refused, among them a low axle and a narrow frame. None has run since the sizes were freed; run `src/executable/cases/implementCases.ts`.
 
-- satisfied: true
+- satisfied: false

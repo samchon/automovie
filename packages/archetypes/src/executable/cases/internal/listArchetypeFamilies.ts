@@ -310,7 +310,6 @@ const VARIANTS: Readonly<
   AutoMovieArchetypeLongGun: FIREARM_SIEGE_INPUTS.longGun,
   AutoMovieArchetypePolearm: BLADE_PROP_INPUTS.polearm,
   AutoMovieArchetypeShield: BLADE_PROP_INPUTS.shield,
-  AutoMovieArchetypeSiegeEngine: FIREARM_SIEGE_INPUTS.siege,
   AutoMovieArchetypeSword: BLADE_PROP_INPUTS.sword,
   AutoMovieArchetypeHandgun: FIREARM_SIEGE_INPUTS.handgun,
   AutoMovieArchetypeThrowingCircle: {
@@ -350,9 +349,7 @@ const RECORDS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieArchetypeHorse: ["tempo"],
   AutoMovieArchetypeMule: ["tempo"],
   AutoMovieArchetypePony: ["tempo"],
-  AutoMovieArchetypeSiegeEngine: ["armMass", "counterweight", "projectile"],
   AutoMovieArchetypeSpinningRod: ["retrieve"],
-  AutoMovieArchetypeTrebuchet: ["armMass", "counterweight", "projectile"],
   AutoMovieArchetypeVaultingPole: ["rating"],
 };
 
@@ -449,10 +446,6 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeConsole: { mass: 85 },
   AutoMovieArchetypeLectern: { mass: 22.5 },
   AutoMovieArchetypeCellFront: MOUNTED_FIXTURE_INPUTS.cellFront,
-  AutoMovieArchetypeTrebuchet: (() => {
-    const { kind: _kind, ...trebuchet } = FIREARM_SIEGE_INPUTS.siege.trebuchet;
-    return trebuchet;
-  })(),
 };
 
 function byKind(inputs: Readonly<Record<string, Readonly<Record<string, unknown>>>>) {

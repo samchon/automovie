@@ -18,6 +18,7 @@ import { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieAr
 import { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
 import { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
 import { AutoMovieArchetypeTrebuchet } from "../../models/siege/AutoMovieArchetypeTrebuchet";
+import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { refusalCases } from "./internal/refusalCases";
@@ -45,6 +46,40 @@ function apart(
     within: 1e-9,
   };
 }
+
+/** A small trebuchet whose pouch hangs on a long sling, of an author's own sizes. */
+const slungTrebuchet = (
+  change: Partial<AutoMovieArchetypeSiegeEngine.IParams> = {},
+) =>
+  AutoMovieArchetypeSiegeEngine.create({
+    location: { file: "src/executable/cases/implementCases.ts", line: 53, column: 3 },
+    kind: "trebuchet",
+    sling: "hung",
+    armLength: 4.4,
+    shortArm: 0.9,
+    axleHeight: 2.6,
+    cocked: 30,
+    release: 60,
+    armMass: 160,
+    counterweight: 600,
+    projectile: 8,
+    mass: 1500,
+    frameWidth: 1.6,
+    post: 0.18,
+    beam: 0.22,
+    boxSide: 0.6,
+    tipDiameter: 0.06,
+    winchRadius: 0.35,
+    winchHeight: 0.5,
+    winchRatio: 12,
+    pinTravel: 0.2,
+    pouchWidth: 0.26,
+    pouchWall: 0.04,
+    slingLength: 3.5,
+    hookLength: 0.15,
+    hookAngle: 30,
+    ...change,
+  });
 
 /** A thin booster line with a small nozzle, of an author's own sizes. */
 function ownHoseLine(change: Partial<AutoMovieArchetypeHoseLine.ISize>) {
@@ -700,6 +735,76 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "implement-siege-engine-mangonel": {
+    create: () =>
+      AutoMovieArchetypeSiegeEngine.create({
+        location: { file: "src/executable/cases/implementCases.ts", line: 780, column: 7 },
+        ...FIREARM_SIEGE_INPUTS.siege.mangonel,
+      }),
+    promises: [
+      ...placedAt("arm", { x: 0, y: 12 * 0.3048, z: 0 }),
+      ...placedAt("pouch", { x: 0, y: 12 * 0.3048 + 0.2, z: (96 / 7) * 0.3048 }),
+      partReaches("arm", "z", "min", (-16 / 7) * 0.3048),
+      travelPromise("arm"),
+    ],
+  },
+  "implement-siege-engine-own-sling": {
+    create: () => slungTrebuchet(),
+    promises: [
+      partReaches("base", "y", "max", 0.22),
+      partReaches("post-left", "x", "max", 0.8),
+      partReaches("counterweight", "y", "min", 2),
+      partReaches("counterweight", "z", "max", -0.6),
+      partReaches("hook", "y", "max", 2.6 + 0.15 * Math.sin(Math.PI / 6), 0.01),
+      ...placedAt("arm", { x: 0, y: 2.6, z: 0 }),
+      ...placedAt("sling", { x: 0, y: 2.6, z: 4.4 }),
+      ...placedAt("pouch", { x: 0, y: 2.67, z: 7.9 }),
+      travelPromise("pin"),
+      {
+        name: "the box weighs its counterweight",
+        read: { type: "mass", parts: ["counterweight"] },
+        equals: 600,
+        within: 1e-6,
+      },
+      {
+        name: "the arm weighs its own mass",
+        read: { type: "mass", parts: ["arm"] },
+        equals: 160,
+        within: 1e-6,
+      },
+    ],
+  },
+  "implement-siege-engine-sling-back": {
+    create: () => slungTrebuchet(),
+    state: travelEndState("sling", "reverse"),
+    promises: placedAt("pouch", { x: 0, y: 2.53, z: 0.9 }, 1e-6),
+  },
+  ...refusalCases(slungTrebuchet, {
+    "implement-siege-engine-low-axle": [
+      { axleHeight: 2.15 },
+      "The cocked arm's tip stays above the ground.",
+    ],
+    "implement-siege-engine-narrow-frame": [
+      { frameWidth: 0.9 },
+      "The counterweight swings between the posts.",
+    ],
+    "implement-siege-engine-low-box": [
+      { boxSide: 1.2, frameWidth: 2 },
+      "The counterweight swings over the windlass.",
+    ],
+    "implement-siege-engine-light": [
+      { mass: 700 },
+      "The engine weighs more than its arm and its counterweight.",
+    ],
+    "implement-siege-engine-short-sling": [
+      { slingLength: 0.2 },
+      "The pouch hangs clear of the hook.",
+    ],
+    "implement-siege-engine-folded-hook": [
+      { sling: "folded" },
+      OTHER_KIND_REASON,
+    ],
+  }),
   "implement-trebuchet": {
     create: () => {
       const { kind: _kind, ...trebuchet } = FIREARM_SIEGE_INPUTS.siege.trebuchet;

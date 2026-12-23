@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -8,10 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { SIEGE_ARM_SIZES } from "./SIEGE_ARM_SIZES";
-import { SIEGE_CORD_RADIUS } from "./SIEGE_CORD_RADIUS";
+import { sum } from "../authored-measures/sum";
+import type { ISiegeEngineProps } from "./ISiegeEngineProps";
 
 type Dimension = AutoMovieArchetypeSiegeEngine.Dimension;
 type Quantity =
@@ -24,26 +24,27 @@ const dim = quantity<Dimension>;
 /**
  * A lever-arm stone thrower on its base, its long arm level toward `+Z`.
  *
- * The arm turns on an axle across the posts and bears an open cradle hung from
- * two folded slings; a trebuchet's box hangs from the short end. The release pin
- * slides along a trestle joined to the base, and the windlass passes through the
- * posts.
+ * The arm turns on an axle across the posts; a trebuchet's box hangs from the
+ * short end. The open cradle lies on the long end with its slings folded, or
+ * hangs beyond it on slings that turn about the tip, from which a hook stands
+ * out. The release pin slides along a trestle joined to the base, and the
+ * windlass passes through the posts.
  *
  * @reference Hansen 1992, Experimental Reconstruction of a Medieval Trebuchet,
  *   https://linnamuuseum.ee/JaanMarss/juhendid/Mehaanilised_kaugrelvad_keskajal/andmebaas/Middelaldercentret/Peter%20Vemming%20Hansen/acta.html:
  *   the axles in bearings, the separate firing catch and the loading tackle. Its
  *   net pouch is an open cradle here.
+ * @todo Waits for a joint that swings freely under what carries it. Then every
+ *   engine hangs its sling, as long as its arm, and none folds it onto the tip.
  */
 export function declareSiegeEngine(
-  kind: AutoMovieArchetypeSiegeEngine.Kind,
-  hasReverse: boolean,
-  location: IAutoMovieCompilerLocation,
-  id: string | undefined,
+  props: ISiegeEngineProps,
   draw: IAutoMovieModelDraw<Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeSiegeEngine.Affordance,
   Dimension
 > {
+  const { kind, slung, hasReverse, location, id } = props;
   const long: Quantity = dim("armLength");
   const short: Quantity = dim("shortArm");
   const axle: Quantity = dim("axleHeight");
@@ -52,19 +53,28 @@ export function declareSiegeEngine(
   const reach: Quantity = dim("reach");
   const winchRadius: Quantity = dim("winchRadius");
   const winchRatio: Quantity = dim("winchRatio");
-  const { post, beam, box, pin, winch } = SIEGE_ARM_SIZES;
+  const post: Quantity = dim("post");
+  const beam: Quantity = dim("beam");
+  const box: Quantity = dim("boxSide");
+  const winch: Quantity = dim("winchHeight");
+  const pinLength: Quantity = dim("pinLength");
+  const pinDiameter: Quantity = dim("pinDiameter");
+  const pinTravel: Quantity = dim("pinTravel");
   const wood: string = "#6b5a3e";
   const iron: string = "#5a5a5a";
   const cord: string = "#645139";
   const hung: boolean = kind === "trebuchet";
-  const { butt, tip: radius } = SIEGE_ARM_SIZES.arm[kind];
-  const shaft: number = SIEGE_ARM_SIZES.shaft[kind];
-  // The cradle is as wide as the arm's tip and a sixth of that thick.
-  const section: number = 2 * radius;
-  const board: number = section / 6;
-  const stock: number = pin.aperture / 2;
-  const guide: number = pin.length + pin.pull;
-  const rail: number = beam / 2 - stock;
+  const butt: Quantity = scaled(0.5, dim("buttDiameter"));
+  const radius: Quantity = scaled(0.5, dim("tipDiameter"));
+  const shaft: Quantity = scaled(0.5, dim("axleDiameter"));
+  const section: Quantity = dim("pouchWidth");
+  const board: Quantity = dim("pouchWall");
+  const wall: Quantity = dim("pouchDepth");
+  const stock: Quantity = scaled(0.5, pinDiameter);
+  const guide: Quantity = sum(pinLength, pinTravel);
+  const halfBeam: Quantity = scaled(0.5, beam);
+  const rail: Quantity = difference(halfBeam, stock);
+  const cradle: string[] = ["pouch", "pouch-left", "pouch-right", "pouch-back"];
   const sides = [
     { side: "left", sign: 1, end: "max" },
     { side: "right", sign: -1, end: "min" },
@@ -97,6 +107,7 @@ export function declareSiegeEngine(
       {
         id: "arm",
         color: wood,
+        mass: dim("armMass"),
         shape: {
           type: "loft",
           outer: [
@@ -111,6 +122,7 @@ export function declareSiegeEngine(
             {
               id: "counterweight",
               color: iron,
+              mass: dim("counterweight"),
               shape: { type: "box", width: box, height: box, depth: box },
             },
           ] satisfies IAutoMovieModelDeclaration.INode<
@@ -165,7 +177,7 @@ export function declareSiegeEngine(
         > => ({
           id: `pouch-${side}`,
           color: cord,
-          shape: { type: "box", width: board, height: radius, depth: section },
+          shape: { type: "box", width: board, height: wall, depth: section },
         }),
       ),
       {
@@ -173,8 +185,8 @@ export function declareSiegeEngine(
         color: cord,
         shape: {
           type: "box",
-          width: section - 2 * board,
-          height: radius,
+          width: difference(section, scaled(2, board)),
+          height: wall,
           depth: board,
         },
       },
@@ -189,8 +201,8 @@ export function declareSiegeEngine(
           color: wood,
           shape: {
             type: "box",
-            width: beam / 2 + stock,
-            height: 2 * stock,
+            width: sum(halfBeam, stock),
+            height: pinDiameter,
             depth: guide,
           },
         }),
@@ -204,12 +216,12 @@ export function declareSiegeEngine(
           from: {
             part: "base",
             align: { y: "max" },
-            offset: { x: -beam / 2, z: long },
+            offset: { x: scaled(-0.5, beam), z: long },
           },
           to: {
             part: "base",
             align: { y: "max" },
-            offset: { x: beam / 2, z: long },
+            offset: { x: halfBeam, z: long },
           },
         },
       },
@@ -222,12 +234,12 @@ export function declareSiegeEngine(
           from: {
             part: "release-carriage",
             axes: "model",
-            offset: { z: -pin.length / 2 },
+            offset: { z: scaled(-0.5, pinLength) },
           },
           to: {
             part: "release-carriage",
             axes: "model",
-            offset: { z: pin.length / 2 },
+            offset: { z: scaled(0.5, pinLength) },
           },
         },
       },
@@ -263,12 +275,12 @@ export function declareSiegeEngine(
             from: {
               part: `release-bed-${sign}`,
               align: { x: end, y: "max", z: "min" },
-              offset: { x: -sign * stock, y: stock },
+              offset: { x: scaled(-sign, stock), y: stock },
             },
             to: {
               part: `release-bed-${sign}`,
               align: { x: end, y: "max", z: "max" },
-              offset: { x: -sign * stock, y: stock },
+              offset: { x: scaled(-sign, stock), y: stock },
             },
           },
         }),
@@ -289,13 +301,13 @@ export function declareSiegeEngine(
             from: {
               part: "base",
               align: { z: "max" },
-              offset: { x: (sign * beam) / 2 },
+              offset: { x: scaled(sign * 0.5, beam) },
             },
             to: {
               part: `release-guide-${sign}`,
               align: { y: "max" },
               axes: "model",
-              offset: { x: -sign * stock, y: -beam / 2 },
+              offset: { x: scaled(-sign, stock), y: scaled(-0.5, beam) },
             },
           },
         }),
@@ -319,12 +331,12 @@ export function declareSiegeEngine(
           from: {
             part: "post-right",
             align: { x: "min", y: "min" },
-            offset: { x: -post / 2, y: winch },
+            offset: { x: scaled(-0.5, post), y: winch },
           },
           to: {
             part: "post-left",
             align: { x: "max", y: "min" },
-            offset: { x: post / 2, y: winch },
+            offset: { x: scaled(0.5, post), y: winch },
           },
         },
       },
@@ -333,7 +345,7 @@ export function declareSiegeEngine(
         color: wood,
         shape: {
           type: "strut",
-          radius: beam / 2,
+          radius: scaled(0.5, dim("drumDiameter")),
           from: {
             part: "post-right",
             align: { x: "max", y: "min" },
@@ -372,10 +384,34 @@ export function declareSiegeEngine(
             part: "winch-crank",
             align: { y: "max" },
             axes: "model",
-            offset: { x: pin.length },
+            offset: { x: dim("crankGrip") },
           },
         },
       },
+      ...(slung
+        ? ([
+            {
+              // The sling's loop slips off it as the arm comes up.
+              id: "hook",
+              color: iron,
+              shape: {
+                type: "strut",
+                radius: scaled(0.5, dim("cordDiameter")),
+                from: { part: "arm", align: { y: "max" }, axes: "model" },
+                to: {
+                  part: "arm",
+                  align: { y: "max" },
+                  axes: "model",
+                  turn: { x: scaled(-1, dim("hookAngle")) },
+                  reach: { z: dim("hookLength") },
+                },
+              },
+            },
+          ] satisfies IAutoMovieModelDeclaration.INode<
+            IAutoMovieModelElement,
+            Dimension
+          >[])
+        : []),
     ],
     connections: [
       {
@@ -415,10 +451,10 @@ export function declareSiegeEngine(
           part: "arm",
           align: { y: "max" },
           axes: "model",
-          offset: { y: radius },
+          offset: { y: radius, ...(slung ? { z: dim("slingLength") } : {}) },
           turn: {},
         },
-        child: { part: "pouch", align: { y: "max" } },
+        child: { part: "pouch", align: { y: "min" } },
       },
       ...sides.map(
         ({
@@ -442,7 +478,7 @@ export function declareSiegeEngine(
           part: "release-pin",
           align: { y: "min" },
           axes: "model",
-          offset: { x: stock, y: -stock },
+          offset: { x: stock, y: scaled(-1, stock) },
           turn: {},
         },
         child: {
@@ -455,7 +491,7 @@ export function declareSiegeEngine(
           part: "release-pin",
           align: { y: "min" },
           axes: "model",
-          offset: { x: -stock, y: -stock },
+          offset: { x: scaled(-1, stock), y: scaled(-1, stock) },
           turn: {},
         },
         child: {
@@ -474,15 +510,11 @@ export function declareSiegeEngine(
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: reach,
-        // A traction engine's arm starts level, so it has no travel below it.
         ...(hasReverse ? { reverse: cocked } : {}),
         carries: [
           "arm",
           "axle",
-          "pouch",
-          "pouch-left",
-          "pouch-right",
-          "pouch-back",
+          ...(slung ? ["hook"] : cradle),
           ...(hung ? ["counterweight-axle"] : []),
         ],
       },
@@ -510,6 +542,30 @@ export function declareSiegeEngine(
             Dimension
           >[])
         : []),
+      ...(slung
+        ? ([
+            {
+              id: "sling",
+              kind: "hinge",
+              at: {
+                part: "arm",
+                align: { y: "max" },
+                axes: "model",
+                facing: {
+                  out: { x: -1, y: 0, z: 0 },
+                  along: { x: 0, y: 0, z: 1 },
+                },
+              },
+              // Its cords turn all the way round the tip.
+              travel: 180,
+              reverse: 180,
+              carries: cradle,
+            },
+          ] satisfies IAutoMovieModelDeclaration.INode<
+            IAutoMovieModelJoint<AutoMovieArchetypeSiegeEngine.Affordance>,
+            Dimension
+          >[])
+        : []),
       {
         id: "pin",
         kind: "slider",
@@ -519,9 +575,9 @@ export function declareSiegeEngine(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
-        aperture: pin.aperture,
-        length: pin.length,
-        travel: pin.pull,
+        aperture: pinDiameter,
+        length: pinLength,
+        travel: pinTravel,
         carries: ["release-pin", "release-link", "release-carriage"],
         rides: null,
       },
@@ -557,14 +613,17 @@ export function declareSiegeEngine(
     lines: sides.map(({ side, sign, end }) => ({
       id: `sling-${side}`,
       color: cord,
-      radius: SIEGE_CORD_RADIUS,
+      radius: scaled(0.5, dim("cordDiameter")),
       from: {
         part: "arm",
         align: { y: "max" },
         axes: "model",
-        offset: { x: sign * radius },
+        offset: { x: scaled(sign, radius) },
       },
-      to: { part: "pouch", align: { x: end, y: "max" } },
+      to: {
+        part: "pouch",
+        align: { x: end, y: "max", ...(slung ? { z: "min" as const } : {}) },
+      },
     })),
     physics: { mass: dim("mass"), material: "composite", acoustic: "wood" },
   };
