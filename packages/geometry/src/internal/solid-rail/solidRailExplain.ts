@@ -36,7 +36,7 @@ export function solidRailExplain(
   host: IAutoMovieSolidAtlas,
   curve: IAutoMovieSolidIntersection.IPoint,
   keep: IAutoMovieSolidRail.Keep,
-  partWidth: IAutoMovieSolidRail.IAtPartWidth,
+  width: IAutoMovieSolidRailPartWidth,
   hostWidth: number,
   mode: IAutoMovieSolidRail.Mode = "station",
   toward?: IAutoMovieSolidRail.IToward,
@@ -45,12 +45,6 @@ export function solidRailExplain(
   outJets?: ISolidRailExplainJets,
   contactSlot?: { value: ISolidRailContactCache | undefined },
 ): IAutoMovieSolidRail.IExplanation {
-  const width: IAutoMovieSolidRailPartWidth =
-    typeof partWidth === "number"
-      ? { type: "chord", chord: partWidth }
-      : partWidth.type === undefined
-        ? { type: "station", station: partWidth.station }
-        : partWidth;
   const quantities: Record<string, number> = {
     face: curve.face,
     s: curve.s,

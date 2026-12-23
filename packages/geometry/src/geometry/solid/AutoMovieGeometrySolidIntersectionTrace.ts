@@ -65,7 +65,7 @@ export namespace AutoMovieGeometrySolidIntersectionTrace {
    * @returns The atlas.
    */
   export function atlas(
-    host: IAutoMovieSolidHost.IInput,
+    host: IAutoMovieSolidHost,
   ): IAutoMovieSolidAtlas {
     return solidIntersectionTraceAtlas(host);
   }

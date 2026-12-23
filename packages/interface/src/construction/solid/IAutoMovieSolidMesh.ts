@@ -219,19 +219,16 @@ export namespace IAutoMovieSolidMesh {
      */
     blend: IAutoMovieSolidSurface;
 
-    /**
-     * Actual increasing blend-clock column coordinates within one period;
-     * absent retains the legacy uniform 0..2pi columns.
-     */
-    phases?: readonly number[];
+    /** Actual increasing blend-clock column coordinates within one period. */
+    phases: readonly number[];
 
     /**
-     * Upper first-coordinate bound: mm for a legacy blend chain, 1 for a
-     * normalized known-port band.
+     * Upper first-coordinate bound in the blend's own unit: millimetres for a
+     * blend chain, 1 for a normalized known-port band.
      */
     length: number;
 
-    /** Host rail column k at phases[k], or the legacy default `2pi*k/count`. */
+    /** Host rail column k at `phases[k]`. */
     hostLoop: IAutoMovieSolidMesh.ILoopChart;
 
     /** The part's rail at the same columns. */

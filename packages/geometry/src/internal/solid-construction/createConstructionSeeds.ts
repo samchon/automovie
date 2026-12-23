@@ -11,7 +11,6 @@ import type {
 
 import type { IConstructionSeedGrid } from "./IConstructionSeedGrid";
 import { createConstructionSeedsAlong } from "./createConstructionSeedsAlong";
-import { readConstructionSeed } from "./readConstructionSeed";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;
@@ -26,7 +25,6 @@ export function createConstructionSeeds(
   trace?: IAutoMovieConstructionSeedTrace.Sink,
   gridCache?: Map<IAutoMovieSolidSurface, IConstructionSeedGrid>,
 ): IAutoMovieResult<IAutoMovieSolidIntersection.IInput["seed"], IAutoMovieGeometryError, null> {
-  seed = readConstructionSeed(seed);
   if (seed.type === "point")
     return {
       success: true,

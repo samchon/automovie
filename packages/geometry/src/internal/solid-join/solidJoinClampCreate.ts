@@ -27,11 +27,9 @@ export function solidJoinClampCreate(
   scope?: ISolidJoinComposeScope,
 ): IAutoMovieSolidJoin.IResult {
   const hostName: string =
-    "type" in input.host
-      ? input.host.type === "atlas"
-        ? input.host.atlas.name
-        : input.host.surface.name
-      : input.host.name;
+    input.host.type === "atlas"
+      ? input.host.atlas.name
+      : input.host.surface.name;
   const owner: string = family ?? `${input.part.name}.${hostName}`;
   const traced: IAutoMovieSolidIntersection.IResult =
     input.curve !== undefined
@@ -52,11 +50,9 @@ export function solidJoinClampCreate(
   const curve: IAutoMovieSolidIntersection.ICurve | null = traced.curve;
   const width: IAutoMovieSolidJoin.IPartWidth = input.width.part;
   const part: ((t: number) => number) | null =
-    typeof width === "function"
-      ? (t: number): number => width.call(input.width, t)
-      : width.type === "sampled"
-        ? (t: number): number => width.width(t)
-        : null;
+    width.type === "sampled"
+      ? (t: number): number => width.width(t)
+      : null;
   const ownedScope: ISolidJoinComposeScope | undefined =
     scope === undefined
       ? {

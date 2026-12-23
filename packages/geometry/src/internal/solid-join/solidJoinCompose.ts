@@ -6,10 +6,8 @@ import type {
   IAutoMovieSolidAtlas,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidJoin,
-  IAutoMovieSolidJoinWidthLaw,
   IAutoMovieSolidRail,
   IAutoMovieSolidRailPartWidth,
-  IAutoMovieSolidRailStation,
 } from "@automovie/interface";
 
 import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
@@ -40,11 +38,9 @@ export function solidJoinCompose(
   scope?: ISolidJoinComposeScope,
 ): IAutoMovieSolidJoin.IResult {
   const hostName: string =
-    "type" in input.host
-      ? input.host.type === "atlas"
-        ? input.host.atlas.name
-        : input.host.surface.name
-      : input.host.name;
+    input.host.type === "atlas"
+      ? input.host.atlas.name
+      : input.host.surface.name;
   const owner: string = family ?? `${input.part.name}.${hostName}`;
   const traced: IAutoMovieSolidIntersection.IResult =
     input.curve !== undefined
@@ -98,16 +94,7 @@ export function solidJoinCompose(
       : input.parameter.kind === "arc" && input.parameter.lean === true
         ? "lean"
         : "square";
-  const width: IAutoMovieSolidJoin.IPartWidth = input.width.part;
-  const partWidth: IAutoMovieSolidJoinWidthLaw | IAutoMovieSolidRailStation =
-    typeof width === "function"
-      ? {
-          type: "sampled",
-          width: (t: number): number => width.call(input.width, t),
-        }
-      : width.type === undefined
-        ? { type: "station", station: width.station }
-        : width;
+  const partWidth: IAutoMovieSolidJoin.IPartWidth = input.width.part;
   /** Read the part width at `t`, a sampled width as a chord. */
   function widthAt(t: number): IAutoMovieSolidRailPartWidth {
     return partWidth.type === "sampled"

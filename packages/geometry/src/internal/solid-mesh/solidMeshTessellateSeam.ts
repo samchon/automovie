@@ -29,12 +29,7 @@ export function solidMeshTessellateSeam(
       "A closed seam requires an actual periodic blend with an explicit outward orientation.",
       { path: "seam.blend", value: seam.blend.name },
     );
-  const phases: readonly number[] =
-    seam.phases ??
-    Array.from(
-      { length: count },
-      (_: unknown, k: number): number => (2 * Math.PI * k) / count,
-    );
+  const phases: readonly number[] = seam.phases;
   if (
     seam.rows < 1 ||
     seam.length <= 0 ||

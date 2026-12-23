@@ -15,13 +15,10 @@ describe("solidIntersectionTraceAtlas", () => {
       across: () => ({ success: true, value: null }),
     };
     assert.equal(solidIntersectionTraceAtlas({ type: "atlas", atlas }), atlas);
-    assert.equal(solidIntersectionTraceAtlas(atlas), atlas);
-    for (const host of [surface, { type: "surface" as const, surface }]) {
-      const wrapped: IAutoMovieSolidAtlas = solidIntersectionTraceAtlas(host);
-      assert.equal(wrapped.name, "trunk");
-      assert.deepEqual(wrapped.faces, [surface]);
-      assert.deepEqual(wrapped.kept(0, 0, 0), { success: true, value: true });
-      assert.deepEqual(wrapped.across(0, 0, 0), { success: true, value: null });
-    }
+    const wrapped: IAutoMovieSolidAtlas = solidIntersectionTraceAtlas({ type: "surface", surface });
+    assert.equal(wrapped.name, "trunk");
+    assert.deepEqual(wrapped.faces, [surface]);
+    assert.deepEqual(wrapped.kept(0, 0, 0), { success: true, value: true });
+    assert.deepEqual(wrapped.across(0, 0, 0), { success: true, value: null });
   });
 });

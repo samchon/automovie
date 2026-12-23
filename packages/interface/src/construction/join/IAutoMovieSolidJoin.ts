@@ -3,7 +3,6 @@ import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieLoftContract } from "../assembly/IAutoMovieLoftContract";
 import type { IAutoMovieBlendColumn } from "../blend/IAutoMovieBlendColumn";
-import type { IAutoMovieSolidRailLegacyStation } from "../chart/IAutoMovieSolidRailLegacyStation";
 import type { IAutoMovieSolidRailStation } from "../chart/IAutoMovieSolidRailStation";
 import type { IAutoMovieSolidHost } from "../solid/IAutoMovieSolidHost";
 import type { IAutoMovieSolidIntersection } from "../solid/IAutoMovieSolidIntersection";
@@ -87,7 +86,7 @@ export namespace IAutoMovieSolidJoin {
      * The host or base: one surface, or an atlas of the faces of a solid
      * already merged (`IAutoMovieSolidAtlas`).
      */
-    host: IAutoMovieSolidHost.IInput;
+    host: IAutoMovieSolidHost;
 
     /** The intersection's seed, from the landmarks that locate the contact. */
     seed: IAutoMovieSolidIntersection.IInput["seed"];
@@ -150,10 +149,10 @@ export namespace IAutoMovieSolidJoin {
   /** The width object of {@link IInput}. */
   export interface IInputWidth {
     /**
-     * On the part: a chord per parameter, or `{ station }` (phase parameter
-     * only), the part's rail at one station for every phase, where a lofted
-     * part's first own section stands, beyond the curve's farthest reach along
-     * the part.
+     * On the part: a chord per parameter, or a station (phase parameter only),
+     * the part's rail at one station for every phase, where a lofted part's
+     * first own section stands, beyond the curve's farthest reach along the
+     * part.
      */
     part: IPartWidth;
 
@@ -172,15 +171,10 @@ export namespace IAutoMovieSolidJoin {
     lean?: (t: number) => number;
   }
 
-  /**
-   * The part's rail width: a tagged chord law or fixed station, or their
-   * earlier spellings, a bare law function and an untagged `{ station }`.
-   */
+  /** The part's rail width: a chord law or a fixed station. */
   export type IPartWidth =
     | IAutoMovieSolidJoinWidthLaw
-    | IAutoMovieSolidRailStation
-    | IAutoMovieSolidRailLegacyStation
-    | ((t: number) => number);
+    | IAutoMovieSolidRailStation;
 
   /** The nullable contact and its ordered observed diagnostics. */
   export interface IResult {

@@ -123,12 +123,7 @@ export function solidBodyMergeMerge(
   /*
    * Existing part index, or the original new-part sentinel.
    */
-  const selected: IAutoMovieSolidBody.IMergePart =
-    typeof input.part === "number"
-      ? { type: "index", index: input.part }
-      : input.part.type === undefined
-        ? { type: "face", face: input.part }
-        : input.part;
+  const selected: IAutoMovieSolidBody.IMergePart = input.part;
   if (
     selected.type === "index" &&
     (selected.index < 0 || selected.index >= body.faces.length)

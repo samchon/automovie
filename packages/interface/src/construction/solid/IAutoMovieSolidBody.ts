@@ -111,10 +111,9 @@ export namespace IAutoMovieSolidBody {
 
     /**
      * The part: a new face, or the index of a face already in the body (a part
-     * merged again at its other end). The untagged face and bare index are the
-     * earlier spellings of the tagged variants.
+     * merged again at its other end).
      */
-    part: IMergePart | ILegacyMergeFace | number;
+    part: IMergePart;
 
     /** The join's seed, parameter, trace limits and widths. */
     join: Omit<IAutoMovieSolidJoin.IInput, "part" | "host">;
@@ -144,12 +143,6 @@ export namespace IAutoMovieSolidBody {
   export type IMergePart =
     | IAutoMovieSolidBodyMergeFace
     | IAutoMovieSolidBodyMergeIndex;
-
-  /** The earlier untagged spelling of a new face. */
-  export interface ILegacyMergeFace extends IFaceInput {
-    /** Absent on the untagged spelling. */
-    type?: undefined;
-  }
 
   /** A merge's outcome. */
   export interface IMerged {
@@ -255,9 +248,9 @@ export namespace IAutoMovieSolidBody {
     cycles: IPublishedFaceCycle[];
 
     /**
-     * Original grid-side authorities, separate from actual cuts; absent in
-     * legacy publications. Same shared point IDs and this-face charts are
-     * retained. Mesh admission still requires actual domain sides and supported
+     * Original grid-side authorities, separate from actual cuts; absent when
+     * the publication states the cuts alone. Same shared point IDs and
+     * this-face charts are retained. Mesh admission still requires actual domain sides and supported
      * roles.
      */
     domainLoops?: IAutoMovieSolidBody.IPublished["faces"][number]["cycles"];

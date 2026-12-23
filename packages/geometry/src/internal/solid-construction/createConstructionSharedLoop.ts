@@ -17,7 +17,6 @@ import type {
 import { AutoMovieGeometrySolidSharedCurve } from "../../geometry/solid/AutoMovieGeometrySolidSharedCurve";
 
 import { createConstructionWidths } from "./createConstructionWidths";
-import { readConstructionSeed } from "./readConstructionSeed";
 
 const curveConstructionPortCurve = AutoMovieGeometryConstructionPortOperations.curveConstructionPortCurve;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -29,7 +28,7 @@ export function createConstructionSharedLoop(
   host: IAutoMovieSolidAtlas,
   face: number,
 ): IAutoMovieConstructionSharedLoop.IResult {
-  const seed = readConstructionSeed(node.seed);
+  const seed = node.seed;
   const loop: IAutoMovieConstructionJoin["loop"] = node.loop;
   if (loop === undefined)
     return refuse("shared loop", "the join declares no loop", "$input.loop", loop);
@@ -66,7 +65,7 @@ export function createConstructionSharedLoop(
   const made: IAutoMovieSolidSharedCurve.IResult =
     AutoMovieGeometrySolidSharedCurve.create({
       part,
-      host,
+      host: { type: "atlas", atlas: host },
       face,
       loop: curve.value.at,
       count: node.count,

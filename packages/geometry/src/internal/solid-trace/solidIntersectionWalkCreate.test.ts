@@ -41,7 +41,7 @@ const host: IAutoMovieSolidAtlas = {
 const seed: IAutoMovieSolidIntersection.IInputSeed = { s: 0.05, phi: 0.3, y: R * Math.cos(0.3), theta: R * Math.sin(0.3) };
 const input = (part: IAutoMovieSolidSurface, at: IAutoMovieSolidIntersection.IInputSeed = seed): IAutoMovieSolidIntersection.IInput => ({
   part,
-  host: plane,
+  host: { type: "surface", surface: plane },
   seed: at,
   parameter: { kind: "arc" },
   count: 16,

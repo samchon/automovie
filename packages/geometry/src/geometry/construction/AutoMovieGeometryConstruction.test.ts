@@ -9,7 +9,6 @@ import { AutoMovieGeometryConstructionWidths } from "./AutoMovieGeometryConstruc
 import { AutoMovieGeometryLoftPoint } from "../loft/AutoMovieGeometryLoftPoint";
 import { AutoMovieGeometryViewLoft } from "../loft/AutoMovieGeometryViewLoft";
 import { readGeometryRefusal } from "../../internal/test/engine/geometry/readGeometryRefusal";
-import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { requireGeometryValue } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { describe, test } from "vitest";
@@ -785,35 +784,6 @@ describe("AutoMovieGeometryConstruction.realize", (): void => {
       "blend.post",
     );
     const seamBound: number = ConstructionChecks.sectionSpline(R, 16);
-    const legacySeed: unknown = JSON.parse(
-      JSON.stringify({
-        type: "point",
-        partFace: "post",
-        hostFace: "beam",
-        part: [R + 0.001, Math.PI / 2],
-        host: [0.1 + r, 0.01],
-      }),
-    );
-    const legacy: IAutoMovieConstructionRealization.IRealization =
-      AutoMovieGeometryConstruction.realize(
-        {
-          name: "made",
-          root: {
-            ...tree,
-            seed: legacySeed,
-          } as unknown as IAutoMovieConstructionNode,
-        },
-        { chord: 1e-4 },
-      );
-    assert.equal(legacy.diagnostics.length, 0, "serialized tuple seed diagnostics");
-    const legacySeam: V3[] = seam(ConstructionRead.join(legacy, "blend.post"));
-    const namedSeam: V3[] = seam(joined);
-    assert.ok(legacySeam.length === namedSeam.length &&
-        legacySeam.every((point: V3, i: number): boolean =>
-          point.every((coordinate: number, k: number): boolean =>
-            nclose(coordinate, namedSeam[i]![k]!, 1e-12),
-          ),
-        ), "serialized tuple seed seam");
     assert.deepEqual(ConstructionChecks.onBoth(seam(joined), onPost, onBeam(0), seamBound), [], "on both");
     assert.deepEqual(ConstructionChecks.chords(
         joined.join,

@@ -51,7 +51,7 @@ const join: IAutoMovieSolidJoin.IJoin = {
 };
 const input = (part: IAutoMovieSolidJoin.IPartWidth): IAutoMovieSolidJoin.IInput => ({
   part: plane,
-  host: plane,
+  host: { type: "surface", surface: plane },
   seed: { s: 0, phi: 0, y: 0, theta: 0 },
   count: n,
   tolerance: 1e-9,
@@ -89,19 +89,19 @@ describe("solidJoinClampCreate", () => {
   test("returns the first join, and a refusal that names no faulty point, without clamping", () => {
     const done: IAutoMovieSolidJoin.IResult = { join, diagnostics: [] };
     const first = recorder([done]);
-    assert.equal(solidJoinClampCreate(input((): number => 2), first.compose), done);
+    assert.equal(solidJoinClampCreate(input({ type: "sampled", width: (): number => 2 }), first.compose), done);
     assert.equal(first.calls.length, 1);
     assert.equal(first.calls[0]!.curve, curve);
     const refused: IAutoMovieSolidJoin.IResult = { join: null, faults: [], diagnostics: [] };
     const second = recorder([refused]);
-    assert.equal(solidJoinClampCreate(input((): number => 2), second.compose), refused);
+    assert.equal(solidJoinClampCreate(input({ type: "sampled", width: (): number => 2 }), second.compose), refused);
     assert.equal(second.calls.length, 1);
   });
 
   test("shrinks both widths and the lean around a faulty point by a raised cosine", () => {
     const done: IAutoMovieSolidJoin.IResult = { join, diagnostics: [] };
     const { calls, compose } = recorder([{ join: null, faults: [0], diagnostics: [] }, done]);
-    assert.equal(solidJoinClampCreate(input((): number => 2), compose), done);
+    assert.equal(solidJoinClampCreate(input({ type: "sampled", width: (): number => 2 }), compose), done);
     assert.equal(calls.length, 2);
     const width: IAutoMovieSolidJoin.IInputWidth = calls[1]!.width;
     const sampled = width.part as IAutoMovieSolidJoinWidthLaw;
@@ -126,7 +126,7 @@ describe("solidJoinClampCreate", () => {
   test("stops before a factor falls below the least", () => {
     const failing: IAutoMovieSolidJoin.IResult = { join: null, faults: [0], diagnostics: [] };
     const { calls, compose } = recorder([failing]);
-    assert.equal(solidJoinClampCreate(input((): number => 2), compose), failing);
+    assert.equal(solidJoinClampCreate(input({ type: "sampled", width: (): number => 2 }), compose), failing);
     // The fault's factor is SHRINK^s after s shrinkings; the s-th that crosses LEAST is not composed.
     let s: number = 1;
     while (SOLID_JOIN_CLAMP_SHRINK ** s >= SOLID_JOIN_CLAMP_LEAST) s++;
@@ -262,13 +262,13 @@ describe("solidJoinClampCreate", () => {
     const result: IAutoMovieSolidJoin.IResult = solidJoinClampCreate(
       {
         part: cyl,
-        host: floor,
+        host: { type: "surface", surface: floor },
         seed: { s: 0, phi: 0, y: 2, theta: 0 },
         count,
         tolerance: 1e-9,
         grazing: 0.01,
         curve: ringCurve,
-        width: { part: (): number => 0.4, host: (): number => hostWidth },
+        width: { part: { type: "sampled", width: (): number => 0.4 }, host: (): number => hostWidth },
         clamp: true,
         toward: (
           p: IAutoMovieSolidIntersection.IPoint,
@@ -405,13 +405,13 @@ describe("solidJoinClampCreate", () => {
     const resA: IAutoMovieSolidJoin.IResult = solidJoinCompose(
       {
         part: cyl,
-        host: floor,
+        host: { type: "surface", surface: floor },
         seed: { s: 0, phi: 0, y: 2, theta: 0 },
         count,
         tolerance: 1e-9,
         grazing: 0.01,
         curve: ringCurve,
-        width: { part: (): number => 0.4, host: (): number => 0.4 },
+        width: { part: { type: "sampled", width: (): number => 0.4 }, host: (): number => 0.4 },
         clamp: false,
         toward: towardA,
       },
@@ -427,13 +427,13 @@ describe("solidJoinClampCreate", () => {
     const resB: IAutoMovieSolidJoin.IResult = solidJoinCompose(
       {
         part: cyl,
-        host: floor,
+        host: { type: "surface", surface: floor },
         seed: { s: 0, phi: 0, y: 2, theta: 0 },
         count,
         tolerance: 1e-9,
         grazing: 0.01,
         curve: ringCurve,
-        width: { part: (): number => 0.4, host: (): number => 0.4 },
+        width: { part: { type: "sampled", width: (): number => 0.4 }, host: (): number => 0.4 },
         clamp: false,
         toward: towardB,
       },

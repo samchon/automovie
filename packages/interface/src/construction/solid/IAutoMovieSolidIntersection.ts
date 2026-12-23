@@ -132,7 +132,7 @@ export namespace IAutoMovieSolidIntersection {
     part: IAutoMovieSolidSurface;
 
     /** The host. */
-    host: IAutoMovieSolidHost.IInput;
+    host: IAutoMovieSolidHost;
 
     /** The seed: the part's phase and `[s, y, theta]` near the curve there. */
     seed: IInputSeed;

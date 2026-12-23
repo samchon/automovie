@@ -40,7 +40,7 @@ const part: IAutoMovieSolidSurface = {
   }),
 };
 const input: IAutoMovieSolidSharedCurve.IInput = {
-  host,
+  host: { type: "surface", surface: host },
   part,
   count: 8,
   tolerance: 1e-8,

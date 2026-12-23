@@ -30,7 +30,6 @@ export type * from "./IAutoMovieLoftViewSourceFullness";
 export type * from "./IAutoMovieLoftViewSourceFullnessShoulder";
 export type * from "./IAutoMovieLoftViewSourceFullnessTop";
 export type * from "./IAutoMoviePolarSector";
-export type * from "./IAutoMovieSolidRailLegacyStation";
 export type * from "./IAutoMovieSolidRailStation";
 export type * from "./IAutoMovieStationHermite";
 export type * from "./IAutoMovieViewAxis";

@@ -295,7 +295,7 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
       solidIntersectionTraceCreate(
         {
           part: partSurface,
-          host: hostSurface,
+          host: { type: "surface", surface: hostSurface },
           seed: { s: 10, phi: 0, y: 0, theta: 0 },
           count: 16,
           tolerance: 1e-6,
@@ -449,7 +449,7 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
         solidIntersectionTraceCreate(
           {
             part: part.surface,
-            host: host.surface,
+            host: { type: "surface", surface: host.surface },
             seed: { s: 10, phi: 0, y: 0, theta: 0 },
             count: 16,
             tolerance: 1e-6,
@@ -495,7 +495,7 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
       solidIntersectionTraceCreate(
         {
           part: part.surface,
-          host: host.surface,
+          host: { type: "surface", surface: host.surface },
           seed: { s: 10, phi: 0, y: 0, theta: 0 },
           count: 16,
           tolerance: 1e-6,
@@ -521,14 +521,14 @@ describe("solid trace D1 and corridor pruning parity", (): void => {
     const composed: IAutoMovieSolidJoin.IResult = solidJoinCompose(
       {
         part: part.surface,
-        host: host.surface,
+        host: { type: "surface", surface: host.surface },
         seed: { s: 10, phi: 0, y: 0, theta: 0 },
         count: 16,
         tolerance: 1e-6,
         grazing: 0.05,
         curve: countedCurve,
         width: {
-          part: (): number => 1.5,
+          part: { type: "sampled", width: (): number => 1.5 },
           host: (): number => 1.5,
         },
       },

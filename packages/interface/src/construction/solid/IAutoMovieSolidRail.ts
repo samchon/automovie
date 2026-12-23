@@ -1,8 +1,6 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieSolidRailLegacyStation } from "../chart/IAutoMovieSolidRailLegacyStation";
 import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
-import type { IAutoMovieSolidRailPartWidth } from "./IAutoMovieSolidRailPartWidth";
 
 /** Rail offsets from an intersection point toward the retained surface sides. */
 export namespace IAutoMovieSolidRail {
@@ -99,17 +97,6 @@ export namespace IAutoMovieSolidRail {
      */
     quantities: Record<string, number>;
   }
-
-  /**
-   * Part rail request passed by at to the common explanatory solver. A number
-   * is a positive chord length in millimetres; an object fixes the absolute
-   * part u-coordinate and requires station mode. The fixed station must lie
-   * strictly toward the kept side of the intersection point.
-   */
-  export type IAtPartWidth =
-    | number
-    | IAutoMovieSolidRailLegacyStation
-    | IAutoMovieSolidRailPartWidth;
 
   /**
    * The world directions the two rails leave the curve toward, where a declared

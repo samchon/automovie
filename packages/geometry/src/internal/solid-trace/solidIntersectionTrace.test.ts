@@ -59,7 +59,7 @@ test("solidIntersectionTrace returns every lean intersection to its first point 
     const traced: IAutoMovieSolidIntersection.IResult =
       solidIntersectionTrace({
         part: post(lean),
-        host: plane,
+        host: { type: "surface", surface: plane },
         seed: { s: 0, phi: Math.PI / 2, y: 0, theta: r },
         parameter: { kind: "arc" },
         count: 12,

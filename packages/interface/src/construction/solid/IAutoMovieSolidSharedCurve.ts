@@ -52,7 +52,7 @@ export namespace IAutoMovieSolidSharedCurve {
     part: IAutoMovieSolidSurface;
 
     /** The host: one surface, or an atlas of which `face` carries the loop. */
-    host: IAutoMovieSolidHost.IInput;
+    host: IAutoMovieSolidHost;
 
     /** The host face the loop lies on; absent, 0. */
     face?: number;

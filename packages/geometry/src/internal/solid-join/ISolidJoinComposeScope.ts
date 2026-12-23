@@ -17,7 +17,7 @@ import type { ISolidRailContactCache } from "../solid-rail/ISolidRailContactCach
 export interface ISolidJoinComposeScope {
   active: boolean;
   part?: IAutoMovieSolidSurface;
-  host?: IAutoMovieSolidHost.IInput;
+  host?: IAutoMovieSolidHost;
   curve?: IAutoMovieSolidIntersection.ICurve;
   keep?: IAutoMovieSolidRail.Keep;
   toward?: IAutoMovieSolidJoin.IInput["toward"];

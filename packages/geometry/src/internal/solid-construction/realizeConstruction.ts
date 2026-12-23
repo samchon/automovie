@@ -647,7 +647,7 @@ export function realizeConstruction(
           profiler === undefined
             ? AutoMovieGeometrySolidIntersection.trace({
                 part: partSurface,
-                host: atlas,
+                host: { type: "atlas", atlas },
                 seed,
                 parameter,
                 count: node.count,
@@ -664,7 +664,7 @@ export function realizeConstruction(
                   (): IAutoMovieSolidIntersection.IResult =>
                     AutoMovieGeometrySolidIntersection.trace({
                       part: partSurface,
-                      host: atlas,
+                      host: { type: "atlas", atlas },
                       seed,
                       parameter,
                       count: node.count,
@@ -727,7 +727,7 @@ export function realizeConstruction(
       const mergeInput: IAutoMovieSolidBody.IMerge = {
       name: node.name,
       kind: node.kind,
-      part: partIndex,
+      part: { type: "index", index: partIndex },
       join: input,
       count: node.count,
       rows: node.rows,
