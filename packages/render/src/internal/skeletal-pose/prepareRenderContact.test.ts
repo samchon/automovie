@@ -620,14 +620,19 @@ test("gates rest contact separation on exact transforms, clearance, morphs, stra
         ]),
         normals: null,
         driver: {
-          bone: "spine",
-          axis: "flexion",
-          curve: {
-            points: [
-              { source: 0, output: 1 },
-              { source: 10, output: 0 },
-            ],
-          },
+          factors: [
+            {
+              type: "joint",
+              bone: "spine",
+              axis: "flexion",
+              curve: {
+                points: [
+                  { source: 0, output: 1 },
+                  { source: 10, output: 0 },
+                ],
+              },
+            },
+          ],
         },
       });
     }

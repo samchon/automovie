@@ -1,5 +1,5 @@
 import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
-import { AutoMovieGeometryMotionKeys, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import { AutoMovieGeometryMotionKeys, AutoMovieGeometrySkinKeys, AutoMovieGeometrySkinning } from "@automovie/geometry";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -19,6 +19,7 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelMotion } from "../../scene/mesh/IAutoMovieRenderModelMotion";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
@@ -28,19 +29,16 @@ import type { IContactMesh } from "./IContactMesh";
 import type { IContactPoser } from "./IContactPoser";
 import type { IPreparedPoseMorph } from "./IPreparedPoseMorph";
 import type { IRebindableApplyPose } from "./IRebindableApplyPose";
-import type { ISkinKeyRequest } from "./ISkinKeyRequest";
-import type { ISkinKeySolver } from "./ISkinKeySolver";
-import type { ISkinKeySource } from "./ISkinKeySource";
-import type { ISkinSurface } from "./ISkinSurface";
+import type { ISkinKeyLanes } from "./ISkinKeyLanes";
+import type { ISkinKeyWorkers } from "./ISkinKeyWorkers";
 import { POSE_IDENTITY_ROOT } from "./POSE_IDENTITY_ROOT";
 import { POSE_UNIT_SCALE } from "./POSE_UNIT_SCALE";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
+import { applyExpressionMorphTargetsToMesh } from "./applyExpressionMorphTargetsToMesh";
 import { applySceneObjectTransform } from "./applySceneObjectTransform";
 import { listMotionPoses } from "./listMotionPoses";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 import { prepareRenderRig } from "./prepareRenderRig";
-import { prepareSkinKeyMiss } from "./prepareSkinKeyMiss";
-import { prepareSkinKeySolver } from "./prepareSkinKeySolver";
 import { readRenderRig } from "./readRenderRig";
 import { writeExpressionWeights } from "./writeExpressionWeights";
 import { readHelperSkinBone } from "./readHelperSkinBone";
@@ -136,7 +134,7 @@ export function prepareRebindableApplyPose(
   const morphs: IPreparedPoseMorph[] = [];
   const contacts: IContactPoser[] = [];
   /** Each contact's key solver, with the shape it was prepared from. */
-  const keySolvers: (readonly [ISkinKeySource, ISkinKeySolver] | undefined)[] = [];
+  const keySolvers: (readonly [AutoMovieGeometrySkinKeys.ISource, AutoMovieGeometrySkinKeys.ISolver] | undefined)[] = [];
   const posedMeshes: PosedSkinnedMesh[] = [];
   const foreignSkinnedMeshes: THREE.SkinnedMesh[] = [];
   const rootTransform: {
@@ -149,8 +147,14 @@ export function prepareRebindableApplyPose(
     scale: POSE_UNIT_SCALE,
   };
 
+  /** The meshes that carry each target name, whose weights expressions write alike. */
+  const carriers: Map<string, THREE.Mesh> = new Map();
+
   target.object.traverse((object: IContactMesh): void => {
     if (playback && isMesh(object)) expressionMeshes.push(object);
+    if (isMesh(object))
+      for (const name of Object.keys(object.morphTargetDictionary ?? {}))
+        if (!carriers.has(name)) carriers.set(name, object);
     if (isAutoMovieSkinnedMesh(object)) posedMeshes.push(object);
     else if (isSkinnedMesh(object)) foreignSkinnedMeshes.push(object);
     const bind: IContactBinding | null | undefined = object[CONTACT_BINDING];
@@ -176,6 +180,13 @@ export function prepareRebindableApplyPose(
     });
   });
 
+  /** The weight that expressions have written on an undriven target. */
+  function weightOf(name: string): number | undefined {
+    const mesh: THREE.Mesh | undefined = carriers.get(name);
+    const index: number | undefined = mesh?.morphTargetDictionary?.[name];
+    return index === undefined ? undefined : mesh!.morphTargetInfluences?.[index];
+  }
+
   function apply(
     applied: IAutoMoviePose,
     onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
@@ -191,8 +202,12 @@ export function prepareRebindableApplyPose(
     return sample;
   }
 
-  function prepare({ interval: { start, end }, read }: IAutoMovieRenderModelMotion): ReturnType<IRebindableApplyPose["prepare"]> {
-    if (contacts.length === 0) return play;
+  function prepare(
+    { interval: { start, end }, read }: IAutoMovieRenderModelMotion,
+    workers?: IAutoMovieRenderSkinWorkers,
+  ): ReturnType<IRebindableApplyPose["prepare"]> {
+    let stop: () => void = (): void => undefined;
+    if (contacts.length === 0) return { play, done: Promise.resolve(), stop };
     const steps: number = Math.max(1, Math.ceil((end - start) / POSE_STEP));
     const secondOf = (pose: number): number =>
       pose === steps ? end : start + (pose * (end - start)) / steps;
@@ -204,29 +219,73 @@ export function prepareRebindableApplyPose(
     );
     const poses: readonly Float64Array[] = listMotionPoses(samples);
     // A mouth needs keys at every syllable that the body around it does not.
-    const tracks: readonly {
-      readonly second: number;
-      readonly value: ISkinSurface;
-    }[][] = contacts.map((contact: IContactPoser, index: number) => {
-      const source: ISkinKeySource = contact.source();
-      const solver: ISkinKeySolver = keySolverOf(source, index);
-      const requestOf = (pose: number): ISkinKeyRequest => {
-        const sample: IAutoMovieCompilerMotion.IRigSample = samples[pose] ?? sampleOf(pose);
-        writeExpressionWeights(target, expressionMeshes, sample.weights);
-        return contact.request(sample.pose, sample.bones);
-      };
-      return AutoMovieGeometryMotionKeys.select(
-        poses,
-        (pose: number): ISkinSurface => solver.solve(requestOf(pose)),
-        prepareSkinKeyMiss(source.reach, source.mesh.positions.length / 3),
-        SURFACE_TOLERANCE,
-      ).map(({ pose, value }) => ({
-        second: secondOf(pose),
-        value: solver.shade(requestOf(pose), value),
-      }));
+    const tracks: (readonly ISkinKey[] | undefined)[] = contacts.map(() => undefined);
+    const stopped: Promise<void> = new Promise((resolve): void => {
+      stop = resolve;
     });
+    const solving: Promise<void>[] = [];
+    contacts.forEach((contact: IContactPoser, index: number): void => {
+      const source: AutoMovieGeometrySkinKeys.ISource = contact.source();
+      const requestOf = (pose: number): AutoMovieGeometrySkinKeys.IRequest =>
+        keyRequestOf(contact, samples[pose] ?? sampleOf(pose));
+      const miss: ReturnType<typeof AutoMovieGeometrySkinKeys.prepareMiss> = AutoMovieGeometrySkinKeys.prepareMiss(
+        source.reach,
+        source.mesh.positions.length / 3,
+      );
+      if (workers === undefined || !source.portable) {
+        const solver: AutoMovieGeometrySkinKeys.ISolver = keySolverOf(source, index);
+        tracks[index] = AutoMovieGeometryMotionKeys.select(
+          poses,
+          (pose: number): AutoMovieGeometrySkinKeys.ISurface => solver.solve(requestOf(pose)),
+          miss,
+          SURFACE_TOLERANCE,
+        ).map(({ pose, value }): ISkinKey => ({
+          second: secondOf(pose),
+          value: {
+            ...value,
+            shading: solver.shade(requestOf(pose), value.offsets),
+            offsets: null,
+          },
+        }));
+        return;
+      }
+      const lanes: ISkinKeyLanes = (workers as ISkinKeyWorkers).bind(source);
+      solving.push(
+        AutoMovieGeometryMotionKeys.solve(
+          poses,
+          (pose: number): Promise<AutoMovieGeometrySkinKeys.ISurface> => lanes.solve(requestOf(pose)),
+          miss,
+          SURFACE_TOLERANCE,
+          lanes.count,
+        )
+          .then((keys) =>
+            Promise.all(
+              keys.map(async ({ pose, value }): Promise<ISkinKey> => ({
+                second: secondOf(pose),
+                value: {
+                  ...value,
+                  shading: await lanes.shade(requestOf(pose), value.offsets),
+                  offsets: null,
+                },
+              })),
+            ),
+          )
+          .then((keys: readonly ISkinKey[]): void => {
+            tracks[index] = keys;
+          })
+          .finally(lanes.close),
+      );
+    });
+    return {
+      play: replay,
+      done: Promise.race([
+        stopped,
+        Promise.all(solving).then((): void => undefined),
+      ]),
+      stop,
+    };
 
-    return (input: IAutoMovieCompilerMotion.IRigPose, second: number): void => {
+    function replay(input: IAutoMovieCompilerMotion.IRigPose, second: number): void {
       if (second < start || second > end) {
         play(input);
         return;
@@ -234,10 +293,14 @@ export function prepareRebindableApplyPose(
       const sample: IAutoMovieCompilerMotion.IRigSample = readRenderRig(reader, input);
       writeExpressionWeights(target, expressionMeshes, sample.weights);
       write(sample, undefined, (contact: IContactPoser, index: number): void => {
-        const keys: (typeof tracks)[number] = tracks[index]!;
+        const keys: readonly ISkinKey[] | undefined = tracks[index];
+        if (keys === undefined) {
+          contact(sample.pose, sample.bones);
+          return;
+        }
         const next: number = keys.findIndex((key): boolean => key.second > second);
-        const to: (typeof keys)[number] = next === -1 ? keys.at(-1)! : keys[next]!;
-        const from: (typeof keys)[number] = next === -1 ? to : keys[next - 1]!;
+        const to: ISkinKey = next === -1 ? keys.at(-1)! : keys[next]!;
+        const from: ISkinKey = next === -1 ? to : keys[next - 1]!;
         contact.replay(
           sample.pose,
           from.value,
@@ -245,13 +308,36 @@ export function prepareRebindableApplyPose(
           from === to ? 0 : (second - from.second) / (to.second - from.second),
         );
       });
-    };
+    }
   }
 
-  function keySolverOf(source: ISkinKeySource, index: number): ISkinKeySolver {
+  /**
+   * Resolve a sample to a key's request.
+   *
+   * The meshes show the sample's face only while it is read, so a motion can be
+   * prepared while another of its poses is drawn.
+   */
+  function keyRequestOf(
+    contact: IContactPoser,
+    { pose, bones, weights }: IAutoMovieCompilerMotion.IRigSample,
+  ): AutoMovieGeometrySkinKeys.IRequest {
+    const drawn: (number[] | undefined)[] = expressionMeshes.map(
+      (mesh: THREE.Mesh): number[] | undefined => mesh.morphTargetInfluences?.slice(),
+    );
+    for (const mesh of expressionMeshes) applyExpressionMorphTargetsToMesh(mesh, weights);
+    const request: AutoMovieGeometrySkinKeys.IRequest = contact.request(pose, bones);
+    expressionMeshes.forEach((mesh: THREE.Mesh, index: number): void => {
+      drawn[index]?.forEach((weight: number, i: number): void => {
+        mesh.morphTargetInfluences![i] = weight;
+      });
+    });
+    return request;
+  }
+
+  function keySolverOf(source: AutoMovieGeometrySkinKeys.ISource, index: number): AutoMovieGeometrySkinKeys.ISolver {
     const known: (typeof keySolvers)[number] = keySolvers[index];
     if (known !== undefined && known[0] === source) return known[1];
-    const solver: ISkinKeySolver = prepareSkinKeySolver(source);
+    const solver: AutoMovieGeometrySkinKeys.ISolver = AutoMovieGeometrySkinKeys.prepareSolver(source);
     keySolvers[index] = [source, solver];
     return solver;
   }
@@ -312,7 +398,7 @@ export function prepareRebindableApplyPose(
       const { mesh, indices, read } = morphs[i]!;
       const influences = mesh.morphTargetInfluences;
       if (influences === undefined) continue;
-      const weights = read(pose);
+      const weights = read(pose, weightOf);
       for (let at: number = 0; at < indices.length; ++at) {
         const index = indices[at];
         const weight = weights[at];
@@ -353,6 +439,12 @@ export function prepareRebindableApplyPose(
   }
 
   return { apply, play, prepare, rebind };
+}
+
+/** A solved surface at a second of a motion. */
+interface ISkinKey {
+  readonly second: number;
+  readonly value: AutoMovieGeometrySkinKeys.ISurface;
 }
 
 /**

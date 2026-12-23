@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieAngleRange,
   IAutoMovieBone,
   IAutoMovieHelperBone,
   IAutoMovieImplicitRegion,
@@ -39,16 +40,11 @@ import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
  * binds, a helper's weight counting for the humanoid bone it hangs from; the
  * mouth's lining belongs to none.
  *
- * Own: the pairs are the contacts the contact matrix declares (#5093). The
- * elbow and the knee are single-axis hinges whose flexion folds two regions
- * together, so their contact is a 1D function of that flexion angle and is
- * baked; multi-DOF joints (the hip and the head-neck junction, whose contact
- * depends on abduction, twist and parent trunk/neck flexion), the arm on the
- * torso, the limbs on each other and the hand on the face are resolved per
- * pose so a 1D neutral-abduction bake never stamps phantom indentations into
- * abducted or twisted poses. Each baked contact is sampled from extension to
- * the joint's flexion limit until linear interpolation between samples stays
- * within `TOLERANCE`.
+ * Own: the skeleton gives the pairs (`declarePairs`). A hinge folds its two
+ * regions together by one angle, so their contact is baked over that angle.
+ * Every other contact depends on more than one angle and is resolved per pose.
+ * Each baked contact is sampled from extension to the joint's flexion limit
+ * until linear interpolation between samples stays within `TOLERANCE`.
  *
  * @param input.mesh The body mesh, skinned, with its rest normals and the
  *   targets preparation gave it so far.
@@ -99,8 +95,22 @@ export function prepareHumanImplicitContact(input: {
       ],
     ),
   );
-  // The pairs by bone, kept where the skeleton has both bones.
-  const declared = declarePairs(skeleton);
+  // Each vertex's region.
+  const measured: ReturnType<typeof readHumanSelfContactRegions> =
+    readHumanSelfContactRegions({
+      skin,
+      helpers,
+      owners: input.owners,
+      coordinates: input.coordinates,
+      lining: input.lining,
+      parts: [],
+    });
+  const held: Uint8Array = new Uint8Array(measured.regions.length);
+  for (const region of measured.vertexRegions) held[region] = 1;
+  const declared = declarePairs(
+    skeleton,
+    new Set(measured.regions.filter((_, i: number): boolean => held[i] === 1)),
+  );
   const names: AutoMovieHumanoidBone[] = [];
   const numbers: Map<AutoMovieHumanoidBone, number> = new Map();
   for (const pair of [
@@ -112,17 +122,6 @@ export function prepareHumanImplicitContact(input: {
         numbers.set(bone, names.length);
         names.push(bone);
       }
-
-  // Each vertex's region.
-  const measured: ReturnType<typeof readHumanSelfContactRegions> =
-    readHumanSelfContactRegions({
-      skin,
-      helpers,
-      owners: input.owners,
-      coordinates: input.coordinates,
-      lining: input.lining,
-      parts: [],
-    });
   const regionIndices: Int32Array = new Int32Array(measured.regions.length);
   for (let i: number = 0; i < measured.regions.length; ++i)
     regionIndices[i] =
@@ -136,30 +135,7 @@ export function prepareHumanImplicitContact(input: {
     if (r >= 0) memberCounts[r] = memberCounts[r]! + 1;
   }
 
-  // Each region's area, for its sample count.
-  const area: Float64Array = new Float64Array(names.length);
   const p: number[] = mesh.positions;
-  for (let t: number = 0; t < triangles.length; t += 3) {
-    const a: number = triangles[t]!;
-    const b: number = triangles[t + 1]!;
-    const c: number = triangles[t + 2]!;
-    const ux: number = p[3 * b]! - p[3 * a]!;
-    const uy: number = p[3 * b + 1]! - p[3 * a + 1]!;
-    const uz: number = p[3 * b + 2]! - p[3 * a + 2]!;
-    const wx: number = p[3 * c]! - p[3 * a]!;
-    const wy: number = p[3 * c + 1]! - p[3 * a + 1]!;
-    const wz: number = p[3 * c + 2]! - p[3 * a + 2]!;
-    const third: number =
-      Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx) / 6;
-    // Unrolled in vertex order so the scan allocates no triple per triangle.
-    const ra: number = vertexRegions[a]!;
-    if (ra >= 0) area[ra] = area[ra]! + third;
-    const rb: number = vertexRegions[b]!;
-    if (rb >= 0) area[rb] = area[rb]! + third;
-    const rc: number = vertexRegions[c]!;
-    if (rc >= 0) area[rc] = area[rc]! + third;
-  }
-
   // Each region's field task is pure and independent of all other regions.
   input.onProgress?.("fields");
   const members: Int32Array[] = new Array<Int32Array>(names.length);
@@ -196,10 +172,7 @@ export function prepareHumanImplicitContact(input: {
         vertices: regionVertices,
         segment,
         joined,
-        samples: Math.max(
-          MIN_SAMPLES,
-          Math.min(MAX_SAMPLES, Math.round(area[r]! / SPACING ** 2)),
-        ),
+        samples: CENTRES,
       };
     },
   );
@@ -392,7 +365,7 @@ export function prepareHumanImplicitContact(input: {
         indices,
         positions,
         normals: null,
-        driver: { bone: job.bone, axis: "flexion", curve: { points } },
+        driver: { factors: [{ type: "joint", bone: job.bone, axis: "flexion", curve: { points } }] },
       });
     });
   }
@@ -510,112 +483,73 @@ export function prepareHumanImplicitContact(input: {
   }
 }
 
-/** The contact pairs by bone, baked by one joint's flexion or resolved per pose. */
-function declarePairs(skeleton: Pick<IAutoMovieSkeleton, "bones">): {
+/**
+ * The contact pairs of a skeleton, baked by one joint's flexion or resolved
+ * per pose.
+ *
+ * Own: a bone's neighbour is the nearest bone above it that also carries skin.
+ * Any two that are not neighbours can meet. Two neighbours meet where the joint
+ * between them bends past `FOLD`. A joint without abduction bends about one
+ * axis, so their contact follows its flexion alone.
+ *
+ * @param held The bones that carry skin.
+ */
+function declarePairs(
+  skeleton: Pick<IAutoMovieSkeleton, "bones">,
+  held: ReadonlySet<string>,
+): {
   baked: {
     bone: AutoMovieHumanoidBone;
     pairs: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][];
   }[];
   resolved: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][];
 } {
-  const present: Set<AutoMovieHumanoidBone> = new Set(
-    skeleton.bones.map((b: IAutoMovieBone): AutoMovieHumanoidBone => b.bone),
-  );
-  const both = (
-    pair: [AutoMovieHumanoidBone, AutoMovieHumanoidBone],
-  ): boolean => present.has(pair[0]) && present.has(pair[1]);
-  const sides = ["left", "right"] as const;
-  const baked: {
-    bone: AutoMovieHumanoidBone;
-    pairs: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][];
-  }[] = [
-    ...sides.flatMap(
-      (side) =>
-        [
-          {
-            bone: `${side}LowerArm` as const,
-            pairs: [[`${side}LowerArm`, `${side}UpperArm`]],
-          },
-          {
-            bone: `${side}LowerLeg` as const,
-            pairs: [[`${side}LowerLeg`, `${side}UpperLeg`]],
-          },
-        ] as {
-          bone: AutoMovieHumanoidBone;
-          pairs: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][];
-        }[],
-    ),
-  ];
-  const hand = (side: "left" | "right"): AutoMovieHumanoidBone[] =>
-    skeleton.bones
-      .map((b: IAutoMovieBone): AutoMovieHumanoidBone => b.bone)
-      .filter(
-        (bone: AutoMovieHumanoidBone): boolean =>
-          bone === `${side}Hand` ||
-          (bone.startsWith(side) &&
-            /(Thumb|Index|Middle|Ring|Little)/.test(bone)),
-      );
-  const resolved: [AutoMovieHumanoidBone, AutoMovieHumanoidBone][] = [
-    ...sides.flatMap(
-      (side): [AutoMovieHumanoidBone, AutoMovieHumanoidBone][] => {
-        const other = side === "left" ? "right" : "left";
-        const torso: AutoMovieHumanoidBone[] = ["chest", "upperChest", "spine"];
-        const reach: AutoMovieHumanoidBone[] = [
-          `${side}LowerArm`,
-          ...hand(side),
-        ];
-        return [
-          // The arm on the torso in adduction.
-          ...[...torso, `${side}Shoulder` as const].map(
-            (region): [AutoMovieHumanoidBone, AutoMovieHumanoidBone] => [
-              `${side}UpperArm`,
-              region,
-            ],
-          ),
-          // The forearm and the hand across the chest, onto the other arm and
-          // onto the face.
-          ...reach.flatMap(
-            (part): [AutoMovieHumanoidBone, AutoMovieHumanoidBone][] =>
-              [
-                ...torso,
-                `${other}Shoulder` as const,
-                `${other}UpperArm` as const,
-                "head" as const,
-                "jaw" as const,
-              ].map(
-                (region): [AutoMovieHumanoidBone, AutoMovieHumanoidBone] => [
-                  part,
-                  region,
-                ],
-              ),
-          ),
-        ];
-      },
-    ),
-    // The thighs on the pelvis and lower spine (3-DOF ball-and-socket hip;
-    // resolving per pose accounts for abduction, twist and trunk flexion).
-    ["leftUpperLeg", "hips"],
-    ["leftUpperLeg", "spine"],
-    ["rightUpperLeg", "hips"],
-    ["rightUpperLeg", "spine"],
-    // The legs on each other.
-    ["leftUpperLeg", "rightUpperLeg"],
-    ["leftLowerLeg", "rightLowerLeg"],
-    ["leftUpperLeg", "rightLowerLeg"],
-    ["leftLowerLeg", "rightUpperLeg"],
-    // The head and jaw on the neck and chest (3-DOF cervical flexion/tilt/twist).
-    ["head", "neck"],
-    ["jaw", "neck"],
-    ["head", "upperChest"],
-    ["jaw", "upperChest"],
-  ];
-  return {
-    baked: baked
-      .map((b) => ({ bone: b.bone, pairs: b.pairs.filter(both) }))
-      .filter((b): boolean => present.has(b.bone) && b.pairs.length > 0),
-    resolved: resolved.filter(both),
+  const { baked, resolved }: ReturnType<typeof declarePairs> = {
+    baked: [],
+    resolved: [],
   };
+  const above: Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null> =
+    new Map(
+      skeleton.bones.map(
+        (b: IAutoMovieBone): [
+          AutoMovieHumanoidBone,
+          AutoMovieHumanoidBone | null,
+        ] => [b.bone, b.parent],
+      ),
+    );
+  const neighbourOf = (
+    bone: AutoMovieHumanoidBone,
+  ): AutoMovieHumanoidBone | null => {
+    let at: AutoMovieHumanoidBone | null = above.get(bone) ?? null;
+    while (at !== null && !held.has(at)) at = above.get(at) ?? null;
+    return at;
+  };
+  const parts: IAutoMovieBone[] = skeleton.bones.filter(
+    (b: IAutoMovieBone): boolean => held.has(b.bone),
+  );
+  parts.forEach(({ bone, constraint }: IAutoMovieBone, i: number): void => {
+    const neighbour: AutoMovieHumanoidBone | null = neighbourOf(bone);
+    if (neighbour !== null) {
+      const { min, max }: IAutoMovieAngleRange =
+        constraint?.flexion ?? { min: 0, max: 0 };
+      if (Math.max(-min, max) > FOLD)
+        if (constraint?.abduction == null)
+          baked.push({ bone, pairs: [[bone, neighbour]] });
+        else resolved.push([bone, neighbour]);
+    }
+    for (const { bone: other } of parts.slice(i + 1))
+      if (other !== neighbour && neighbourOf(other) !== bone)
+        resolved.push([bone, other]);
+  });
+  return { baked, resolved };
 }
+
+/**
+ * Own: the bend, in degrees, past which a joint folds skin onto skin. A chin
+ * reaches the neck at 45. Joints that reach 40 or less, such as a collarbone's,
+ * only stretch and shorten the skin across them.
+ */
+const FOLD: number = 40;
 
 /**
  * Copy one joint's kept bake samples onto its verified mirror side: vertices
@@ -709,10 +643,9 @@ const TOLERANCE: number = CLEARANCE / 2;
 const SAMPLES: number = 24;
 
 /**
- * Own: one field centre per 15 mm square of region area, between the paper's
- * order of 50 centres for a small region and a cap that keeps each dense fit
- * near a tenth of a second.
+ * Own: field centres per region. The same number on every region spaces them in
+ * proportion to its size, so a finger keeps as much of its shape as a thigh.
+ * Three times the paper's order of 50 keeps each dense fit near a tenth of a
+ * second.
  */
-const SPACING: number = 0.015;
-const MIN_SAMPLES: number = 24;
-const MAX_SAMPLES: number = 150;
+const CENTRES: number = 150;

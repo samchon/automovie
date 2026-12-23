@@ -46,8 +46,12 @@ import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
  *
  * Pose space deformation keys that move (Lewis, Cordner and Fong 2000):
  * sample blink, wide and squint at their own weights, with both lids
- * placed together. Sample each gaze axis by sign, then the closed lid
- * with a lowered gaze and with a squint. Each key stores the residual
+ * placed together. Sample each gaze axis by sign, then the pairs whose sum
+ * leaves the lids ajar or crossed: the closed lid with each gaze, with a
+ * widened eye and with a squint, and the lowered gaze with the inward one. A
+ * blink closes the lids whatever else asks of them, so its pairs take the
+ * blink's own lid angles where the joints stop short of contact. Each key
+ * stores the residual
  * shift by the inverse of the skinning's linear part at its key, and a
  * piecewise-linear driver of the helper's or the eye's angle raises it from
  * zero at the neighbouring keys to one at its own, the last key holding. The
@@ -205,9 +209,9 @@ export function prepareHumanLidTargets(
     const uniqueCount: number = uniqueUpperList.length;
     const uniqueUpper: Float64Array = Float64Array.from(uniqueUpperList);
     const uniqueLower: Float64Array = Float64Array.from(uniqueLowerList);
-    const uniqueBlends: ReturnType<typeof blendHumanSkinMotions>[] = new Array<
-      ReturnType<typeof blendHumanSkinMotions>
-    >(uniqueCount);
+    type Blends = ReturnType<typeof blendHumanSkinMotions>[];
+    const uniqueBlends: Blends = new Array<Blends[number]>(uniqueCount);
+    const wantedBlends: Blends = new Array<Blends[number]>(uniqueCount);
     const pairScratch: [number, number] = [0, 0];
     // Pre-allocate reusable per-eye sample objects and Map so `store()` avoids
     // reallocating thousands of `{ point, posed }` objects on every pose key.
@@ -306,6 +310,7 @@ export function prepareHumanLidTargets(
       faceScale: number = 0,
       channels: readonly string[] = [],
       level: number = 1,
+      wanted: IAutoMoviePose = placed,
     ): void {
       const eyePosed: IAutoMovieResolvedBone = input.resolve(placed).find(
         (b: IAutoMovieResolvedBone): boolean => b.bone === side.eye,
@@ -363,27 +368,35 @@ export function prepareHumanLidTargets(
           Object.assign(radius, { bound });
         }
       }
-      const posedLocals: ReturnType<typeof locals> = locals(placed);
-      const motions: IHumanRigidMotion[] = [
-        motionOf(input.head, eyeRest, posedLocals[upperIndex]!),
-        motionOf(input.head, eyeRest, posedLocals[lowerIndex]!),
-      ];
-      for (let u: number = 0; u < uniqueCount; ++u) {
-        pairScratch[0] = uniqueUpper[u]!;
-        pairScratch[1] = uniqueLower[u]!;
-        uniqueBlends[u] =
-          blendHumanSkinMotions(motions, pairScratch, input.method);
-      }
-      function blendAt(v: number): ReturnType<typeof blendHumanSkinMotions> {
+      const turn = (pose: IAutoMoviePose, blends: Blends): void => {
+        const posedLocals: ReturnType<typeof locals> = locals(pose);
+        const motions: IHumanRigidMotion[] = [
+          motionOf(input.head, eyeRest, posedLocals[upperIndex]!),
+          motionOf(input.head, eyeRest, posedLocals[lowerIndex]!),
+        ];
+        for (let u: number = 0; u < uniqueCount; ++u) {
+          pairScratch[0] = uniqueUpper[u]!;
+          pairScratch[1] = uniqueLower[u]!;
+          blends[u] = blendHumanSkinMotions(motions, pairScratch, input.method);
+        }
+      };
+      turn(placed, uniqueBlends);
+      // The lids take their shape where `wanted` turns them. The placed joints
+      // carry the shift there.
+      const shaped: Blends = wanted === placed ? uniqueBlends : wantedBlends;
+      if (shaped === wantedBlends) turn(wanted, wantedBlends);
+      function blendAt(v: number, blends: Blends = uniqueBlends): Blends[number] {
         const slot: number = shareSlot[v]!;
-        return slot >= 0 ? uniqueBlends[shareToUnique[slot]!]! : still;
+        return slot >= 0 ? blends[shareToUnique[slot]!]! : still;
       }
 
       // For each pose-space example subtract the targets already active at
       // that example, including both lid helpers for gaze and combinations.
       let priorCount: number = 0;
       for (let i: number = 0; i < driven.length; ++i) {
-        const weight: number = read[i]!(placed)[0]!;
+        const weight: number = read[i]!(placed, (name: string): number =>
+          channels.includes(name) ? level : 0,
+        )[0]!;
         if (weight === 0) continue;
         const target: IAutoMovieMeshMorphTarget = driven[i]!;
         const tIdx: readonly number[] | Uint32Array = target.indices!;
@@ -426,8 +439,8 @@ export function prepareHumanLidTargets(
 
       // The stop uses every point on both paths, including a canthus
       // beyond the radial band and without a surviving helper influence.
-      const upperAngle: number = angle(placed, side.upper);
-      const lowerAngle: number = angle(placed, side.lower);
+      const upperAngle: number = angle(wanted, side.upper);
+      const lowerAngle: number = angle(wanted, side.lower);
       const closing: number = upperAngle - lowerAngle;
       // The joint stop's signed sum can differ by roundoff in degrees.
       const closed: boolean = closing >= side.contact - 1e-10;
@@ -439,13 +452,10 @@ export function prepareHumanLidTargets(
         rest[0] = positions[vOff]!;
         rest[1] = positions[vOff + 1]!;
         rest[2] = positions[vOff + 2]!;
-        blendAt(v).apply(rest, posed);
-        const px: number = posed[0]!;
-        const py: number = posed[1]!;
-        const pz: number = posed[2]!;
-        let sx: number = px - cx;
-        let sy: number = py - cy;
-        let sz: number = pz - cz;
+        blendAt(v, shaped).apply(rest, posed);
+        let sx: number = posed[0]! - cx;
+        let sy: number = posed[1]! - cy;
+        let sz: number = posed[2]! - cz;
         const gap: number = nearGap[ni]!;
         const c: number = nearConform[ni]!;
         if (nearRadial[ni] === 1) {
@@ -467,35 +477,38 @@ export function prepareHumanLidTargets(
         entry.point[0] = sx;
         entry.point[1] = sy;
         entry.point[2] = sz;
-        entry.posed[0] = px;
-        entry.posed[1] = py;
-        entry.posed[2] = pz;
+        blendAt(v).apply(rest, entry.posed);
       }
       extraSampleVerts.length = 0;
-      if (faceShift !== null) {
-        for (const [v, delta] of faceShift) {
+      // Beyond the band the face follows its channel, and lids that take their
+      // shape elsewhere than their joints stand take it whole.
+      const beyond: Set<number> = new Set(faceShift?.keys() ?? []);
+      if (shaped === wantedBlends)
+        for (const v of side.vertices) if (shareSlot[v]! >= 0) beyond.add(v);
+      if (beyond.size > 0) {
+        for (const v of beyond) {
           if (nearMask[v] === 1) continue;
+          const delta: AutoMovieVector3Tuple = faceShift?.get(v) ?? [0, 0, 0];
           const vOff: number = 3 * v;
           rest[0] = positions[vOff]!;
           rest[1] = positions[vOff + 1]!;
           rest[2] = positions[vOff + 2]!;
-          blendAt(v).apply(rest, posed);
-          const px: number = posed[0]!;
-          const py: number = posed[1]!;
-          const pz: number = posed[2]!;
+          blendAt(v, shaped).apply(rest, posed);
+          const origin: [number, number, number] = [0, 0, 0];
+          blendAt(v).apply(rest, origin);
           const sSlot: number = shareSlot[v]!;
           extraSampleVerts.push(v);
           samples.set(v, {
             point: [
-              px - cx + faceScale * delta[0],
-              py - cy + faceScale * delta[1],
-              pz - cz + faceScale * delta[2],
+              posed[0]! - cx + faceScale * delta[0],
+              posed[1]! - cy + faceScale * delta[1],
+              posed[2]! - cz + faceScale * delta[2],
             ],
             upper: sSlot >= 0 ? shareUpper[sSlot]! : 0,
             lower: sSlot >= 0 ? shareLower[sSlot]! : 0,
             gap: Infinity,
             conform: 0,
-            posed: [px, py, pz],
+            posed: origin,
           });
         }
       }
@@ -718,11 +731,7 @@ export function prepareHumanLidTargets(
         store(
           `${bone}_${angles[n]! > 0 ? "plus" : "minus"}_${n + 1}`,
           poses[n]!,
-          {
-            bone,
-            axis: "flexion",
-            curve: hat(angles, n, start),
-          },
+          turned(bone, "flexion", hat(angles, n, start)),
           null,
           0,
           [channel],
@@ -741,17 +750,35 @@ export function prepareHumanLidTargets(
       twist: 0,
     };
     const downPose: IAutoMoviePose = poseAt([], 0, [down]);
-    const downField: Map<number, AutoMovieVector3Tuple> = carried(
-      `eyeLookDown${suffix}`,
-    );
+    /** The lids that a blink closes, for a pose whose joints stop short. */
+    function shut(pose: IAutoMoviePose): IAutoMoviePose {
+      if (angle(pose, side.upper) - angle(pose, side.lower) >= side.contact - 1e-10)
+        return pose;
+      return {
+        ...pose,
+        // A widened eye cants its lids too, so the blink's whole turn replaces them.
+        helpers: [
+          ...(pose.helpers ?? []).filter(({ bone }): boolean => bone !== side.upper && bone !== side.lower),
+          ...(blinkPose.helpers ?? []).filter(({ bone }): boolean => bone === side.upper || bone === side.lower),
+        ],
+      };
+    }
+    const gazes: {
+      name: string;
+      full: IAutoMovieJointPose;
+      driver: IAutoMovieMorphTargetDriver;
+      field: Map<number, AutoMovieVector3Tuple>;
+      upper: number;
+    }[] = [];
     for (const [axis, full, name] of [
       ["flexion", HUMAN_EYE_TURN.down, "Down"],
       ["flexion", -HUMAN_EYE_TURN.up, "Up"],
       ["twist", left ? HUMAN_EYE_TURN.outer : -HUMAN_EYE_TURN.outer, "Out"],
       ["twist", left ? -HUMAN_EYE_TURN.inner : HUMAN_EYE_TURN.inner, "In"],
     ] as const) {
-      const field: Map<number, AutoMovieVector3Tuple> =
-        name === "Down" ? downField : carried(`eyeLook${name}${suffix}`);
+      const field: Map<number, AutoMovieVector3Tuple> = carried(
+        `eyeLook${name}${suffix}`,
+      );
       const angles: number[] = HUMAN_LID_KEYS.eye.map((k: number): number => full * k);
       for (let n: number = 0; n < angles.length; ++n) {
         const turn: number = angles[n]!;
@@ -768,52 +795,100 @@ export function prepareHumanLidTargets(
         store(
           `${side.eye}_${axis}_${full > 0 ? "plus" : "minus"}_${n + 1}`,
           placed,
-          { bone: side.eye, axis, curve: hat(angles, n) },
+          turned(side.eye, axis, hat(angles, n)),
           field,
           HUMAN_LID_KEYS.eye[n]!,
         );
+        if (turn === full)
+          gazes.push({
+            name: name.toLowerCase(),
+            full: placed.joints.find(({ bone }): boolean => bone === side.eye)!,
+            driver: turned(side.eye, axis, hat([full], 0)),
+            field,
+            upper: angle(placed, side.upper),
+          });
       }
     }
+
+    // An upward gaze raises the lower lid beyond its blink, which weighs this
+    // key too, so the gazes below come after it and subtract it.
+    const tight: IAutoMoviePose = poseAt([blink, squint], 1);
+    store(`${side.upper}_squintBlink`, tight, {
+      factors: [
+        ...turned(
+          side.upper,
+          "flexion",
+          hat([angle(tight, side.upper)], 0, angle(squintPose, side.upper)),
+        ).factors,
+        ...turned(
+          side.lower,
+          "flexion",
+          hat([angle(tight, side.lower)], 0, blinkLower),
+        ).factors,
+      ],
+    }, null, 0, [blink, squint]);
 
     // At a paired stop, summing the isolated keys would rotate the
     // lining off the cornea. Product drivers activate the joint residual
     // only beyond the motion of each channel in isolation.
-    const downBlink: IAutoMoviePose = poseAt([blink], 1, [down]);
+    for (const { name, full, driver, field, upper } of gazes) {
+      const placed: IAutoMoviePose = poseAt([blink], 1, [full]);
+      store(
+        `${side.eye}_${name}Blink`,
+        placed,
+        {
+          factors: [
+            ...driver.factors,
+            ...turned(
+              side.upper,
+              "flexion",
+              hat([angle(placed, side.upper)], 0, upper),
+            ).factors,
+          ],
+        },
+        field,
+        1,
+        [blink],
+        1,
+        shut(placed),
+      );
+    }
+    const lowered: (typeof gazes)[number] = gazes.find(({ name }): boolean => name === "down")!;
+    const inward: (typeof gazes)[number] = gazes.find(({ name }): boolean => name === "in")!;
+    const diagonal: Map<number, AutoMovieVector3Tuple> = new Map(lowered.field);
+    for (const [v, [x, y, z]] of inward.field) {
+      const [a, b, c]: AutoMovieVector3Tuple = diagonal.get(v) ?? [0, 0, 0];
+      diagonal.set(v, [a + x, b + y, c + z]);
+    }
     store(
-      `${side.eye}_downBlink`,
-      downBlink,
-      {
-        bone: side.eye,
-        axis: "flexion",
-        curve: hat([HUMAN_EYE_TURN.down], 0),
-        factors: [
-          {
-            bone: side.upper,
-            axis: "flexion",
-            curve: hat(
-              [angle(downBlink, side.upper)],
-              0,
-              angle(downPose, side.upper),
-            ),
-          },
-        ],
-      },
-      downField,
+      `${side.eye}_downIn`,
+      poseAt([], 0, [{ ...lowered.full, twist: inward.full.twist }]),
+      { factors: [...lowered.driver.factors, ...inward.driver.factors] },
+      diagonal,
       1,
-      [blink],
     );
-    const tight: IAutoMoviePose = poseAt([blink, squint], 1);
-    store(`${side.upper}_squintBlink`, tight, {
-      bone: side.upper,
-      axis: "flexion",
-      curve: hat([angle(tight, side.upper)], 0, angle(squintPose, side.upper)),
-      factors: [{
-        bone: side.lower,
-        axis: "flexion",
-        curve: hat([angle(tight, side.lower)], 0, blinkLower),
-      }],
-    }, null, 0, [blink, squint]);
-
+    const wide: string = `eyeWide${suffix}`;
+    if (expressions.has(blink) && expressions.has(wide)) {
+      const both: IAutoMoviePose = poseAt([blink, wide], 1);
+      const own: IAutoMovieDrivenCurve = {
+        points: [{ source: 0, output: 0 }, { source: 1, output: 1 }],
+      };
+      store(
+        `${side.upper}_wideBlink`,
+        both,
+        {
+          factors: [
+            { type: "expression", target: blink, curve: own },
+            { type: "expression", target: wide, curve: own },
+          ],
+        },
+        null,
+        0,
+        [blink, wide],
+        1,
+        shut(both),
+      );
+    }
     // Reset per-side flat lookup buffers before processing the opposite eye.
     for (const v of side.vertices) {
       shareSlot[v] = -1;
@@ -848,7 +923,16 @@ function angle(pose: IAutoMoviePose, bone: AutoMovieSkinJoint): number {
   return 0;
 }
 
-/** A key's driver: zero at its neighbours, one at it, the last key holding. */
+/** A driver that follows one joint angle. */
+function turned(
+  bone: AutoMovieSkinJoint,
+  axis: "flexion" | "twist",
+  curve: IAutoMovieDrivenCurve,
+): IAutoMovieMorphTargetDriver {
+  return { factors: [{ type: "joint", bone, axis, curve }] };
+}
+
+/** A key's curve: zero at its neighbours, one at it, the last key holding. */
 function hat(
   angles: readonly number[],
   n: number,

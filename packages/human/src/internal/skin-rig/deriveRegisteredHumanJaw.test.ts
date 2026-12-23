@@ -423,6 +423,16 @@ test("registered guidance turns about the working condyle", (): void => {
     () => AutoMovieHumanJawPose.read(prepared, { protrusion: 6, lateralExcursion: travel }),
     /combined/u,
   );
+  // Halfway forward and halfway aside lies between two observed places.
+  const mixed: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(
+    prepared, { protrusion: 3, lateralExcursion: travel / 2 },
+  );
+  assert.ok(Math.abs(mixed.jawForward - 0.5) < 1e-12);
+  assert.ok(Math.abs(mixed.jawLeft - 0.5) < 1e-12);
+  const open: IAutoMovieHumanJawArticulation = AutoMovieHumanJawPose.read(
+    prepared, { opening: prepared.jaw.reach / 10, lateralExcursion: travel / 2 },
+  );
+  assert.ok(open.flexion > 0 && Math.abs(open.jawLeft - 0.5) < 1e-12);
   // Every guided channel carries the incisor by its own turn and residual.
   const lever: AutoMovieVector3Tuple = V.sub(jaw.incisor, jaw.pivot);
   for (const channel of jaw.channels) {

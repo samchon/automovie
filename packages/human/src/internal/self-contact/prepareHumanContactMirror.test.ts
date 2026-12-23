@@ -2,6 +2,7 @@ import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieDrivenCurve,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieResolvedBone,
@@ -276,8 +277,10 @@ test("verified bilateral joints copy the mirrored bake bit-exactly", (): void =>
     // Same kept-sample index: zero-displacement knots emit no target, so the
     // suffix counts kept samples, not emitted ones.
     assert.equal(right[k]!.name, left[k]!.name.replace("left", "right"));
-    assert.equal(right[k]!.driver?.bone, "rightLowerArm");
-    assert.deepEqual(right[k]!.driver?.curve, left[k]!.driver?.curve);
+    const curve: IAutoMovieDrivenCurve = left[k]!.driver!.factors[0]!.curve;
+    assert.deepEqual(right[k]!.driver?.factors, [
+      { type: "joint", bone: "rightLowerArm", axis: "flexion", curve },
+    ]);
   }
   // The vertex mirror table the verification built is the exact layout shift.
   const mirrors = prepareHumanContactMirror({

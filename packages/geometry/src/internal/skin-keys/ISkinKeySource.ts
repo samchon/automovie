@@ -1,9 +1,10 @@
-import type { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   IAutoMovieHelperBone,
   IAutoMovieMesh,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
+
+import type { IImplicitRegionIndex } from "../implicit-surface/IImplicitRegionIndex";
 
 /** Everything the surface of one skin depends on besides its pose. */
 export interface ISkinKeySource {
@@ -23,5 +24,11 @@ export interface ISkinKeySource {
   readonly shading: ArrayLike<number>;
 
   /** The contact's regions as this thread has prepared them already. */
-  readonly index?: AutoMovieGeometryImplicitSkinning.IRegionIndex;
+  readonly index?: IImplicitRegionIndex;
+
+  /**
+   * Whether another thread prepares the same regions from `mesh`. The regions of
+   * an edited shape were carried over from the shape they were fitted to.
+   */
+  readonly portable: boolean;
 }

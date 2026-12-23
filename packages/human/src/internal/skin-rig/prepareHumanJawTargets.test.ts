@@ -690,13 +690,14 @@ describe("prepareHumanJawTargets", (): void => {
       shape,
     }).articulation;
     assert.equal(open!.name, "jaw_open_corrective");
-    const driver: NonNullable<IAutoMovieMeshMorphTarget["driver"]> = open!.driver!;
-    assert.equal(driver.bone, "jaw");
-    assert.equal(driver.axis, "flexion");
-    assert.equal(driver.factors, undefined);
-    assert.equal(driver.curve.points.length, 3);
+    const [factor, ...others] = open!.driver!.factors;
+    assert.deepEqual(others, []);
+    assert.ok(factor?.type === "joint");
+    assert.equal(factor.bone, "jaw");
+    assert.equal(factor.axis, "flexion");
+    assert.equal(factor.curve.points.length, 3);
     for (const [i, degrees] of [0, 20, 32].entries()) {
-      const { source, output }: IAutoMovieDrivenCurvePoint = driver.curve.points[i]!;
+      const { source, output }: IAutoMovieDrivenCurvePoint = factor.curve.points[i]!;
       near([source, output], [degrees, degrees / 20], 1e-12);
     }
     // The turn about the pivot leaves the opening nothing to slide.
@@ -840,7 +841,7 @@ describe("prepareHumanJawTargets", (): void => {
     });
     assert.ok(result.face.some((t) => t.name === "mouthClose"));
     assert.ok(!result.articulation.some((t) => t.name === "mouthClose"));
-    assert.equal(result.articulation.find((t) => t.name === "jaw_open_corrective")?.driver?.bone, "jaw");
+    assert.equal(result.articulation.find((t) => t.name === "jaw_open_corrective")?.driver?.factors.length, 1);
     assert.equal(result.face.find((t) => t.name === "mouthClose")?.driver, undefined);
   });
 

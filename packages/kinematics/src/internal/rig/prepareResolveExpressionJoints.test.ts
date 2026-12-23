@@ -109,9 +109,14 @@ describe("bindExpressionPose", (): void => {
       {
         name: "lidFold",
         driver: {
-          bone: "leftUpperLid",
-          axis: "flexion",
-          curve: { points: [{ source: 0, output: 0 }, { source: 40, output: 1 }] },
+          factors: [
+            {
+              type: "joint",
+              bone: "leftUpperLid",
+              axis: "flexion",
+              curve: { points: [{ source: 0, output: 0 }, { source: 40, output: 1 }] },
+            },
+          ],
         },
       },
     ]);

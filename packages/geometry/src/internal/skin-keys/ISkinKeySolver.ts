@@ -11,9 +11,12 @@ export interface ISkinKeySolver {
   readonly solve: (request: ISkinKeyRequest) => ISkinSurface;
 
   /**
-   * Shade a surface that `solve` returned for the same pose.
+   * Compute the `shading` of a pose's surface from its `offsets`.
    *
    * Only a key is drawn, so a pose that becomes none needs no normals.
    */
-  readonly shade: (request: ISkinKeyRequest, surface: ISkinSurface) => ISkinSurface;
+  readonly shade: (
+    request: ISkinKeyRequest,
+    offsets: Float64Array | null,
+  ) => Int16Array;
 }

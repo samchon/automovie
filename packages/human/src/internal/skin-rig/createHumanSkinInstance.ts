@@ -42,6 +42,7 @@ import { humanResultFailure } from "../result/humanResultFailure";
 import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";
 import { prepareHumanExpression } from "./prepareHumanExpression";
+import { admitsHumanJawMix } from "./admitsHumanJawMix";
 import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
 
 /**
@@ -112,6 +113,7 @@ export function createHumanSkinInstance(
       ],
     ),
   );
+  const weightOf = (name: string): number | undefined => resolvedWeights.get(name);
   const drivenTargetNames: Set<string> = new Set(
     targets
       .filter((t: IAutoMovieMeshMorphTarget): boolean => t.driver !== undefined && t.driver !== null)
@@ -215,7 +217,7 @@ export function createHumanSkinInstance(
         (readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions).length,
       ),
       pose: (out: Float64Array): void => {
-        const driven: (number | undefined)[] = readPartMorphs(cachedPlaced);
+        const driven: (number | undefined)[] = readPartMorphs(cachedPlaced, weightOf);
         let morphs: (number | undefined)[] = driven;
         partTargets.forEach(
           (target: IAutoMovieMeshMorphTarget, index: number): void => {
@@ -271,7 +273,7 @@ export function createHumanSkinInstance(
   function ensureMorphs(): void {
     ensureEvaluated();
     if (morphRevision === poseRevision) return;
-    cachedDriven = readDrivenMorphs(cachedPlaced);
+    cachedDriven = readDrivenMorphs(cachedPlaced, weightOf);
     cachedMorphs = cachedDriven;
     for (const [name, value] of resolvedWeights) {
       const idx: number | undefined = targetIndexByName.get(name);
@@ -318,7 +320,7 @@ export function createHumanSkinInstance(
     weights: Readonly<Record<string, number>>,
     pose: IAutoMoviePose,
   ): string | null {
-    let active: boolean = false;
+    const shares: number[] = [];
     for (const [name, value] of Object.entries(weights)) {
       if (value !== 0 && !supportsHumanJawChannel(prepared.jaw, name))
         return `expression weight "${name}" requires registered jaw guidance`;
@@ -326,10 +328,8 @@ export function createHumanSkinInstance(
           (name === "jawLeft" ||
             name === "jawRight" ||
             name === "jawForward" ||
-            name === "jawOpen")) {
-        if (active) return "No registered combined jaw trajectory";
-        active = true;
-      }
+            name === "jawOpen"))
+        shares.push(value);
       if (
         !AutoMovieGeometryArkitChannels.has(name as AutoMovieArkitChannel) &&
         !targetIndexByName.has(name)
@@ -338,10 +338,16 @@ export function createHumanSkinInstance(
       if (drivenTargetNames.has(name))
         return `target "${name}" is pose-driven and cannot be overridden as an expression`;
     }
-    if (active && pose.joints.some((joint: IAutoMovieJointPose): boolean =>
-      joint.bone === "jaw" && Boolean(joint.flexion || joint.abduction || joint.twist)))
-      return "No registered combined jaw trajectory";
-    return null;
+    if (shares.length === 0 || prepared.jaw.type === "chord") return null;
+    for (const joint of pose.joints)
+      if (joint.bone === "jaw") {
+        if (joint.abduction || joint.twist)
+          return "a posed jaw turn has no registered place in a combined jaw motion";
+        shares.push((joint.flexion ?? 0) / prepared.jaw.flexionLimit);
+      }
+    return admitsHumanJawMix(shares)
+      ? null
+      : "the combined jaw motion exceeds the registered ends";
   }
 
   function refuseUpdate(

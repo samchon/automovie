@@ -13,8 +13,10 @@ function check(targets: object[], vertexCount: number = 1): unknown[][] {
 
 const target = (over: object): object => ({ name: "smile", positions: [0, 0, 0], normals: null, ...over });
 const driver = (bone: string, sources: number[]): object => ({
-  bone,
-  curve: { points: sources.map((source) => ({ source, weight: 0 })) },
+  factors: [{ type: "joint", bone, axis: "flexion", curve: { points: sources.map((source) => ({ source, output: 0 })) } }],
+});
+const follow = (name: string): object => ({
+  factors: [{ type: "expression", target: name, curve: { points: [{ source: 0, output: 0 }] } }],
 });
 
 describe("validateMeshTargets", (): void => {
@@ -66,16 +68,25 @@ describe("validateMeshTargets", (): void => {
     assert.deepEqual(check([target({ driver: driver("jaw", [0, 1]) })]), []);
   });
 
+  test("an expression factor reads an undriven target or a channel that expressions write", (): void => {
+    assert.deepEqual(check([target({}), target({ name: "a", driver: follow("smile") }), target({ name: "b", driver: follow("mouthClose") })]), []);
+    assert.deepEqual(check([target({ name: "a", driver: follow("smile") }), target({ name: "b", driver: follow("a") }), target({ name: "c", driver: { factors: [] } })]), [
+      ["type", "$t[0].driver.factors[0].target", "smile"],
+      ["type", "$t[1].driver.factors[0].target", "a"],
+      ["type", "$t[2].driver.factors", []],
+    ]);
+  });
+
   test("a driven target may not take an expression or ARKit name, in any case", (): void => {
     assert.deepEqual(check([target({ name: "HAPPY", driver: driver("jaw", [0]) }), target({ name: "eyeblinkleft", driver: driver("jaw", [0]) })]).map((item) => item[2]), ["HAPPY", "eyeblinkleft"]);
   });
 
   test("a driver needs a model bone, a point, and strictly increasing sources", (): void => {
     assert.deepEqual(check([target({ driver: driver("tail", []) }), target({ name: "b", driver: driver("jaw", [0, 1, 1, 0.5]) })]), [
-      ["type", "$t[0].driver.bone", "tail"],
-      ["type", "$t[0].driver.curve.points", []],
-      ["range", "$t[1].driver.curve.points[2].source", 1],
-      ["range", "$t[1].driver.curve.points[3].source", 0.5],
+      ["type", "$t[0].driver.factors[0].bone", "tail"],
+      ["type", "$t[0].driver.factors[0].curve.points", []],
+      ["range", "$t[1].driver.factors[0].curve.points[2].source", 1],
+      ["range", "$t[1].driver.factors[0].curve.points[3].source", 0.5],
     ]);
   });
 });

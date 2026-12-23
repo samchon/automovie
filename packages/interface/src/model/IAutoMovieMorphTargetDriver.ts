@@ -1,37 +1,20 @@
-import type { IAutoMovieDrivenCurve } from "../core/IAutoMovieDrivenCurve";
-import type { AutoMovieSkinJoint } from "../skeleton/AutoMovieSkinJoint";
-import type { IAutoMovieMorphTargetDriverFactor } from "./IAutoMovieMorphTargetDriverFactor";
+import type { AutoMovieMorphTargetDriverFactor } from "./AutoMovieMorphTargetDriverFactor";
 
 /**
- * Makes a morph target's weight follow one or more clinical joint angles, so a
- * shape a bent or turned joint needs, such as a corrective, appears wherever
- * the pose is applied.
+ * Makes a morph target's weight follow the pose or other expressions, so a
+ * shape that a bent joint or a mixture of expressions needs, such as a
+ * corrective, appears wherever they are applied.
  *
- * The engine reads the pose's angle for `bone` on `axis` in degrees, from the
- * pose's joints for a humanoid bone or its helpers for a skeleton helper; a
- * joint the pose does not list, or a `null` axis, reads zero, and a joint
- * listed twice reads its last entry. The weight is `curve` at that angle multiplied by every
- * factor in `factors` (when supplied): each curve is piecewise linear, holding
- * the first and last outputs outside its points, unclamped, so an output
- * outside `[0, 1]` under- or over-drives the target.
- *
- * @todo Waits for the engine's one joint family, whose numbered coordinates
- *   each have an axis, a range and a unit. Then that joint replaces this type,
- *   and a clinical word is the label of a coordinate.
+ * The weight is the product of the factors, as a combination shape of
+ * pose-space deformation takes, so the target acts only where every factor
+ * does. It is unclamped: a product outside `[0, 1]` under- or over-drives the
+ * target.
  */
 export interface IAutoMovieMorphTargetDriver {
-  /** Humanoid bone or skeleton helper whose joint angle drives the weight. */
-  bone: AutoMovieSkinJoint;
-
-  /** Clinical axis read from that bone's joint pose, in degrees. */
-  axis: "flexion" | "abduction" | "twist";
-
-  /** Map from the angle in degrees to the target weight. */
-  curve: IAutoMovieDrivenCurve;
-
   /**
-   * Optional additional joint-angle factors multiplied with `curve(angle)` for
-   * compound-pose correctives (such as shoulder elevation combined with twist).
+   * The values multiplied into the weight, in any order.
+   *
+   * @minItems 1
    */
-  factors?: IAutoMovieMorphTargetDriverFactor[];
+  factors: AutoMovieMorphTargetDriverFactor[];
 }

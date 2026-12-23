@@ -1,0 +1,204 @@
+import { AutoMovieGeometryImplicitSkinning, AutoMovieGeometrySkinKeys } from "@automovie/geometry";
+import type {
+  IAutoMovieImplicitRegion,
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieMotionSample,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { describe, test } from "vitest";
+
+import { AutoMovieRenderSkinWorkers } from "../../scene/mesh/AutoMovieRenderSkinWorkers";
+import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
+import type { IAutoMovieRenderModelMotion } from "../../scene/mesh/IAutoMovieRenderModelMotion";
+import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import type { IAutoMovieRenderSkinWorkerPort } from "../../scene/mesh/IAutoMovieRenderSkinWorkerPort";
+import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
+import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
+import { createSkinnedTubeModel } from "../test/render/createSkinnedTubeModel";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+
+/** A tube whose halves touch when it folds. */
+function createModel(): IAutoMovieModel {
+  const model: IAutoMovieModel = createSkinnedTubeModel("dual-quaternion");
+  const { geometry } = model.parts[0]!;
+  const { mesh } = geometry as unknown as { readonly mesh: IAutoMovieMesh };
+  const vertexRegions: number[] = Array.from(
+    { length: mesh.positions.length / 3 },
+    (_: unknown, i: number): number => (i < 16 * 8 ? 0 : i >= 16 * 9 ? 1 : -1),
+  );
+  mesh.contact = {
+    regions: [0, 1].map((r: number): IAutoMovieImplicitRegion => {
+      const field: IAutoMovieImplicitRegion | null =
+        AutoMovieGeometryImplicitSkinning.fitRegion(
+          mesh.positions,
+          mesh.normals!,
+          vertexRegions.flatMap((v: number, i: number): number[] => (v === r ? [i] : [])),
+          [0, r, 0, 0, r + 1, 0],
+          [r === 1, r === 0],
+          40,
+        );
+      assert.ok(field);
+      return field;
+    }),
+    vertexRegions,
+    carriers: ["hips", "spine"],
+    pairs: [[0, 1]],
+    clearance: 0.00025,
+  };
+  return model;
+}
+
+/** Fold to 140 degrees by the first second and open again by the second. */
+function createMotion(model: IAutoMovieModel): IAutoMovieRenderModelMotion {
+  return {
+    interval: { start: 0, end: 2 },
+    read: (second: number): IAutoMovieMotionSample => ({
+      pose: {
+        skeleton: model.skeleton!.id,
+        root: null,
+        joints: [
+          { bone: "spine", flexion: 140 * (1 - Math.abs(second - 1)), abduction: null, twist: 0 },
+        ],
+      },
+      expression: null,
+    }),
+  };
+}
+
+/** Every drawn position and normal over the motion. */
+function record(
+  instance: IAutoMovieRenderModelInstance,
+  { read }: IAutoMovieRenderModelMotion,
+  play: (sample: IAutoMovieMotionSample, second: number) => void,
+): number[][] {
+  return Array.from({ length: 9 }, (_: unknown, i: number): number[] => {
+    const second: number = i / 4;
+    play(read(second), second);
+    const values: number[] = [];
+    instance.model.object.traverse((piece: THREE.Object3D): void => {
+      if (isAutoMovieSkinnedMesh(piece))
+        for (const name of ["position", "normal"])
+          values.push(...piece.geometry.getAttribute(name).array);
+    });
+    return values;
+  });
+}
+
+/** Threads in name only: their messages are cloned, and moved buffers leave the sender. */
+function open(
+  count: number,
+  answers: (thread: number) => number = (): number => Infinity,
+): { readonly workers: IAutoMovieRenderSkinWorkers; readonly solved: number[]; readonly closed: number[] } {
+  const solved: number[] = [];
+  const closed: number[] = [];
+  const workers: IAutoMovieRenderSkinWorkers = AutoMovieRenderSkinWorkers.open({
+    count,
+    create: (): IAutoMovieRenderSkinWorkerPort => {
+      const thread: number = solved.push(0) - 1;
+      let receive: (message: unknown) => void = (): void => undefined;
+      let fail: (error: Error) => void = (): void => undefined;
+      let hear: (message: AutoMovieGeometrySkinKeys.IWorkerInput) => void = (): void => undefined;
+      AutoMovieGeometrySkinKeys.serve({
+        post: (message, moved): void => {
+          const copy: unknown = structuredClone(message, { transfer: moved });
+          if (solved[thread]! >= answers(thread)) setImmediate(fail, new Error(`thread ${thread}`));
+          else {
+            solved[thread]! += 1;
+            setImmediate(receive, copy);
+          }
+        },
+        listen: (one): void => {
+          hear = one;
+        },
+      });
+      return {
+        post: (message: unknown, moved: ArrayBuffer[]): void => {
+          const copy = structuredClone(message, { transfer: moved }) as AutoMovieGeometrySkinKeys.IWorkerInput;
+          setImmediate((): void => hear(copy));
+        },
+        listen: (one, other): void => {
+          receive = one;
+          fail = other;
+        },
+        close: (): void => void closed.push(thread),
+      };
+    },
+  });
+  return { workers, solved, closed };
+}
+
+describe("a motion prepared in several threads", (): void => {
+  const model: IAutoMovieModel = createModel();
+  const motion: IAutoMovieRenderModelMotion = createMotion(model);
+  const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+  const alone: IAutoMovieRenderModelInstance = prepared.instantiate();
+  const expected: number[][] = record(alone, motion, alone.prepareMotion(motion));
+
+  test.each([1, 2, 5])(
+    "draws to the bit what one thread prepares, with %s threads",
+    async (count: number): Promise<void> => {
+      const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+      const { workers, solved, closed } = open(count);
+      const play = instance.prepareMotion(motion, workers);
+      // Until it is prepared, a sample is solved as it is played.
+      const solving: number[][] = record(instance, motion, play);
+      const live: number[][] = record(alone, motion, (sample): void => alone.applySample(sample));
+      assert.deepEqual(solving, live);
+      await play.done;
+      assert.deepEqual(record(instance, motion, play), expected);
+      assert.ok(solved.every((keys: number): boolean => keys > 0));
+      workers.close();
+      assert.equal(closed.length, count);
+      instance.dispose();
+    },
+  );
+
+  test("gives the key of a thread that stops to the others", async (): Promise<void> => {
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const { workers, closed } = open(3, (thread: number): number => (thread === 1 ? 2 : Infinity));
+    const play = instance.prepareMotion(motion, workers);
+    await play.done;
+    assert.deepEqual(closed, [1]);
+    assert.deepEqual(record(instance, motion, play), expected);
+    workers.close();
+    instance.dispose();
+  });
+
+  test("fails once no thread is left or the threads are closed", async (): Promise<void> => {
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    await assert.rejects(
+      instance.prepareMotion(motion, open(2, (): number => 1).workers).done,
+      /thread \d/u,
+    );
+    const { workers } = open(2);
+    const play = instance.prepareMotion(motion, workers);
+    workers.close();
+    await assert.rejects(play.done, /closed/u);
+    await assert.rejects(instance.prepareMotion(motion, workers).done, /closed/u);
+    instance.dispose();
+    assert.throws((): unknown => AutoMovieRenderSkinWorkers.open({ count: 0, create: () => assert.fail() }), /count/u);
+  });
+
+  test("a disposed instance waits for nothing", async (): Promise<void> => {
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const { workers } = open(2, (): number => 0);
+    const play = instance.prepareMotion(motion, workers);
+    instance.dispose();
+    await play.done;
+  });
+
+  test("an edited shape is prepared on its own thread", (): void => {
+    const instance: IAutoMovieRenderModelInstance = prepared.instantiate();
+    const { mesh } = model.parts[0]!.geometry as unknown as { readonly mesh: IAutoMovieMesh };
+    const wide = { positions: new Map([["tube", mesh.positions.map((x: number): number => 1.1 * x)]]) };
+    instance.applyShape(wide);
+    alone.applyShape(wide);
+    const { workers, solved } = open(2);
+    const play = instance.prepareMotion(motion, workers);
+    assert.deepEqual(record(instance, motion, play), record(alone, motion, alone.prepareMotion(motion)));
+    assert.deepEqual(solved, [0, 0]);
+    workers.close();
+  });
+});

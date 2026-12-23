@@ -10,6 +10,8 @@ import type { IAutoMovieRenderShapeUpdate } from "../geometry/IAutoMovieRenderSh
 import type { IAutoMovieRenderLeavesObject } from "./IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelMotion } from "./IAutoMovieRenderModelMotion";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderMotionPlayer } from "./IAutoMovieRenderMotionPlayer";
+import type { IAutoMovieRenderSkinWorkers } from "./IAutoMovieRenderSkinWorkers";
 
 /**
  * One independent runtime instance instantiated from an immutable
@@ -87,16 +89,18 @@ export interface IAutoMovieRenderModelInstance {
    * of the solved one, also where a contact closes or opens. The bones and the
    * face are the sample's own.
    *
-   * The preparation draws nothing. It leaves the skin in the pose it had and
-   * the face's morph weights at one of the motion's poses, so play a sample
-   * before the next draw. A second outside the interval and an instance whose
-   * shape has changed since are solved as `applySample` solves them.
+   * The preparation does not change what the instance draws. A second outside
+   * the interval and an instance whose shape has changed since are solved as
+   * `applySample` solves them.
    *
-   * @returns The player of a sample and the second of the motion it was read at.
+   * @param workers Threads that solve several poses at once. The keys and what
+   * they hold are the same with any number of them and without them. Without
+   * them the whole motion is solved before this returns.
    */
   prepareMotion(
     motion: IAutoMovieRenderModelMotion,
-  ): (sample: IAutoMovieMotionSample, second: number) => void;
+    workers?: IAutoMovieRenderSkinWorkers,
+  ): IAutoMovieRenderMotionPlayer;
 
   /**
    * Rewrite this instance's rest shape in place without rebuilding geometry,

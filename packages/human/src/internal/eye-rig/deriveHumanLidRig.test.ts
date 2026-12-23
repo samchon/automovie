@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
@@ -1308,6 +1309,167 @@ describe("deriveHumanLidRig", (): void => {
         // The posterior band is allowed 0.05 mm of drift.
         assert.ok(drift <= 0.00005, `${side.eye} at blink ${blink} drifts ${drift * 1000} mm`);
       }
+    }
+  });
+
+  /**
+   * Bind the synthetic sheets with their channels carried by one skin vertex
+   * beyond each lid, and read the skin at any gaze and channels.
+   */
+  function bindLids(
+    fixture: ReturnType<typeof syntheticLids>,
+    channels: readonly string[],
+  ): (gaze: Partial<IAutoMovieJointPose>, open: readonly string[]) => {
+    skin: Float64Array;
+    bones: readonly IAutoMovieResolvedBone[];
+  } {
+    const { rig, restBones, lids }: ReturnType<typeof syntheticLids> = fixture;
+    const positions: number[] = [...fixture.positions];
+    const carried: IAutoMovieMeshMorphTarget[] = [];
+    for (const { eye, centre: [x, y, z] } of lids.sides) {
+      const far: number = positions.length / 3;
+      positions.push(x, y + 5 * RADIUS, z);
+      for (const channel of channels)
+        carried.push({
+          name: `${channel}${eye === "leftEye" ? "Left" : "Right"}`,
+          indices: [far],
+          positions: [0, 0.001, 0],
+          normals: null,
+        });
+    }
+    const count: number = positions.length / 3;
+    const skeleton: IAutoMovieSkeleton = { ...rig.skeleton, helpers: lids.helpers };
+    const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
+      AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, rig.jointAxes, rig.restFrames);
+    const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
+      Rig.prepareResolveHelperFollow(skeleton, rig.jointAxes, rig.restFrames);
+    const add: ReturnType<typeof Rig.prepareAddJointMotions> =
+      Rig.prepareAddJointMotions(skeleton, lids.expressionJoints);
+    const palette: AutoMovieSkinJoint[] = [
+      "head",
+      ...lids.helpers.map((h: IAutoMovieHelperBone): AutoMovieSkinJoint => h.bone),
+    ];
+    const boneIndices: number[] = new Array<number>(4 * count).fill(0);
+    const weights: number[] = new Array<number>(4 * count).fill(0);
+    for (let v: number = 0; v < count; ++v) weights[4 * v] = 1;
+    weighHumanLids(
+      lids, palette, boneIndices, weights,
+      { positions, indices: [], coordinates: new Array<number>(3 * count).fill(0), owners: ["head"] },
+      Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
+    );
+    const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
+      rig: lids, positions, palette, boneIndices, weights, method: "dual-quaternion",
+      head: restBones.find((b: IAutoMovieResolvedBone): boolean => b.bone === "head")!,
+      eyes: restBones, resolve, follow, skeleton, carried,
+      // Store sparse shifts directly. These checks read positions only.
+      shape: (
+        shift: Float64Array,
+        moved: readonly number[],
+      ): ReturnType<ReturnType<typeof prepareHumanSkinTargetShape>> => ({
+        indices: [...moved],
+        positions: moved.flatMap((v: number): number[] => [
+          shift[3 * v]!, shift[3 * v + 1]!, shift[3 * v + 2]!,
+        ]),
+        normals: new Array<number>(3 * moved.length).fill(0),
+      }),
+    });
+    const skin: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinMeshInto> =
+      AutoMovieGeometrySkinning.prepareSkinMeshInto(
+        {
+          positions, indices: null, normals: null, uvs: null, targets,
+          skin: { joints: palette, boneIndices, weights, method: "dual-quaternion" },
+        },
+        restBones,
+        lids.helpers,
+      );
+    const read: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
+      AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
+    return (gaze: Partial<IAutoMovieJointPose>, open: readonly string[]) => {
+      const level = (channel: string): number =>
+        open.some((name: string): boolean => channel.startsWith(name)) ? 1 : 0;
+      const pose: IAutoMoviePose = follow(add(
+        {
+          skeleton: skeleton.id,
+          root: null,
+          joints: lids.sides.map(({ eye }): IAutoMovieJointPose => ({
+            bone: eye, flexion: 0, abduction: null, twist: 0, ...gaze,
+          })),
+        },
+        lids.expressionJoints.map((row: IAutoMovieExpressionJoint): number => level(row.channel)),
+      ));
+      const active: (number | undefined)[] = read(pose, level);
+      targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
+        if (!target.driver) active[i] = level(target.name);
+      });
+      const bones: readonly IAutoMovieResolvedBone[] = resolve(pose);
+      return { skin: skin(bones, new Float64Array(3 * count), active, pose.helpers), bones };
+    };
+  }
+
+  test.each([
+    ["a raised gaze", { flexion: -HUMAN_EYE_TURN.up }, ["eyeBlink"]],
+    ["the widened eye", {}, ["eyeBlink", "eyeWide"]],
+  ] as const)("a blink against %s lays the lids where the blink alone does", (_: string, gaze, open): void => {
+    const fixture: ReturnType<typeof syntheticLids> = syntheticLids();
+    // A true sphere, unlike the sampled globe, asks nothing of the lids as the eye turns.
+    for (const side of fixture.lids.sides) {
+      side.radius = (): number => RADIUS;
+      side.gaps = new Float64Array(side.vertices.length).fill(0.0002);
+    }
+    const read: ReturnType<typeof bindLids> = bindLids(fixture, ["eyeBlink", "eyeWide"]);
+    const alone: Float64Array = read({}, ["eyeBlink"]).skin;
+    const mixed: Float64Array = read(gaze, open).skin;
+    for (const side of fixture.lids.sides)
+      for (const v of side.vertices)
+        for (let axis: number = 0; axis < 3; ++axis)
+          // Beyond the conforming band each of the two keys that the mixture
+          // adds drops shifts under 0.01 mm.
+          assert.ok(
+            nclose(mixed[3 * v + axis]!, alone[3 * v + axis]!, 2e-5),
+            `${side.eye} vertex ${v} axis ${axis}: ${mixed[3 * v + axis]} instead of ${alone[3 * v + axis]}`,
+          );
+  });
+
+  test("a lowered inward gaze keeps the lids' clearance off a bulging cornea", (): void => {
+    const fixture: ReturnType<typeof syntheticLids> = syntheticLids();
+    /** A cornea 1 mm proud at the gaze, falling to the sclera about 40 degrees off it. */
+    const bulge = (cosine: number): number => RADIUS + 0.001 * Math.max(0, cosine) ** 8;
+    for (const side of fixture.lids.sides) {
+      side.radius = (x: number, y: number, z: number): number => bulge(x / Math.hypot(x, y, z));
+      side.gaps = Float64Array.from(side.vertices, (v: number): number => {
+        const [x, y, z]: AutoMovieVector3Tuple = [0, 1, 2].map(
+          (axis: number): number => fixture.positions[3 * v + axis]! - side.centre[axis]!,
+        ) as AutoMovieVector3Tuple;
+        return Math.hypot(x, y, z) - side.radius(x, y, z);
+      });
+    }
+    const read: ReturnType<typeof bindLids> = bindLids(fixture, []);
+    for (const side of fixture.lids.sides) {
+      const { skin, bones } = read(
+        {
+          flexion: HUMAN_EYE_TURN.down,
+          twist: side.eye === "leftEye" ? -HUMAN_EYE_TURN.inner : HUMAN_EYE_TURN.inner,
+        },
+        [],
+      );
+      const rest: IAutoMovieResolvedBone = fixture.restBones.find(({ bone }): boolean => bone === side.eye)!;
+      const turned: IAutoMovieResolvedBone = bones.find(({ bone }): boolean => bone === side.eye)!;
+      const { x, y, z, w }: IAutoMovieQuaternion = rest.worldRotation;
+      const gaze: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+        turned.worldRotation,
+        AutoMovieGeometryQuaternion.rotateVector({ x: -x, y: -y, z: -z, w }, { x: 1, y: 0, z: 0 }),
+      );
+      side.vertices.forEach((v: number, n: number): void => {
+        const px: number = skin[3 * v]! - side.centre[0];
+        const py: number = skin[3 * v + 1]! - side.centre[1];
+        const pz: number = skin[3 * v + 2]! - side.centre[2];
+        const reach: number = Math.hypot(px, py, pz);
+        const gap: number = reach - bulge((px * gaze.x + py * gaze.y + pz * gaze.z) / reach);
+        assert.ok(
+          nclose(gap, side.gaps[n]!, 1e-9),
+          `${side.eye} vertex ${v} stands ${gap * 1000} mm off the globe instead of ${side.gaps[n]! * 1000}`,
+        );
+      });
     }
   });
 

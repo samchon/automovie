@@ -151,7 +151,7 @@ test("every point of a lash moves with its root, and only a still shape is left 
     ];
   }
   const driver: NonNullable<IAutoMovieMeshMorphTarget["driver"]> =
-    { bone: "jaw", axis: "flexion", from: 0, to: 20 } as unknown as NonNullable<IAutoMovieMeshMorphTarget["driver"]>;
+    { factors: [{ type: "joint", bone: "jaw", axis: "flexion", curve: { points: [{ source: 0, output: 0 }, { source: 20, output: 1 }] } }] };
   const part: IHumanAttachmentPart =bindHumanLashes(body(rigid(), [
     shape("still", (point) => point, null),
     shape("elsewhere", () => [0.5, 0, 0], [8]),

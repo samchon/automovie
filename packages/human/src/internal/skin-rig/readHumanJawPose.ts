@@ -4,6 +4,8 @@ import type {
   IAutoMovieHumanPreparedSkinJaw,
 } from "@automovie/interface";
 
+import { admitsHumanJawMix } from "./admitsHumanJawMix";
+
 /**
  * Turn a jaw pose into a prepared jaw's articulation.
  *
@@ -31,18 +33,17 @@ export function readHumanJawPose(
       -lateral > jaw.right
     )
       throw new RangeError("Jaw excursion exceeds the registered guidance.");
-    if ((opening && (lateral || forward)) || (lateral && forward))
-      throw new RangeError("No registered combined jaw trajectory.");
-    return {
-      flexion: opening === 0
-        ? 0
-        : opening === jaw.travel
-          ? jaw.flexionLimit
-          : 2 * Math.asin(opening / (2 * jaw.reach)) * (180 / Math.PI),
-      jawForward: forward === 0 ? 0 : forward / jaw.protrusion,
-      jawLeft: lateral <= 0 ? 0 : lateral / jaw.left,
-      jawRight: lateral >= 0 ? 0 : -lateral / jaw.right,
-    };
+    const flexion: number = opening === 0
+      ? 0
+      : opening === jaw.travel
+        ? jaw.flexionLimit
+        : 2 * Math.asin(opening / (2 * jaw.reach)) * (180 / Math.PI);
+    const jawForward: number = forward === 0 ? 0 : forward / jaw.protrusion;
+    const jawLeft: number = lateral <= 0 ? 0 : lateral / jaw.left;
+    const jawRight: number = lateral >= 0 ? 0 : -lateral / jaw.right;
+    if (!admitsHumanJawMix([flexion / jaw.flexionLimit, jawForward, jawLeft, jawRight]))
+      throw new RangeError("The combined jaw motion exceeds the registered ends.");
+    return { flexion, jawForward, jawLeft, jawRight };
   }
   const unit = (x: number): number => Math.min(1, Math.max(0, x));
   return {

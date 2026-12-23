@@ -33,15 +33,19 @@ import { resolveSkinRollHelperRotation as resolveSkinRollHelperRotationOwner } f
 /** Public pose-driven mesh deformation operations. */
 export namespace AutoMovieGeometrySkinning {
   /**
-   * Prepare pose-driven morph target weights, one per target.
+   * Prepare driven morph target weights, one per target.
    *
-   * A target without a driver yields `undefined`. Supports both single-axis
-   * and multi-factor compound drivers, each reading a humanoid bone's angle
-   * from the pose's joints or a skeleton helper's from its helpers.
+   * A target without a driver yields `undefined`. A joint factor reads a
+   * humanoid bone's angle from the pose's joints or a skeleton helper's from
+   * its helpers. An expression factor reads an undriven target's weight by name
+   * from `expression`, and zero where it answers none.
    */
   export function prepareMorphTargetWeights(
     targets: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[],
-  ): (pose: IAutoMoviePose) => (number | undefined)[] {
+  ): (
+    pose: IAutoMoviePose,
+    expression?: (target: string) => number | undefined,
+  ) => (number | undefined)[] {
     return prepareMorphTargetWeightsOwner(targets);
   }
 

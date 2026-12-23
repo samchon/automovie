@@ -1122,21 +1122,26 @@ export function prepareHumanJawTargets(
       name: "jaw_open_corrective",
       ...stored,
       driver: {
-        bone: "jaw",
-        axis: "flexion",
-        curve: {
-          points:
-            jaw.flexionLimit > full
-              ? [
-                  { source: 0, output: 0 },
-                  { source: full, output: 1 },
-                  { source: jaw.flexionLimit, output: jaw.flexionLimit / full },
-                ]
-              : [
-                  { source: 0, output: 0 },
-                  { source: full, output: 1 },
-                ],
-        },
+        factors: [
+          {
+            type: "joint",
+            bone: "jaw",
+            axis: "flexion",
+            curve: {
+              points:
+                jaw.flexionLimit > full
+                  ? [
+                      { source: 0, output: 0 },
+                      { source: full, output: 1 },
+                      { source: jaw.flexionLimit, output: jaw.flexionLimit / full },
+                    ]
+                  : [
+                      { source: 0, output: 0 },
+                      { source: full, output: 1 },
+                    ],
+            },
+          },
+        ],
       },
     });
   }

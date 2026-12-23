@@ -6,8 +6,10 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRenderPreparedModel,
+  AutoMovieRenderSkinWorkers,
   type IAutoMovieRenderModelInstance,
   type IAutoMovieRenderPreparedModel,
+  type IAutoMovieRenderSkinWorkers,
 } from "@automovie/render";
 import * as THREE from "three";
 
@@ -52,6 +54,7 @@ export async function drawHumanFilmSkin(
     if (motion === null) throw new Error(`Performer "${id}" has no pose.`);
     return { ...motion, pose: { skeleton: prepared.skeleton.id, root: null, joints: carry(motion.pose.joints) } };
   }
+  const workers: IAutoMovieRenderSkinWorkers = AutoMovieRenderSkinWorkers.browse();
   const play: ReturnType<typeof instance.prepareMotion> = instance.prepareMotion({
     interval: played.interval,
     read: (second: number): IAutoMovieMotionSample => {
@@ -59,7 +62,12 @@ export async function drawHumanFilmSkin(
       if (!sample.success) throw new Error(sample.errors[0]!.reason, { cause: sample.errors });
       return sampleOf(sample.value.performers[0]!);
     },
-  });
+  }, workers);
+  try {
+    await play.done;
+  } finally {
+    workers.close();
+  }
 
   // The performance's body faces +Z and the skin's own frame faces +X.
   const facing: THREE.Group = new THREE.Group();

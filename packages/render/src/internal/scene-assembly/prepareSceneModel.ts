@@ -28,6 +28,8 @@ import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMo
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelMotion } from "../../scene/mesh/IAutoMovieRenderModelMotion";
+import type { IAutoMovieRenderMotionPlayer } from "../../scene/mesh/IAutoMovieRenderMotionPlayer";
+import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import type { IAutoMovieRenderMorphUploadStats } from "../../scene/skeletal/IAutoMovieRenderMorphUploadStats";
@@ -592,6 +594,8 @@ export function prepareSceneModel(
 
       let instanceDisposed: boolean = false;
       const ownedLeaves: Set<IAutoMovieRenderLeavesObject> = new Set();
+      /** What stops each motion that is still being prepared. */
+      const preparing: Set<() => void> = new Set();
       const instance: IAutoMovieRenderModelInstance = {
         get model(): IAutoMovieRenderModelObject {
           if (instanceDisposed)
@@ -634,21 +638,30 @@ export function prepareSceneModel(
         },
         prepareMotion(
           motion: IAutoMovieRenderModelMotion,
-        ): (sample: IAutoMovieMotionSample, second: number) => void {
+          workers?: IAutoMovieRenderSkinWorkers,
+        ): IAutoMovieRenderMotionPlayer {
           if (instanceDisposed)
             throw new Error("IAutoMovieRenderModelInstance has been disposed");
           if (poseWriter === null)
             throw new Error(
               `model "${model.id}" has no skeleton to prepare a motion for`,
             );
-          const replay: ReturnType<typeof poseWriter.prepare> =
-            poseWriter.prepare(motion);
+          const prepared: ReturnType<typeof poseWriter.prepare> =
+            poseWriter.prepare(motion, workers);
           const solved: number = shapeRevision;
-          return (sample: IAutoMovieMotionSample, second: number): void => {
-            if (instanceDisposed || shapeRevision !== solved)
-              instance.applySample(sample);
-            else replay(sample, second);
-          };
+          preparing.add(prepared.stop);
+          return Object.assign(
+            (sample: IAutoMovieMotionSample, second: number): void => {
+              if (instanceDisposed || shapeRevision !== solved)
+                instance.applySample(sample);
+              else prepared.play(sample, second);
+            },
+            {
+              done: prepared.done.finally((): void => {
+                preparing.delete(prepared.stop);
+              }),
+            },
+          );
         },
         applyShape(shape: IAutoMovieRenderShapeUpdate): void {
           if (instanceDisposed)
@@ -677,6 +690,7 @@ export function prepareSceneModel(
         dispose(): void {
           if (instanceDisposed) return;
           instanceDisposed = true;
+          for (const stop of preparing) stop();
           for (const leaves of [...ownedLeaves]) leaves.dispose();
           liveInstances.delete(instance);
           group.removeFromParent();

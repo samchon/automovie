@@ -1,9 +1,9 @@
-import {
-  AutoMovieGeometryImplicitSkinning,
-  AutoMovieGeometrySkinning,
-} from "@automovie/geometry";
 import type { IAutoMovieMeshSkinCorrectives } from "@automovie/interface";
 
+import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
+import { prepareMeshContact } from "../implicit-surface/prepareMeshContact";
+import { prepareSkinNormals } from "../skinning/prepareSkinNormals";
+import { prepareSkinOffsets } from "../skinning/prepareSkinOffsets";
 import { INT16_STEPS } from "./INT16_STEPS";
 import type { ISkinKeyRequest } from "./ISkinKeyRequest";
 import type { ISkinKeySolver } from "./ISkinKeySolver";
@@ -19,8 +19,7 @@ const NO_STEPS: Int16Array = new Int16Array(0);
 /**
  * Prepare the solver of a motion's skin keys.
  *
- * It takes a pose to the surface that `prepareRenderContact` would draw there:
- * the correctives' displacements, then the contact that starts from them. It
+ * It takes a pose to the surface that is drawn there: the correctives' displacements, then the contact that starts from them. It
  * needs nothing of the scene, so any thread that holds the source's plain data
  * solves the same surface to the bit.
  */
@@ -37,17 +36,17 @@ export function prepareSkinKeySolver({
   const strained: boolean = mesh.skin?.strain !== undefined;
   const { positions, normals }: typeof mesh = mesh;
   const correct:
-    | ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets>
+    | ReturnType<typeof prepareSkinOffsets>
     | undefined =
     correctives === undefined
       ? undefined
-      : AutoMovieGeometrySkinning.prepareSkinOffsets(mesh, rest, helpers);
+      : prepareSkinOffsets(mesh, rest, helpers);
   const project:
     | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
     | undefined =
     mesh.contact === undefined && !strained
       ? undefined
-      : AutoMovieGeometryImplicitSkinning.prepareMeshContact(
+      : prepareMeshContact(
           mesh,
           rest,
           helpers,
@@ -59,7 +58,7 @@ export function prepareSkinKeySolver({
       ? new Float64Array(positions.length)
       : undefined;
   let light:
-    | ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinNormals>
+    | ReturnType<typeof prepareSkinNormals>
     | undefined;
   /** One vector per source vertex, in the layout that shading reads. */
   let spread: Float64Array | undefined;
@@ -134,10 +133,9 @@ export function prepareSkinKeySolver({
 
   function shade(
     { bones, helpers: joints }: ISkinKeyRequest,
-    surface: ISkinSurface,
-  ): ISkinSurface {
-    if (correctives === undefined) return surface;
-    const { offsets }: ISkinSurface = surface;
+    offsets: Float64Array | null,
+  ): Int16Array {
+    if (correctives === undefined) return NO_STEPS;
     let source: ArrayLike<number> = shading;
     if (offsets !== null) {
       const { moved }: IAutoMovieMeshSkinCorrectives = correctives;
@@ -148,7 +146,7 @@ export function prepareSkinKeySolver({
       for (let i: number = 0; i < reach.length; ++i)
         for (let at: number = 3 * reach[i]!, k: number = at; k < at + 3; ++k)
           turned[k] = shading[k]!;
-      light ??= AutoMovieGeometrySkinning.prepareSkinNormals(mesh, reach, rest, helpers);
+      light ??= prepareSkinNormals(mesh, reach, rest, helpers);
       light(bones, spread, turned, joints);
       source = turned;
     }
@@ -156,6 +154,6 @@ export function prepareSkinKeySolver({
     for (let i: number = 0; i < reach.length; ++i)
       for (let k: number = 0; k < 3; ++k)
         steps[3 * i + k] = Math.round(source[3 * reach[i]! + k]! * INT16_STEPS);
-    return { ...surface, shading: steps, offsets: null };
+    return steps;
   }
 }

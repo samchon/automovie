@@ -216,7 +216,7 @@ test("baked elbow targets preserve triangle orientation after skinning", (): voi
     const weights: ReturnType<typeof AutoMovieGeometrySkinning.prepareMorphTargetWeights> =
       AutoMovieGeometrySkinning.prepareMorphTargetWeights(targets);
     for (const target of targets) {
-      const peak = target.driver?.curve.points.find((point): boolean => point.output === 1);
+      const peak = target.driver?.factors[0]?.curve.points.find((point): boolean => point.output === 1);
       assert.ok(peak);
       const pose: IAutoMoviePose = follow({
         skeleton: skeleton.id,

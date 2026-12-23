@@ -3,11 +3,12 @@ import { readRenderRig } from "./readRenderRig";
 import { AutoMovieGeometrySkinning } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { Bone, Group, Vector3, type Object3D } from "three";
+import { Bone, Group, Vector3, type Mesh, type Object3D } from "three";
 
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
   IAutoMoviePose,
   IAutoMovieSkeleton,
@@ -15,6 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { buildSceneModel } from "../scene-assembly/buildSceneModel";
+import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { prepareApplyPose } from "./prepareApplyPose";
 
@@ -87,11 +89,15 @@ test("matches engine CPU skinning with roll helpers and multi-factor corrective 
         positions: [0, 0.05, 0, 0, 0, 0, 0, 0.02, 0],
         normals: null,
         driver: {
-          bone: "leftUpperArm",
-          axis: "abduction",
-          curve: { points: [{ source: 0, output: 0 }, { source: 90, output: 1 }] },
           factors: [
             {
+              type: "joint",
+              bone: "leftUpperArm",
+              axis: "abduction",
+              curve: { points: [{ source: 0, output: 0 }, { source: 90, output: 1 }] },
+            },
+            {
+              type: "joint",
               bone: "leftUpperArm",
               axis: "twist",
               curve: { points: [{ source: 0, output: 0 }, { source: 60, output: 1 }] },
@@ -155,6 +161,55 @@ test("matches engine CPU skinning with roll helpers and multi-factor corrective 
   }
 });
 
+test("drives a corrective by the weights written on two targets of other pieces", () => {
+  const model: IAutoMovieModel = createMorphRegionTubeModel();
+  const geometry = model.parts[0]!.geometry;
+  assert.ok(geometry.type === "mesh");
+  const line = { points: [{ source: 0, output: 0 }, { source: 1, output: 1 }] };
+  // Rings of the tube far from each other become meshes of their own.
+  const ring = (r: number): number[] => Array.from({ length: 16 }, (_, s) => 16 * r + s);
+  const lift = (name: string, r: number): IAutoMovieMeshMorphTarget => ({
+    name, indices: ring(r), positions: ring(r).flatMap(() => [0, 0.01, 0]), normals: null,
+  });
+  geometry.mesh.targets = [
+    lift("mouthPucker", 3),
+    lift("mouthRollLower", 13),
+    {
+      ...lift("pucker_roll", 8),
+      driver: {
+        factors: [
+          { type: "expression", target: "mouthPucker", curve: line },
+          { type: "expression", target: "mouthRollLower", curve: line },
+        ],
+      },
+    },
+  ];
+  const built = buildSceneModel(model);
+  const apply = prepareApplyPose(built, model.skeleton!);
+  const read = (weights: Record<string, number>): number[] => {
+    const driven: number[] = [];
+    const write = (visit: (name: string, influences: number[], index: number) => void): void =>
+      built.object.traverse((object) => {
+        const { morphTargetDictionary, morphTargetInfluences } = object as Mesh;
+        for (const [name, index] of Object.entries(morphTargetDictionary ?? {}))
+          visit(name, morphTargetInfluences!, index);
+      });
+    write((name, influences, index) => {
+      if (name in weights) influences[index] = weights[name]!;
+    });
+    apply({ skeleton: model.skeleton!.id, root: null, joints: [] });
+    write((name, influences, index) => {
+      if (name === "pucker_roll") driven.push(influences[index]!);
+    });
+    return driven;
+  };
+  for (const [mouthPucker, mouthRollLower] of [[1, 0.5], [0.5, 0.5], [1, 0]] as const) {
+    const driven: number[] = read({ mouthPucker, mouthRollLower });
+    assert.ok(driven.length > 0);
+    for (const weight of driven) assert.equal(weight, mouthPucker * mouthRollLower);
+  }
+});
+
 test("poses skeleton helpers, their follow and their correctives as engine CPU skinning does", () => {
   const identity: IAutoMovieTransform = {
     translation: { x: 0, y: 0, z: 0 },
@@ -214,9 +269,14 @@ test("poses skeleton helpers, their follow and their correctives as engine CPU s
         positions: [0, -0.002, 0.001, 0, 0, 0, 0, 0, 0],
         normals: null,
         driver: {
-          bone: "leftUpperLid",
-          axis: "flexion",
-          curve: { points: [{ source: 0, output: 0 }, { source: 40, output: 1 }] },
+          factors: [
+            {
+              type: "joint",
+              bone: "leftUpperLid",
+              axis: "flexion",
+              curve: { points: [{ source: 0, output: 0 }, { source: 40, output: 1 }] },
+            },
+          ],
         },
       },
     ],

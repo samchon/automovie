@@ -44,7 +44,7 @@ function edit(): AutoMovieExport.IShape {
     targets: [
       { name: "speech", positions: [0.25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], normals: null },
       { name: "bend", positions: [0, 0, 0], normals: [0.125, 0, 0], indices: [0],
-        driver: { bone: "spine", axis: "flexion", curve: { points: [{ source: 0, output: 0 }] } } },
+        driver: { factors: [{ type: "joint", bone: "spine", axis: "flexion", curve: { points: [{ source: 0, output: 0 }] } }] } },
       { name: "corner", positions: [0, 0.25, 0], normals: null, indices: [3] },
     ],
   } };
@@ -120,7 +120,12 @@ function lift(y: number): IAutoMovieTransform {
 function humanoid(): AutoMovieExport.IShape {
   const model: IAutoMovieModel = createExportModel();
   const driver: IAutoMovieMeshMorphTarget["driver"] = {
-    bone: "neck", axis: "flexion", curve: { points: [{ source: 0, output: 0 }] },
+    factors: [
+      {
+        type: "joint",
+        bone: "neck", axis: "flexion", curve: { points: [{ source: 0, output: 0 }] },
+      },
+    ],
   };
   model.skeleton = { id: "body", bones: [
     { bone: "hips", parent: null, rest: lift(1), constraint: null },

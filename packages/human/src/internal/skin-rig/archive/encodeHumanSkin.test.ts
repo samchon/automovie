@@ -3,6 +3,7 @@ import type {
   IAutoMovieGeometry,
   IAutoMovieHumanMaterialCoordinate,
   IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanPreparedSkinJaw,
   IAutoMovieHumanPreparedSkinMouthPart,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinInstance,
@@ -194,6 +195,13 @@ describe("prepared skin archive", (): void => {
         assert.match(conflict.errors[0]!.reason, /combined/u);
         assert.equal(instance.poseRevision, before);
         assert.ok(instance.patch({ expressionWeights: { jawOpen: 1 } }).success);
+        // A mixture between the observed ends is reached.
+        const limit: number = (cold.jaw as IAutoMovieHumanPreparedSkinJaw.IInterincisal).flexionLimit;
+        const mixed: IAutoMovieHumanSkinInstanceUpdateResult = instance.patch({
+          joints: [{ bone: "jaw", flexion: limit / 4, abduction: 0, twist: 0 }],
+          expressionWeights: { jawOpen: 0.75 },
+        });
+        assert.ok(mixed.success);
       }
       assert.deepEqual(a.partPositions("mouth.teeth.lower"), b.partPositions("mouth.teeth.lower"));
       assert.deepEqual(a.partPositions("mouth.tongue"), b.partPositions("mouth.tongue"));
