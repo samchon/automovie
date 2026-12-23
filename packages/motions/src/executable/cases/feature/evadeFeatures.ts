@@ -1,8 +1,10 @@
-import type { IAutoMovieMotionTarget } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionTarget } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanStrike } from "../../../templates/activity/striking/AutoMovieMotionHumanStrike";
 import { AutoMovieMotionHumanReaction as Reaction } from "../../../templates/expression/reaction/AutoMovieMotionHumanReaction";
+import { strikeStage } from "../stage/strikeStage";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { DEFAULT_FLINCH } from "./reactionFeatures";
@@ -13,20 +15,37 @@ export function evadeFeatures(): readonly IMotionFeatureCase[] {
     evading("evade-lean-back", (chain) => chain.play({
       id: "leanBack", location: here(), ...Reaction.leanBack({ ...LEAN, target: THREAT }),
     }), leaned()),
-    ...([undefined, 30] as const).map((turn) => evading(`evade-dodge${turn === undefined ? "" : "-turning"}`, (chain) => chain.play({
-      id: "dodge", location: here(), ...Reaction.dodge({ ...DODGE, ...(turn === undefined ? {} : { turn }) }),
-    }), dodged())),
+    ...([
+      ["evade-dodge", "right", undefined], ["evade-dodge-turning", "right", 30],
+      ["evade-dodge-left", "left", undefined], ["evade-dodge-left-turning", "left", -30],
+    ] as const).map(([name, side, turn]) => evading(name, (chain) => chain.play({
+      id: "dodge", location: here(), ...Reaction.dodge({ ...DODGE, side, ...(turn === undefined ? {} : { turn }) }),
+    }), [...dodged(side), faced(turn ?? 0)])),
+    ...(["left", "right"] as const).map((side) => evading(`evade-dodge-guarded-${side}`, (chain) => chain
+      .play({ id: "guard", location: here(), ...AutoMovieMotionHumanStrike.guard({ ...strikeStage.guard("left"), hold: 0.4 }) })
+      .play({ id: "dodge", location: here(), ...Reaction.dodge({ ...DODGE, side }) }), [
+      {
+        type: "travel", point: { type: "joint", bone: "hips" }, from: at("dodge", "start"), to: at("dodge", "end"),
+        measure: "floor", minimum: DODGE.length - SITE, maximum: DODGE.length + SITE,
+      },
+      // The gloves the guard raised stay before the chin all the way.
+      ...(["palmLeft", "palmRight"] as const).map((palm): IMotionFeaturePromise => ({
+        type: "apart", a: { type: "region", region: palm }, b: { type: "region", region: "chin" }, maximum: 0.35,
+        during: { type: "between", from: at("dodge", "start"), to: at("dodge", "end") },
+      })),
+      { type: "end", base: "standing" },
+    ])),
     evading("evade-startle-to-dodge", (chain) => chain
       .play({ id: "startle", location: here(), ...Reaction.startle({ ...DEFAULT_FLINCH, target: THREAT }) })
       .play({ id: "flinch", location: here(), ...Reaction.flinch({ ...DEFAULT_FLINCH, intensity: 0.6, target: THREAT }) })
       .play({ id: "leanBack", location: here(), ...Reaction.leanBack({ ...LEAN, target: THREAT }) })
-      .play({ id: "dodge", location: here(), ...Reaction.dodge(DODGE) }), [
+      .play({ id: "dodge", location: here(), ...Reaction.dodge({ ...DODGE, side: "right" }) }), [
       {
         type: "order",
         instants: [at("startle", "stroke"), at("flinch", "stroke"), at("leanBack", "stroke"), at("dodge", "step1")],
       },
       ...leaned(),
-      ...dodged(),
+      ...dodged("right"),
     ]),
   ];
 }
@@ -61,13 +80,22 @@ function leaned(): readonly IMotionFeaturePromise[] {
   ];
 }
 
-/** Both feet come down once, the length asked to the right. */
-function dodged(): readonly IMotionFeaturePromise[] {
+/** The chest ends turned by these degrees toward the left. */
+function faced(turn: number): IMotionFeaturePromise {
+  const bearing: number = turn * Math.PI / 180;
+  return {
+    type: "aim", bone: "chest", at: { type: "world", point: { x: 1e6 * Math.sin(bearing), y: 0, z: 1e6 * Math.cos(bearing) } },
+    during: { type: "at", instants: [at("dodge", "end")] }, maximum: 12,
+  };
+}
+
+/** Both feet come down once, the length asked to that side. */
+function dodged(side: AutoMovieHumanSide): readonly IMotionFeaturePromise[] {
   const [from, to] = [at("dodge", "start"), at("dodge", "end")];
   return [
     {
       type: "travel", point: { type: "joint", bone: "hips" }, from, to,
-      along: { x: -1, y: 0, z: 0 }, minimum: DODGE.length - SITE, maximum: DODGE.length + SITE,
+      along: { x: side === "left" ? 1 : -1, y: 0, z: 0 }, minimum: DODGE.length - SITE, maximum: DODGE.length + SITE,
     },
     { type: "end", base: "standing" },
   ];

@@ -738,24 +738,26 @@ export namespace AutoMovieMotionHumanReaction {
   }
 
   export interface IDodge {
-    /** Rightward travel in metres. */
+    /** The performer's own side they step to. */
+    side: AutoMovieHumanSide;
+    /** Sideways travel in metres. */
     length: number;
     /** Seconds to land the near foot, then to restore the stance. */
     leadSeconds: number;
     followSeconds: number;
-    /** Stance turn in degrees toward the left. */
+    /** Stance turn in degrees toward the performer's left, toward the right when negative; none when absent. */
     turn?: number;
   }
 
-  /** Step right once without replacing the entered upper-body guard. */
-  export function dodge({ length, leadSeconds, followSeconds, turn }: IDodge): IAutoMovieMotionHumanPlay {
+  /** Step aside once without replacing the entered upper-body guard. */
+  export function dodge({ side, length, leadSeconds, followSeconds, turn }: IDodge): IAutoMovieMotionHumanPlay {
     return response("dodge", {
       phases: [
         { name: "lead", length: leadSeconds, fixed: true, event: false },
         { name: "follow", length: followSeconds, fixed: true },
       ],
     }, AutoMovieMotionHumanStep.shuffle({
-      travel: { type: "stance", direction: "right", length },
+      travel: { type: "stance", direction: side, length },
       start: "start", end: "follow",
       follow: { type: "step", start: "follow", end: "end" },
       ...(turn === undefined ? {} : { turn }),

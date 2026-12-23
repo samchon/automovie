@@ -287,19 +287,21 @@ test("a duck lowers the hips and rises while a dive ends prone", () => {
   assert.equal(dive.actions[0]!.exitBase, "lying");
 });
 
-test("a right dodge brings both feet across after the lead lands", () => {
-  const reader = perform(Reaction.dodge({ length: 0.3, leadSeconds: 0.4, followSeconds: 0.4 }), {
-    frames: [site("soleLeft"), site("soleRight")],
-  });
-  const start = positions(reader, 0);
-  const lead = positions(reader, cue(reader, "follow"));
-  const end = positions(reader, reader.interval.end);
-  assert.equal(start.length, 2);
-  const tolerance = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
-  assert.ok(nclose(lead[0]!.x, start[0]!.x, tolerance));
-  assert.ok(nclose(lead[1]!.x, start[1]!.x - 0.3, tolerance));
-  for (const [index, foot] of end.entries())
-    assert.ok(nclose(foot.x, start[index]!.x - 0.3, tolerance));
+test("a dodge to either side brings the foot of that side across first and the other after it", () => {
+  for (const [side, near, way] of [["left", 0, 1], ["right", 1, -1]] as const) {
+    const reader = perform(Reaction.dodge({ side, length: 0.3, leadSeconds: 0.4, followSeconds: 0.4 }), {
+      frames: [site("soleLeft"), site("soleRight")],
+    });
+    const start = positions(reader, 0);
+    const lead = positions(reader, cue(reader, "follow"));
+    const end = positions(reader, reader.interval.end);
+    assert.equal(start.length, 2);
+    const tolerance = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+    assert.ok(nclose(lead[1 - near]!.x, start[1 - near]!.x, tolerance), side);
+    assert.ok(nclose(lead[near]!.x, start[near]!.x + 0.3 * way, tolerance), side);
+    for (const [index, foot] of end.entries())
+      assert.ok(nclose(foot.x, start[index]!.x + 0.3 * way, tolerance), side);
+  }
 });
 
 test("a head turns from the side it is slapped on, or to a target it follows, and comes back", () => {

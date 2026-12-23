@@ -184,17 +184,15 @@ One `Step.shuffle` with a following foot.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The travel, both lengths and the turn are parameters.
+The side, the travel, both lengths and the turn are parameters.
 
-Broken: the direction is always to the right (`direction: "right"`), so nobody can dodge to the left. Repair: take the side as a parameter.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `evade-dodge`, `-turning` and `evade-startle-to-dodge` ask for hips that go the stated way to the right and for a standing end. The test beside the file asks for both feet across after the lead has landed.
+The cases `evade-dodge` and `evade-dodge-left`, each with and without a turn, and `evade-startle-to-dodge` ask for hips that go the stated way to the stated side and for a standing end, and the first four for a chest that ends at the stated turn. `evade-dodge-guarded-left` and `-right` step out of a guard and ask for both palms before the chin all the way. The test beside the file asks, for each side, for the near foot across first and the other after it.
 
-Broken: no case asks for the stated turn or for a guard that stays up. Repair: ask for the facing of the hips after `evade-dodge-turning`, and dodge out of a guard.
+Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 
