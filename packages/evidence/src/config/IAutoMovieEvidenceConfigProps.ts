@@ -2,6 +2,7 @@ import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
 import type { IAutoMovieEvidenceDevelopmentProps } from "../development/IAutoMovieEvidenceDevelopmentProps";
 import type { AutoMovieEvidenceProductionStage } from "../narrative/AutoMovieEvidenceProductionStage";
+import type { IAutoMovieEvidenceLayersProps } from "../narrative/IAutoMovieEvidenceLayersProps";
 import type { IAutoMovieEvidenceNarrativeProps } from "../narrative/IAutoMovieEvidenceNarrativeProps";
 import type { IAutoMovieEvidenceNoNarrativeProps } from "../narrative/IAutoMovieEvidenceNoNarrativeProps";
 
@@ -18,14 +19,24 @@ export interface IAutoMovieEvidenceConfigProps {
    */
   skills?: string;
 
+  /**
+   * Checks exported source and test declarations against the
+   * `contracts/development` checklists. Defaults to `"evidence"`. Disable it in
+   * a production that keeps no such checklists.
+   */
+  engineering?: AutoMovieEvidenceProductionStage;
+
   /** Native claims appended to the engineering claims with their own roots. */
   claims?: IEvidenceClaim[];
 
   /**
-   * Omit for engineering and standalone assets. Select a narrative route for
-   * authored stages or use `mode: "none"` for a supplied screenplay.
+   * Omit for engineering and standalone assets. Use
+   * `mode: "layers"` to describe the story's layers, the `short` or `long`
+   * route for its fixed set of them, or `mode: "none"` for a supplied
+   * screenplay.
    */
   narrative?:
+    | IAutoMovieEvidenceLayersProps
     | IAutoMovieEvidenceNarrativeProps
     | IAutoMovieEvidenceNoNarrativeProps;
 

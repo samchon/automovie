@@ -2,96 +2,87 @@ import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
 import { hasStoryContract } from "../../contracts/hasStoryContract";
 import { createSharedReference } from "../../contracts/references/createSharedReference";
-import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
-import { createUnitFiles } from "../../manuscript/createUnitFiles";
-import { validateSettingsOutline } from "../../manuscript/validateSettingsOutline";
+import type { IStory } from "../../manuscript/IStory";
+import type { IStoryLayer } from "../../manuscript/IStoryLayer";
+import { locateLayer } from "../../manuscript/locateLayer";
+import { validateLayerOutline } from "../../manuscript/validateLayerOutline";
 
 /**
- * Selects the outline's own respondents and the canon-to-entry bijection.
+ * Selects a layer outline's own respondents and the file-to-entry bijection.
  *
- * The two installed outline contracts opt a package into this topology. A
- * legacy installation keeps its optional, stage-free part coverage until an
- * explicit contract migration. The part principles and the arrangement
- * obligations follow `construction.index` (the settings stage when omitted) and
- * the file-to-entry claim follows the settings stage. Activating either stage
- * validates the layout.
+ * The two installed outline contracts opt a production into this topology. An
+ * installation without them keeps its optional, stage-free part coverage. The
+ * part principles and the arrangement obligations follow the outline's stage,
+ * which defaults to the layer's, and the file-to-entry claim follows the
+ * layer's stage. Activating either stage validates the outline.
  *
  * Three claims answer three different questions, so none reads another's
  * population. Each outline part H2 answers every part principle for itself, the
- * outline file answers each arrangement obligation once, and every settings
- * file cites exactly one outline entry, so a missing, duplicated or invented
- * file fails the build. The general canon claims never read `index.md`, and the
- * outline never answers a canon principle.
- * Parameter completeSubmission: Explicitly requests layout validation even while
- * both stages are `disabled`.
+ * outline file answers each arrangement obligation once, and every file of the
+ * layer cites exactly one outline entry, so a missing, duplicated or invented
+ * file fails the build. The layer's own claims never read the outline, and the
+ * outline never answers a principle of the layer.
  */
 export function createOutlineClaims(
-  props: IProductionConfigProps,
-  completeSubmission: boolean = false,
+  story: IStory,
+  layer: IStoryLayer,
 ): IEvidenceClaim[] {
-  const outline: string = "settings/outline/index.md";
-  const principle: boolean = hasStoryContract(props, "principles/index.md");
-  if (principle !== hasStoryContract(props, "obligations/index.md"))
-    throw new Error("Settings outline contracts must be installed as a pair.");
+  const outline: string | undefined = layer.outline;
+  if (outline === undefined) return [];
+  const principle: boolean = hasStoryContract(story, "principles/index.md");
+  if (principle !== hasStoryContract(story, "obligations/index.md"))
+    throw new Error(
+      `The ${layer.name} outline contracts must be installed as a pair: principles/index.md and obligations/index.md.`,
+    );
+  if (!principle)
+    return fs.existsSync(path.join(story.location, layer.root, outline))
+      ? [
+          {
+            name: `each ${layer.name} file belongs to exactly one part of the outline`,
+            type: "markdown",
+            ...locateLayer(story, layer, layer.files),
+            symbol: "file",
+            reference: {
+              type: "markdown",
+              ...locateLayer(story, layer, [outline]),
+              symbol: "h2",
+              singleEvidencePerSymbol: true,
+              noEvidenceExclude: true,
+            },
+          },
+        ]
+      : [];
 
-  if (principle === false) {
-    if (!fs.existsSync(path.join(props.location, BODY_ROOT, outline)))
-      return [];
-    return [
-      {
-        name: "each settings file belongs to exactly one part of the outline",
-        type: "markdown",
-        root: BODY_ROOT,
-        files: createUnitFiles("settings", props.narrativeScope),
-        symbol: "file",
-        reference: {
-          type: "markdown",
-          root: BODY_ROOT,
-          files: [outline],
-          symbol: "h2",
-          singleEvidencePerSymbol: true,
-          noEvidenceExclude: true,
-        },
-      },
-    ];
-  }
-
-  const disabled: boolean = props.construction.settings !== "evidence";
-  // The outline's own claims follow `construction.index`, falling back to settings.
+  const disabled: boolean = layer.stage !== "evidence";
   const outlineDisabled: boolean =
-    props.construction.index === undefined
-      ? disabled
-      : props.construction.index !== "evidence";
-  if (disabled === false || outlineDisabled === false || completeSubmission)
-    validateSettingsOutline(props.location);
+    (layer.outlineStage ?? layer.stage) !== "evidence";
+  if (!disabled || !outlineDisabled)
+    validateLayerOutline(story.location, layer, outline);
   return [
     {
-      name: "settings outline parts answer their own principle checklist",
+      name: `${layer.name} outline parts answer their own principle checklist`,
       type: "markdown",
-      root: BODY_ROOT,
-      files: [outline],
+      ...locateLayer(story, layer, [outline]),
       symbol: "h2",
       disabled: outlineDisabled,
       reference: createSharedReference({
-        contracts: props,
+        contracts: story,
         file: "principles/index.md",
         checklist: true,
         exclusion: false,
       }),
     },
     {
-      name: "settings outline answers each arrangement obligation once",
+      name: `${layer.name} outline answers each arrangement obligation once`,
       type: "markdown",
-      root: BODY_ROOT,
-      files: [outline],
+      ...locateLayer(story, layer, [outline]),
       symbol: "file",
       disabled: outlineDisabled,
       reference: {
         ...createSharedReference({
-          contracts: props,
+          contracts: story,
           file: "obligations/index.md",
           checklist: false,
           exclusion: false,
@@ -100,16 +91,14 @@ export function createOutlineClaims(
       },
     },
     {
-      name: "each settings file corresponds to exactly one outline entry",
+      name: `each ${layer.name} file corresponds to exactly one outline entry`,
       type: "markdown",
-      root: BODY_ROOT,
-      files: createUnitFiles("settings", props.narrativeScope),
+      ...locateLayer(story, layer, layer.files),
       symbol: "file",
       disabled,
       reference: {
         type: "markdown",
-        root: BODY_ROOT,
-        files: [outline],
+        ...locateLayer(story, layer, [outline]),
         symbol: "h3",
         singleEvidencePerSymbol: true,
         uniqueEvidence: true,

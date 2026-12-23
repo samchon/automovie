@@ -1,73 +1,125 @@
+import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
 import { createDevelopmentContractClaims } from "./createDevelopmentContractClaims";
 
-test("selects only configured stages and roots them in the supplied document root", (): void => {
-  assert.deepEqual(createDevelopmentContractClaims(), []);
-  const claims: IEvidenceClaim[] = createDevelopmentContractClaims({
-    entities: "evidence",
-    behaviors: "disabled",
-    skills: "../shared",
-  });
-  assert.deepEqual(claims, [{
-    name: "entities",
-    type: "typescript",
-    files: ["src/entities/**/*.ts"],
-    symbol: ["type", "function"],
-    reference: [{
-      type: "markdown",
-      root: "../shared",
-      files: ["contracts/development/entities.md"],
-      symbol: "h2",
-      checklist: true,
-    }],
-  }]);
-});
+type Props = Parameters<typeof createDevelopmentContractClaims>[0];
 
-test("changes the evidence unit for a fixed screenplay and checks enabled instructions", (): void => {
-  const authored: IEvidenceClaim[] = createDevelopmentContractClaims({
-    composition: "evidence",
+const create = (props: Partial<Props>): IEvidenceClaim[] =>
+  createDevelopmentContractClaims({
+    stages: {},
+    sources: [],
+    root: "docs",
+    fixedScreenplay: false,
+    instructions: false,
+    ...props,
   });
-  const fixed: IEvidenceClaim[] = createDevelopmentContractClaims({
-    composition: "evidence",
-    fixedScreenplay: true,
-    instructions: true,
-  });
-  const authoredScene = authored.find((claim) => claim.name === "scenes");
-  const fixedScene = fixed.find((claim) => claim.name === "scenes");
-  const instruction = fixed.find((claim) => claim.name === "the code realizes every instruction section");
-  assert.ok(Array.isArray(authoredScene?.reference));
-  assert.deepEqual(authoredScene.reference[1], {
-    type: "markdown",
-    files: ["docs/body/screenplay/**/*.md"],
-    symbol: ["h2", "h3"],
-  });
-  assert.ok(Array.isArray(fixedScene?.reference));
-  assert.equal(fixedScene.reference.length, 1);
-  assert.deepEqual(
-    fixed.find((claim) => claim.name === "fixed screenplay sources")?.reference,
-    { type: "markdown", files: ["docs/body/screenplay/**/*.md"], symbol: "file" },
-  );
-  assert.deepEqual(instruction?.reference, {
-    type: "markdown",
-    files: ["docs/instructions/*.md"],
-    symbol: "h2",
-    noEvidenceExclude: true,
-  });
-});
 
-test("keeps development stages inactive when marked complete", (): void => {
+test("selects only stages in evidence and roots their checklists in the reference folder", (): void => {
+  assert.deepEqual(create({}), []);
   assert.deepEqual(
-    createDevelopmentContractClaims({
-      entities: "complete",
-      behaviors: "complete",
-      composition: "complete",
-      catalog: "complete",
+    create({
+      stages: {
+        entities: "complete",
+        behaviors: "complete",
+        composition: "complete",
+        catalog: "complete",
+      },
       fixedScreenplay: true,
       instructions: true,
     }),
     [],
   );
+  assert.deepEqual(
+    create({
+      stages: { entities: "evidence", behaviors: "disabled" },
+      root: "../shared",
+    }),
+    [
+      {
+        name: "entities",
+        type: "typescript",
+        files: ["src/entities/**/*.ts"],
+        symbol: ["type", "function"],
+        reference: [
+          {
+            type: "markdown",
+            root: "../shared",
+            files: ["contracts/development/entities.md"],
+            symbol: "h2",
+            checklist: true,
+          },
+        ],
+      },
+    ],
+  );
+});
+
+test("checks a kind of source the production describes", (): void => {
+  assert.deepEqual(
+    create({
+      sources: [
+        {
+          name: "vehicles",
+          files: ["src/vehicles/**/*.ts"],
+          symbol: ["type"],
+          checklists: ["contracts/development/vehicles.md"],
+          cites: [{ type: "markdown", files: ["docs/body/settings/**/*.md"], symbol: "file" }],
+        },
+      ],
+    }),
+    [
+      {
+        name: "vehicles",
+        type: "typescript",
+        files: ["src/vehicles/**/*.ts"],
+        symbol: ["type"],
+        reference: [
+          {
+            type: "markdown",
+            root: "docs",
+            files: ["contracts/development/vehicles.md"],
+            symbol: "h2",
+            checklist: true,
+          },
+          { type: "markdown", files: ["docs/body/settings/**/*.md"], symbol: "file" },
+        ],
+      },
+    ],
+  );
+});
+
+test("changes the evidence unit for a fixed screenplay and checks enabled instructions", (): void => {
+  const references = (claims: IEvidenceClaim[], name: string): unknown =>
+    claims.find((claim) => claim.name === name)?.reference;
+  const authored: unknown = references(
+    create({ stages: { composition: "evidence" } }),
+    "scenes",
+  );
+  assert.ok(Array.isArray(authored));
+  assert.deepEqual(authored[1], {
+    type: "markdown",
+    files: ["docs/body/screenplay/**/*.md"],
+    symbol: ["h2", "h3"],
+  });
+  const fixed: IEvidenceClaim[] = create({
+    stages: { composition: "evidence" },
+    fixedScreenplay: true,
+    instructions: true,
+  });
+  const scenes: unknown = references(fixed, "scenes");
+  assert.ok(Array.isArray(scenes));
+  assert.equal(scenes.length, 1);
+  assert.deepEqual(references(fixed, "fixed screenplay sources"), {
+    type: "markdown",
+    files: ["docs/body/screenplay/**/*.md"],
+    symbol: "file",
+  });
+  assert.deepEqual(references(fixed, "the code realizes every instruction section"), {
+    type: "markdown",
+    files: ["docs/instructions/*.md"],
+    symbol: "h2",
+    noEvidenceExclude: true,
+  });
 });

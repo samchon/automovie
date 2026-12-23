@@ -1,5 +1,5 @@
 /**
- * Selects the complete narrative or one exact first part of a long narrative.
+ * Selects the complete narrative or one exact part of a long narrative.
  *
  * The scope filters scripts and screenplays. Treatments use every event
  * currently in that layer because treatments have no part folders.
@@ -18,10 +18,14 @@ export namespace AutoMovieEvidenceNarrativeScope {
 
   /** Selects one exact script and screenplay part on the long route. */
   export interface IFirstPartPilot {
-    /** Exact first-part scope. */
+    /** Scope of one part, usually the first. */
     mode: "first-part-pilot";
 
-    /** First-part folder in the form `001-lower-kebab-case`. */
-    part: `001-${string}`;
+    /**
+     * The part's folder, such as `001-opening`. It is found at any depth, so a
+     * folder of the film may stand above it. Write `film/001-opening` when
+     * several films hold a part of that name.
+     */
+    part: string;
   }
 }

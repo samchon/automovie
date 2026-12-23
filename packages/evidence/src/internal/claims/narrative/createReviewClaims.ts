@@ -5,16 +5,12 @@ import type {
 import fs from "node:fs";
 import path from "node:path";
 
-import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
 import { hasStoryContract } from "../../contracts/hasStoryContract";
-import { createLineageReference } from "../../contracts/references/createLineageReference";
 import { createSharedReference } from "../../contracts/references/createSharedReference";
-import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
-import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
+import type { IStory } from "../../manuscript/IStory";
+import type { IStoryLayer } from "../../manuscript/IStoryLayer";
 import { PACKAGE_DOCS_ROOT } from "../../manuscript/PACKAGE_DOCS_ROOT";
-import { constructionStage } from "../../manuscript/constructionStage";
-import { createUnitFiles } from "../../manuscript/createUnitFiles";
-import { prepareReviewSelection } from "./prepareReviewSelection";
+import { selectFiles } from "../../selection/selectFiles";
 
 /**
  * Creates the claims that record the evidence-stage reviews in the graph.
@@ -33,53 +29,49 @@ import { prepareReviewSelection } from "./prepareReviewSelection";
  * No claim binds the review files to the authored files one to one, because the
  * H2 bijection already leaves no authored H2 without a review.
  *
- * Review claims are active only while the layer's construction stage is
- * `evidence`. Leave a disabled layer's review files unread. A package whose
- * installed contract predates the review family, or
- * whose reviewer has not yet written current files or a legacy round under
- * `docs/review/draft/<layer>`, has no review claims for that layer.
+ * Review claims are active only while the layer's stage is `evidence`. Leave a
+ * disabled layer's review files unread. A production without a review contract,
+ * or whose reviewer has written neither current files nor a legacy round, has
+ * no review claims for that layer.
  */
 export function createReviewClaims(
-  props: IProductionConfigProps,
-  layer: AuthoredLayer,
+  story: IStory,
+  layer: IStoryLayer,
 ): IEvidenceClaim[] {
-  if (constructionStage(props, layer) !== "evidence") return [];
-  const principles: boolean = hasStoryContract(props, "principles/review.md");
-  const obligations: boolean = hasStoryContract(props, "obligations/review.md");
+  if (layer.stage !== "evidence") return [];
+  const principles: boolean = hasStoryContract(story, "principles/review.md");
+  const obligations: boolean = hasStoryContract(story, "obligations/review.md");
   if (!principles && !obligations) return [];
-  const files: string[] = createUnitFiles(layer, props.narrativeScope);
-  const inside: string[] = files.map((file: string): string =>
-    file.slice(layer.length + 1),
-  );
-  const base: string = `${PACKAGE_DOCS_ROOT}/review/draft/${layer}`;
-  const selected: ICreateReviewClaimsSelected | null = selectReviewRoot(
-    path.join(props.location, base),
-    inside,
+  const base: string = `${PACKAGE_DOCS_ROOT}/review/draft/${layer.name}`;
+  const selected: IReviewRoot | null = selectReviewRoot(
+    path.join(story.location, base),
+    layer.files,
   );
   if (selected === null) return [];
   const root: string = selected.root === "" ? base : `${base}/${selected.root}`;
   const lineage: IEvidenceMarkdownReference = {
-    ...(createLineageReference(
-      files,
-      "h2",
-      true,
-    ) as IEvidenceMarkdownReference),
-    root: `${BODY_ROOT}/${layer}`,
-    files: inside,
+    type: "markdown",
+    root: layer.root,
+    files: layer.files,
+    symbol: "h2",
+    noEvidenceExclude: true,
+    uniqueEvidence: true,
+    singleEvidencePerSymbol: true,
+    requireReview: true,
   };
   return [
     {
-      name: `${layer} construction review H2 units keep a current review of their body H2`,
+      name: `${layer.name} construction review H2 units keep a current review of their body H2`,
       type: "markdown",
       root,
-      files: selected.files,
+      files: [...selected.files, `!${VERDICT}`],
       symbol: "h2",
       reference: [
         lineage,
         ...(principles
           ? [
               createSharedReference({
-                contracts: props,
+                contracts: story,
                 file: "principles/review.md",
                 checklist: true,
                 exclusion: false,
@@ -91,14 +83,14 @@ export function createReviewClaims(
     ...(obligations
       ? [
           {
-            name: `${layer} construction verdict answers each review obligation once`,
+            name: `${layer.name} construction verdict answers each review obligation once`,
             type: "markdown",
             root,
-            files: ["verdict/index.md"],
+            files: [VERDICT],
             symbol: "file",
             reference: {
               ...createSharedReference({
-                contracts: props,
+                contracts: story,
                 file: "obligations/review.md",
                 checklist: false,
                 exclusion: false,
@@ -111,102 +103,68 @@ export function createReviewClaims(
   ];
 }
 
+/** The file that answers the review obligations of one layer. */
+const VERDICT: string = "verdict/index.md";
+
 /**
  * Selects current or legacy review hosts, or no review root.
  *
  * An empty relative root selects current files; a round name selects legacy.
- * Current host selectors exclude every observed numeric round subtree. Files
- * outside the actual authored scope cannot start a current review. Traversal
- * stops at selector depth and never enters legacy round subtrees. Filesystem
- * errors and malformed round entries propagate instead of hiding unavailable
- * review input behind another population. A non-directory numeric round is
- * rejected when legacy selection is needed.
+ * Current host selectors exclude every observed numeric round subtree, which is
+ * then never opened. Files outside the authored scope cannot start a current
+ * review. Filesystem errors propagate instead of hiding unavailable review
+ * input behind another population. A non-directory numeric round is rejected
+ * when legacy selection is needed.
  */
 function selectReviewRoot(
   directory: string,
-  files: string[],
-): ISelectReviewRootResult | null {
+  files: readonly string[],
+): IReviewRoot | null {
   if (!fs.existsSync(directory)) return null;
-  const selectors: string[] = [...files, "verdict/index.md"];
-  const select: ReturnType<typeof prepareReviewSelection> =
-    prepareReviewSelection(selectors);
-  const depth: number = Math.max(
-    ...selectors.map((selector: string): number => selector.split("/").length),
+  const rounds: IReviewRound[] = fs
+    .readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry: fs.Dirent): IReviewRound[] => {
+      const digits: string | undefined = /^round-(\d+)$/u.exec(entry.name)?.[1];
+      return digits === undefined
+        ? []
+        : [
+            {
+              name: entry.name,
+              number: Number(digits),
+              folder: entry.isDirectory(),
+            },
+          ];
+    });
+  const current: string[] = [
+    ...files,
+    ...rounds.map(({ name }: IReviewRound): string => `!${name}/**`),
+  ];
+  if (selectFiles(directory, [...current, VERDICT]).length > 0)
+    return { root: "", files: current };
+  const invalid: IReviewRound | undefined = rounds.find(
+    ({ folder }: IReviewRound): boolean => !folder,
   );
-  const entries: fs.Dirent[] = fs.readdirSync(directory, {
-    withFileTypes: true,
-  });
-  if (hasCurrentReview(directory, entries, select, depth, ""))
-    return {
-      root: "",
-      files: [
-        ...files,
-        ...entries
-          .filter((entry: fs.Dirent): boolean => /^round-\d+$/.test(entry.name))
-          .map((entry: fs.Dirent): string => `!${entry.name}/**`),
-      ],
-    };
-  let latest: string | null = null;
-  let number: number = 0;
-  for (const entry of entries) {
-    const match: RegExpMatchArray | null = /^round-(\d+)$/.exec(entry.name);
-    if (match === null) continue;
-    if (!entry.isDirectory())
-      throw new Error(
-        `Review round must be a directory: ${path.join(directory, entry.name)}`,
-      );
-    if (Number(match[1]) > number) {
-      number = Number(match[1]);
-      latest = entry.name;
-    }
-  }
-  return latest === null ? null : { root: latest, files };
+  if (invalid !== undefined)
+    throw new Error(
+      `Review round must be a directory: ${path.join(directory, invalid.name)}`,
+    );
+  const latest: IReviewRound | undefined = rounds
+    .filter(({ number }: IReviewRound): boolean => number > 0)
+    .sort((a: IReviewRound, b: IReviewRound): number => b.number - a.number)[0];
+  return latest === undefined
+    ? null
+    : { root: latest.name, files: [...files] };
 }
 
-/**
- * Tests actual file membership within the selector's remaining path depth.
- */
-function hasCurrentReview(
-  directory: string,
-  entries: fs.Dirent[],
-  select: ReturnType<typeof prepareReviewSelection>,
-  depth: number,
-  prefix: string,
-): boolean {
-  for (const entry of entries) {
-    if (prefix === "" && /^round-\d+$/.test(entry.name)) continue;
-    const relative: string = `${prefix}${entry.name}`;
-    const { selected, descendant } = select(relative);
-    if (!selected && (depth <= 1 || !descendant)) continue;
-    const status: fs.Dirent | fs.Stats = entry.isSymbolicLink()
-      ? fs.statSync(path.join(directory, entry.name))
-      : entry;
-    if (status.isFile() && selected) return true;
-    if (
-      status.isDirectory() &&
-      depth > 1 &&
-      descendant &&
-      hasCurrentReview(
-        path.join(directory, entry.name),
-        fs.readdirSync(path.join(directory, entry.name), {
-          withFileTypes: true,
-        }),
-        select,
-        depth - 1,
-        `${relative}/`,
-      )
-    )
-      return true;
-  }
-  return false;
+/** One numbered round of the older review layout. */
+interface IReviewRound {
+  name: string;
+  number: number;
+  folder: boolean;
 }
 
-interface ICreateReviewClaimsSelected {
-  root: string;
-  files: string[];
-}
-
-interface ISelectReviewRootResult {
+/** Where a layer's reviews lie, inside its review folder. */
+interface IReviewRoot {
   root: string;
   files: string[];
 }

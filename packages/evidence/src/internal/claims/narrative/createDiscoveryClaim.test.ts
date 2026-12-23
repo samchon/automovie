@@ -1,38 +1,29 @@
-import assert from "node:assert/strict";
-import { describe, test } from "vitest";
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 
+import type { AutoMovieEvidenceProductionStage } from "../../../narrative/AutoMovieEvidenceProductionStage";
+import type { IStory } from "../../manuscript/IStory";
+import { findLayer } from "../../manuscript/findLayer";
 import { ProductionWorkflowFixture } from "../../test/evidence/ProductionWorkflowFixture";
 import { createDiscoveryClaim } from "./createDiscoveryClaim";
 
-describe("createDiscoveryClaim", (): void => {
-  test("stays active while current or any later layer is in evidence and disables when remaining layers are disabled or complete", (): void => {
-    ProductionWorkflowFixture.withRoot((root: string): void => {
-      const props = ProductionWorkflowFixture.props(root, "long");
-      props.construction.settings = "complete";
-      props.construction.treatments = "complete";
-      props.construction.scripts = "evidence";
-      props.construction.screenplay = "disabled";
-
-      const settingsClaim: IEvidenceClaim = createDiscoveryClaim(
-        props,
-        "settings",
-      );
-      const scriptsClaim: IEvidenceClaim = createDiscoveryClaim(props, "scripts");
-      const screenplayClaim: IEvidenceClaim = createDiscoveryClaim(
-        props,
-        "screenplay",
-      );
-      assert.equal(settingsClaim.disabled, false);
-      assert.equal(scriptsClaim.disabled, false);
-      assert.equal(screenplayClaim.disabled, true);
-      assert.deepEqual(settingsClaim.evidenceExcludeCarriers, [
-        "work/discovery/results.md",
-      ]);
-
-      props.construction.scripts = "complete";
-      assert.equal(createDiscoveryClaim(props, "settings").disabled, true);
-      assert.equal(createDiscoveryClaim(props, "scripts").disabled, true);
-    });
+test("stays active while its layer or a later one is in evidence", (): void => {
+  ProductionWorkflowFixture.withRoot((root: string): void => {
+    const create = (scripts: AutoMovieEvidenceProductionStage, name: string): IEvidenceClaim => {
+      const story: IStory = ProductionWorkflowFixture.story(root, "long", {
+        settings: "complete",
+        treatments: "complete",
+        scripts,
+      });
+      return createDiscoveryClaim(story, findLayer(story, name));
+    };
+    assert.equal(create("evidence", "settings").disabled, false);
+    assert.equal(create("evidence", "scripts").disabled, false);
+    assert.equal(create("evidence", "screenplay").disabled, true);
+    assert.equal(create("complete", "settings").disabled, true);
+    assert.deepEqual(create("evidence", "settings").evidenceExcludeCarriers, [
+      "work/discovery/results.md",
+    ]);
   });
 });

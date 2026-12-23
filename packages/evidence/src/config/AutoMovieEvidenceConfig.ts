@@ -8,8 +8,9 @@ export namespace AutoMovieEvidenceConfig {
   /**
    * Assembles the selected production claims without running the checks.
    *
-   * Engineering claims apply by default. Enable narrative, development or
-   * research checks through their options. The short route includes research
+   * Engineering claims apply unless disabled. Enable narrative, development or
+   * research checks through their options. The narrative option describes the
+   * story's layers as data, or names one of two fixed routes. The short route includes research
    * when it has a study beyond the index, unless research is disabled.
    *
    * Supply reference files in `docs/contracts` or set `skills`. Local work and
@@ -20,8 +21,8 @@ export namespace AutoMovieEvidenceConfig {
    * @param props Absolute production location and optional contract selection.
    * @returns Native Evidence configuration for the selected production
    *   contracts.
-   * @throws If the path, required contract layout or pilot part name is
-   *   invalid.
+   * @throws If the path, required contract layout, a layer, a citation or the
+   *   pilot part is invalid.
    */
   export function create(
     props: IAutoMovieEvidenceConfigProps,

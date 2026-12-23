@@ -28,13 +28,18 @@ describe("assertFilmCatalogLayout", (): void => {
     });
   });
 
-  test("recognizes exported functions, arrows, classes with public methods, and namespaces while rejecting syntax errors", (): void => {
+  test("accepts every export that may be callable and rejects those that cannot, and syntax errors", (): void => {
     const validCases: readonly string[] = [
       "export function reviewCase(): void {}\n",
       "const run = (): void => {}; export { run };\n",
       "export default () => {};\n",
       "export class CaseGroup { public check(): void {} }\n",
       "export namespace Cases { export const verify = () => {}; }\n",
+      "import { createCase } from './createCase';\nexport const reviewCase = createCase();\n",
+      "export { reviewCase } from './reviewCase';\n",
+      "export * from './cases';\n",
+      "export const cases = { step: (): void => {} };\n",
+      "import { Case } from './Case';\nexport class StepCase extends Case {}\n",
     ];
     for (const source of validCases) {
       ProductionWorkflowFixture.withRoot((root: string): void => {
@@ -59,6 +64,10 @@ describe("assertFilmCatalogLayout", (): void => {
     const invalidCases: readonly string[] = [
       "export class Hidden { private check(): void {} }\n",
       "export const label: string = 'not-callable';\n",
+      "export const limits = { count: 3, names: ['a'] };\n",
+      "export type { reviewCase } from './reviewCase';\n",
+      "export enum Side { Left }\n",
+      "function reviewCase(): void {}\n",
       "export function broken( { \n",
     ];
     for (const source of invalidCases) {

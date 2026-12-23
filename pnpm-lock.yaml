@@ -492,6 +492,9 @@ importers:
       '@automovie/config':
         specifier: workspace:^
         version: link:../../config
+      '@automovie/evidence':
+        specifier: workspace:^
+        version: link:../evidence
       '@automovie/host':
         specifier: workspace:^
         version: link:../host
@@ -592,6 +595,12 @@ importers:
       '@wrtnlabs/evidence':
         specifier: catalog:samchon
         version: 0.12.1(ttsc@0.41.2(typescript@7.1.2))
+      mdast-util-from-markdown:
+        specifier: 2.1.0
+        version: 2.1.0(supports-color@8.1.1)
+      mdast-util-to-string:
+        specifier: 4.0.0
+        version: 4.0.0
     devDependencies:
       '@automovie/config':
         specifier: workspace:^

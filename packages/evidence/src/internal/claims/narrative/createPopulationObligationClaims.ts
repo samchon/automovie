@@ -3,98 +3,40 @@ import type {
   IEvidenceMarkdownReference,
 } from "@wrtnlabs/evidence";
 
-import type { IProductionConfigProps } from "../../configuration/IProductionConfigProps";
-import { hasStoryContract } from "../../contracts/hasStoryContract";
-import { createLocalContractReference } from "../../contracts/references/createLocalContractReference";
-import { createSharedReference } from "../../contracts/references/createSharedReference";
-import { layerFiles } from "../../contracts/references/layerFiles";
-import type { AuthoredLayer } from "../../manuscript/AuthoredLayer";
-import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
-import { constructionStage } from "../../manuscript/constructionStage";
-import { createUnitFiles } from "../../manuscript/createUnitFiles";
+import { createDutyReference } from "../../contracts/references/createDutyReference";
+import { createLanguageReferences } from "../../contracts/references/createLanguageReferences";
+import type { IStory } from "../../manuscript/IStory";
+import type { IStoryDuty } from "../../manuscript/IStoryDuty";
+import type { IStoryLayer } from "../../manuscript/IStoryLayer";
+import { locateLayer } from "../../manuscript/locateLayer";
 
 /**
  * Creates the population obligation claims for a complete layer.
  *
  * An obligation asks one question about the whole layer, so the layer's own
- * authored documents answer it once, at file level, through their detached
- * construction evidence. Each item has exactly one answering document. An
- * obligation is never a per-H2 checklist, because repeating a population
- * question on every unit turns one comparison into a restatement per unit.
- *
- * Screenplay expression is answered here alongside the other screenplay duties.
+ * authored documents answer it once, at file level. Each item has exactly one
+ * answering document. An obligation is never a per-H2 checklist, because
+ * repeating a population question on every unit turns one comparison into a
+ * restatement per unit.
  */
 export function createPopulationObligationClaims(
-  props: IProductionConfigProps,
-  layer: AuthoredLayer,
+  story: IStory,
+  layer: IStoryLayer,
 ): IEvidenceClaim[] {
-  const directory: string = "obligations";
-  const disabled: boolean = constructionStage(props, layer) !== "evidence";
-
-  // Older trees can omit supplements and earlier layers' own obligations.
-  function optional(file: string): boolean {
-    return (
-      file === "realized.md" ||
-      (layer !== "screenplay" && file === `${layer}.md`)
-    );
-  }
-  const shared: IEvidenceClaim[] = layerFiles(layer)
-    .filter(
-      (file: string): boolean =>
-        !optional(file) || hasStoryContract(props, `${directory}/${file}`),
-    )
-    .map(
-      (file: string): IEvidenceClaim =>
-        claim({
-          disabled,
-          layer,
-          scope: props.narrativeScope,
-          reference: createSharedReference({
-            contracts: props,
-            file: `${directory}/${file}`,
-            checklist: false,
-            exclusion: false,
-          }),
-        }),
-    );
-
-  const language: IEvidenceClaim[] = layerFiles(layer).flatMap(
-    (file: string): IEvidenceClaim[] => {
-      const reference: IEvidenceMarkdownReference | undefined =
-        createLocalContractReference({
-          location: props.location,
-          scope: "language",
-          file: `${directory}/${file}`,
-          checklist: false,
-          exclusion: false,
-        });
-      return reference === undefined
-        ? []
-        : [claim({ disabled, layer, scope: props.narrativeScope, reference })];
-    },
+  return [
+    ...layer.duties
+      .filter((duty: IStoryDuty): boolean => duty.family === "obligations")
+      .map((duty: IStoryDuty) => createDutyReference(story, duty))
+      .filter((reference) => reference !== undefined),
+    ...createLanguageReferences(story.location, layer, "obligations"),
+  ].map(
+    (reference: IEvidenceMarkdownReference): IEvidenceClaim => ({
+      name: `${layer.name} documents answer each ${reference.files[0]} item once`,
+      type: "markdown",
+      ...locateLayer(story, layer, layer.files),
+      symbol: "file",
+      disabled: layer.stage !== "evidence",
+      reference: { ...reference, uniqueEvidence: true },
+    }),
   );
-
-  return [...shared, ...language];
-}
-
-/**
- * Creates one claim whose layer documents answer each item exactly once.
- */
-function claim(props: IClaimProps): IEvidenceClaim {
-  return {
-    name: `${props.layer} documents answer each ${props.reference.files[0]} item once`,
-    type: "markdown",
-    root: BODY_ROOT,
-    files: createUnitFiles(props.layer, props.scope),
-    symbol: "file",
-    disabled: props.disabled,
-    reference: { ...props.reference, uniqueEvidence: true },
-  };
-}
-
-interface IClaimProps {
-  disabled: boolean;
-  layer: AuthoredLayer;
-  reference: IEvidenceMarkdownReference;
-  scope: IProductionConfigProps["narrativeScope"];
 }

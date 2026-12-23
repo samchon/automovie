@@ -369,6 +369,91 @@ describe("createEvidenceConfiguration", (): void => {
     }
   });
 
+  test("checks layers and sources the production describes, without the fixed routes' folders", (): void => {
+    const root: string = ProductionWorkflowFixture.create();
+    try {
+      const create = (): IEvidenceConfig =>
+        createEvidenceConfiguration({
+          location: root,
+          engineering: "disabled",
+          narrative: {
+            mode: "layers",
+            layers: [
+              { name: "bible", root: "docs/story/bible" },
+              { name: "storyboard", cites: [{ layer: "bible" }] },
+            ],
+          },
+          development: {
+            sources: [
+              {
+                name: "vehicles",
+                files: ["src/vehicles/**/*.ts"],
+                cites: [{ layer: "bible", units: "file", except: ["world/**"] }],
+              },
+            ],
+          },
+        });
+      const states = (): unknown[] =>
+        create().claims.map((claim) => [claim.name, claim.disabled ?? false]);
+      assert.deepEqual(states(), [
+        ["bible cited by storyboard", true],
+        ["vehicles", true],
+      ]);
+      ProductionWorkflowFixture.write(root, "docs/story/bible/world/tide.md", "# Tide\n");
+      assert.deepEqual(states(), [
+        ["bible cited by storyboard", false],
+        ["vehicles", true],
+      ]);
+      ProductionWorkflowFixture.write(root, "docs/story/bible/vehicles/crane.md", "# Crane\n");
+      assert.deepEqual(states(), [
+        ["bible cited by storyboard", false],
+        ["vehicles", false],
+      ]);
+      assert.deepEqual(create().claims.at(-1)?.reference, [
+        {
+          type: "markdown",
+          files: [
+            "docs/story/bible/**/*.md",
+            "!docs/story/bible/**/index.md",
+            "!docs/story/bible/world/**",
+          ],
+          symbol: "file",
+        },
+      ]);
+    } finally {
+      ProductionWorkflowFixture.remove(root);
+    }
+  });
+
+  test("refuses a source that answers nothing or cites a layer without a story", (): void => {
+    const root: string = ProductionWorkflowFixture.create();
+    try {
+      assert.throws(
+        () =>
+          createEvidenceConfiguration({
+            location: root,
+            development: { sources: [{ name: "vehicles", files: ["src/**/*.ts"] }] },
+          }),
+        /vehicles needs a checklist or a story layer/u,
+      );
+      assert.throws(
+        () =>
+          createEvidenceConfiguration({
+            location: root,
+            narrative: { mode: "none" },
+            development: {
+              sources: [
+                { name: "vehicles", files: ["src/**/*.ts"], cites: [{ layer: "settings" }] },
+              ],
+            },
+          }),
+        /selects no narrative layers/u,
+      );
+    } finally {
+      ProductionWorkflowFixture.remove(root);
+    }
+  });
+
   test("refuses complete on out-of-route layers and non-long outline index", (): void => {
     const shortRoot: string = createProductionRoot("short");
     const longRoot: string = createProductionRoot("long");
