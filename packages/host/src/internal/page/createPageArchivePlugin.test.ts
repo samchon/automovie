@@ -1498,7 +1498,7 @@ describe("createPageArchivePlugin", () => {
           assert.equal(observedPrepareEntries[0], entryPath);
           assert.equal(bundleCache.size, 1);
           const cachedKey: string = Array.from(bundleCache.keys())[0]!;
-          assert.equal(cachedKey, `${path.resolve(subPkg)}\0${entryPath}`);
+          assert.equal(cachedKey, `${path.resolve(subPkg)}\0${HUMAN_SKIN_PRODUCER.prepares}\0${entryPath}`);
 
           // A second spec hits the same bundleCache entry (size stays 1) while
           // still counting as a second real default runner invocation (count = 2).
