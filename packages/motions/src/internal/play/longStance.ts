@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanPose,
@@ -30,6 +31,14 @@ export function longStance(
     return { type: "proportional", of: { type: "root" }, axes: "heading", x: { from }, y: { from }, z: { from } };
   };
   const entered = station(side, "sole");
+  /** The staying foot with its toes turned out about its own heel. */
+  const turnedOut = (degrees: number): IAutoMovieMotionFrameTarget => {
+    const from = station(stays, "heel");
+    return {
+      type: "turn", of: station(stays, "sole"), from, to: { ...from, y: { ...from.y, metres: 1 } },
+      degrees: stays === "left" ? degrees : -degrees,
+    };
+  };
   const heel = { effector: { type: "foot", side: stays, point: "heel" } } as const;
   const standing = { effector: { type: "foot", side: stays } } as const;
   return {
@@ -50,11 +59,8 @@ export function longStance(
         ...(turnOutDegrees === undefined ? [standing] : [
           { ...standing, end: "stepped" },
           { ...heel, kind: "pivot" as const, start: "stepped", end: "posed" },
-          // The foot has turned about its heel, so only the heel is where it was.
-          {
-            ...heel, start: "posed", end: "posedLeave",
-            target: { ...station(stays, "heel"), yaw: stays === "left" ? turnOutDegrees : -turnOutDegrees },
-          },
+          // The whole sole bears again once the foot has turned about its heel.
+          { ...standing, target: turnedOut(turnOutDegrees), start: "posed", end: "posedLeave" },
           { ...heel, kind: "pivot" as const, start: "posedLeave", end: "stepBack" },
           { ...standing, target: station(stays, "sole"), start: "stepBack" },
         ]),

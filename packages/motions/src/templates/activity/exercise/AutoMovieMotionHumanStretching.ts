@@ -321,7 +321,14 @@ export namespace AutoMovieMotionHumanStretching {
     const { operations } = handPhrase({
       beats: [{
         name: "posed", hold: holdSeconds,
-        hands: [{ side, fingers: "fist", touch: true, at: { type: "site", site: sided("footTop", side) } }],
+        hands: [{
+          side, fingers: "fist", touch: true,
+          // The fingers close round the foot from its outer edge, so the forearm comes down beside it.
+          at: {
+            type: "proportional", of: { type: "site", site: sided("footTop", side) }, axes: "of",
+            facing: { y: { x: 0, y: 1, z: 0 }, z: { x: side === "left" ? -1 : 1, y: 0, z: 0 } },
+          },
+        }],
       }],
       back: "landed",
     });

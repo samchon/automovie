@@ -2,11 +2,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A clap is one hand beat with a repeated stroke of both arms. The struck hand moves a little toward the middle and the striking one lands on its palm, a contact goal on that live site. Each landing is a named event. The form picks the height.
+A clap is one hand beat with a repeated stroke of both arms. The struck hand moves a little toward the middle and the striking one lands against it: both goals name one place before the chest, for facing palms. Each landing is a named event. The form picks the height.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The striking goal is the other palm itself with an authored slant of the fingers, so nobody computes where the hands meet. The three places are constants in body shares, and count and cycle go to the stroke unchanged.
+The striking goal is the place of the struck palm with an authored slant of the fingers, so nobody computes where the hands meet. The three places are constants in body shares, and count and cycle go to the stroke unchanged.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -58,11 +58,11 @@ The case `gesture-fist-pump` requires the right wrist to fall 12 cm or more to t
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Both hands stroke in one beat. The lower one slides about a place before the chest, the chin or the mouth, and the upper one slides on its palm with contact goals at both ends. The form picks the place.
+Both hands stroke in one beat. The lower one slides about a place before the chest, the chin or the mouth, and the upper one slides about the same place the other way, facing it, with contact goals at both ends. The form picks the place.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The authored slide becomes offsets along the fingers, with the lower hand taking half of it the opposite way. That splits the author's own distance between two frames. The contact between the palms is kept by the compiler.
+The authored slide becomes offsets along the fingers, half of it for each hand and in opposite ways. That splits the author's own distance between two frames. The contact between the palms is kept by the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

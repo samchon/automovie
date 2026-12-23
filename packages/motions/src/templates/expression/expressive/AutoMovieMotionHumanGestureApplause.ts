@@ -15,7 +15,6 @@ import { handGesture } from "../../../internal/gesture/handGesture";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
 import { handPlace } from "../../../internal/gesture/handPlace";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
-import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
@@ -124,9 +123,10 @@ export namespace AutoMovieMotionHumanGestureApplause {
       { side: under, fingers: "saluteFlat", at: places.waits, to: places.struck },
       {
         side: striking, fingers: "saluteFlat", at: places.opens, touchTo: true, events: "clap",
-        // The striking fingers lie slantwise over the struck ones, forward of them.
+        // The place the struck palm is brought to, which neither hand moves. The striking
+        // fingers lie slantwise over the struck ones, forward of them.
         to: {
-          type: "proportional", of: { type: "site", site: sided("palm", under) }, axes: "of",
+          type: "proportional", of: handPlace(under, places.struck), axes: "of",
           facing: { y: { x: 0, y: 1, z: 0 }, z: { x: under === "left" ? -0.35 : 0.35, y: 0, z: 1 } },
         },
       },
@@ -303,13 +303,12 @@ export namespace AutoMovieMotionHumanGestureApplause {
     const { form, over, slide, repeat } = props;
     const under: AutoMovieHumanSide = other(over);
     const middle: IAutoMovieMotionFrameTarget = handPlace(under, RUBBED[form]);
-    const palm: IAutoMovieMotionFrameTarget = { type: "site", site: sided("palm", under) };
-    // The lower hand gives half of the slide, so the upper one moves the other half the other way.
+    // Each hand goes half of the slide to either side of the middle, one against the other.
     return handGesture("rubHands", props, [
       { side: under, fingers: "saluteFlat", at: along(middle, slide / 2), to: along(middle, -slide / 2) },
       {
         side: over, fingers: "saluteFlat", touch: true, touchTo: true,
-        at: along(palm, -slide), to: along(palm, slide),
+        at: along(middle, -slide / 2), to: along(middle, slide / 2),
       },
     ], repeat);
   }

@@ -66,7 +66,7 @@ The step is the author's number of thigh lengths, negated because it goes behind
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `stretch-calf` asks for a foot that leaves the floor, lands at least 40 cm behind and returns to its place, for both feet down in the pose, a straight rear knee and a front one at its authored angle, and three seconds of holding. How far the ankle is stretched and how far the body inclines is not judged. It has never been played.
+The case `stretch-calf` asks for a foot that leaves the floor, lands at least 40 cm behind and returns to its place, for both feet down in the pose, a straight rear knee and a front one at its authored angle, and three seconds of holding. How far the ankle is stretched and how far the body inclines is not judged. It was refused when it was last tried: the front hip, whose angle the pose leaves open, was held as it was entered, and the front ankle then went past its range.
 
 # src/templates/activity/exercise/AutoMovieMotionHumanStretching.ts#AutoMovieMotionHumanStretching.trianglePose
 
@@ -76,7 +76,7 @@ One long stance on `Base.support` opens the pelvis over two straight legs, `Trun
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Stride, turned foot and lean are the author's. The template fixes level arms, straight elbows and knees and a pelvis turned by a right angle, since those are the pose, and gives the lean the direction of the facing.
+Stride, turned foot and lean are the author's. Where the sole stands once the foot has turned is declared as that sole turned about its own heel. The template fixes level arms, straight elbows and knees and a pelvis turned by a right angle, since those are the pose, and gives the lean the direction of the facing.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -90,7 +90,7 @@ A `Base.support` that stands on one foot bends the free leg, and `Reach.arm` wit
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The author gives the bend of the knee and the point of the foot as shares of the performer's own range and the hip in degrees. The hand's place is a named region of the performer's own foot, so where that foot ends up is left to the compiler.
+The author gives the bend of the knee and the point of the foot as shares of the performer's own range and the hip in degrees. The hand's place is a named region of the performer's own foot with the fingers across it, so where that foot ends up is left to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
