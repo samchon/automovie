@@ -1,9 +1,10 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { readHolders } from "../internal/staged-motion/readHolders";
 
 /** Tell which relation gives each body its place. */
 export namespace AutoMovieKinematicsHolderReading {
@@ -52,9 +53,6 @@ export namespace AutoMovieKinematicsHolderReading {
    * phase.
    */
   export function read(props: IProps): IAutoMovieStagingResult<readonly IHeld[]> {
-    // @todo Go through the relations of each phase from what is fixed outward and
-    // note who leads whom. A held body then keeps its place in its holder at every
-    // second between two solved ones.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsHolderReading.read", props);
+    return { success: true, value: readHolders(props.staging, props.schedule) };
   }
 }
