@@ -1,4 +1,4 @@
-import type { IKWeighting } from "./prepareKWeighting";
+import type { IKWeighting } from "./IKWeighting";
 
 /*
  * Running BS.1770 integration state of one loudness meter: K-weighting filter

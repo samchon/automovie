@@ -24,25 +24,6 @@
  * IN THE SOFTWARE.
  */
 
-/** The articulatory features that decide a mouth shape, in the table's order. */
-export const IPA_FEATURE_NAMES = [
-  "syl",
-  "son",
-  "cons",
-  "cont",
-  "strid",
-  "lat",
-  "nas",
-  "ant",
-  "cor",
-  "lab",
-  "hi",
-  "lo",
-  "back",
-  "round",
-  "tense",
-] as const;
-
 /**
  * Every base sound of the International Phonetic Alphabet with its articulatory
  * features: `+` present, `-` absent, `0` not applicable. Mortensen et al.,

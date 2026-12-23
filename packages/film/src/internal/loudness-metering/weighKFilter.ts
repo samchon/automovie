@@ -1,4 +1,4 @@
-import type { IKWeighting } from "./prepareKWeighting";
+import type { IKWeighting } from "./IKWeighting";
 
 /*
  * Run one sample of one channel through both K-weighting stages, in direct form

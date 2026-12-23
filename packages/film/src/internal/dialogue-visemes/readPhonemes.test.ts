@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { IPA_FEATURES, IPA_FEATURE_NAMES } from "./IPA_FEATURES";
+import { IPA_FEATURES } from "./IPA_FEATURES";
+import { IPA_FEATURE_NAMES } from "./IPA_FEATURE_NAMES";
 import { readPhonemes } from "./readPhonemes";
 
 /** Each sound with its mouth shape, such as "m:PP a:aa". */

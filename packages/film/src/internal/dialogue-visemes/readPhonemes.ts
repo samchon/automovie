@@ -1,6 +1,7 @@
 import type { AutoMovieViseme, IAutoMovieProductionViseme } from "@automovie/interface";
 
-import { IPA_FEATURE_NAMES, IPA_FEATURES } from "./IPA_FEATURES";
+import { IPA_FEATURES } from "./IPA_FEATURES";
+import { IPA_FEATURE_NAMES } from "./IPA_FEATURE_NAMES";
 
 /** Letters that stand for a sound of the table, with the older ligatures. */
 const SPELLINGS: ReadonlyMap<string, string> = new Map([
