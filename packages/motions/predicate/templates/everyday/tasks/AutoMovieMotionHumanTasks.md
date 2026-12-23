@@ -10,7 +10,9 @@ The arm, the sway, the supporting hand and both lengths are parameters. An arm t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `care-hold-infant` asks for `held` before the end. It does not ask for the head in the crook of the elbow or for the other palm on the back. The capture case of `householdPlacementCases.ts` shows it after a pick-up.
+The case `care-hold-infant` asks for `held` before the end. It does not ask for the head in the crook of the elbow or for the other palm on the back.
+
+- satisfied: false
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.cprCompressionsAndRescue
 
@@ -52,7 +54,9 @@ The brush, the path, the surface and the seconds are parameters. A next stroke m
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case of `householdWorkCases.ts` shows it once its brush is supplied. A case has to ask for the bristles on the surface along the path.
+The case `task-paint-stroke` asks for the tip of the brush at both ends of the path, on the straight way between them for the stated seconds, and for the grip.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.hoeBed
 
@@ -66,7 +70,9 @@ The four points and the three lengths are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case of `householdWorkCases.ts` shows it once its hoe is supplied. A case has to ask for the blade at the soil from `bite` to `pullEnd` and clear of it at `lifted`.
+The case `task-hoe-bed` asks for the blade at the raised place, at `bite`, at `pullEnd` and at `lifted`, and on the straight way between them, which runs in the soil only from `bite` to `pullEnd`.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.setBrick
 
@@ -80,7 +86,9 @@ The brick, the hand, the course, the last way, the withdrawal and the lengths ar
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case of `householdPlacementCases.ts` shows it. A case has to ask for the brick square on the course from `bedded` and for custody that passes to it at `released`.
+The case `task-set-brick` asks for the bed of the brick on its course and flat from `bedded` to the end, for a brick that comes down on it, for the hand on it until `bedded` and clear of it at the end.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.carryWorkLoad
 
@@ -94,7 +102,9 @@ Both poses of the load, the grips, the route or the seconds and the settling are
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case of `householdWorkCases.ts` shows it, and the test beside the file asks that two carriers keep their own grips on one load.
+The case `task-carry-plank` asks two people for their own grips, for the plank level throughout, for the stated way of the load and of both, and for a plank that stays from `carried`.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.workUnderCar
 
@@ -108,7 +118,9 @@ The side, the frame of the contact and the lengths are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case shows it, and the test beside the file asks for a back that stays supported while only the free arm works.
+The case `task-work-under-car` asks someone on their back for the palm up against its place from `contact` to `withdraw`, for the arm back where it was and for the lying end.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.wrapBandage
 
@@ -122,7 +134,9 @@ The roll, the path in the frame of the limb and the seconds are parameters.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case of `householdWorkCases.ts` shows it once its roll is supplied. A case has to ask for a roll that goes round the limb without entering it.
+The case `task-wrap-bandage` asks for the mouth of the roll at both ends of its way round the limb, over the limb in the middle of it, and never nearer to its axis than the way allows.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.sewStitch
 
@@ -136,7 +150,9 @@ The five places, the four lengths and the digits are parameters. Without keys of
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case shows it once its needle is supplied. A case has to ask for the point through both holes at `pierced` and `emerged`. The thread is not moved.
+The case `task-sew-stitch` asks for the point at every stated place at its event and on the straight way between them. The keys of the fingers are given and not judged. The thread is not moved.
+
+- satisfied: false
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.knitStitch
 
@@ -150,7 +166,9 @@ The five places, the four lengths and the digits are parameters. The resting nee
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case shows it once its needles are supplied. A case has to ask for the point at each place in the frame of the resting needle. The yarn is not moved.
+The case `task-knit-stitch` asks for the working point at every place about the tip of the resting needle, which the other hand keeps where it is. The keys of the fingers are given and not judged. The yarn is not moved.
+
+- satisfied: false
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.cprReach
 
@@ -164,7 +182,9 @@ Both frames and both lengths are parameters. The template allows each reach to l
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case shows it once its kneel is supplied, and the test beside the file asks for both palms from the supported kneel.
+The case `task-cpr-reach` asks from the kneel for both palms down, one on the other, from `handsPlaced` to the end.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.cprChestResponse
 

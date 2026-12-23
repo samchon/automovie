@@ -66,7 +66,9 @@ The effector, the target, the angle and the lengths are parameters. The body lea
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. The capture case `everyday-stance` shows it without a verdict on it, and the test beside the file asks for both feet, the bearing window and the standing exit. A case has to ask for the back or the forearm on the target from `contact` to `release`.
+The cases `everyday-lean-back` and `everyday-lean-forearm` ask for the back or the forearm bearing from `contact` to `release` for the stated seconds and not before, for the neck over that side of the hips, for both feet where they stood and for the stand at the end.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.brace
 
@@ -80,7 +82,9 @@ The kind, what is anticipated and both lengths are parameters. The set stance is
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. The capture case of `everydayBraceCase.ts` shows it. A feature case has to ask for a stance widened toward the force at `set`.
+The case `standing-brace-push` asks for `set` after the stated seconds, for the feet apart along the push and across it, for lower hips, for the mass between the feet and for both palms before the breast until the end.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.pointAt
 
@@ -122,7 +126,9 @@ The screen, both ends as fractions of it, the hand and the three lengths are par
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. The capture case `everyday-stance` shows it without a verdict, and the test beside the file asks for the four instants around the stroke. A case has to ask for the index tip on the glass from `touchIn` to `touchOut`.
+The cases `everyday-swipe-right` and `everyday-swipe-left` ask for the pad of the index on the start of the stroke at `touchIn` and on its end at `touchOut`, on the glass between them for the stated seconds, and for the hand back where it was at `withdrawn`.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.typeText
 
@@ -136,7 +142,9 @@ The text, the keyboard and the pace go to the primitive. The compiler times the 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case of `everydayTypeCases.ts` shows it, and the test beside the file asks for one operand that gives both the hands and the clock. A case has to ask for each key pressed in the order of the text.
+The cases `everyday-type-standing` and `everyday-type-seated` ask for every key of a line in the order of the text, each struck by the finger that owns it and 2 to 4 mm below its cap. No case asks for the pause after a key.
+
+- satisfied: false
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanEveryday.ts#AutoMovieMotionHumanEveryday.headTilt
 

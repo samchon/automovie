@@ -10,7 +10,9 @@ The kind, the knee, the posture, the lengths and the balance are parameters. An 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays this name. A capture case of `everydayActionCases.ts` shows it once its input is supplied, and the test beside the file asks for its support, hold and exit. The `kneel-*` cases measure the same operation.
+The cases `standing-take-a-knee-right` and `standing-take-a-knee-left` ask for the step before the knee, for the shank on the floor beside a foot that never moved, for the trunk over it and for the stated hold. No case takes both knees by this name, or judges a stated posture or balance.
+
+- satisfied: false
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions.ts#AutoMovieMotionHumanStandingTransitions.kneelBriefly
 
@@ -38,7 +40,9 @@ The knee, the posture, the lengths and the balance are parameters. The kind is w
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays this name. Capture cases of `everydayActionCases.ts` and `householdWorkCases.ts` show it once their input is supplied. The case `kneel-sitBack` asks for the bent knee of the same operation.
+The case `standing-kneel-sit` asks for one knee and then the other on the floor and for the hips behind and down on the heels from `seatOnHeels`. No case judges a stated posture, free hands or a balance by this name.
+
+- satisfied: false
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions.ts#AutoMovieMotionHumanStandingTransitions.squatSit
 
@@ -66,7 +70,9 @@ What is anticipated and both lengths are parameters. The kind is what the name s
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case shows it once its input is supplied, and the tests beside the file ask for a fixed front ankle, for a rear foot set back in leg lengths and for the return during both phases.
+The case `standing-brace-impact` asks for `set` after the stated seconds, for the feet apart along the blow and across it, for lower hips, for the mass between the feet and for both palms before the breast until the end.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions.ts#AutoMovieMotionHumanStandingTransitions.stepOver
 
@@ -80,4 +86,6 @@ The obstacle, the lead, the five intervals and the manner are parameters. The ne
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. The tests beside the file ask for each lead over a fixed kerb while the other foot bears, and for a walk or a stand refused before the second landing and admitted at it. A case has to ask for the clearance of both feet over the obstacle.
+The cases `standing-step-over-right` and `standing-step-over-left` ask for the four instants in order, for heel, ball and toe of each foot above the kerb on the way over and beyond it at the landing, for one foot that bears meanwhile and for both beside each other at the end. The tests beside the file refuse a walk or a stand before the second landing. No case lands on another level, and none states a manner.
+
+- satisfied: false

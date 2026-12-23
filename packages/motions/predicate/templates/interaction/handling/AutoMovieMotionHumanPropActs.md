@@ -24,4 +24,6 @@ The load, the force, the way, the steps and the lengths are parameters, and `FOR
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. The capture cases of `pushPullCases.ts` show it, and the tests beside the file ask for a press that keeps the feet and for a pull on a backward route. A case has to ask for a load that moves with the hands.
+The cases `push-pull-push`, `push-pull-pull` and `push-pull-drag` ask for a sled that goes the stated way as far as the body, for both hands on its posts meanwhile and off them at the end. `push-pull-press` asks for open palms on the posts for the stated seconds, and for a sled and feet that stay. All four ask for a trunk that leans against the stated force, which the template does not declare. No case states a blend.
+
+- satisfied: false

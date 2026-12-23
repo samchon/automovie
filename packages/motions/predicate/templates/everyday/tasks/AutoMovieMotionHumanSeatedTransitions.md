@@ -24,7 +24,9 @@ Every parameter goes to the primitive, the footrests among them.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case of `everydayActionCases.ts` shows it on a stool, and the test beside the file asks for both feet from the floor onto the footrests. A case has to ask for a pelvis that keeps its place on a moving seat.
+The case `seated-mount-stool` asks for the seat from `seatContact` and for both feet off the floor and on the footrests from `seated`. No case moves the seat under the sitter, whose pelvis then has to keep its place on it.
+
+- satisfied: false
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.ts#AutoMovieMotionHumanSeatedTransitions.rise
 
@@ -38,7 +40,9 @@ The two instants, the total and the push are parameters. Without a push the hand
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `bed-wake-and-rise` ends with it and asks for the standing. The test beside the file asks for a seat released at `seatOff` and for standing at its instant. The push of the hands is not asked.
+The cases `seated-rise-thighs` and `seated-rise-armrests` ask for the seat until `seatOff`, for the stated instants, for hips that go up by most of a thigh, for the mass over the feet and for the stand. No case asks where the hands push.
+
+- satisfied: false
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.ts#AutoMovieMotionHumanSeatedTransitions.shift
 
@@ -52,7 +56,9 @@ The distance, the direction and the instants are parameters. An omitted instant 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case of `everydayPostureCases.ts` asks for hips that move by the distance within 5 mm, and the test beside the file asks for a lifted seat between the two instants.
+The cases `seated-shift-right` and `seated-shift-left` ask for hips that go along the seat by the stated length to the stated side, for a seat that bears at both ends and not between them, and for feet that stay.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.ts#AutoMovieMotionHumanSeatedTransitions.crossAnkleOverKnee
 
@@ -66,7 +72,9 @@ The side, the frame at the knee, the travel and the hold are parameters. The leg
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case of `everydayActionCases.ts` shows it, and the test beside the file asks for an ankle that rises to the knee and returns to its plant. A case has to ask for the shin on the knee during the hold.
+The case `seated-ankle-over-knee` asks for the ankle on top of the other knee from `ankleContact` to `ankleRelease` for the stated seconds, for the foot back where it stood at `footDown` and for a seat that bears throughout.
+
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions.ts#AutoMovieMotionHumanSeatedTransitions.seatedHeelBounce
 
@@ -80,4 +88,6 @@ The side, the count, the cadence and the angle are parameters. The first peak co
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A capture case of `everydayActionCases.ts` shows it, and the test beside the file asks for a ball that stays, a seat that does not lift and a still other foot. A case has to count the peaks of the heel.
+The case `seated-heel-bounce` counts the swings of the heel within the stated seconds, asks for its rise at the first peak and for a ball, a seat and another foot that stay.
+
+- satisfied: true

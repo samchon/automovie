@@ -74,6 +74,24 @@ export namespace captureFeatureCases {
     racket: ["sport-racket-*"],
     "team-ball": ["sport-ball-*", "court-*"],
     throw: ["throw-*", "catch-*"],
+    "everyday-approach": ["gait-approach", "gait-confront*"],
+    "everyday-look": ["gaze-look-*"],
+    "everyday-gesture": ["gesture-*"],
+    "everyday-rest": ["rest-*"],
+    "everyday-seat": ["seated-shift-*", "seated-rise-*"],
+    "everyday-bend": ["reach-low-*", "crouch-*"],
+    "everyday-step": ["standing-step-over-*"],
+    "everyday-brace": ["standing-brace-*"],
+    "everyday-type": ["everyday-type-*"],
+    "everyday-stance": ["everyday-swipe-*", "everyday-lean-*", "everyday-head-tilt-*", "everyday-shift-weight-*", "reach-point-at"],
+    "everyday-kneel": [
+      "standing-take-a-knee-*", "standing-kneel-sit", "kneel-*", "transition-kneel-briefly", "transition-squat-sit",
+    ],
+    "everyday-seated": ["seated-mount-stool", "seated-ankle-over-knee", "seated-heel-bounce"],
+    "everyday-conversation": ["talk-*"],
+    tool: ["tool-*", "utensil-*"],
+    household: ["household-*", "housework-*", "task-*", "care-*"],
+    "push-pull": ["push-pull-*"],
   } as const satisfies Readonly<Record<string, readonly string[]>>;
 
   /**

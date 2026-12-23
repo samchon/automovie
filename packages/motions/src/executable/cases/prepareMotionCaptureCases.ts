@@ -1,21 +1,13 @@
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { CAPTURE_BODIES } from "../internal/CAPTURE_BODIES";
 import { captureFeatureCases } from "./captureFeatureCases";
-import { refusedCapture } from "./refusedCapture";
 import { listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
 
 export namespace prepareMotionCaptureCases {
   /** Keep authored capture inputs distinct from similarly named feature cases. */
   export interface IStaging extends listMotionFeatureFamilies.IStaging {
-    everydayCapture?: Parameters<typeof import("./everydayCases").everydayCases>[4];
-    householdPlacement?: import("./householdPlacementCases").householdPlacementCases.Placements;
-    householdCapture?: Omit<import("./householdCases").householdCases.IStage, "placement">;
-    toolCapture?: Parameters<typeof import("./toolCases").toolCases>[2];
-    pushPullCapture?: Parameters<typeof import("./pushPullCases").pushPullCases>[2];
     climbCapture?: Parameters<typeof import("./climbCases").climbCases>[1];
     diversityCapture?: Parameters<typeof import("./motionDiversityCases").motionDiversityCases>[1];
-    crossing?: Parameters<typeof import("./everydayStepCases").everydayStepCases>[1];
-    lookTiming?: Parameters<typeof import("./everydayLookCases").everydayLookCases>[1];
     variation?: Parameters<typeof import("./variationCases").variationCases>[1];
   }
 }
@@ -50,58 +42,6 @@ export async function prepareMotionCaptureCases(
       return (await import("./standCases")).standCases();
     case "stand-sweep":
       return (await import("./standCases")).standCases(CAPTURE_BODIES, "stand-sweep");
-    case "everyday-approach":
-      return (await import("./everydayCases")).everydayCases("approach", undefined, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-look":
-      return (await import("./everydayLookCases")).everydayLookCases(undefined, stage?.lookTiming);
-    case "everyday-gesture":
-      return (await import("./everydayCases")).everydayCases("gesture", undefined, only, stage?.crossing, stage?.everydayCapture);
-    case "everyday-rest":
-      return (await import("./everydayCases")).everydayCases("rest", undefined, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-seat":
-      return (await import("./everydayCases")).everydayCases("seat", undefined, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-bend":
-      return (await import("./everydayCases")).everydayCases("bend", undefined, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-step":
-      return (await import("./everydayStepCases")).everydayStepCases(undefined, stage?.crossing);
-    case "everyday-brace":
-      return (await import("./everydayCases")).everydayCases("brace", undefined, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-type":
-      return (await import("./everydayCases")).everydayCases("type", undefined, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-approach-sweep":
-      return (await import("./everydayCases")).everydayCases("approach", CAPTURE_BODIES, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-look-sweep":
-      return (await import("./everydayLookCases")).everydayLookCases(CAPTURE_BODIES, stage?.lookTiming);
-    case "everyday-gesture-sweep":
-      return (await import("./everydayCases")).everydayCases("gesture", CAPTURE_BODIES, only, stage?.crossing, stage?.everydayCapture);
-    case "everyday-rest-sweep":
-      return (await import("./everydayCases")).everydayCases("rest", CAPTURE_BODIES, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-seat-sweep":
-      return (await import("./everydayCases")).everydayCases("seat", CAPTURE_BODIES, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-bend-sweep":
-      return (await import("./everydayCases")).everydayCases("bend", CAPTURE_BODIES, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-step-sweep":
-      return (await import("./everydayStepCases")).everydayStepCases(CAPTURE_BODIES, stage?.crossing);
-    case "everyday-brace-sweep":
-      return (await import("./everydayCases")).everydayCases("brace", CAPTURE_BODIES, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-type-sweep":
-      return (await import("./everydayCases")).everydayCases("type", CAPTURE_BODIES, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-stance":
-      return (await import("./everydayCases")).everydayCases("stance", undefined, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-kneel":
-      return (await import("./everydayCases")).everydayCases("kneel", undefined, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-seated":
-      return (await import("./everydayCases")).everydayCases("seated", undefined, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-conversation":
-      return (await import("./everydayCases")).everydayCases("conversation", undefined, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-stance-sweep":
-      return (await import("./everydayCases")).everydayCases("stance", CAPTURE_BODIES, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-kneel-sweep":
-      return (await import("./everydayCases")).everydayCases("kneel", CAPTURE_BODIES, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-seated-sweep":
-      return (await import("./everydayCases")).everydayCases("seated", CAPTURE_BODIES, undefined, stage?.crossing, stage?.everydayCapture);
-    case "everyday-conversation-sweep":
-      return (await import("./everydayCases")).everydayCases("conversation", CAPTURE_BODIES, undefined, stage?.crossing, stage?.everydayCapture);
     case "reaction":
       return (await import("./reactionCases")).reactionCases();
     case "reaction-sweep":
@@ -140,27 +80,6 @@ export async function prepareMotionCaptureCases(
       return (await import("./climbCases")).climbCases(undefined, stage?.climbCapture);
     case "climb-sweep":
       return (await import("./climbCases")).climbCases(CAPTURE_BODIES, stage?.climbCapture);
-    case "tool":
-      return (await import("./toolCases")).toolCases(undefined, only, stage?.toolCapture);
-    case "tool-sweep":
-      return (await import("./toolCases")).toolCases(CAPTURE_BODIES, only, stage?.toolCapture);
-    case "household":
-    case "household-sweep": {
-      const bodies = name === "household" ? undefined : CAPTURE_BODIES;
-      const { householdPlacementCases } = await import("./householdPlacementCases");
-      const placements = householdPlacementCases(bodies, only, stage?.householdPlacement);
-      const others = await import("./householdCases")
-        .then(({ householdCases }) => householdCases.other(bodies, only, stage?.householdCapture))
-        .catch((error: unknown) => [refusedCapture(`${name}-work-and-care`, error)]);
-      return (function* () {
-        yield* placements;
-        yield* others;
-      })();
-    }
-    case "push-pull":
-      return (await import("./pushPullCases")).pushPullCases(undefined, only, stage?.pushPullCapture);
-    case "push-pull-sweep":
-      return (await import("./pushPullCases")).pushPullCases(CAPTURE_BODIES, only, stage?.pushPullCapture);
     default:
       return undefined;
   }

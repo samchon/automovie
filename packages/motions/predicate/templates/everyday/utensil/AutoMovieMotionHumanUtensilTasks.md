@@ -150,7 +150,9 @@ The poses, the frame and the seconds are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No case plays this single stroke. The one-handed path is played by `housework-vacuum-way` through `cleanFloorAlongPath`.
+The case `task-vacuum-stroke` asks for the floor head out by the stated length at `forward` and back at `recovered`, on the floor throughout, with one hand on the handle and the other free.
+
+- satisfied: true
 
 # src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.cleanFloorAlongPath
 
