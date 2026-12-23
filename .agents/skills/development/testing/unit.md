@@ -18,7 +18,7 @@ Write no unit test for constants, lookup tables, presets, static switches, or tr
 
 Derive each expectation independently of the code under test, by hand, from a closed form, from an invariant or conservation law, or from a published reference. Compare a floating-point result with that expectation within a stated tolerance, never by deep equality. Compare two runs of the same calculation exactly.
 
-Choose cases on both sides of each decision that can fail. Use the smallest typed fixture that exposes it. Keep the assertion that catches each defect when reducing cost. Reserve host processes and GPU rendering for E2E tests, and full simulations for a separate in-package suite.
+Choose cases on both sides of each decision that can fail. Run code that reads a rig on rigs with contrasting proportions and joint hierarchies, such as a person, a horse and a machine. Use the smallest typed fixture that exposes a failure. Keep the assertion that catches each defect when reducing cost. Reserve host processes and GPU rendering for E2E tests, and full simulations for a separate in-package suite.
 
 For a [ported algorithm](../convention.md#algorithms), cover the cases in the upstream tests that its contract admits.
 

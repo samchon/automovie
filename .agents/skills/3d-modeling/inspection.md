@@ -1,6 +1,6 @@
 # Inspecting a form
 
-Inspect a form under [visual debugging](../visual-debugging/SKILL.md) with the checks below.
+Capture a form under [capture](../visual-debugging/capture.md) and inspect it with the checks below.
 
 ## Measures
 
