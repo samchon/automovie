@@ -4,7 +4,7 @@ import {
   AutoMovieArchetypeHorse,
   AutoMovieArchetypeOx,
 } from "@automovie/archetypes";
-import { GALLERY_GAITS, playgroundLeggedMove } from "@automovie/gallery/compute";
+import { GALLERY_GAITS, slowestPace } from "@automovie/gallery/compute";
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionLeggedFigure,
@@ -89,8 +89,8 @@ function horseModel(id: string = "horse", kind: keyof typeof HORSE_SPECS = "hors
 
 function horseWalk(id: string = "horse", kind: keyof typeof HORSE_SPECS = "horse", length: number = 12) {
   const model = horseModel(id, kind);
-  const table = playgroundLeggedMove.gaitTable(GALLERY_GAITS.equine);
-  const speed: number = table.gaits.walk!.rows[0]!.speed;
+  const table = GALLERY_GAITS.equine;
+  const speed: number = slowestPace(table, HORSE_SPECS[kind].withersHeight);
   const route: IAutoMovieMotionTrajectory.ITrajectory = {
     start: { x: 0, z: 0, heading: 0 },
     legs: [{ kind: "straight", length }],
@@ -375,27 +375,8 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
   // Multi-gait equine table
   "AutoMovieMotionEquineGait.gaits": () => {
     const horse = horseWalk("horse", "horse", 10);
-    const pose = {
-      bob: 0,
-      nod: { range: 0, timing: "support" as const },
-      lift: { fore: 0.04, hind: 0.04 },
-      fold: { fore: 45, hind: 30 },
-    };
-    const table = AutoMovieMotionEquineGait.gaits({
-      reference: 1.6,
-      scaling: "absolute",
-      follow: { fore: 0.3, hind: 0.3 },
-      hysteresis: 0.1,
-      pose: { walk: pose, trot: pose, canter: pose, gallop: pose },
-      gallopHind: 0.42,
-      changes: {
-        trot: { type: "speed", speed: 2.5 },
-        canter: { type: "speed", speed: 5 },
-        gallop: { type: "speed", speed: 6.5 },
-      },
-    });
     return posed(
-      AutoMovieMotionLegged.move({ ...horse.subject, table, trajectory: horse.route }),
+      AutoMovieMotionLegged.move({ ...horse.subject, trajectory: horse.route }),
       [horse.model],
     );
   },
@@ -433,8 +414,8 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
       tempo: 0,
       location: profileEntityLocation,
     });
-    const cowTable = playgroundLeggedMove.gaitTable(GALLERY_GAITS.ox);
-    const cowSpeed: number = cowTable.gaits.walk!.rows[0]!.speed;
+    const cowTable = GALLERY_GAITS.ox;
+    const cowSpeed: number = slowestPace(cowTable);
     const cow: IAutoMovieMotionMovementLegged = AutoMovieMotionLegged.move({
       table: cowTable,
       model: modelRef("cow", "model"),
@@ -668,8 +649,8 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
       { ...AutoMovieArchetypeDog.REFERENCE, id: "dog", tempo: 0, location: profileEntityLocation },
       1,
     );
-    const table = playgroundLeggedMove.gaitTable(GALLERY_GAITS.dog);
-    const speed: number = table.gaits.walk!.rows[0]!.speed;
+    const table = GALLERY_GAITS.dog;
+    const speed: number = slowestPace(table);
     return posed(
       AutoMovieMotionLegged.move({
         model: modelRef("dog", "model"),

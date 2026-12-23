@@ -11,5 +11,6 @@ export * from "./playground/package/PlaygroundObjects";
 export * from "./playground/package/PlaygroundPerformance";
 export * from "./playground/package/playgroundLeggedMove";
 export * from "./playground/package/playgroundVehicleTrajectory";
+export * from "./playground/package/slowestPace";
 export * from "./scenes/package/SceneStatus";
 export * from "./takes/package/TakeCompute";

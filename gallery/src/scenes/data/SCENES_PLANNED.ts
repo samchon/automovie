@@ -1,4 +1,5 @@
 import { GALLERY_GAITS } from "../../playground/data/GALLERY_GAITS";
+import { slowestPace } from "../../playground/package/slowestPace";
 import {
   AutoMovieArchetypeDoor,
   type AutoMovieArchetypeDoubleScull,
@@ -57,8 +58,9 @@ const {
   site,
 }: typeof SceneBuild = SceneBuild;
 
-/** The stock ox's one measured walking speed in m/s (Catavitello et al., 2018, Table 1). */
-const OX_WALK: number = 0.71;
+/** The one speed in m/s at which the walk of each animal was measured. */
+const OX_WALK: number = slowestPace(GALLERY_GAITS.ox);
+const DOG_WALK: number = slowestPace(GALLERY_GAITS.dog);
 
 /** The film second the shot rings out in the square. */
 const SHOT: number = 4;
@@ -710,7 +712,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
         }),
         gait: GALLERY_GAITS.dog,
         trajectory: {
-          cruise: 0.78, startSpeed: 0.78, endSpeed: 0.78,
+          cruise: DOG_WALK, startSpeed: DOG_WALK, endSpeed: DOG_WALK,
           legs: [{ kind: "straight", length: 2.35 }],
         },
       },

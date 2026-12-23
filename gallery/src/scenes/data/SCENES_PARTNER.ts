@@ -65,7 +65,7 @@ const CHARGE_START: number = 2;
 const CHARGE_BOUND: number = 60;
 
 /** The squadron's speeds at the walk, trot, canter and gallop, m/s. */
-const CHARGE_SPEEDS = { walk: 1.6, trot: 3.4, canter: 5.5, gallop: 8 } as const;
+const CHARGE_SPEEDS = { walk: 1.6, trot: 3.4, canter: 6, gallop: 8 } as const;
 
 /** How fast the squadron gains and loses speed, m/s². */
 const CHARGE_ACCELERATION: number = 1.2;

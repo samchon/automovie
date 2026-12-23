@@ -1,4 +1,5 @@
 import { GALLERY_GAITS } from "../../playground/data/GALLERY_GAITS";
+import { slowestPace } from "../../playground/package/slowestPace";
 import type { ISailLawName } from "../../playground/package/playgroundSail";
 import type {
   IAutoMovieQuaternion,
@@ -55,8 +56,8 @@ const STEM = { length: 0.36, radius: 0.003, tip: 0.003, stiffness: 1e7, density:
 const ORBIT = { semiMajor: 20, eccentricity: 0, inclination: 0, node: 0, periapsis: 0, anomaly: 0 };
 const MU: number = 160;
 const DOG = { mass: 22 };
-/** Ox walking speed in m/s, Catavitello et al. (2018), Table 1. */
-const OX_WALK: number = 0.71;
+/** The one speed in m/s at which the walk of the oxen was measured. */
+const OX_WALK: number = slowestPace(GALLERY_GAITS.ox);
 const RAIL_LENGTH: number = 75 * 0.3048;
 const RAIL_PATH = { points: [{ x: 0, y: 0, z: -55 }, { x: 0, y: 0, z: -5 }, { x: 15, y: 0, z: 45 }] };
 const ROAD: IAutoMovieMotionTrajectory.ITrajectory = {

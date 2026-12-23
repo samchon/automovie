@@ -5,6 +5,7 @@ import {
   AutoMovieArchetypeEquine,
   AutoMovieArchetypeHorse,
 } from "@automovie/archetypes";
+import { GALLERY_GAITS } from "@automovie/gallery/compute";
 import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionMovement,
@@ -13,13 +14,11 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionCrab,
-  AutoMovieMotionEquineGait,
   AutoMovieMotionFish,
   AutoMovieMotionFrog,
   AutoMovieMotionInvertebrate,
   AutoMovieMotionJellyfish,
   AutoMovieMotionLegged,
-  AutoMovieMotionQuadrupedGait,
   AutoMovieMotionSnake,
   AutoMovieMotionSquid,
   AutoMovieMotionVehicle,
@@ -47,19 +46,6 @@ const tetrapod: AutoMovieMotionInvertebrate.ITetrapod = {
   ...window,
   pairs: [...tripod.pairs, { left: "L4", right: "R4" }],
 };
-
-const HORSE_WALK_TABLE: AutoMovieMotionQuadrupedGait.ITable =
-  AutoMovieMotionQuadrupedGait.walk({
-    reference: 1.6,
-    scaling: "absolute",
-    rows: AutoMovieMotionEquineGait.WALK,
-    phases: { leftFore: 0, rightFore: 0.5, leftHind: 0.75, rightHind: 0.25 },
-    bob: 0,
-    nod: { range: 0, timing: "support" },
-    lift: { fore: 0.04, hind: 0.04 },
-    fold: { fore: 45, hind: 30 },
-    follow: { fore: 0.3, hind: 0.3 },
-  });
 
 /** Read both phase and stance data for a consumer scheduling foot contacts. */
 function stride(
@@ -194,7 +180,7 @@ function hoof(): IProfileEntityPlan {
     1,
   );
   const movement = AutoMovieMotionLegged.move({
-    table: HORSE_WALK_TABLE,
+    table: GALLERY_GAITS.equine,
     model: modelRef("horse", "model"),
     ground,
     trajectory: straight(),
@@ -379,9 +365,9 @@ export const animalFixtures: Record<string, ProfileEntityFactory> = {
   "AutoMovieMotionLegged.plan": () =>
     stride(
       AutoMovieMotionLegged.plan({
-        table: HORSE_WALK_TABLE,
+        table: GALLERY_GAITS.equine,
         trajectory: straight(),
-        body: { withers: HORSE_WALK_TABLE.reference, hip: 0.85, mass: 400 },
+        body: { withers: GALLERY_GAITS.equine.reference, hip: 0.85, mass: 400 },
       }),
     ),
   "AutoMovieMotionVehicle.imprint": tyres,

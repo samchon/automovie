@@ -10,11 +10,11 @@ import { sceneFrame } from "./sceneFrame";
 const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
 
 /** Steady chariot advance while the archer shoots from the moving deck. */
-const TROT: number = 1.6;
+const WALK: number = 1.6;
 const RUN: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = {
   at: 0.5,
   startSpeed: 0,
-  cruise: TROT,
+  cruise: WALK,
   acceleration: 1.0,
   deceleration: 1.0,
   legs: [{ kind: "straight", length: 13 }],

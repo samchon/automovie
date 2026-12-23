@@ -1,5 +1,4 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieCompilerEntityDraw,
@@ -10,11 +9,7 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionEntityPlan,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionEquineGait,
-  AutoMovieMotionLegged,
-  AutoMovieMotionQuadrupedGait,
-} from "@automovie/motions";
+import { AutoMovieMotionLegged, type AutoMovieMotionQuadrupedGait } from "@automovie/motions";
 
 import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
@@ -26,7 +21,7 @@ import { playMovement } from "./playMovement";
  * (`AutoMovieMotionLegged.move`) over the supplied animal.
  *
  * The compiler plans the trajectory and the
- * table of the animal's kind times its footfalls at its withers height, hip
+ * placed animal's gait table times its footfalls at its withers height, hip
  * height and mass, so a trajectory its gaits cannot cover is refused before
  * the take plays. Each film second reads the plan's root as the animal's
  * placement and draws the animal at the plan's pose through
@@ -38,14 +33,14 @@ import { playMovement } from "./playMovement";
  * @param animal The quadruped archetype at rest.
  * @param trajectory The trajectory its root follows.
  * @param subject The placed animal's identity in the composition.
- * @param gait The staged animal clock.
+ * @param gait The gaits the scene gives the animal.
  * @returns The prepared ride or the trajectory or gait findings.
  */
 export function playgroundLeggedMove(
   animal: ArchetypeRegistry.Model,
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   subject: string,
-  gait: IPlaygroundComposition.Gait,
+  gait: AutoMovieMotionQuadrupedGait.ITable,
   compiler?: AutoMovieCompiler,
 ): IAutoMovieResult<ArchetypeRegistry.IRide, IAutoMovieError, null> {
   const result = playgroundLeggedMove.prepare(animal, trajectory, subject, gait, compiler);
@@ -94,53 +89,14 @@ export namespace playgroundLeggedMove {
     draw: IAutoMovieCompilerEntityDraw.IReader;
   }
 
-  /** Build a gait from the staged clock and footfall phases. */
-  export function gaitTable(gait: IPlaygroundComposition.Gait): AutoMovieMotionQuadrupedGait.ITable {
-    const pose: AutoMovieMotionEquineGait.IGaitPose = {
-      bob: 0,
-      nod: { range: 0, timing: "support" },
-      lift: { fore: 0.04, hind: 0.04 },
-      fold: { fore: 45, hind: 30 },
-    };
-    const follow = { fore: 0.3, hind: 0.3 } as const;
-    if (gait.type === "equine")
-      return AutoMovieMotionEquineGait.gaits({
-        reference: gait.reference,
-        scaling: "absolute",
-        hysteresis: 0,
-        follow,
-        pose: { walk: pose, trot: pose, canter: pose, gallop: pose },
-        gallopHind: 0.42,
-        changes: {
-          trot: { type: "speed", speed: 2.5 },
-          canter: { type: "speed", speed: 5 },
-          gallop: { type: "speed", speed: 6.5 },
-        },
-      });
-    const lag = gait.lag;
-    return AutoMovieMotionQuadrupedGait.walk({
-      reference: gait.reference,
-      scaling: "absolute",
-      rows: AutoMovieMotionQuadrupedGait.WALK[gait.rows],
-      phases: {
-        leftFore: 0,
-        rightFore: 0.5,
-        leftHind: 1 - lag,
-        rightHind: 0.5 - lag,
-      },
-      ...pose,
-      follow,
-    });
-  }
-
   /** A solo walk and a draft team declare the same gait. */
   export function inputs(
-    gait: IPlaygroundComposition.Gait,
+    gait: AutoMovieMotionQuadrupedGait.ITable,
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
     subject: string,
   ): AutoMovieMotionLegged.IMove<string, string, AutoMovieQuadrupedLink> {
     return {
-      table: gaitTable(gait),
+      table: gait,
       model: playMovement.reference(subject),
       trajectory,
       ground: { type: "plane", height: 0 },
@@ -153,7 +109,7 @@ export namespace playgroundLeggedMove {
     animal: ArchetypeRegistry.Model,
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
     subject: string,
-    gait: IPlaygroundComposition.Gait,
+    gait: AutoMovieMotionQuadrupedGait.ITable,
     compiler?: AutoMovieCompiler,
   ): IAutoMovieResult<IPrepared, IAutoMovieError, null> {
     const owned = compiler === undefined;

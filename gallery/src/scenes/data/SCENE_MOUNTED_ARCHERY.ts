@@ -8,13 +8,16 @@ import { sceneFrame } from "./sceneFrame";
 
 const { act, object, person, staged }: typeof SceneBuild = SceneBuild;
 
+/** How far along the track the butt stands, in metres: abreast of the rider about when the arrow leaves. */
+const BUTT: number = 15;
+
 /** Aim line from the drawing eye to the archery butt broadside of the rider's canter track. */
 const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
   type: "aimed",
   at: { type: "link", link: "rightEye" },
   toward: {
     type: "world",
-    transform: { position: { x: 24, y: 1.5, z: 12 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    transform: { position: { x: 24, y: 1.5, z: BUTT }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   },
   // Aimed frames align +Z with the roll guide's +Z; rotate -90 deg about +X so +Z points world up (+Y).
   roll: {
@@ -29,10 +32,10 @@ const AIM_LINE: IAutoMovieMotionFrameTargetAimed = {
 /** Horse canter route starting once the seated rider holds the bow. */
 const CANTER_ROUTE: NonNullable<IPlaygroundComposition.IObject["trajectory"]> = {
   at: [{ of: "ma-bow", event: "end" }],
-  cruise: 1.8,
-  acceleration: 1.2,
-  deceleration: 1.2,
-  legs: [{ kind: "straight", length: 24 }],
+  cruise: 6,
+  acceleration: 2.5,
+  deceleration: 2.5,
+  legs: [{ kind: "straight", length: 42 }],
 };
 
 /**
@@ -181,6 +184,6 @@ export const SCENE_MOUNTED_ARCHERY: IScene = staged(
         },
       },
     },
-    { ...object("target", "createPell", undefined, 24, 12, -90, 0, { height: 1.83, diameter: 0.2, mass: 43 }), fixed: true },
+    { ...object("target", "createPell", undefined, 24, BUTT, -90, 0, { height: 1.83, diameter: 0.2, mass: 43 }), fixed: true },
   ] }),
 );

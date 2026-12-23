@@ -62,6 +62,7 @@ import {
   PlaygroundObjects,
   playgroundVehicleTrajectory,
   SceneStatus,
+  GALLERY_GAITS,
 } from "@automovie/gallery/compute";
 import { GalleryAddress } from "../../gallery/GalleryAddress";
 import { GalleryArchetype } from "../../gallery/package/GalleryArchetype";
@@ -1067,8 +1068,8 @@ function checkArchetypeAliasesWithCompiler(compiler: AutoMovieCompiler): void {
   assert(fitted.affordance("seated"));
 
   for (const [kind, speed, gait] of [
-    ["horse", 3.5, { type: "equine", reference: 1.6 }],
-    ["dog", 0.75, { type: "walk", rows: "dog", reference: 0.55, lag: 0.15 }],
+    ["horse", 3.5, GALLERY_GAITS.equine],
+    ["dog", 0.75, GALLERY_GAITS.dog],
   ] as const) {
     const request = {
       subject: "createQuadruped",
