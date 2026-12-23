@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieCompilerRegistry, IAutoMovieCompilerQueryContext, IAutoMovieCompilerSelection, IAutoMovieMotionPerformance, IAutoMovieScene, IAutoMovieShot,
+  IAutoMovieCompilerRegistry, IAutoMovieCompilerQueryContext, IAutoMovieCompilerSelection, IAutoMovieMotionPerformance, IAutoMovieMotionSpawn, IAutoMovieScene, IAutoMovieShot,
 } from "@automovie/interface";
 
 import type { IBinding } from "./IBinding";
@@ -39,25 +39,19 @@ export function projectShot(
   const performers: string[] = [];
   const props: string[] = [];
   const models: IBinding["models"][number][] = [];
-  for (const performer of source.field("performers")!.value) {
-    performers.push(performer.id);
-    if (performer.source.type !== "spawn") continue;
-    const use: typeof performer.source.subject = performer.source.subject;
-    if (use.type !== "reference" && use.type !== "model" && use.type !== "supplied-model") continue;
-    const target = use.type === "reference" ? use.target : use.type;
-    if (target === "model" || target === "supplied-model")
-      models.push({ id: performer.id, selection: findScope(context, target,
-        use, [...eachOwner(performance), { type: "performer", id: performer.id }]) });
+  // A placed performer takes its model from the environment. A prop may have none.
+  function select(type: "performer" | "prop", id: string,
+    use: IAutoMovieCompilerQueryContext.IData<IAutoMovieMotionSpawn["subject"]>): void {
+    const target: IBinding.Subject = use.type === "reference" ? use.target : use.type;
+    models.push({ id, selection: findScope(context, target, use, [...eachOwner(performance), { type, id }]) });
   }
-  for (const prop of source.field("props")?.value ?? []) {
-    props.push(prop.id);
-    const use: typeof prop.subject = prop.subject;
-    if (!use) continue;
-    if (use.type !== "reference" && use.type !== "model" && use.type !== "supplied-model") continue;
-    const target = use.type === "reference" ? use.target : use.type;
-    if (target === "model" || target === "supplied-model")
-      models.push({ id: prop.id, selection: findScope(context, target,
-        use, [...eachOwner(performance), { type: "prop", id: prop.id }]) });
+  for (const { id, source: origin } of source.field("performers")!.value) {
+    performers.push(id);
+    if (origin.type === "spawn") select("performer", id, origin.subject);
+  }
+  for (const { id, subject } of source.field("props")?.value ?? []) {
+    props.push(id);
+    if (subject) select("prop", id, subject);
   }
   return {
     selection, scene, sceneName: stage.field("name")!.value, performance, performers, props, models,

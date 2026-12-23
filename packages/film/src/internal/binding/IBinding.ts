@@ -1,4 +1,6 @@
-import type { IAutoMovieCompilerQueryContext, IAutoMovieCompilerSelection, IAutoMovieShot } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext, IAutoMovieCompilerSelection, IAutoMovieMotionSpawn, IAutoMovieShot,
+} from "@automovie/interface";
 
 import type { ISourceRange } from "../edit-clock/ISourceRange";
 
@@ -12,8 +14,13 @@ export interface IBinding {
   readonly props: readonly string[];
   readonly models: readonly {
     readonly id: string;
-    readonly selection: IAutoMovieCompilerSelection<"model" | "supplied-model">;
+    readonly selection: IAutoMovieCompilerSelection<IBinding.Subject>;
   }[];
   readonly shot: IAutoMovieCompilerQueryContext.IData<Omit<IAutoMovieShot, "scene">>;
   readonly range: ISourceRange;
+}
+
+export namespace IBinding {
+  /** Every family of declaration that a performance can spawn. */
+  export type Subject = Exclude<IAutoMovieMotionSpawn["subject"]["type"], "reference">;
 }
