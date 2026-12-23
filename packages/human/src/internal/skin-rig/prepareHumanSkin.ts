@@ -868,16 +868,23 @@ export function prepareHumanSkin(
   function prepareContact(): IHumanImplicitContact {
     const observe: ((part: string) => void) | undefined =
       options.onContactProgress;
-    return prepareHumanImplicitContact({
+    // How the work is watched and divided does not decide the contact.
+    type IInput = Omit<Parameters<typeof prepareHumanImplicitContact>[0], "divide" | "onProgress">;
+    const run = (input: IInput): IHumanImplicitContact =>
+      prepareHumanImplicitContact({
+        ...input,
+        divide: options.divide,
+        onProgress:
+          observe === undefined
+            ? undefined
+            : (part: string): void => {
+                const start: number = performance.now();
+                observe(part);
+                clock += performance.now() - start;
+              },
+      });
+    const input: IInput = {
       mesh: boundMesh,
-      onProgress:
-        observe === undefined
-          ? undefined
-          : (part: string): void => {
-              const start: number = performance.now();
-              observe(part);
-              clock += performance.now() - start;
-            },
       skeleton,
       restBones,
       jointAxes: rig.jointAxes,
@@ -885,8 +892,8 @@ export function prepareHumanSkin(
       coordinates: mesh.coordinates,
       owners: mesh.owners,
       lining: HUMAN_MOUTH_LINING_OWNERS,
-      divide: options.divide,
-    });
+    };
+    return options.keep === undefined ? run(input) : options.keep("contact", run, input);
   }
   const { face, articulation }: IHumanJawTargets =
     prepareHumanJawTargets({

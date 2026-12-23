@@ -19,6 +19,9 @@ export interface IPageArchivePreparationProps {
   /** The staging file the archive is written to. */
   output: string;
 
+  /** The folder that keeps results of the entry's stages. Without it none is kept. */
+  stages?: string;
+
   /** The production's esbuild, bundling the entry for the child. */
   esbuild: typeof Esbuild;
 

@@ -19,6 +19,7 @@ import { pipeline } from "node:stream/promises";
 
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
 import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 import type { IPageArchivePlugin } from "./IPageArchivePlugin";
@@ -86,6 +87,7 @@ export function createPageArchivePlugin(
         prepares: request.prepares,
         spec: request.spec,
         output: request.output,
+        stages: readProductionLayout(resolvedRoot).cache("skin-stages"),
         esbuild: resolved.esbuild,
         timeoutMs,
         signal,

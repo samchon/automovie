@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { describe, test } from "vitest";
+
+import { keepStageResults } from "./keepStageResults";
+
+describe("keepStageResults", (): void => {
+  /** Run a stage under a program and count the runs that were its own. */
+  function open(): {
+    ask: (program: string | undefined, input: unknown, answer?: unknown) => unknown;
+    runs: () => number;
+    folder: string;
+  } {
+    const folder: string = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-stages-")), "kept");
+    let runs: number = 0;
+    return {
+      folder,
+      runs: (): number => runs,
+      ask: (program, input, answer = "answer"): unknown =>
+        keepStageResults({ folder, programs: program === undefined ? {} : { bend: program } })(
+          "bend",
+          (): unknown => {
+            ++runs;
+            return answer;
+          },
+          input,
+        ),
+    };
+  }
+
+  test("answers the same program and input once", (): void => {
+    const { ask, runs, folder } = open();
+    try {
+      const answer = {
+        places: new Float64Array([1, -0, Number.NaN]),
+        names: new Map([["a", new Set([1])]]),
+        rows: [[0.1, 2], [undefined, null]],
+        error: undefined,
+      };
+      const input = { at: new Float32Array([1, 2]), owners: new Set(["a"]) };
+      assert.equal(ask("one", input, answer), answer);
+      assert.deepStrictEqual(ask("one", structuredClone(input), "another"), answer);
+      assert.equal(runs(), 1);
+      ask("two", input);
+      ask("one", { ...input, owners: new Set(["b"]) });
+      ask("one", { ...input, at: new Float32Array([1, 3]) });
+      assert.equal(runs(), 4);
+    } finally {
+      fs.rmSync(path.dirname(folder), { recursive: true });
+    }
+  });
+
+  test("runs a stage without a program, and one whose entry is damaged", (): void => {
+    const { ask, runs, folder } = open();
+    try {
+      ask(undefined, 1);
+      ask(undefined, 1);
+      assert.equal(runs(), 2);
+      assert.equal(fs.existsSync(folder), false);
+      ask("one", 1);
+      const [name] = fs.readdirSync(folder);
+      const bytes: Buffer = fs.readFileSync(path.join(folder, name!));
+      for (const damaged of [bytes.subarray(0, -1), bytes.subarray(0, 5), Buffer.concat([bytes.subarray(0, -1), Buffer.from([bytes.at(-1)! ^ 1])])]) {
+        const before: number = runs();
+        fs.writeFileSync(path.join(folder, name!), damaged);
+        assert.equal(ask("one", 1), "answer");
+        assert.equal(runs(), before + 1);
+        assert.equal(ask("one", 1), "answer");
+        assert.equal(runs(), before + 1);
+      }
+      assert.deepEqual(fs.readdirSync(folder), [name]);
+    } finally {
+      fs.rmSync(path.dirname(folder), { recursive: true });
+    }
+  });
+});

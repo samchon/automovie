@@ -4,6 +4,7 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { prepareHumanSkinSurface } from "../internal/model/prepareHumanSkinSurface";
 import { standDrawnHuman } from "../internal/rest-pose/drawn/standDrawnHuman";
+import type { IHumanStageKeeper } from "../internal/skin-rig/IHumanStageKeeper";
 import type { IHumanSkinSubStageProfile } from "../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../internal/skin-rig/IPrepareHumanSkinOptions";
 import { bindRegisteredHumanSkin } from "../internal/skin-rig/bindRegisteredHumanSkin";
@@ -26,11 +27,12 @@ import { measureHumanWeightSteps } from "./measureHumanWeightSteps";
  * stage and the steepest weight steps. `AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE`
  * adds the time of the shape, the surface, the bind and the encoding.
  *
- * @param host The threads of the cache host, for the work that `divided` lists.
+ * @param host The threads of the cache host, for the work that `divided` lists,
+ *   and its store of the stages in `prepareHumanSkinArchive.stages.ts`.
  */
 export function prepareHumanSkinArchive(
   input: unknown,
-  host?: { readonly divide?: IHumanWorkDivision },
+  host?: { readonly divide?: IHumanWorkDivision; readonly keep?: IHumanStageKeeper },
 ): { identity: string; archive: Uint8Array } {
   const spec: IHumanSkinPreparationSpec = input as IHumanSkinPreparationSpec;
   const { revision, skeletonId, parameters, drawn, piecesChord, jaw, contact, includeCoordinates } = spec;
@@ -60,11 +62,14 @@ export function prepareHumanSkinArchive(
     const stand = drawn ? standDrawnHuman(preparation.value.parameters, "human.skinPreparation") : undefined;
     if (stand && !stand.success)
       throw new Error(JSON.stringify(stand.errors), { cause: stand.errors });
-    const surface = prepareHumanSkinSurface({
+    const input: Parameters<typeof prepareHumanSkinSurface>[0] = {
       ...preparation.value,
       ...(stand && { skeleton: stand.value.skeleton, bind: stand.value.bind }),
       ...(jaw && { jaw }),
-    });
+    };
+    const surface = host?.keep
+      ? host.keep("surface", prepareHumanSkinSurface, input)
+      : prepareHumanSkinSurface(input);
     if (!surface.success)
       throw new Error(JSON.stringify(surface.errors), { cause: surface.errors });
     const constructed: number = performance.now();
@@ -78,6 +83,7 @@ export function prepareHumanSkinArchive(
         ...(skeletonId && { skeletonId }),
         ...observer,
         ...(host?.divide && { divide: host.divide }),
+        ...(host?.keep && { keep: host.keep }),
       },
     }, identity);
     const bound: number = performance.now();

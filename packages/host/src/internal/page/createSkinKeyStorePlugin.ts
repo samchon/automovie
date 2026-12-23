@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, readFile, readdir, rename, rm, stat, utimes } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat, utimes } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -8,6 +8,7 @@ import type { Plugin } from "vite";
 
 import { readErrorCode } from "../file/readErrorCode";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
+import { trimCacheFolder } from "./trimCacheFolder";
 
 /**
  * Keep the solved skin poses of `AutoMovieRenderSkinWorkers.browse` in the
@@ -81,30 +82,13 @@ export function createSkinKeyStorePlugin(root: string, port: number, limit: numb
       await rm(staged, { force: true });
     }
     end(res, 204);
-    held = held === undefined ? trim() : held.then((sum): number | Promise<number> => (sum + length > limit ? trim() : sum + length));
+    held =
+      held === undefined
+        ? trimCacheFolder(folder, limit)
+        : held.then((sum): number | Promise<number> =>
+            sum + length > limit ? trimCacheFolder(folder, limit) : sum + length,
+          );
     await held;
-  }
-
-  /** Drop the entries read longest ago, down to four fifths of the limit once it is passed. */
-  async function trim(): Promise<number> {
-    const files: { readonly file: string; readonly size: number; readonly at: number }[] = [];
-    for (const name of await readdir(folder)) {
-      const file: string = path.join(folder, name);
-      try {
-        const { size, mtimeMs } = await stat(file);
-        files.push({ file, size, at: mtimeMs });
-      } catch (error) {
-        if (readErrorCode(error) !== "ENOENT") throw error;
-      }
-    }
-    let sum: number = files.reduce((total, { size }): number => total + size, 0);
-    if (sum <= limit) return sum;
-    for (const { file, size } of files.sort((a, b): number => a.at - b.at)) {
-      if (sum <= 0.8 * limit) break;
-      await rm(file, { force: true });
-      sum -= size;
-    }
-    return sum;
   }
 }
 

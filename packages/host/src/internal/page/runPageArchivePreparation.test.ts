@@ -364,6 +364,50 @@ describe("runPageArchivePreparation", () => {
     });
   });
 
+  test("runs again only the stages whose code or input changed", async (): Promise<void> => {
+    await withRoot(async (root: string, output: string): Promise<void> => {
+      const put = (name: string, lines: readonly string[]): void => fs.writeFileSync(path.join(root, name), lines.join("\n"));
+      put("package.json", ['{ "name": "staged", "sideEffects": false }']);
+      put("measure.ts", ["export const measure = (sum: number): number => sum + 1;"]);
+      put("fold.ts", ["export const fold = (sum: number): number => 2 * sum;"]);
+      put("parts.ts", ['export * from "./measure";', 'export * from "./fold";']);
+      put("prepare.stages.ts", [
+        'import { fold, measure } from "./parts";',
+        "export const measured = ({ size }: { size: number }): number => measure(size);",
+        "export const folded = ({ size }: { size: number }): number => fold(size);",
+      ]);
+      put("prepare.ts", [
+        'import { folded, measured } from "./prepare.stages";',
+        "export function prepareStages(spec: { size: number; bend: number }, host: any): object {",
+        "  const ran: string[] = [];",
+        "  const run = (name: string, stage: (input: any) => number, size: number): number =>",
+        "    host.keep(name, (input: any): number => { ran.push(name); return stage(input); }, { size });",
+        '  const size: number = run("measured", measured, spec.size);',
+        '  const value: number = run("folded", folded, size + spec.bend);',
+        '  return { identity: "sha256:" + "c".repeat(64), archive: new TextEncoder().encode([...ran, value].join()) };',
+        "}",
+      ]);
+      const prepare = async (spec: { size: number; bend: number }): Promise<string> => {
+        const outcome: IPageArchiveOutcome = await runPageArchivePreparation({
+          root, entry: path.join(root, "prepare.ts"), prepares: "prepareStages", spec, output, esbuild, timeoutMs: 60_000,
+          stages: path.join(root, "stages"),
+          stderr: (): void => undefined,
+        });
+        assert.equal(outcome.success, true, JSON.stringify(outcome));
+        return fs.readFileSync(output, "utf8");
+      };
+      assert.equal(await prepare({ size: 1, bend: 0 }), "measured,folded,4");
+      assert.equal(await prepare({ size: 1, bend: 0 }), "4");
+      assert.equal(await prepare({ size: 1, bend: 1 }), "folded,6");
+      put("fold.ts", ["// Another law.", "export const fold = (sum: number): number => 3 * sum;"]);
+      assert.equal(await prepare({ size: 1, bend: 1 }), "folded,9");
+      put("measure.ts", ["// The same law in other words.", "export const measure = (sum: number): number =>", "  sum + 1;"]);
+      assert.equal(await prepare({ size: 1, bend: 1 }), "9");
+      put("measure.ts", ["export const measure = (sum: number): number => sum + 2;"]);
+      assert.equal(await prepare({ size: 1, bend: 1 }), "measured,folded,12");
+    });
+  });
+
   test("forwards multi-chunk large stage JSON intact and settles cleanly on truncated child telemetry", async (): Promise<void> => {
     await withRoot(async (root: string, output: string): Promise<void> => {
       const telemetryEntry: string = path.join(root, "telemetryEntry.ts");

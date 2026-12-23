@@ -8,6 +8,8 @@ import * as path from "node:path";
 import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import { abortedPageArchivePreparation } from "./abortedPageArchivePreparation";
+import { bundlePageArchivePreparation } from "./bundlePageArchivePreparation";
+import { trimCacheFolder } from "./trimCacheFolder";
 
 /**
  * Prepare one archive in a child process, outside the CLI host.
@@ -18,6 +20,9 @@ import { abortedPageArchivePreparation } from "./abortedPageArchivePreparation";
  * archive to the staging file before reporting its identity on stdout. A
  * failure inside the child — an error, a timeout or a missing report — leaves
  * the store untouched, so the browser falls back to its in-page preparation.
+ *
+ * With a folder for stages, a stage of the entry whose own code and input are
+ * those of an earlier preparation gives that result again.
  */
 export async function runPageArchivePreparation(
   props: IPageArchivePreparationProps,
@@ -38,24 +43,8 @@ export async function runPageArchivePreparation(
     text = cached;
   } else {
     try {
-      const result: import("esbuild").BuildResult<{ write: false }> =
-        await props.esbuild.build({
-          absWorkingDir: resolvedRoot,
-          stdin: {
-            contents: harnessSource(entryFile, props.prepares),
-            resolveDir: resolvedRoot,
-            loader: "ts",
-            sourcefile: "prepare-archive.ts",
-          },
-          bundle: true,
-          platform: "node",
-          format: "cjs",
-          target: "es2022",
-          write: false,
-          logLevel: "silent",
-        });
+      text = await bundlePageArchivePreparation(props.esbuild, resolvedRoot, entryFile, props.prepares, REPORT);
       if (props.signal?.aborted) return abortedPageArchivePreparation();
-      text = result.outputFiles[0]!.text;
       props.bundleCache?.set(cacheKey, text);
     } catch (error) {
       return { success: false, type: "build", message: messageOf(error) };
@@ -64,7 +53,9 @@ export async function runPageArchivePreparation(
   try {
     await writeFile(bundle, text);
     if (props.signal?.aborted) return abortedPageArchivePreparation();
-    return await run(props, bundle);
+    const outcome: IPageArchiveOutcome = await run(props, bundle);
+    if (props.stages !== undefined) await trimCacheFolder(props.stages, STAGE_BYTES);
+    return outcome;
   } finally {
     await rm(bundle, { force: true });
   }
@@ -85,6 +76,7 @@ async function run(
   const input: string = JSON.stringify({
     spec: props.spec,
     output: props.output,
+    stages: props.stages,
   });
   if (props.signal?.aborted) return abortedPageArchivePreparation();
   const child: ChildProcess = spawn(process.execPath, childArgs, {
@@ -213,33 +205,11 @@ function report(stdout: string): IPageArchiveOutcome {
   return { success: true, identity, bytes };
 }
 
-/**
- * Import the named preparation entry so esbuild reports a missing export.
- */
-function harnessSource(entry: string, prepares: string): string {
-  const specifier: string = JSON.stringify(entry.split(path.sep).join("/"));
-  const childRunner: string = JSON.stringify(
-    path.join(__dirname, "runPageArchiveChild").split(path.sep).join("/"),
-  );
-  return [
-    `import { ${prepares} as prepare } from ${specifier};`,
-    `import * as entry from ${specifier};`,
-    `import { runPageArchiveChild } from ${childRunner};`,
-    ``,
-    `runPageArchiveChild(prepare, "${REPORT}", entry.divided).catch(`,
-    `  (error: unknown): void => {`,
-    `    console.error(`,
-    `      error instanceof Error ? error.stack ?? error.message : String(error),`,
-    `    );`,
-    `    process.exitCode = 1;`,
-    `  },`,
-    `);`,
-    ``,
-  ].join("\n");
-}
-
 /** The sentinel prefixing the child's single machine-read stdout line. */
 const REPORT: string = "automovie.archive.prepare";
+
+/** Bytes of kept stage results. */
+const STAGE_BYTES: number = 1024 ** 3;
 
 /** The display text of any thrown value. */
 function messageOf(error: unknown): string {

@@ -2,7 +2,8 @@
  * Write plain data to bytes that differ whenever the data does.
  *
  * The bytes name each value's kind and length, keep the sign of zero, and list an
- * object's fields in their own order. They serve a digest and are never read back.
+ * object's fields, a map's entries and a set's members in their own order. They
+ * serve a digest and are never read back.
  */
 export function writePlainBytes(input: unknown): Uint8Array<ArrayBuffer> {
   let bytes: Uint8Array<ArrayBuffer> = new Uint8Array(1 << 16);
@@ -54,13 +55,16 @@ export function writePlainBytes(input: unknown): Uint8Array<ArrayBuffer> {
       }
       open(7, value.length, 0);
       for (const one of value) put(one);
-    } else if (typeof value === "object") {
-      const entries: [string, unknown][] = Object.entries(value);
+    } else if (value instanceof Map || value instanceof Set) {
+      open(value instanceof Map ? 9 : 10, value.size, 0);
+      for (const one of value) put(one);
+    } else if (Object.prototype.toString.call(value) === "[object Object]") {
+      const entries: [string, unknown][] = Object.entries(value as object);
       open(8, entries.length, 0);
       for (const [key, one] of entries) {
         put(key);
         put(one);
       }
-    } else throw new Error(`A ${typeof value} is no plain data.`);
+    } else throw new Error(`${Object.prototype.toString.call(value)} is no plain data.`);
   }
 }
