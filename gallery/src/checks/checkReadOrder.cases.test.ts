@@ -1,6 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { SCENES } from "../scenes/SCENES";
@@ -13,6 +14,10 @@ import { checkReadOrder } from "./checkReadOrder";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import type { compareReadOrders } from "./compareReadOrders";
 import { sceneChecks } from "./sceneChecks";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** A hinge that turns steadily and changes its segment at two seconds. */
 function hinge(seconds: number): IAutoMovieVector3 {
@@ -106,7 +111,7 @@ test("the scene verdict fails a performance whose sample depends on its last rea
     success: true,
     value: { scene, take: scene.takes[0]!, composition, performance, baked },
   };
-  assert.equal(sceneChecks.judge(job, result), "read-order \"read order\": no check in sceneChecks.CHECKS judged anything of this take");
+  assert.equal(sceneChecks.judge(compiler, job, result), "read-order \"read order\": no check in sceneChecks.CHECKS judged anything of this take");
 
   const originalRead = performance.read.bind(performance);
   /** The verdict on a reader whose sample is changed by the second it was read at before. */
@@ -124,7 +129,7 @@ test("the scene verdict fails a performance whose sample depends on its last rea
         },
       },
     });
-    return sceneChecks.judge(job, {
+    return sceneChecks.judge(compiler, job, {
       success: true,
       value: { scene, take: scene.takes[0]!, composition, performance: drifted, baked: shown },
     }) ?? "";

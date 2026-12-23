@@ -1,21 +1,26 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { checkPickupTakes } from "./checkPickupTakes";
 import { checkSceneTakes } from "./checkSceneTakes";
 import { checkWardrobeFootwear } from "./checkWardrobeFootwear";
 
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
+
 function play(index: number): checkSceneTakes.IPlayed {
   const job: checkSceneTakes.ITakeJob = checkSceneTakes.list(["wardrobe-change"])[index]!;
-  const result: checkSceneTakes.IResult = checkSceneTakes.play(job, checkSceneTakes.compose(job));
+  const result: checkSceneTakes.IResult = checkSceneTakes.play(compiler, job, checkSceneTakes.compose(job));
   assert.ok(
     result.success,
     result.success ? undefined : result.errors.map(({ reason }) => reason).join("\n"),
   );
   assert.ok(result.value.performance);
-  return { ...result.value, performance: result.value.performance };
+  return { ...result.value, compiler, performance: result.value.performance };
 }
 
 /**
@@ -28,7 +33,7 @@ describe("checkWardrobeFootwear", () => {
     const played: checkSceneTakes.IPlayed = play(index);
     // The jacket, shoe and jacket pickups of the same played take, read by
     // the pickup owner's checks rather than played again.
-    const pickups = checkPickupTakes.clear(played.performance, "actor");
+    const pickups = checkPickupTakes.clear(compiler, played.performance, "actor");
     assert.equal(pickups.length, 3);
     for (const [entry, prop] of pickups.map((e, i) => [e, ["jacket", "shoe", "jacket"][i]!] as const))
       checkPickupTakes.keep(played.performance, entry, prop);

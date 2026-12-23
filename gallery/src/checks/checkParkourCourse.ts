@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -173,7 +174,7 @@ export namespace checkParkourCourse {
     );
     assert(obstacle, `${prop} is a fixed prop`);
     const body = readPerformance.bodyOf(played.composition, subject);
-    const place = readPerformance.prepareColliderPlacement(body, subject);
+    const place = readPerformance.prepareColliderPlacement(played.compiler, body, subject);
     const group: number = played.baked.timeline.tracks.findIndex(
       ({ subject: tracked }: { subject: string }): boolean => tracked === subject,
     );
@@ -269,12 +270,12 @@ function measureRunner(
   subject: string,
   obstacles: readonly certifyTrackClearance.IObstacle[],
 ): checkParkourCourse.IRunner {
-  const { composition, performance, baked } = played;
+  const { composition, performance, baked, compiler } = played;
   const actions = readPerformance.actions(performance, subject, false);
   assert(actions.length > 0, `${subject} performs`);
   const body = readPerformance.bodyOf(composition, subject);
-  const colliderSegments = readPerformance.colliderSegments(body, subject);
-  const place = readPerformance.prepareColliderPlacement(body, subject, colliderSegments);
+  const colliderSegments = readPerformance.colliderSegments(compiler, body, subject);
+  const place = readPerformance.prepareColliderPlacement(compiler, body, subject, colliderSegments);
   const bones: (t: number) => IAutoMovieResolvedBones = readPerformance.bones(performance, subject);
   const group: number = baked.timeline.tracks.findIndex(
     ({ subject: tracked }: { subject: string }): boolean => tracked === subject,
@@ -283,7 +284,7 @@ function measureRunner(
 
   const times: number[] = sampleTimes(actions, performance.interval.end);
   const performed = searchPerformed(colliderSegments, place, bones, times, obstacles);
-  const tangle = searchTangle(composition, subject);
+  const tangle = searchTangle(compiler, composition, subject);
   const { key, between } = compareDecoded(baked.track, group, bones);
   const decoded: certifyTrackClearance.IResult = certifyTrackClearance.certify({
     track: baked.track,
@@ -297,6 +298,7 @@ function measureRunner(
 
 /** Ask the compiler's audit of the human for one runner's passes into the own body, with shapes and mass on demand. */
 function searchTangle(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   subject: string,
 ): checkParkourCourse.IWitness | null {
@@ -305,9 +307,9 @@ function searchTangle(
     keypoints: [subject],
     shapes: [subject],
     mass: [subject],
-  });
+  }, compiler);
   assert.ok(prepared.success, prepared.success ? undefined : JSON.stringify(prepared.errors));
-  const audited = readPerformance.humanVerdicts(prepared.value.performance, checkParkourCourse.RATE);
+  const audited = readPerformance.humanVerdicts(compiler, prepared.value.performance, checkParkourCourse.RATE);
   assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
   return checkParkourCourse.deepestTangle(audited.value, subject);
 }

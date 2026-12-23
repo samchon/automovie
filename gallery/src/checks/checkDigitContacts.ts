@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryPhysics,
@@ -46,9 +47,9 @@ export namespace checkDigitContacts {
   ).map(({ id, takes }: IScene): checkSceneTakes.IReader => ({
     scene: id,
     takes: takes.map((_: IScene.ITake, index: number): number => index),
-    read: ({ take, performance, composition }: checkSceneTakes.IPlayed): number => {
+    read: ({ take, performance, composition, compiler }: checkSceneTakes.IPlayed): number => {
       const reports: IReport[] = composition.performers.map(({ subject }: IPlaygroundComposition.IPerformer): IReport =>
-        read(take.label, performance, composition, subject));
+        read(compiler, take.label, performance, composition, subject));
       const failures: string[] = reports.flatMap((report: IReport): string[] => report.failures);
       assert.equal(failures.length, 0, failures.join("\n"));
       return reports.reduce((sum: number, { holds }: IReport): number => sum + holds, 0);
@@ -238,6 +239,7 @@ export namespace checkDigitContacts {
    * object's colliders are those displayed as the grip closes, so a held object
    * whose parts move during the hold is measured at that articulation.
    *
+   * @param compiler The session that played the take.
    * @param scene The scene and take, for the verdict.
    * @param performance The played performance reader.
    * @param composition The scene composition supplying body and prop models.
@@ -245,6 +247,7 @@ export namespace checkDigitContacts {
    * @returns The holds measured and every failure.
    */
   export function read(
+    compiler: AutoMovieCompiler,
     scene: string,
     performance: IAutoMoviePerformanceReader,
     composition: IPlaygroundComposition,
@@ -259,7 +262,7 @@ export namespace checkDigitContacts {
       action.interval.end,
       ...action.events.map(({ filmSecond }) => filmSecond),
     ]);
-    const place = readPerformance.prepareColliderPlacement(readPerformance.bodyOf(composition, subject), subject);
+    const place = readPerformance.prepareColliderPlacement(compiler, readPerformance.bodyOf(composition, subject), subject);
     const bones = readPerformance.bones(performance, subject);
     for (const entry of pickups) {
       const grips = performance.contacts.filter((contact): boolean =>

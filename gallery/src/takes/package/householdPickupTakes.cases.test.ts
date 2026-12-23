@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryQuaternion,
@@ -5,7 +6,7 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMoviePerformanceReader, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { checkEverydayScenes } from "../../checks/checkEverydayScenes";
 import { checkPickupTakes } from "../../checks/checkPickupTakes";
@@ -13,6 +14,10 @@ import type { checkSceneTakes } from "../../checks/checkSceneTakes";
 import { checkTourists } from "../../checks/checkTourists";
 import { requireSceneResult } from "../../checks/requireSceneResult";
 import { readPerformance } from "./readPerformance";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** A take compiles, poses and bakes its whole cast before it is read. */
 const PLAY: number = 600_000;
@@ -25,8 +30,8 @@ const LEVEL: number = (AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITU
 describe("household pickups on the published takes", () => {
   for (const take of [0, 1, 2, 3])
     test(`dressing-room take ${take}: the hat stays in the left hand from the counter to the crown`, { timeout: PLAY }, () => {
-      const { performance } = checkPickupTakes.play("dressing-room", take);
-      const [entry] = checkPickupTakes.clear(performance, "cyd");
+      const { performance } = checkPickupTakes.play(compiler, "dressing-room", take);
+      const [entry] = checkPickupTakes.clear(compiler, performance, "cyd");
       const custody = checkPickupTakes.keep(performance, entry!, "hat");
       assert.equal(custody.side, "left");
       const dress = named(readPerformance.actions(performance, "cyd", false), "dress");
@@ -35,10 +40,10 @@ describe("household pickups on the published takes", () => {
 
   for (const take of [0, 1, 2, 3])
     test(`dinner take ${take}: every diner takes up and keeps the tableware as the dinner check reads it`, { timeout: PLAY }, () => {
-      const played: checkSceneTakes.IPlayed = checkPickupTakes.play("dinner", take);
+      const played: checkSceneTakes.IPlayed = checkPickupTakes.play(compiler, "dinner", take);
       const { performance } = played;
       for (const [subject, prop] of [["ade", "platter"], ["ben", "platter"], ["cam", "spoon"], ["dee", "mug"]] as const) {
-        const [entry] = checkPickupTakes.clear(performance, subject);
+        const [entry] = checkPickupTakes.clear(compiler, performance, subject);
         checkPickupTakes.keep(performance, entry!, prop);
       }
       reader(checkEverydayScenes.READERS, "dinner")(played);
@@ -46,25 +51,25 @@ describe("household pickups on the published takes", () => {
 
   for (const take of [0, 2])
     test(`tourists take ${take}: the photographer takes the camera up and keeps it at her eye`, { timeout: PLAY }, () => {
-      const played: checkSceneTakes.IPlayed = checkPickupTakes.play("tourists", take);
-      const [entry] = checkPickupTakes.clear(played.performance, "ivy");
+      const played: checkSceneTakes.IPlayed = checkPickupTakes.play(compiler, "tourists", take);
+      const [entry] = checkPickupTakes.clear(compiler, played.performance, "ivy");
       checkPickupTakes.keep(played.performance, entry!, "camera");
       reader(checkTourists.READERS, "tourists")(played);
     });
 
   test("left-luggage take 0: the tote stays in the hand that takes it up on each side of the counter", { timeout: PLAY }, () => {
-    const { performance } = checkPickupTakes.play("left-luggage", 0);
+    const { performance } = checkPickupTakes.play(compiler, "left-luggage", 0);
     for (const subject of ["att", "trv"]) {
-      const [entry] = checkPickupTakes.clear(performance, subject);
+      const [entry] = checkPickupTakes.clear(compiler, performance, subject);
       assert.equal(checkPickupTakes.keep(performance, entry!, "bag").subject, subject);
     }
   });
 
   for (const take of [0, 1, 3])
     test(`cafe take ${take}: both sitters carry their mugs level and drink at the rim`, { timeout: PLAY }, () => {
-      const { performance } = checkPickupTakes.play("cafe", take);
+      const { performance } = checkPickupTakes.play(compiler, "cafe", take);
       for (const [subject, mug] of [["ana", "mugA"], ["ben", "mugB"]] as const) {
-        const [entry] = checkPickupTakes.clear(performance, subject);
+        const [entry] = checkPickupTakes.clear(compiler, performance, subject);
         const custody = checkPickupTakes.keep(performance, entry!, mug);
         const sip = named(readPerformance.actions(performance, subject, false), "handToFace");
         const atMouth: number = checkPickupTakes.cue(sip, "atMouth");

@@ -1,13 +1,18 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieCompilerMotion, IAutoMovieMotionHumanVerdicts, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { SceneBuild } from "../scenes/data/SceneBuild";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkParkourCourse } from "./checkParkourCourse";
 import { requireSceneResult } from "./requireSceneResult";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** The name of the audit's finding is read from the audit itself, so a renamed one fails here. */
 test("a hand set into the own chest is found by the compiler's audit, and a clear stance is not", (): void => {
@@ -39,7 +44,7 @@ test("a hand set into the own chest is found by the compiler's audit, and a clea
       },
     };
     const report = requireSceneResult(
-      readPerformance.humanVerdicts(performance, 12, { start: 0, end: 0.5 }, display),
+      readPerformance.humanVerdicts(compiler, performance, 12, { start: 0, end: 0.5 }, display),
     );
     return checkParkourCourse.deepestTangle(report, "ana");
   }

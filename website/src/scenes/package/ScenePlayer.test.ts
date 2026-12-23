@@ -1,15 +1,20 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { checkSceneTakes } from "@automovie/gallery/checks";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { FigurePoster } from "../../baked/FigurePoster";
 import { ScenePlayer } from "./ScenePlayer";
 
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
+
 for (const job of checkSceneTakes.list(["entity-trouser-bend"]))
   test(job.id + " plays the baked worn textile without a rigid proxy", () => {
-    const result = checkSceneTakes.play(job, checkSceneTakes.compose(job));
+    const result = checkSceneTakes.play(compiler, job, checkSceneTakes.compose(job));
     assert.ok(result.success, result.success ? undefined : JSON.stringify(result.errors));
     const { scene, baked } = result.value;
     const cloth = baked.textiles?.find((item) => item.subject === "trousers");

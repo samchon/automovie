@@ -84,7 +84,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   ] as const)
     for (const part of parts) {
       const distance: number = prepareBodyPropDistance(
-        played.composition, "ath", (bone: AutoMovieHumanoidBone): boolean => part.includes(bone),
+        played.compiler, played.composition, "ath", (bone: AutoMovieHumanoidBone): boolean => part.includes(bone),
       )(bones(time), { shapes, pose: placed(time) });
       const gap: string = `${label}: the ${part[0]} is ${(distance * 1000).toFixed(1)} mm from the table at ${time} s`;
       assert(distance <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE, gap);

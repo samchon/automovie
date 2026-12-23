@@ -1,11 +1,16 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type { IAutoMoviePerformanceReader, IAutoMovieResolvedBones } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { checkSceneTakes } from "../../checks/checkSceneTakes";
 import { SceneTrack } from "../../scenes/SceneTrack";
 import { readPerformance } from "./readPerformance";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** Samples a second searched for the inverted phase. */
 const RATE: number = 120;
@@ -33,7 +38,7 @@ describe("tumbles on every take", () => {
   test.each(JOBS.map((job) => [`${job.id}:${job.index}`, job] as const))(
     "%s plays every tumble through its inverted phase",
     (_name: string, job: checkSceneTakes.ITakeJob) => {
-      const result: checkSceneTakes.IResult = checkSceneTakes.play(job, checkSceneTakes.compose(job));
+      const result: checkSceneTakes.IResult = checkSceneTakes.play(compiler, job, checkSceneTakes.compose(job));
       assert.ok(
         result.success,
         result.success ? undefined : result.errors.map(({ reason }) => reason).join("\n"),

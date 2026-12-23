@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -75,7 +76,7 @@ export namespace checkFarewellScene {
       scene: "farewell",
       takes: [0, 1, 2, 3],
       read: (played: checkSceneTakes.IPlayed): void =>
-        checkTake(played.performance, played.composition),
+        checkTake(played.compiler, played.performance, played.composition),
     },
   ];
 
@@ -112,14 +113,15 @@ export namespace checkFarewellScene {
 
 /** Check one take's kisses, hand meetings, clearances and continuity. */
 function checkTake(
+  compiler: AutoMovieCompiler,
   film: IAutoMoviePerformanceReader,
   composition: IPlaygroundComposition,
 ): void {
   const tia = readPerformance.actions(film, "tia", false);
   const val = readPerformance.actions(film, "val", false);
-  const first: number = kiss(composition, film, "tia", "val", "cheekKiss", "cheekLeft");
-  const second: number = kiss(composition, film, "val", "tia", "cheekKiss", "cheekLeft");
-  const forehead: number = kiss(composition, film, "val", "tia", "foreheadKiss", "forehead");
+  const first: number = kiss(compiler, composition, film, "tia", "val", "cheekKiss", "cheekLeft");
+  const second: number = kiss(compiler, composition, film, "val", "tia", "cheekKiss", "cheekLeft");
+  const forehead: number = kiss(compiler, composition, film, "val", "tia", "foreheadKiss", "forehead");
   assert(
     first < second && second < forehead,
     "the three kisses are distinct beats",
@@ -127,8 +129,8 @@ function checkTake(
   let lastContact: number = forehead;
   // Two fists bump, two little fingers hook.
   for (const [name, surface] of [["fistBump", "fist"], ["pinkyPromise", "littlePad"]] as const) {
-    const tiaHand = prepareHand(composition, film, "tia", surface);
-    const valHand = prepareHand(composition, film, "val", surface);
+    const tiaHand = prepareHand(compiler, composition, film, "tia", surface);
+    const valHand = prepareHand(compiler, composition, film, "val", surface);
     const a = named(tia, name);
     const b = named(val, name);
     const meet: number = at(a, "meet");
@@ -163,9 +165,9 @@ function checkTake(
     keypoints: people,
     shapes: people,
     mass: people,
-  });
+  }, compiler);
   if (!shaped.success) throw new Error(JSON.stringify(shaped.errors));
-  const verdicts = readPerformance.humanVerdicts(shaped.value.performance, FILM_FPS);
+  const verdicts = readPerformance.humanVerdicts(compiler, shaped.value.performance, FILM_FPS);
   if (!verdicts.success) throw new Error(JSON.stringify(verdicts.errors));
   for (const { first: a, second: b } of PAIRS) {
     const pairKey = `${a}+${b}`;
@@ -193,8 +195,8 @@ function checkTake(
   );
   assert(at(comfort, "ready") >= at(pat, "relax"), "comfort follows the pat");
   const stance: IAutoMovieResolvedBones = readPerformance.bones(film, "uli")(pat.entry);
-  checkShoulder(composition, film, pat, "left", stance);
-  checkShoulder(composition, film, comfort, "right", stance);
+  checkShoulder(compiler, composition, film, pat, "left", stance);
+  checkShoulder(compiler, composition, film, comfort, "right", stance);
   named(tia, "blownKissSend");
   assert.equal(tia.at(-1)?.program, "trudge");
   assert.equal(val.at(-1)?.program, "handOnHeart");
@@ -235,6 +237,7 @@ function describeSupport(
 
 /** Both approaches and releases keep the same stance through the hand change. */
 function checkShoulder(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   film: IAutoMoviePerformanceReader,
   action: IAutoMoviePerformanceReader.IAction,
@@ -248,12 +251,14 @@ function checkShoulder(
   const uliBody = readPerformance.bodyOf(composition, "uli");
   const valBody = readPerformance.bodyOf(composition, "val");
   const palmSite = readPerformance.prepareBoneSite(
+    compiler,
     uliBody,
     AutoMovieMotionHumanHandFrame.site(side, "palm"),
     "uli",
   );
   const palm: IAutoMovieVector3 = palmSite.at(bonesAtContact).point;
   const shoulderSite = readPerformance.prepareBoneSite(
+    compiler,
     valBody,
     side === "left" ? "shoulderLeft" : "shoulderRight",
     "val",
@@ -305,6 +310,7 @@ function checkShoulder(
  * @returns The film second the lips part.
  */
 function kiss(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   film: IAutoMoviePerformanceReader,
   actor: string,
@@ -316,8 +322,8 @@ function kiss(
   const contact: number = at(segment, "contact");
   const part: number = at(segment, "part");
   assert(contact < part, name + " holds");
-  const actorMouth = readPerformance.prepareBoneSite(readPerformance.bodyOf(composition, actor), "mouth", actor);
-  const targetRegion = readPerformance.prepareBoneSite(readPerformance.bodyOf(composition, target), region, target);
+  const actorMouth = readPerformance.prepareBoneSite(compiler, readPerformance.bodyOf(composition, actor), "mouth", actor);
+  const targetRegion = readPerformance.prepareBoneSite(compiler, readPerformance.bodyOf(composition, target), region, target);
   const actorBones = readPerformance.bones(film, actor);
   const targetBones = readPerformance.bones(film, target);
   function gap(seconds: number): number {
@@ -359,13 +365,14 @@ function at(segment: IAutoMoviePerformanceReader.IAction, name: string): number 
 
 /** A contact surface of the right hand. */
 function prepareHand(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   film: IAutoMoviePerformanceReader,
   subject: string,
   surface: "fist" | "littlePad",
 ): (seconds: number) => IAutoMovieVector3 {
   const body = readPerformance.bodyOf(composition, subject);
-  const site = readPerformance.prepareBoneSite(body, AutoMovieMotionHumanHandFrame.site("right", surface), subject);
+  const site = readPerformance.prepareBoneSite(compiler, body, AutoMovieMotionHumanHandFrame.site("right", surface), subject);
   const bones = readPerformance.bones(film, subject);
   return (seconds: number): IAutoMovieVector3 => site.at(bones(seconds)).point;
 }

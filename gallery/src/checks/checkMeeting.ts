@@ -10,7 +10,7 @@ import { checkSceneTakes } from "./checkSceneTakes";
 export const checkMeeting: checkSceneTakes.IReader = {
   scene: "meeting",
   takes: checkSceneTakes.list(["meeting"]).map(({ index }) => index),
-  read({ composition, performance, baked }): void {
+  read({ composition, performance, baked, compiler }): void {
     const friends = ["ana", "ben"].map((subject: string) => {
       const actions = readPerformance.actions(performance, subject, false);
       const shake: number = actions.findIndex(({ program }) => program === "handshake");
@@ -35,12 +35,13 @@ export const checkMeeting: checkSceneTakes.IReader = {
       undefined,
       false,
       { keypoints: people, shapes: people, mass: people },
+      compiler,
     );
     assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
     // Cal's forearm can cross the torso between half-frame samples while
     // lifting the phone. Read the greeting down to quarter frames.
     for (const hz of [SCENE_FPS, FILM_FPS, 2 * FILM_FPS, 4 * FILM_FPS]) {
-      const report = readPerformance.humanVerdicts(audited.value.performance, hz);
+      const report = readPerformance.humanVerdicts(compiler, audited.value.performance, hz);
       assert.ok(report.success, report.success ? undefined : JSON.stringify(report.errors));
       assert.deepEqual(report.value.findings, [], `the greeting clears both bodies and moves continuously at ${hz} Hz`);
     }

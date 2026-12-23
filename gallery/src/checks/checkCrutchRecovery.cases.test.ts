@@ -1,10 +1,11 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryPhysics,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
@@ -14,6 +15,10 @@ import { SceneArchetype } from "../scenes/package/SceneArchetype";
 import { readPerformance } from "../takes/package/readPerformance";
 import { requireSceneResult } from "./requireSceneResult";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 test("the walker threads the cuff and keeps the palm on the moving crutch", () => {
   const scene = SCENES_ASSISTANCE.find(({ id }) => id === "walking-with-crutch")!;
@@ -38,10 +43,10 @@ test("the walker threads the cuff and keeps the palm on the moving crutch", () =
   const body = readPerformance.bodyOf(cast, "walker");
   const pose = readPerformance.prop(performance, "aid");
   const bones = readPerformance.bones(performance, "walker");
-  const segmentsOf = readPerformance.colliderSegments(body, "walker");
-  const place = readPerformance.prepareColliderPlacement(body, "walker", segmentsOf);
+  const segmentsOf = readPerformance.colliderSegments(compiler, body, "walker");
+  const place = readPerformance.prepareColliderPlacement(compiler, body, "walker", segmentsOf);
   const at = sceneAffordanceFrame.prepare(performance, model, "aid");
-  const palm = readPerformance.prepareBoneSite(body, "palmRight", "walker");
+  const palm = readPerformance.prepareBoneSite(compiler, body, "palmRight", "walker");
   const parts = prepareGalleryModel.solids(model);
   const handle = parts.find(({ id }) => id === "handle")!;
   const bar = AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(handle);
@@ -53,7 +58,7 @@ test("the walker threads the cuff and keeps the palm on the moving crutch", () =
     ...Array.from({ length: 257 }, (_, i) => 1 - (1 - start) * i / 256),
   ];
   const sampleInstants = shares.map((share) => action.interval.start + duration * share);
-  const depths = readPerformance.penetration(performance, {
+  const depths = readPerformance.penetration(compiler, performance, {
     subject: "walker",
     bones: armBones,
     prop: "aid",

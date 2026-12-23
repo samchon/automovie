@@ -1,9 +1,14 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkSceneTakes } from "./checkSceneTakes";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** The open palms fit, but a finger used to close through the other forearm. */
 test("the meeting handshake clears both forearms through contact and release", () => {
@@ -29,7 +34,7 @@ test("the meeting handshake clears both forearms through contact and release", (
   );
   assert.ok(built.success, built.success ? undefined : JSON.stringify(built.errors));
   for (const hz of [24, 96]) {
-    const report = readPerformance.humanVerdicts(built.value.performance, hz);
+    const report = readPerformance.humanVerdicts(compiler, built.value.performance, hz);
     assert.ok(report.success, report.success ? undefined : JSON.stringify(report.errors));
     assert.deepEqual(report.value.findings, []);
   }

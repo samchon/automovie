@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -79,9 +80,9 @@ export namespace checkVictoryLap {
 /** The low five and the next two beats on one played take. */
 function read(played: checkSceneTakes.IPlayed): void {
   const label: string = played.take.label;
-  const { composition, performance } = played;
-  const winner: IArrival = arrival(composition, performance, "w1");
-  const runnerUp: IArrival = arrival(composition, performance, "w2");
+  const { composition, performance, compiler } = played;
+  const winner: IArrival = arrival(compiler, composition, performance, "w1");
+  const runnerUp: IArrival = arrival(compiler, composition, performance, "w2");
   assert(Math.abs(winner.time - runnerUp.time) <= 1e-7, label);
   assert(
     AutoMovieGeometryVector3.distance(winner.point, runnerUp.point) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
@@ -106,7 +107,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const w2Body = readPerformance.bodyOf(composition, "w2");
   for (const side of ["left", "right"] as const)
     assert(
-      readPerformance.prepareBoneFootSockets(w2Body, side, "w2")(pose).some(
+      readPerformance.prepareBoneFootSockets(compiler, w2Body, side, "w2")(pose).some(
         (socket: Pick<IAutoMovieMotionHumanFoot.ISocket, "point">): boolean =>
           Math.abs(socket.point.y) <= PLANTED,
       ),
@@ -118,6 +119,7 @@ function read(played: checkSceneTakes.IPlayed): void {
 
 /** Read one athlete's displayed right palm at the low five's meeting. */
 function arrival(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   performance: IAutoMoviePerformanceReader,
   subject: string,
@@ -128,6 +130,7 @@ function arrival(
   const time: number = readPerformance.eventTime(lowFive, "meet");
   const body = readPerformance.bodyOf(composition, subject);
   const palm = readPerformance.prepareBoneSite(
+    compiler,
     body,
     AutoMovieMotionHumanHandFrame.site("right", "palm"),
     subject,

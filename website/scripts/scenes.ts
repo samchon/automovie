@@ -75,9 +75,9 @@ function child(takeTimeout: number): void {
     try {
       if (job.kind === "take")
         failure = sceneChecks.judge(
-          job.take,
-          checkSceneTakes.play(job.take, job.composition, undefined, compiler),
           compiler,
+          job.take,
+          checkSceneTakes.play(compiler, job.take, job.composition),
         );
       else {
         sceneChecks.CHECKS[job.index]!.probe!();

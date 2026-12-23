@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -7,13 +8,17 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { checkEverydayScenes } from "../../checks/checkEverydayScenes";
 import { checkPickupTakes } from "../../checks/checkPickupTakes";
 import type { checkSceneTakes } from "../../checks/checkSceneTakes";
 import { checkWheelService } from "../../checks/checkWheelService";
 import { readPerformance } from "./readPerformance";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** A take compiles, poses and bakes its whole cast before it is read. */
 const PLAY: number = 600_000;
@@ -29,9 +34,9 @@ const DIGIT: RegExp = /^(left|right)(Thumb|Index|Middle|Ring|Little)/u;
 describe("fixed-base tool and instrument fits on the published takes", () => {
   for (const take of [0, 1, 2, 3])
     test(`fingers take ${take}: the writer keeps pen and phone and every contact reads`, { timeout: PLAY }, () => {
-      const played: checkSceneTakes.IPlayed = checkPickupTakes.play("fingers", take);
+      const played: checkSceneTakes.IPlayed = checkPickupTakes.play(compiler, "fingers", take);
       const { performance, composition } = played;
-      const [pen, phone] = checkPickupTakes.clear(performance, "wri");
+      const [pen, phone] = checkPickupTakes.clear(compiler, performance, "wri");
       assert.ok(pen && phone, "the writer takes the pen and the phone up");
       checkPickupTakes.keep(performance, pen, "pen");
       checkPickupTakes.keep(performance, phone, "phone");
@@ -50,8 +55,8 @@ describe("fixed-base tool and instrument fits on the published takes", () => {
 
   for (const take of [0, 1, 2, 3])
     test(`wheel-service take ${take}: the mechanic keeps the wrench through both turns and the service reads`, { timeout: PLAY }, () => {
-      const played: checkSceneTakes.IPlayed = checkPickupTakes.play("wheel-service", take);
-      const entries = checkPickupTakes.clear(played.performance, "mechanic");
+      const played: checkSceneTakes.IPlayed = checkPickupTakes.play(compiler, "wheel-service", take);
+      const entries = checkPickupTakes.clear(compiler, played.performance, "mechanic");
       assert.equal(entries.length, 2, "the wrench is taken up for the loosening and the tightening");
       for (const entry of entries) {
         const custody = checkPickupTakes.keep(played.performance, entry, "wrench");
@@ -77,7 +82,7 @@ function apart(
   const touchUse = action.defaults.find(({ key }) => key === "contact.touch");
   const touch: number = typeof touchUse?.value === "number" ? touchUse.value : 0.002;
   const solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>> =
-    readPerformance.solids(body, subject);
+    readPerformance.solids(compiler, body, subject);
   const digits = Object.entries(solids)
     .filter(([bone]) => DIGIT.test(bone))
     .map(([bone, shapes]) => ({ bone: bone as AutoMovieHumanoidBone, shapes }));

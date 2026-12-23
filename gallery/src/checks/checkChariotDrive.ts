@@ -15,19 +15,19 @@ import { checkSceneTakes } from "./checkSceneTakes";
 export const checkChariotDrive: checkSceneTakes.IReader = {
   scene: SCENE_CHARIOT_DRIVE.id,
   takes: checkSceneTakes.list([SCENE_CHARIOT_DRIVE.id]).map(({ index }) => index),
-  read({ composition, performance }): void {
+  read({ composition, performance, compiler }): void {
     const deck = readPerformance.sitePoint(performance, "chariot", "floor");
     const wheels = readPerformance.state(performance, "chariot");
     const driver = composition.performers.find(({ subject }) => subject === "driver");
     assert(driver);
     const pose = readPerformance.bones(performance, "driver");
     const sockets = (["left", "right"] as const).map((side) =>
-      readPerformance.prepareBoneFootSockets(driver.body, side, "driver"),
+      readPerformance.prepareBoneFootSockets(compiler, driver.body, side, "driver"),
     );
     // A flat foot bears on its heel and ball. The toe tip clears the ground by
     // the body's own toe spring, so each point stands as high over the deck as
     // it does over the lowest one at rest.
-    const rest: IAutoMovieResolvedBones = readPerformance.restBones(driver.body, "driver");
+    const rest: IAutoMovieResolvedBones = readPerformance.restBones(compiler, driver.body, "driver");
     const flat: number[] = sockets.flatMap((read) => read(rest)).map(({ point }) => point.y);
     const heights: number[] = flat.map((height) => height - Math.min(...flat));
     const horses =["near", "off"].map((id: string) => readPerformance.prop(performance, id));
@@ -79,9 +79,10 @@ export const checkChariotDrive: checkSceneTakes.IReader = {
       undefined,
       false,
       { keypoints: people, shapes: people, mass: people },
+      compiler,
     );
     assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
-    const report = readPerformance.humanVerdicts(audited.value.performance, FILM_FPS);
+    const report = readPerformance.humanVerdicts(compiler, audited.value.performance, FILM_FPS);
     assert.ok(report.success, report.success ? undefined : JSON.stringify(report.errors));
     assert.deepEqual(report.value.findings, []);
     for (const time of [5.5, performance.interval.end])

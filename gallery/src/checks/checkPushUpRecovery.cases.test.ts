@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -5,13 +6,17 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { SceneTake } from "../scenes/SceneTake";
 import { SCENES_WORKOUT } from "../scenes/data/SCENES_WORKOUT";
 import { readPerformance } from "../takes/package/readPerformance";
 import { requireSceneResult } from "./requireSceneResult";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 test("the stretch after decline push-ups keeps both feet planted", () => {
   const scene = SCENES_WORKOUT.find(({ id }) => id === "push-up-ladder")!;
@@ -26,10 +31,11 @@ test("the stretch after decline push-ups keeps both feet planted", () => {
   );
   assert.ok(stretch);
   const bones = readPerformance.bones(performance, "mo");
-  const segments = readPerformance.colliderSegments(mo.body, "mo");
+  const segments = readPerformance.colliderSegments(compiler, mo.body, "mo");
   const entry = bones(stretch.interval.start);
   for (const side of ["left", "right"] as const) {
     const sole = readPerformance.prepareBoneSite(
+      compiler,
       mo.body,
       side === "left" ? "soleLeft" : "soleRight",
       "mo",

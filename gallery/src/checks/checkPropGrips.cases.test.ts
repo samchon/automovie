@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryVector3,
@@ -7,22 +8,26 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkPropGrips } from "./checkPropGrips";
 import { checkSceneTakes } from "./checkSceneTakes";
 
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
+
 function play(id: string, index: number): checkSceneTakes.IPlayed {
   const job: checkSceneTakes.ITakeJob = checkSceneTakes.list([id])[index]!;
-  const result: checkSceneTakes.IResult = checkSceneTakes.play(job, checkSceneTakes.compose(job));
+  const result: checkSceneTakes.IResult = checkSceneTakes.play(compiler, job, checkSceneTakes.compose(job));
   assert.ok(
     result.success,
     result.success ? undefined : result.errors.map((e) =>
       `${e.location?.subject ?? ""}@${e.location?.filmTime ?? ""} [${e.path}=${e.value ?? ""}]: ${e.reason}`).join("\n"),
   );
   assert.ok(result.value.performance);
-  return { ...result.value, performance: result.value.performance };
+  return { ...result.value, compiler, performance: result.value.performance };
 }
 
 function reader(scene: string) {

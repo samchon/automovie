@@ -1,9 +1,14 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkSceneTakes } from "./checkSceneTakes";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** Exercise the actual placed phone action, including settlement and playback. */
 test("the meeting phone gesture clears the head without reversing the hand", () => {
@@ -29,7 +34,7 @@ test("the meeting phone gesture clears the head without reversing the hand", () 
   // The film rate sees the reach reversal. The finer readings also see the
   // head crossing between the last approach key and the first contact.
   const findings = [12, 24, 48, 96].flatMap((hz) => {
-    const report = readPerformance.humanVerdicts(built.value.performance, hz);
+    const report = readPerformance.humanVerdicts(compiler, built.value.performance, hz);
     assert.ok(report.success, report.success ? undefined : JSON.stringify(report.errors));
     return report.value.findings;
   });

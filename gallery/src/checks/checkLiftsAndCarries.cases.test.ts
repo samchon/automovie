@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -5,13 +6,17 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieCompilerMotion, IAutoMovieResolvedBones } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { describeHumanVerdicts } from "../takes/package/describeHumanVerdicts";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkHumanMotion } from "./checkHumanMotion";
 import { checkSceneTakes } from "./checkSceneTakes";
 import { prepareContactTrack } from "./prepareContactTrack";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** Samples a second for the verdicts and the decoded comparison. */
 const RATE: number = 120;
@@ -20,7 +25,7 @@ function play(index: number): checkSceneTakes.IPlayed {
   const job: checkSceneTakes.ITakeJob = checkSceneTakes.list(["lifts-and-carries"])[index]!;
   const composition = checkSceneTakes.compose(job);
   const people = composition.performers.map(({ subject }) => subject);
-  const result: checkSceneTakes.IResult = checkSceneTakes.play(job, composition, {
+  const result: checkSceneTakes.IResult = checkSceneTakes.play(compiler, job, composition, {
     keypoints: people,
     shapes: people,
     mass: people,
@@ -30,7 +35,7 @@ function play(index: number): checkSceneTakes.IPlayed {
     result.success ? undefined : result.errors.map(({ reason }) => reason).join("\n"),
   );
   assert.ok(result.value.performance);
-  return { ...result.value, performance: result.value.performance };
+  return { ...result.value, compiler, performance: result.value.performance };
 }
 
 /**
@@ -43,7 +48,7 @@ describe("lifts and carries", () => {
     const played: checkSceneTakes.IPlayed = play(index);
     // The squat and rise of the help up precede the walk; the verdicts read
     // the whole film, so an earlier action is held as the walk is.
-    const audited = readPerformance.humanVerdicts(played.performance, RATE);
+    const audited = readPerformance.humanVerdicts(compiler, played.performance, RATE);
     assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
     assert.ok(audited.value.clean, describeHumanVerdicts(audited.value));
   }, 600_000);
@@ -59,7 +64,7 @@ describe("lifts and carries", () => {
       );
       assert.ok(walk, `${helper} walks the injured walker`);
       const body = readPerformance.bodyOf(composition, helper);
-      const skeleton = readPerformance.skeleton(body, helper);
+      const skeleton = readPerformance.skeleton(compiler, body, helper);
       const bones: (t: number) => IAutoMovieResolvedBones = readPerformance.bones(performance, helper);
       const contacts = performance.contacts.filter(
         (contact) => contact.performer === helper && contact.action === walk.action,
@@ -110,7 +115,7 @@ describe("lifts and carries", () => {
         );
       },
     };
-    const audited = readPerformance.humanVerdicts(performance, RATE, undefined, sunkCast);
+    const audited = readPerformance.humanVerdicts(compiler, performance, RATE, undefined, sunkCast);
     assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
     assert.ok(
       audited.value.findings.some(({ subject, check }) => subject === "ivo" && check === "floor"),

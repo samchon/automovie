@@ -1,6 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryFilmToleranceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { checkHumanMotion } from "../../checks/checkHumanMotion";
 import { checkPickupTakes } from "../../checks/checkPickupTakes";
@@ -10,13 +11,17 @@ import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerfor
 import { FILM_FPS } from "../FILM_FPS";
 import { readPerformance } from "./readPerformance";
 
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
+
 const PLAY: number = 120_000;
 
 describe("typing and instrumental score performances in gallery scenes", () => {
   test("typing-at-the-counter take 0 plays all three typing passages cleanly through baking and motion audit", { timeout: PLAY }, () => {
-    const played = checkPickupTakes.play("typing-at-the-counter", 0);
+    const played = checkPickupTakes.play(compiler, "typing-at-the-counter", 0);
     const { performance, baked } = played;
-    checkHumanMotion.read({ performance, baked });
+    checkHumanMotion.read({ compiler, performance, baked });
     assert.ok(baked.track.frames > 1);
     const typing = readPerformance.actions(performance, "rec", false).filter(({ program }) => program === "typeText");
     assert.equal(typing.length, 3);
@@ -63,7 +68,7 @@ describe("typing and instrumental score performances in gallery scenes", () => {
         performers: full.performers.filter(({ subject }) => subject !== "wri"),
       };
       const people = sub.performers.map(({ subject }) => subject);
-      const played = checkSceneTakes.play(job, sub, { keypoints: people, shapes: people, mass: people });
+      const played = checkSceneTakes.play(compiler, job, sub, { keypoints: people, shapes: people, mass: people });
       assert.ok(played.success, played.success ? undefined : played.errors.map(({ reason }) => reason).join("\n"));
       const { performance, baked } = played.value;
       assert.ok(performance);
@@ -78,7 +83,7 @@ describe("typing and instrumental score performances in gallery scenes", () => {
       assert.ok(guitar);
       const phrase = readPerformance.eventTime(guitar, "press1");
       const guiBody = readPerformance.bodyOf(sub, "gui");
-      const thigh = readPerformance.prepareBoneSite(guiBody, "thighFrontLeft", "gui");
+      const thigh = readPerformance.prepareBoneSite(compiler, guiBody, "thighFrontLeft", "gui");
       const lap = requireSceneResult(readPerformance.site(performance, "guitar", "lap")(phrase));
       assert.ok(
         AutoMovieGeometryVector3.distance(lap.position, thigh.at(readPerformance.bones(performance, "gui")(phrase)).point) <=
@@ -89,11 +94,12 @@ describe("typing and instrumental score performances in gallery scenes", () => {
       // Verify zero live and decoded 12 Hz audit findings on the score actions
       // themselves (typing, piano-phrase, guitar-phrase).
       const scoreActs = new Set(["typing", "piano-phrase", "guitar-phrase"]);
-      const liveAudit = readPerformance.humanVerdicts(performance, 2 * FILM_FPS);
+      const liveAudit = readPerformance.humanVerdicts(compiler, performance, 2 * FILM_FPS);
       assert.ok(liveAudit.success, liveAudit.success ? undefined : JSON.stringify(liveAudit.errors));
       const scoreFindings = liveAudit.value.findings.filter((finding) => finding.act !== undefined && scoreActs.has(finding.act));
       assert.deepEqual(scoreFindings, [], `live score audit findings: ${JSON.stringify(scoreFindings)}`);
       const decodedAudit = readPerformance.humanVerdicts(
+        compiler,
         performance,
         2 * FILM_FPS,
         undefined,

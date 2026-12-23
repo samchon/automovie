@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryQuaternion,
@@ -8,11 +9,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { checkPickupTakes } from "../../checks/checkPickupTakes";
 import { requireSceneResult } from "../../checks/requireSceneResult";
 import { readPerformance } from "./readPerformance";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** A take compiles, poses and bakes its whole cast before it is read. */
 const PLAY: number = 600_000;
@@ -31,8 +36,8 @@ const AIM: number = (AutoMovieGeometryFilmToleranceOperations.FILM_SITE_ATTITUDE
 describe("the snapshot's photographs on the published takes", () => {
   for (const take of [0, 1, 2, 3])
     test(`snapshot take ${take}: the photographer frames the friend at both shutter presses`, { timeout: PLAY }, () => {
-      const { performance } = checkPickupTakes.play("snapshot", take);
-      const [entry] = checkPickupTakes.clear(performance, "fay");
+      const { performance } = checkPickupTakes.play(compiler, "snapshot", take);
+      const [entry] = checkPickupTakes.clear(compiler, performance, "fay");
       const custody = checkPickupTakes.keep(performance, entry!, "camera");
       const shots = readPerformance.actions(performance, "fay", false).filter(({ program }) => program === "photograph");
       assert.equal(shots.length, 2, "two photographs");

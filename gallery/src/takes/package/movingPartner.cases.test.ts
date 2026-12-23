@@ -1,15 +1,20 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import { SceneTake } from "../../scenes/SceneTake";
 import { SCENES_STAGE_FIGHT } from "../../scenes/data/SCENES_STAGE_FIGHT";
 import { readPerformance } from "./readPerformance";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 function opening(take: number, count: number) {
   const scene = SCENES_STAGE_FIGHT.find(({ id }) => id === "chokehold")!;
@@ -52,7 +57,7 @@ test("settles the opening contact on the moving partner without burying a finger
 });
 
 function checkPartner(performance: PlaygroundPerformance.IBuilt["performance"]): void {
-  const checked = readPerformance.humanVerdicts(performance, 240);
+  const checked = readPerformance.humanVerdicts(compiler, performance, 240);
   assert.ok(checked.success, checked.success ? undefined : JSON.stringify(checked.errors));
   const partnerFindings = checked.value.findings.filter(({ check }) => check === "partner");
   assert.deepEqual(partnerFindings, []);

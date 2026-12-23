@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -23,6 +24,7 @@ export interface IPlacedSolids {
  * Bind the least signed distance from chosen segments of a performer to a prop,
  * collider to collider, negative inside it.
  *
+ * @param compiler The session that played the take.
  * @param composition The composition that casts the performer.
  * @param subject The performer.
  * @param reads Whether a bone's colliders are read.
@@ -30,11 +32,12 @@ export interface IPlacedSolids {
  *   It throws an AssertionError when no chosen bone carries a collider.
  */
 export function prepareBodyPropDistance(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   subject: string,
   reads: (bone: AutoMovieHumanoidBone) => boolean,
 ): (bones: IAutoMovieResolvedBones, prop: IPlacedSolids) => number {
-  const place = readPerformance.prepareColliderPlacement(readPerformance.bodyOf(composition, subject), subject);
+  const place = readPerformance.prepareColliderPlacement(compiler, readPerformance.bodyOf(composition, subject), subject);
   return (bones: IAutoMovieResolvedBones, { shapes, pose }: IPlacedSolids): number => {
     let distance: number = Infinity;
     for (const segment of place(bones))

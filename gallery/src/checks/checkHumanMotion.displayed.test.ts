@@ -1,12 +1,17 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieCompilerMotion } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { SceneTrack } from "../scenes/SceneTrack";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkHumanMotion } from "./checkHumanMotion";
 import { checkPickupTakes } from "./checkPickupTakes";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /**
  * Deterministic unit coverage for `checkHumanMotion.displayedCast` and the
@@ -67,7 +72,7 @@ describe("checkHumanMotion displayedCast", () => {
   });
 
   test("single-read work count, shifted floor, relative ROM violation, and duplicate/missing bone refusal", () => {
-    const played = checkPickupTakes.play("column-to-square", 0);
+    const played = checkPickupTakes.play(compiler, "column-to-square", 0);
     const base = checkHumanMotion.displayedCast(played.baked);
     const rate = 24;
     const interval = { start: 0, end: 0.25 };
@@ -80,13 +85,13 @@ describe("checkHumanMotion displayedCast", () => {
         return base.read(seconds);
       },
     };
-    const clean = readPerformance.humanVerdicts(played.performance, rate, interval, counted);
+    const clean = readPerformance.humanVerdicts(compiler, played.performance, rate, interval, counted);
     assert.ok(clean.success, clean.success ? undefined : JSON.stringify(clean.errors));
     assert.equal(clean.value.clean, true);
     assert.equal(readTimes.length, new Set(readTimes).size, "each distinct audit instant reads the displayed cast once");
 
     // 2. Direct shifted floor (-20 mm) triggers a floor finding.
-    const shifted = readPerformance.humanVerdicts(played.performance, rate, interval, {
+    const shifted = readPerformance.humanVerdicts(compiler, played.performance, rate, interval, {
       read(seconds: number) {
         return base.read(seconds).map((entry) => ({
           ...entry,
@@ -102,7 +107,7 @@ describe("checkHumanMotion displayedCast", () => {
 
     // 3. Relative ROM violation (180-degree knee hyper-twist) fails without live clinical fallback.
     const halfTurn = { x: 1, y: 0, z: 0, w: 0 } as const;
-    const twisted = readPerformance.humanVerdicts(played.performance, rate, interval, {
+    const twisted = readPerformance.humanVerdicts(compiler, played.performance, rate, interval, {
       read(seconds: number) {
         return base.read(seconds).map((entry) => ({
           ...entry,
@@ -119,7 +124,7 @@ describe("checkHumanMotion displayedCast", () => {
     assert.ok(twisted.value.findings.some((finding) => finding.check === "range"));
 
     // 4. Missing canonical bone refuses.
-    const missingBone = readPerformance.humanVerdicts(played.performance, rate, interval, {
+    const missingBone = readPerformance.humanVerdicts(compiler, played.performance, rate, interval, {
       read(seconds: number) {
         return base.read(seconds).map((entry) => ({
           ...entry,
@@ -130,7 +135,7 @@ describe("checkHumanMotion displayedCast", () => {
     assert.equal(missingBone.success, false, "missing canonical bone in IDisplayedCast must refuse");
 
     // 5. Duplicate canonical bone refuses.
-    const duplicateBone = readPerformance.humanVerdicts(played.performance, rate, interval, {
+    const duplicateBone = readPerformance.humanVerdicts(compiler, played.performance, rate, interval, {
       read(seconds: number) {
         return base.read(seconds).map((entry) => ({
           ...entry,

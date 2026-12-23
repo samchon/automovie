@@ -1,15 +1,20 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryPhysics,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { prepareGalleryModel } from "../archetypes/prepareGalleryModel";
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { SceneTake } from "../scenes/SceneTake";
 import { SCENES_PLANNED } from "../scenes/data/SCENES_PLANNED";
 import { readPerformance } from "../takes/package/readPerformance";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /**
  * The parkour runner on the exchanged body vaults the low table: every
@@ -44,15 +49,15 @@ test("the parkour runner on the other body vaults the low table", (): void => {
   const bones = readPerformance.bones(performance, "ren");
   const table = readPerformance.prop(performance, "vault");
   const surfaces = prepareGalleryModel.solids(models.get("vault")!);
-  const segments = readPerformance.colliderSegments(ren.body, "ren");
-  const place = readPerformance.prepareColliderPlacement(ren.body, "ren", segments);
+  const segments = readPerformance.colliderSegments(compiler, ren.body, "ren");
+  const place = readPerformance.prepareColliderPlacement(compiler, ren.body, "ren", segments);
   const vaultEnd = vault.interval.end;
   const times = [
     2.425,
     ...Array.from({ length: Math.ceil(vaultEnd * 120) + 1 },
       (_, i) => Math.max(0, vaultEnd - i / 120)),
   ];
-  const depths = readPerformance.penetration(performance, {
+  const depths = readPerformance.penetration(compiler, performance, {
     subject: "ren",
     bones: segments.map(({ bone }) => bone),
     prop: "vault",

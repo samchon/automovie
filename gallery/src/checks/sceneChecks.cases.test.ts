@@ -1,9 +1,10 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometrySpace } from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 
 import type { IAutoMovieError } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { BakedTake } from "../baked/BakedTake";
 import { PlaygroundAddress } from "../playground/PlaygroundAddress";
@@ -20,6 +21,10 @@ import { readPerformance } from "../takes/package/readPerformance";
 import type { ITake } from "../takes/structures/ITake";
 import { checkSceneTakes } from "./checkSceneTakes";
 import { sceneChecks } from "./sceneChecks";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** A saved origin-to-wall route remains failed while the author can see the real prefix. */
 test("a saved route previews a moving prefix with its blocking witness", (): void => {
@@ -416,7 +421,7 @@ test("the scene verdict rejects a baked aircraft that never moves", (): void => 
     second.value.baked,
     "scene readings share the same decoded take",
   );
-  assert.equal(sceneChecks.judge(job, first), null);
+  assert.equal(sceneChecks.judge(compiler, job, first), null);
 
   const values = take.track.values.slice();
   const { width } = SceneTrack.prepare(take.track);
@@ -468,6 +473,7 @@ function checkVerdict(
   bytes?: Uint8Array,
 ): string | null {
   return sceneChecks.judge(
+    compiler,
     job,
     checkSceneTakes.prepareAdmission(composition, take, undefined, bytes)(job),
   );

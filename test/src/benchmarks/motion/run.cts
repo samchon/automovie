@@ -2073,6 +2073,7 @@ function measureXpbdSettle(
 
 function measureGallery(
   workload: "office" | GalleryWorkload,
+  Compiler: typeof AutoMovieCompiler,
   gallery: typeof Gallery,
   galleryCompute: typeof GalleryCompute,
   galleryChecks: typeof GalleryChecks,
@@ -2097,6 +2098,8 @@ function measureGallery(
     });
     let observed: { preparationMs: number; samplingMs: number; packingMs: number } | null = null;
     let built: IAutoMoviePerformanceReader | undefined;
+    // The bake plays and judges a take in one session.
+    using compiler: AutoMovieCompiler = new Compiler();
     const take = measure(() =>
       TakeCompute.take(
         composition.value,
@@ -2105,6 +2108,10 @@ function measureGallery(
           built = performance;
           observed = { preparationMs, samplingMs, packingMs };
         },
+        undefined,
+        undefined,
+        undefined,
+        compiler,
       ),
     );
     const result = take.value;
@@ -2113,6 +2120,7 @@ function measureGallery(
     );
     const verdict = measure(() =>
       sceneChecks.judge(
+        compiler,
         job,
         sceneTakeChecks.prepareAdmission(
           composition.value,
@@ -2177,7 +2185,7 @@ function measureOffice(
     return false;
   }
   return !verifyGallery ||
-    measureGallery("office", source.gallery, source.galleryCompute, galleryChecks, [{ job, composition, inputHash }]);
+    measureGallery("office", source.engine.Compiler, source.gallery, source.galleryCompute, galleryChecks, [{ job, composition, inputHash }]);
 }
 
 function measureStagedCrowd(
@@ -2813,7 +2821,7 @@ async function runWorkload(
           job, composition: measure(() => takeSource.compose(job)),
         }));
         if (
-          !measureGallery(workload, source.gallery, source.galleryCompute, galleryChecks, takes)
+          !measureGallery(workload, source.engine.Compiler, source.gallery, source.galleryCompute, galleryChecks, takes)
         )
           process.exitCode = 1;
       } else if (workload === "office") {

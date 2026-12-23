@@ -20,7 +20,7 @@ import { prepareContactTrack } from "./prepareContactTrack";
 export const checkKickboxingRound: checkSceneTakes.IReader = {
   scene: "kickboxing-round",
   takes: [0, 1, 2, 3],
-  read: ({ composition, performance, baked }) => {
+  read: ({ composition, performance, baked, compiler }) => {
     const decoded = prepareContactTrack(baked);
     const red = readPerformance.bones(performance, "red");
     const blue = readPerformance.bones(performance, "blu");
@@ -39,12 +39,12 @@ export const checkKickboxingRound: checkSceneTakes.IReader = {
       const actions = readPerformance.actions(performance, subject, false);
       const bones = subject === "red" ? red : blue;
       const bodyId = composition.performers.find((person) => person.subject === subject)!.body;
-      const skeleton = readPerformance.skeleton(bodyId, subject);
+      const skeleton = readPerformance.skeleton(compiler, bodyId, subject);
       const displayed = decoded.bones(subject, skeleton.bones, new Set([
         "leftLowerLeg", "rightLowerLeg", "leftFoot", "rightFoot", "leftToes", "rightToes",
       ]));
-      const left = readPerformance.prepareBoneFootSockets(bodyId, "left", subject);
-      const right = readPerformance.prepareBoneFootSockets(bodyId, "right", subject);
+      const left = readPerformance.prepareBoneFootSockets(compiler, bodyId, "left", subject);
+      const right = readPerformance.prepareBoneFootSockets(compiler, bodyId, "right", subject);
       const kicks = actions.filter(({ program }) =>
         program === "roundKick" || program === "switchKick" || program === "teep");
       assert.deepEqual(kicks.map(({ program }) => program),

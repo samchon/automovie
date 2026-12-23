@@ -1,12 +1,17 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { checkPickupTakes } from "../../checks/checkPickupTakes";
 import { checkPropGrips } from "../../checks/checkPropGrips";
 import type { checkSceneTakes } from "../../checks/checkSceneTakes";
 import { checkSportImpacts } from "../../checks/checkSportImpacts";
 import { readPerformance } from "./readPerformance";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** A take compiles, poses and bakes its whole cast before it is read. */
 const PLAY: number = 600_000;
@@ -19,9 +24,9 @@ const PLAY: number = 600_000;
 describe("ball and racket pickups on the published takes", () => {
   for (const take of [0, 1, 3])
     test(`ball-yard take ${take}: the thrower keeps the handball into the throw`, { timeout: PLAY }, () => {
-      const played: checkSceneTakes.IPlayed = checkPickupTakes.play("ball-yard", take);
+      const played: checkSceneTakes.IPlayed = checkPickupTakes.play(compiler, "ball-yard", take);
       const { performance } = played;
-      const [entry] = checkPickupTakes.clear(performance, "th");
+      const [entry] = checkPickupTakes.clear(compiler, performance, "th");
       thrown(performance, "th", entry!, "handball", "right");
       for (const readers of [checkSportImpacts.READERS, checkPropGrips.READERS]) {
         const found: checkSceneTakes.IReader | undefined = readers.find((candidate) => candidate.scene === "ball-yard");
@@ -32,9 +37,9 @@ describe("ball and racket pickups on the published takes", () => {
 
   for (const take of [0, 1, 2, 3])
     test(`tennis-rally take ${take}: the feeder keeps the ball into the feed and both keep their rackets`, { timeout: PLAY }, () => {
-      const { performance } = checkPickupTakes.play("tennis-rally", take);
-      const [ball, feederRacket] = checkPickupTakes.clear(performance, "bea");
-      const [receiverRacket] = checkPickupTakes.clear(performance, "ana");
+      const { performance } = checkPickupTakes.play(compiler, "tennis-rally", take);
+      const [ball, feederRacket] = checkPickupTakes.clear(compiler, performance, "bea");
+      const [receiverRacket] = checkPickupTakes.clear(compiler, performance, "ana");
       assert.ok(ball && feederRacket && receiverRacket, "the ball and both rackets are taken up");
       thrown(performance, "bea", ball, "tennis-ball", "left");
       checkPickupTakes.keep(performance, feederRacket, "bea-racket");

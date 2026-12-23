@@ -1,26 +1,31 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { readPerformance } from "../takes/package/readPerformance";
 import { checkParkourCourse } from "./checkParkourCourse";
 import { checkSceneTakes } from "./checkSceneTakes";
 
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
+
 /** One played take of the parkour scene, as the scene checks play it. */
 function play(index: number): checkSceneTakes.IPlayed {
   const job: checkSceneTakes.ITakeJob = checkSceneTakes.list(["parkour"])[index]!;
-  const result: checkSceneTakes.IResult = checkSceneTakes.play(job, checkSceneTakes.compose(job));
+  const result: checkSceneTakes.IResult = checkSceneTakes.play(compiler, job, checkSceneTakes.compose(job));
   assert.ok(
     result.success,
     result.success ? undefined : result.errors.map(({ reason }) => reason).join("\n"),
   );
   assert.ok(result.value.performance, "parkour has human performers");
-  return { ...result.value, performance: result.value.performance };
+  return { ...result.value, compiler, performance: result.value.performance };
 }
 
 /** The earliest start and latest end of a runner's named action. */

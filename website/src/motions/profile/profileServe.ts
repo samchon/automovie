@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerExecution } from "@automovie/compiler";
+import type { AutoMovieCompiler, IAutoMovieCompilerExecution } from "@automovie/compiler";
 import { BakedTake, describePlaygroundFinding, FILM_FPS, type IPlaygroundComposition, type IPlaygroundRefusal, type ITake, SCENE_FPS } from "@automovie/gallery";
 import {
   checkSceneTakes,
@@ -154,7 +154,7 @@ async function measure(
       process.send!({
         timed: result, fps: SCENE_FPS,
       } satisfies IProfileTimed);
-      result.check = judge(job.take, composition, prepared, take, built, tracker);
+      result.check = judge(compiler, job.take, composition, prepared, take, built, tracker);
       return result;
     } finally {
       compiler.close();
@@ -183,6 +183,7 @@ async function measure(
  * prepared nothing.
  */
 function judge(
+  compiler: AutoMovieCompiler,
   job: checkSceneTakes.ITakeJob,
   composition: IPlaygroundComposition,
   prepared: TakeCompute.IPrepared,
@@ -200,7 +201,7 @@ function judge(
     : { compared: 0, mismatches: 0 };
   let inspection: sceneChecks.IInspection;
   try {
-    inspection = sceneChecks.inspect(job, checkSceneTakes.prepareAdmission(composition, scene, built)(job));
+    inspection = sceneChecks.inspect(compiler, job, checkSceneTakes.prepareAdmission(composition, scene, built)(job));
   } catch (error: unknown) {
     inspection = { failure: sceneChecks.reason(error), readings: [] };
   }

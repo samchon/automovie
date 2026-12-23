@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -14,7 +15,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { assert, describe, test } from "vitest";
+import { afterAll, assert, describe, test } from "vitest";
 
 import { prepareGalleryModel } from "../../archetypes/prepareGalleryModel";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
@@ -31,6 +32,10 @@ import { SCENES_WORKOUT } from "../../scenes/data/SCENES_WORKOUT";
 import { SceneBuild } from "../../scenes/data/SceneBuild";
 import type { IScene } from "../../scenes/structures/IScene";
 import { readPerformance } from "./readPerformance";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /**
  * Real entries into custody: every load is taken up by the performer's own
@@ -175,7 +180,7 @@ describe("pickup custody from the real entry", () => {
           const entries = readPerformance.actions(film.performance, subject, false).filter(({ program }) => program === "pickUp");
           assert.ok(entries.length > 0, `${subject} takes something up`);
           for (const entry of entries) {
-            const audited = readPerformance.humanVerdicts(film.performance, 240, entry.interval);
+            const audited = readPerformance.humanVerdicts(compiler, film.performance, 240, entry.interval);
             assert.ok(audited.success, audited.success ? undefined : JSON.stringify(audited.errors));
             for (const finding of audited.value.findings)
               if (finding.subject === subject && finding.check === "tangle" && ARM.test(finding.where))
@@ -310,7 +315,7 @@ function prepareDigits(
   finger: number;
 } {
   const digit: RegExp = new RegExp(`^${side}(Thumb|Index|Middle|Ring|Little)`, "u");
-  const solids = readPerformance.solids(body, subject);
+  const solids = readPerformance.solids(compiler, body, subject);
   const pairs = Object.entries(solids)
     .filter(([bone]) => digit.test(bone))
     .flatMap(([bone, parts]) => parts.flatMap((part) => shapes.map((solid) => ({

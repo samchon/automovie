@@ -19,7 +19,7 @@ import type { checkSceneTakes } from "./checkSceneTakes";
 export const checkTugOfWar: checkSceneTakes.IReader = {
   scene: "tug-of-war",
   takes: [0, 2],
-  read({ composition, baked, performance }): void {
+  read({ composition, baked, performance, compiler }): void {
     const rope = baked.textiles?.find(({ subject }) => subject === "tug-rope");
     assert(rope?.part === "line" && rope.status === "solved");
     const routes = ["ari", "bez"].map((subject) => {
@@ -87,7 +87,7 @@ export const checkTugOfWar: checkSceneTakes.IReader = {
         assert.equal(grip.support.materialParticle, particle);
         assert(heldTime < grip.end);
 
-        const socket = readPerformance.prepareBoneSite(body, `grip${side}`, subject);
+        const socket = readPerformance.prepareBoneSite(compiler, body, `grip${side}`, subject);
         const gripPosition = socket.at(held).point;
         const material: IAutoMovieVector3 = { x: drawn[3 * particle]!, y: drawn[3 * particle + 1]!, z: drawn[3 * particle + 2]! };
         assert(AutoMovieGeometryVector3.distance(material, gripPosition) <= AutoMovieGeometryFilmToleranceOperations.FILM_SITE,

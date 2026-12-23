@@ -1,7 +1,8 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryBoneIndex } from "@automovie/geometry";
 import type { IAutoMovieHumanBindBone, IAutoMoviePhysicalShape } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { BakedTake } from "../baked/BakedTake";
 import { SceneTrack } from "../scenes/SceneTrack";
@@ -11,6 +12,10 @@ import { checkShin } from "./checkKickboxingRound";
 import { checkSceneTakes } from "./checkSceneTakes";
 import { prepareContactTrack } from "./prepareContactTrack";
 import { sceneChecks } from "./sceneChecks";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 const rig = [
   { bone: "rightLowerLeg", parent: null },
@@ -98,7 +103,7 @@ test("every published yard and round take requires both the track and its human 
   for (const job of checkSceneTakes.list(["ball-yard", "kickboxing-round"])) {
     const result = checkSceneTakes.prepareAdmission(checkSceneTakes.compose(job), take, undefined)(job);
     assert(result.success);
-    assert.match(sceneChecks.judge(job, result) ?? "", /requires a human performance/);
+    assert.match(sceneChecks.judge(compiler, job, result) ?? "", /requires a human performance/);
   }
 });
 

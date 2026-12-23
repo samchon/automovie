@@ -1,7 +1,8 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { beforeAll, describe, test, vi } from "vitest";
+import { afterAll, beforeAll, describe, test, vi } from "vitest";
 
 import { SCENES } from "../scenes/SCENES";
 import { SceneTrack } from "../scenes/SceneTrack";
@@ -10,6 +11,10 @@ import type { ITake } from "../takes/structures/ITake";
 import { checkPartnerContacts } from "./checkPartnerContacts";
 import { checkSceneTakes } from "./checkSceneTakes";
 import { sceneChecks } from "./sceneChecks";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** Seconds a played take may take to plan, pose and bake. */
 const PLAY: number = 600_000;
@@ -24,12 +29,12 @@ const RIGHT_HAND: RegExp = /^right(Hand|Thumb|Index|Middle|Ring|Little)/;
  */
 function played(id: string, index: number): checkSceneTakes.IPlayed {
   const job: checkSceneTakes.ITakeJob = checkSceneTakes.list([id])[index]!;
-  const result: checkSceneTakes.IResult = checkSceneTakes.play(job, checkSceneTakes.compose(job));
-  assert.equal(sceneChecks.judge(job, result), null, `${id} take ${index}`);
+  const result: checkSceneTakes.IResult = checkSceneTakes.play(compiler, job, checkSceneTakes.compose(job));
+  assert.equal(sceneChecks.judge(compiler, job, result), null, `${id} take ${index}`);
   assert(result.success);
   const { performance, ...rest } = result.value;
   assert(performance !== undefined);
-  return { ...rest, performance };
+  return { ...rest, compiler, performance };
 }
 
 /** The landing a played take shows for one performer's action. */
@@ -209,6 +214,7 @@ describe("partner contacts", () => {
     test("reject a moved region, a wrong region, an early arrival, a sunk hand and a late slap", { timeout: PLAY }, () => {
       const press = landing(low, "w3", "firmPress");
       const region = readPerformance.humanoidSite(
+        compiler,
         readPerformance.bodyOf(low.composition, "w1"),
         "shoulderLeft",
         "w1",

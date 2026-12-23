@@ -1,13 +1,18 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { checkPickupTakes } from "../../checks/checkPickupTakes";
 import type { checkSceneTakes } from "../../checks/checkSceneTakes";
 import { checkSledEffort } from "../../checks/checkSledEffort";
 import { checkVehicleScenes } from "../../checks/checkVehicleScenes";
 import { readPerformance } from "./readPerformance";
+
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
 
 /** A take compiles, poses and bakes its whole cast before it is read. */
 const PLAY: number = 600_000;
@@ -20,24 +25,24 @@ const PLAY: number = 600_000;
 describe("floor pickups of carried loads on the published takes", () => {
   for (const take of [0, 1, 2, 3])
     test(`sled-and-carry take ${take}: the carrier lifts and keeps both kettlebells`, { timeout: PLAY }, () => {
-      const played: checkSceneTakes.IPlayed = checkPickupTakes.play("sled-and-carry", take);
-      const entries = checkPickupTakes.clear(played.performance, "zed");
+      const played: checkSceneTakes.IPlayed = checkPickupTakes.play(compiler, "sled-and-carry", take);
+      const entries = checkPickupTakes.clear(compiler, played.performance, "zed");
       lifted(played.performance, entries, [["bellL", "left"], ["bellR", "right"]]);
       read(checkSledEffort, "sled-and-carry", take, played);
     });
 
   for (const take of [0, 1, 2, 3])
     test(`farmers-carry take ${take}: the athlete lifts both kettlebells and carries them to the end`, { timeout: PLAY }, () => {
-      const { performance } = checkPickupTakes.play("farmers-carry", take);
-      const entries = checkPickupTakes.clear(performance, "ari");
+      const { performance } = checkPickupTakes.play(compiler, "farmers-carry", take);
+      const entries = checkPickupTakes.clear(compiler, performance, "ari");
       for (const custody of lifted(performance, entries, [["bellL", "left"], ["bellR", "right"]]))
         assert.equal(custody.released, performance.interval.end, `${custody.prop} is carried to the end`);
     });
 
   test("van-and-pickup take 2: both loaders lift the case and the toolbox and carry them to their set-downs", { timeout: PLAY }, () => {
-    const played: checkSceneTakes.IPlayed = checkPickupTakes.play("van-and-pickup", 2);
+    const played: checkSceneTakes.IPlayed = checkPickupTakes.play(compiler, "van-and-pickup", 2);
     for (const [subject, prop] of [["ann", "case"], ["ben", "toolbox"]] as const) {
-      const entries = checkPickupTakes.clear(played.performance, subject);
+      const entries = checkPickupTakes.clear(compiler, played.performance, subject);
       const [custody] = lifted(played.performance, entries, [[prop, "right"]]);
       const placing = readPerformance.actions(played.performance, subject, false).find(({ program }) => program === "putDown");
       assert.ok(placing && custody!.released > placing.interval.start, `${subject} carries the ${prop} into the set-down`);

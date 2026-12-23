@@ -1,7 +1,8 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryBoneIndex, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMoviePerformanceReader } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { PlaygroundPerformance } from "../playground/package/PlaygroundPerformance";
 import { readPerformance } from "../takes/package/readPerformance";
@@ -9,8 +10,12 @@ import { checkKitchenStir } from "./checkKitchenStir";
 import { checkPickupTakes } from "./checkPickupTakes";
 import { checkSceneTakes } from "./checkSceneTakes";
 
+/** The session every take and reading of this file shares. */
+const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+afterAll((): void => compiler.close());
+
 function play(id: string, index: number): checkSceneTakes.IPlayed {
-  return checkPickupTakes.play(id, index);
+  return checkPickupTakes.play(compiler, id, index);
 }
 
 describe("checkKitchenStir", () => {
@@ -47,10 +52,10 @@ describe("checkKitchenStir", () => {
     const played: checkSceneTakes.IPlayed = play("kitchen-and-yard", index);
     // The pickups of the same played take, read by the pickup owner's checks
     // rather than played again.
-    const [caseR, caseL] = checkPickupTakes.clear(played.performance, "mak");
+    const [caseR, caseL] = checkPickupTakes.clear(compiler, played.performance, "mak");
     checkPickupTakes.keep(played.performance, caseR!, "caseR");
     checkPickupTakes.keep(played.performance, caseL!, "caseL");
-    const [apple] = checkPickupTakes.clear(played.performance, "nel");
+    const [apple] = checkPickupTakes.clear(compiler, played.performance, "nel");
     checkPickupTakes.keep(played.performance, apple!, "apple");
     const kat = played.composition.performers.find(({ subject }) => subject === "kat")!;
     const alone = PlaygroundPerformance.prepare({

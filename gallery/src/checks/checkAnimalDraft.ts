@@ -17,7 +17,7 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 export const checkAnimalDraft: checkSceneTakes.IReader = {
   scene: "dog-and-ox",
   takes: [0],
-  read: ({ composition, performance }): void => {
+  read: ({ composition, performance, compiler }): void => {
     const dog = readPerformance.sitePoint(performance, "dog", "lead");
     const ox = readPerformance.sitePoint(performance, "ox", "hitch");
     const cart = readPerformance.sitePoint(performance, "ox-cart", "coupling");
@@ -48,6 +48,7 @@ export const checkAnimalDraft: checkSceneTakes.IReader = {
       assert(part === "leftHand" || part === "rightHand", `The walker holds the lead with the ${part}`);
       const hand: RegExp = part === "leftHand" ? /^left(Hand|Thumb|Index|Middle|Ring|Little)/u : /^right(Hand|Thumb|Index|Middle|Ring|Little)/u;
       const distance = prepareBodyPropDistance(
+        compiler,
         composition, "walker", (bone: AutoMovieHumanoidBone): boolean => hand.test(bone),
       );
       for (const time of contactTimes(start, release, [])) {

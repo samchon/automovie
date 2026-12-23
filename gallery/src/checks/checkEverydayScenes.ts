@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -184,7 +185,7 @@ function checkReaction(
 }
 
 /** Both elbows bear while the displayed clasp travels with the theatrical pin. */
-function checkArmWrestle({ composition, performance }: checkSceneTakes.IPlayed): void {
+function checkArmWrestle({ composition, performance, compiler }: checkSceneTakes.IPlayed): void {
   const challenger = named(readPerformance.actions(performance, "tad", false), "armWrestleRole");
   const champion = named(readPerformance.actions(performance, "uri", false), "armWrestleRole");
   const go = cue(challenger, "go");
@@ -211,7 +212,7 @@ function checkArmWrestle({ composition, performance }: checkSceneTakes.IPlayed):
   const bones = subjects.map((subject) => readPerformance.bones(performance, subject));
   const palms = subjects.map((subject, index) => {
     const body = readPerformance.bodyOf(composition, subject);
-    const site = readPerformance.prepareBoneSite(body, AutoMovieMotionHumanHandFrame.site("right", "palm"), subject);
+    const site = readPerformance.prepareBoneSite(compiler, body, AutoMovieMotionHumanHandFrame.site("right", "palm"), subject);
     return (time: number) => site.at(bones[index]!(time));
   });
   const set = cue(challenger, "set");
@@ -233,7 +234,7 @@ function checkArmWrestle({ composition, performance }: checkSceneTakes.IPlayed):
 }
 
 /** Read the displayed paper, pen, piano key and held screen at contact. */
-function checkFingers({ composition, performance }: checkSceneTakes.IPlayed): void {
+function checkFingers({ composition, performance, compiler }: checkSceneTakes.IPlayed): void {
   const write = readPerformance.instant(performance, "written-mark", "strokeStart");
   const paper: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "paper", "face")(write));
   const nib: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "pen", "face")(write));
@@ -260,7 +261,7 @@ function checkFingers({ composition, performance }: checkSceneTakes.IPlayed): vo
   const guitar = named(readPerformance.actions(performance, "gui", false), "play");
   const phrase = cue(guitar, "press1");
   const guiBody = readPerformance.bodyOf(composition, "gui");
-  const thigh = readPerformance.prepareBoneSite(guiBody, "thighFrontLeft", "gui");
+  const thigh = readPerformance.prepareBoneSite(compiler, guiBody, "thighFrontLeft", "gui");
   const lap: IAutoMovieRigidTransform = requireSceneResult(readPerformance.site(performance, "guitar", "lap")(phrase));
   assert(
     AutoMovieGeometryVector3.distance(lap.position, thigh.at(readPerformance.bones(performance, "gui")(phrase)).point) <=
@@ -269,7 +270,7 @@ function checkFingers({ composition, performance }: checkSceneTakes.IPlayed): vo
   );
   const wriBody = readPerformance.bodyOf(composition, "wri");
   const wriBones = readPerformance.bones(performance, "wri");
-  const thumb = readPerformance.prepareBoneSite(wriBody, AutoMovieMotionHumanHandFrame.site("right", "thumbPad"), "wri");
+  const thumb = readPerformance.prepareBoneSite(compiler, wriBody, AutoMovieMotionHumanHandFrame.site("right", "thumbPad"), "wri");
   const screen = readPerformance.site(performance, "phone", "screen");
   for (const event of ["tap1", "tap2", "tap3"]) {
     const time = readPerformance.instant(performance, "text-reply", event);
@@ -278,13 +279,13 @@ function checkFingers({ composition, performance }: checkSceneTakes.IPlayed): vo
 }
 
 /** Check the posed foot at every numbered forefoot landing. */
-function checkTiptoe({ composition, performance }: checkSceneTakes.IPlayed): void {
+function checkTiptoe({ composition, performance, compiler }: checkSceneTakes.IPlayed): void {
   const tiptoe = named(readPerformance.actions(performance, "ike", false), "tiptoe");
   const arrived = cue(tiptoe, "arrive");
   const body = readPerformance.bodyOf(composition, "ike");
   const bones = readPerformance.bones(performance, "ike");
   for (const side of ["left", "right"] as const) {
-    const read = readPerformance.prepareBoneFootSockets(body, side, "ike");
+    const read = readPerformance.prepareBoneFootSockets(compiler, body, side, "ike");
     const strikes = tiptoe.events.filter(({ name }) => name.startsWith(`${side}ForefootStrike`));
     assert(strikes.length > 0, `${side} foot has a forefoot landing`);
     for (const { filmSecond: second } of strikes) {
@@ -353,8 +354,8 @@ function checkDinner({ performance }: checkSceneTakes.IPlayed): void {
 
 /** Dee's recovery and Eve's hip hold on one Fall and Rise take. */
 function checkFall(played: checkSceneTakes.IPlayed): void {
-  checkRecovery(played.composition, played.performance, played.take.label);
-  checkHipHold(played.composition, played.performance, played.take.label);
+  checkRecovery(played.compiler, played.composition, played.performance, played.take.label);
+  checkHipHold(played.compiler, played.composition, played.performance, played.take.label);
 }
 
 /**
@@ -362,7 +363,7 @@ function checkFall(played: checkSceneTakes.IPlayed): void {
  * track.
  */
 function checkOffice(played: checkSceneTakes.IPlayed): void {
-  checkThinkingHold(played.composition, played.performance);
+  checkThinkingHold(played.compiler, played.composition, played.performance);
   const office: IScene = played.scene;
   const composition: IPlaygroundComposition = played.composition;
   const take: ITake = played.baked;
@@ -433,6 +434,7 @@ function checkOffice(played: checkSceneTakes.IPlayed): void {
 
 /** Dee keeps both sites in contact throughout the standing thinking hold. */
 function checkThinkingHold(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   performance: IAutoMoviePerformanceReader,
 ): void {
@@ -447,13 +449,13 @@ function checkThinkingHold(
   const pairs = [
     {
       name: "fist on chin",
-      hand: readPerformance.prepareBoneSite(body, "fistRight", "dee"),
-      support: readPerformance.prepareBoneSite(body, "chin", "dee"),
+      hand: readPerformance.prepareBoneSite(compiler, body, "fistRight", "dee"),
+      support: readPerformance.prepareBoneSite(compiler, body, "chin", "dee"),
     },
     {
       name: "palm under elbow",
-      hand: readPerformance.prepareBoneSite(body, "palmLeft", "dee"),
-      support: readPerformance.prepareBoneSite(body, "elbowRight", "dee"),
+      hand: readPerformance.prepareBoneSite(compiler, body, "palmLeft", "dee"),
+      support: readPerformance.prepareBoneSite(compiler, body, "elbowRight", "dee"),
     },
   ];
   const bonesAt = readPerformance.bones(performance, "dee");
@@ -480,6 +482,7 @@ function checkThinkingHold(
 
 /** Dee is caught by her recovery steps and stands again on both soles. */
 function checkRecovery(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   performance: IAutoMoviePerformanceReader,
   label: string,
@@ -490,7 +493,7 @@ function checkRecovery(
   const body = readPerformance.bodyOf(composition, "dee");
   const feet = (["left", "right"] as const).map((side) => ({
     side,
-    read: readPerformance.prepareBoneFootSockets(body, side, "dee"),
+    read: readPerformance.prepareBoneFootSockets(compiler, body, side, "dee"),
   }));
   const bonesAt = readPerformance.bones(performance, "dee");
   for (const [seconds, beat] of [
@@ -511,6 +514,7 @@ function checkRecovery(
 
 /** Eve's right palm stays on her own hip from the touch's ready to its relax. */
 function checkHipHold(
+  compiler: AutoMovieCompiler,
   composition: IPlaygroundComposition,
   performance: IAutoMoviePerformanceReader,
   label: string,
@@ -522,8 +526,8 @@ function checkHipHold(
   assert(named(eve, "kneel").interval.end <= ready, label + " touches after the kneel");
   assert(named(eve, "wipe").entry > relax, label + " wipes after the touch");
   const body = readPerformance.bodyOf(composition, "eve");
-  const hip = readPerformance.prepareBoneSite(body, "hipRight", "eve");
-  const handShapes = readPerformance.colliderSegments(body, "eve")
+  const hip = readPerformance.prepareBoneSite(compiler, body, "hipRight", "eve");
+  const handShapes = readPerformance.colliderSegments(compiler, body, "eve")
     .find(({ bone }) => bone === "rightHand")?.shapes ?? [];
   assert(handShapes.length > 0, `${label}: rightHand has physical shapes`);
   const handProbes = handShapes.map((shape) =>

@@ -49,6 +49,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   const take: IScene.ITake = played.take;
   const input: IPlaygroundComposition = played.composition;
   const performance: IAutoMoviePerformanceReader = played.performance;
+  const { compiler } = played;
   const photo = readPerformance.actions(performance, "ivy", false).find(
     ({ program }) => program === "photograph",
   )!;
@@ -69,9 +70,9 @@ function read(played: checkSceneTakes.IPlayed): void {
   );
   const shell: IAutoMoviePhysicalShape[] = prepareGalleryModel.solids(camera);
   const body = readPerformance.bodyOf(input, "ivy");
-  const nose = readPerformance.prepareBoneSite(body, "noseBridge", "ivy");
-  const segments = readPerformance.colliderSegments(body, "ivy");
-  const place = readPerformance.prepareColliderPlacement(body, "ivy", segments);
+  const nose = readPerformance.prepareBoneSite(compiler, body, "noseBridge", "ivy");
+  const segments = readPerformance.colliderSegments(compiler, body, "ivy");
+  const place = readPerformance.prepareColliderPlacement(compiler, body, "ivy", segments);
   type Distance = ReturnType<typeof AutoMovieGeometryPhysics.preparePhysicalShapePairDistance>;
   const probes: Map<IAutoMoviePhysicalShape, Distance[]> = new Map();
   for (const segment of segments) {
@@ -92,9 +93,9 @@ function read(played: checkSceneTakes.IPlayed): void {
     keypoints: ["ivy"],
     shapes: ["ivy"],
     mass: ["ivy"],
-  });
+  }, compiler);
   assert.ok(shaped.success, shaped.success ? undefined : JSON.stringify(shaped.errors));
-  const headDepths = readPerformance.penetration(shaped.value.performance, {
+  const headDepths = readPerformance.penetration(compiler, shaped.value.performance, {
     subject: "ivy",
     bones: ["head"],
     prop: "camera",

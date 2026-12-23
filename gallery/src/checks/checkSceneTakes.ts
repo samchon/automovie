@@ -58,15 +58,15 @@ export namespace checkSceneTakes {
     /** The take decoded from its baked format. */
     baked: ITake;
 
-    /** The compiler that played the take, whose finished products a check may read again. */
-    compiler?: AutoMovieCompiler;
+    /** The open session that played the take. A check reads its finished products again. */
+    compiler: AutoMovieCompiler;
   }
 
   /** What playing one take gave. */
   export type IResult = IResult.ISuccess | IResult.IFailure;
   export namespace IResult {
     /** The take played and round-tripped. */
-    export type ISuccess = IAutoMovieResult.ISuccess<Omit<IPlayed, "performance"> & ICastInspection, IFinding>;
+    export type ISuccess = IAutoMovieResult.ISuccess<Omit<IPlayed, "performance" | "compiler"> & ICastInspection, IFinding>;
 
     /** The take did not play. */
     export type IFailure = IAutoMovieResult.IFailure<null, IFinding>;
@@ -152,16 +152,17 @@ export namespace checkSceneTakes {
   /**
    * Play one take.
    *
+   * @param compiler The session that prepares it.
    * @param job The take.
    * @param composition The composition selected for this take by `compose`.
    * @param demand Optional reader observations requested alongside playback.
    * @returns The played take, or why it did not play.
    */
   export function play(
+    compiler: AutoMovieCompiler,
     job: ITakeJob,
     composition: IPlaygroundComposition,
     demand?: IAutoMoviePerformanceReader.IRequest,
-    compiler?: AutoMovieCompiler,
   ): IResult {
     let performance: IAutoMoviePerformanceReader | undefined;
     const result: ReturnType<typeof TakeCompute.take> = TakeCompute.take(

@@ -1,3 +1,4 @@
+import type { AutoMovieCompiler } from "@automovie/compiler";
 import {
   AutoMovieGeometryBoneIndex,
   AutoMovieGeometryFilmToleranceOperations,
@@ -79,6 +80,8 @@ interface IPlace {
 
 /** What one landing is read from. */
 interface ILanding {
+  /** The session that played the take. */
+  compiler: AutoMovieCompiler;
   label: string;
   subject: string;
   segment: IAutoMoviePerformanceReader.IAction;
@@ -221,6 +224,7 @@ export namespace checkPartnerContacts {
         for (const [index, touch] of touches.entries())
           contacts.push(
             land({
+              compiler: played.compiler,
               label: `${take.label} ${subject}.${segment.action}`,
               subject,
               segment,
@@ -240,7 +244,7 @@ export namespace checkPartnerContacts {
 
 /** Read one touch on both pose sources. */
 function land(input: ILanding): checkPartnerContacts.IContact {
-  const { label, subject, segment, touch, span: placed, performance, decoded, composition } = input;
+  const { compiler, label, subject, segment, touch, span: placed, performance, decoded, composition } = input;
   const failures: string[] = [];
   const contact: checkPartnerContacts.IContact = {
     label,
@@ -274,7 +278,7 @@ function land(input: ILanding): checkPartnerContacts.IContact {
   const performed: Source = (performer: string): Poses => readPerformance.bones(performance, performer);
   const stored: Source = (performer: string, demand: ReadonlySet<AutoMovieHumanoidBone>): Poses => {
     const performerBody = readPerformance.bodyOf(composition, performer);
-    return decoded.bones(performer, readPerformance.skeleton(performerBody, performer).bones, demand);
+    return decoded.bones(performer, readPerformance.skeleton(compiler, performerBody, performer).bones, demand);
   };
   const sources: readonly (readonly [string, Source])[] = [
     ["performance", performed],
@@ -283,13 +287,14 @@ function land(input: ILanding): checkPartnerContacts.IContact {
   const times: readonly number[] = still
     ? contactTimes(ready, relax, placed.events.map(({ seconds }: IPlaygroundTimeline.IEvent): number => seconds))
     : [ready];
-  const effector = readPerformance.prepareBoneSite(body, AutoMovieMotionHumanHandFrame.site(side, surface), subject);
+  const effector = readPerformance.prepareBoneSite(compiler, body, AutoMovieMotionHumanHandFrame.site(side, surface), subject);
   const targetRegion = readPerformance.prepareBoneSite(
+    compiler,
     readPerformance.bodyOf(composition, target.subject), target.region, target.subject,
   );
   const index: number = AutoMovieGeometryBoneIndex[targetRegion.site.bone];
   for (const [source, prepare] of sources) {
-    const hand: Poses = prepare(subject, digits(body, subject, side));
+    const hand: Poses = prepare(subject, digits(compiler, body, subject, side));
     const region: Poses = prepare(target.subject, new Set<AutoMovieHumanoidBone>([targetRegion.site.bone]));
     const name: string = `${source} ${label} ${side} ${surface} on ${target.subject}.${target.region}`;
     let settled: IAutoMovieVector3 | undefined;
@@ -453,9 +458,9 @@ function partnerOf(target: object, self: string, people: ReadonlySet<string>): b
 }
 
 /** The rig bones that place one hand's surfaces. */
-function digits(body: string, subject: string, side: AutoMovieHumanSide): ReadonlySet<AutoMovieHumanoidBone> {
+function digits(compiler: AutoMovieCompiler, body: string, subject: string, side: AutoMovieHumanSide): ReadonlySet<AutoMovieHumanoidBone> {
   return new Set<AutoMovieHumanoidBone>(
-    readPerformance.skeleton(body, subject).bones
+    readPerformance.skeleton(compiler, body, subject).bones
       .map(({ bone }): AutoMovieHumanoidBone => bone)
       .filter((bone: AutoMovieHumanoidBone): boolean => bone.startsWith(side) && DIGITS.test(bone)),
   );

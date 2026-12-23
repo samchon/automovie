@@ -169,17 +169,17 @@ export namespace sceneChecks {
   /**
    * Judge one played take.
    *
+   * @param compiler The session that played it, still open.
    * @param job The take.
    * @param result What playing it gave.
-   * @param compiler The compiler that played it, still open.
    * @returns The failure {@link inspect} finds, or null.
    */
   export function judge(
+    compiler: AutoMovieCompiler,
     job: checkSceneTakes.ITakeJob,
     result: checkSceneTakes.IResult,
-    compiler?: AutoMovieCompiler,
   ): string | null {
-    return inspect(job, result, compiler).failure;
+    return inspect(compiler, job, result).failure;
   }
 
   /**
@@ -188,15 +188,15 @@ export namespace sceneChecks {
    * every check the take breaks. A human take must also read the same at each
    * second whatever was read before it.
    *
+   * @param compiler The session that played it, still open.
    * @param job The take.
    * @param result What playing it gave.
-   * @param compiler The compiler that played it, still open.
    * @returns Every failure, and the checks that judged the take.
    */
   export function inspect(
+    compiler: AutoMovieCompiler,
     job: checkSceneTakes.ITakeJob,
     result: checkSceneTakes.IResult,
-    compiler?: AutoMovieCompiler,
   ): IInspection {
     if (result.success === false)
       return {
@@ -227,7 +227,7 @@ export namespace sceneChecks {
     const { performance, ...played } = result.value;
     if (performance !== undefined)
       try {
-        const order: string | null = checkReadOrder.read({ ...played, performance });
+        const order: string | null = checkReadOrder.read({ ...played, performance, compiler });
         if (order !== null) failures.push(`Read order: ${order}`);
       } catch (error: unknown) {
         failures.push(`Read order: ${reason(error)}`);
