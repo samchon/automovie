@@ -156,6 +156,7 @@ export namespace AutoMovieArchetypeStorage {
     | "rightPull"
     | "door"
     | `drawer${number}`
+    | `slide${number}`
     | `pull${number}`
     | `shelf${number}`;
 

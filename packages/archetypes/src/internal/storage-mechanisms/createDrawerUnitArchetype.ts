@@ -1,12 +1,35 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDrawerUnit } from "../../models/furniture/AutoMovieArchetypeDrawerUnit";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import { boxPart } from "../device-parts/boxPart";
+import { declareHollowCase } from "./declareHollowCase";
 import { declareStorageFaces } from "./declareStorageFaces";
 import { drawStorage } from "./drawStorage";
+
+/** Thickness of a drawer's bottom and walls, authored, metres. */
+const WALL: number = 0.012;
+
+/**
+ * The space a slide takes between a drawer and the case, its height and the
+ * thickness of each of its three members, metres. The thickness is authored.
+ *
+ * @reference Accuride, 3832E technical sheet,
+ *   https://res.cloudinary.com/amerhart/image/upload/Documents/Product/3832E%20Technical%20Sheet.pdf:
+ *   a side space of 12.7 mm, a height of 45.7 mm and slides about as long as
+ *   their travel.
+ */
+const SLIDE = { space: 0.0127, height: 0.0457, member: 0.004 } as const;
+
+/** Each side of a drawer: its sign along `X`, its outer and its inner edge. */
+const SIDES = [
+  ["Left", 1, "max", "min"],
+  ["Right", -1, "min", "max"],
+] as const;
 
 /**
  * A front's thickness, how far a pull stands off it and how thick its bar is,
@@ -19,6 +42,10 @@ const GRIP: number = 0.12;
 /**
  * A chest of three drawers with bar pulls, or the HON 510's four drawers. No
  * source read places the filing cabinet's handles.
+ *
+ * Each drawer is an open box that hangs on a slide of three members a side: the
+ * track on the case, the runner on the drawer, and a member between them that
+ * comes out half as far as the drawer and so keeps hold of both.
  */
 export function createDrawerUnitArchetype(
   params: AutoMovieArchetypeDrawerUnit.IParams,
@@ -38,12 +65,49 @@ export function createDrawerUnitArchetype(
   const drawers = chest ? 3 : 4;
   const pitch = { operator: "/", left: height, right: drawers } as const;
   const carcass = { operator: "-", left: depth, right: PANEL } as const;
-  const boxWidth = { operator: "-", left: width, right: 0.06 } as const;
+  const inner = { operator: "-", left: width, right: 2 * PANEL } as const;
+  const boxWidth = {
+    operator: "-",
+    left: inner,
+    right: 2 * SLIDE.space,
+  } as const;
   const boxHeight = { operator: "-", left: pitch, right: 0.06 } as const;
-  const boxDepth = { operator: "-", left: depth, right: PANEL + 0.03 } as const;
+  const boxDepth = { operator: "-", left: depth, right: 2 * PANEL + 0.01 } as const;
+  const wallHeight = { operator: "-", left: boxHeight, right: WALL } as const;
+  const slideLength = chest ? travel : boxDepth;
   const frontWidth = { operator: "-", left: width, right: 0.02 } as const;
   const frontHeight = { operator: "-", left: pitch, right: 0.02 } as const;
   const rear = { operator: "*", left: depth, right: -0.5 } as const;
+  const front = {
+    operator: "-",
+    left: { operator: "/", left: depth, right: 2 },
+    right: PANEL,
+  } as const;
+  const lining = chest ? "#c9a77c" : "#a3acb4";
+  const shell = declareHollowCase<AutoMovieArchetypeStorage.Dimension>(
+    { width, height, depth: carcass, panel: PANEL },
+    { y: 0, z: rear },
+    { color: chest ? "#9b7a55" : "#8f979e" },
+  );
+  const member = (id: string) =>
+    boxPart<AutoMovieArchetypeStorage.Dimension>(
+      id,
+      SLIDE.member,
+      SLIDE.height,
+      slideLength,
+      "#b9bcc2",
+    );
+  const slides = ["slideLeft", "slideRight"];
+  const drawer = [
+    "box",
+    "boxLeft",
+    "boxRight",
+    "boxRear",
+    "runnerLeft",
+    "runnerRight",
+    "front",
+    ...(chest ? ["pull"] : []),
+  ];
   return {
     type: "model",
     location: params.location,
@@ -51,25 +115,21 @@ export function createDrawerUnitArchetype(
     name: chest ? "chest of drawers" : "filing cabinet",
     draw,
     parts: [
-      {
-        id: "carcass",
-        shape: { type: "box", width, height, depth: carcass },
-        color: chest ? "#9b7a55" : "#8f979e",
-        // Authored, against the other parts: the carcass is hollow.
-        density: 0.3,
-      },
-      {
-        id: "box",
-        shape: {
-          type: "box",
-          width: boxWidth,
-          height: boxHeight,
-          depth: boxDepth,
-        },
-        color: "#c9a77c",
-        // Authored, against the other parts: a drawer is an open box.
-        density: 0.1,
-      },
+      ...shell.parts,
+      boxPart("box", boxWidth, WALL, boxDepth, lining),
+      boxPart("boxRear", boxWidth, wallHeight, WALL, lining),
+      ...SIDES.flatMap(([side]) => [
+        boxPart<AutoMovieArchetypeStorage.Dimension>(
+          `box${side}`,
+          WALL,
+          wallHeight,
+          { operator: "-", left: boxDepth, right: WALL },
+          lining,
+        ),
+        member(`track${side}`),
+        member(`slide${side}`),
+        member(`runner${side}`),
+      ]),
       {
         id: "front",
         shape: {
@@ -103,12 +163,12 @@ export function createDrawerUnitArchetype(
           ]
         : []),
     ],
-    // The drawers stand a pitch apart up the carcass's front, each in its own
+    // The drawers stand a pitch apart up the case's front, each in its own
     // half-pitch.
     repeats: [
       {
-        parts: chest ? ["box", "front", "pull"] : ["box", "front"],
-        at: { part: "carcass", align: { y: "min", z: "max" } },
+        parts: [...drawer, ...slides, "trackLeft", "trackRight"],
+        at: { part: null, offset: { z: front } },
         course: {
           type: "line",
           along: "y",
@@ -128,7 +188,19 @@ export function createDrawerUnitArchetype(
               facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
             },
             travel,
-            carries: chest ? ["front", "pull", "box"] : ["front", "box"],
+            carries: drawer,
+          },
+          {
+            id: "slide",
+            kind: "slider",
+            at: {
+              part: "slideLeft",
+              axes: "model",
+              facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+            },
+            travel: { operator: "/", left: travel, right: 2 },
+            follows: { type: "stroke", id: "drawer" },
+            carries: slides,
           },
         ],
         sites: chest
@@ -155,14 +227,53 @@ export function createDrawerUnitArchetype(
       },
     ],
     connections: [
+      ...shell.connections,
       {
-        parent: { part: null, offset: { z: rear } },
-        child: { part: "carcass", align: { y: "min", z: "min" } },
+        parent: {
+          part: null,
+          offset: { y: { operator: "*", left: boxHeight, right: -0.5 } },
+        },
+        child: { part: "box", align: { y: "min", z: "max" } },
       },
       {
-        parent: { part: null },
-        child: { part: "box", align: { z: "max" } },
+        parent: { part: "box", align: { y: "max", z: "min" } },
+        child: { part: "boxRear", align: { y: "min", z: "min" } },
       },
+      ...SIDES.flatMap(
+        ([side, sign, outer, within]): Node<IAutoMovieModelConnection>[] => [
+          {
+            parent: { part: "box", align: { x: outer, y: "max", z: "max" } },
+            child: { part: `box${side}`, align: { x: outer, y: "min", z: "max" } },
+          },
+          {
+            parent: {
+              part: null,
+              offset: { x: { operator: "*", left: inner, right: 0.5 * sign } },
+            },
+            child: { part: `track${side}`, align: { x: outer, z: "max" } },
+          },
+          {
+            parent: {
+              part: null,
+              offset: {
+                x: {
+                  operator: "*",
+                  left: { operator: "-", left: inner, right: SLIDE.space },
+                  right: 0.5 * sign,
+                },
+              },
+            },
+            child: { part: `slide${side}`, align: { z: "max" } },
+          },
+          {
+            parent: {
+              part: null,
+              offset: { x: { operator: "*", left: boxWidth, right: 0.5 * sign } },
+            },
+            child: { part: `runner${side}`, align: { x: within, z: "max" } },
+          },
+        ],
+      ),
       {
         parent: { part: null },
         child: { part: "front", align: { z: "min" } },

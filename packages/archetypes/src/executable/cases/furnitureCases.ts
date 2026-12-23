@@ -146,29 +146,32 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         4,
       ),
     promises: [
-      ...[1, 2, 3, 4].map(
+      liesOn("shelf-1", "plinth"),
+      ...[2, 3, 4].map(
         (k: number): IArchetypePromise => ({
-          name: `shelf ${k + 1} stands one sixth of the height over shelf ${k} (BILLY)`,
+          name: `shelf ${k + 1} stands as far over shelf ${k} as the second over the first`,
           read: {
             type: "distance",
             from: { site: `shelf${k}` },
             to: { site: `shelf${k + 1}` },
             along: "y",
           },
-          equals: { read: { type: "dimension", id: "height" }, times: 1 / 6 },
+          equals: {
+            read: {
+              type: "distance",
+              from: { site: "shelf1" },
+              to: { site: "shelf2" },
+              along: "y",
+            },
+          },
           within: 1e-9,
         }),
       ),
       {
-        name: "the lowest shelf stands one sixth of the height over the floor (BILLY)",
-        read: {
-          type: "distance",
-          from: { at: { y: 0 } },
-          to: { site: "shelf1" },
-          along: "y",
-        },
-        equals: { read: { type: "dimension", id: "height" }, times: 1 / 6 },
-        within: 1e-9,
+        name: "the roof stands as far over the highest shelf as that over the next",
+        read: { type: "gap", from: ["shelf-5"], to: ["roof"] },
+        equals: { read: { type: "gap", from: ["shelf-4"], to: ["shelf-5"] } },
+        within: 1e-6,
       },
       ...[1, 2, 3, 4, 5].flatMap((k: number): IArchetypePromise[] => [
         {
@@ -463,12 +466,30 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         name: `drawn, front ${k} stands one filing length out of the cabinet`,
         read: {
           type: "distance",
-          from: { parts: ["box-1"], align: { z: "min" } },
-          to: { parts: [`front-${k}`], align: { z: "max" } },
+          from: { parts: ["side-left"], align: { z: "max" } },
+          to: { parts: [`front-${k}`], align: { z: "min" } },
           along: "z",
         },
-        least: 23.5 * INCH,
+        equals: 23.5 * INCH,
+        within: 1e-6,
       },
+      ...(
+        [
+          ["track", "slide"],
+          ["slide", "runner"],
+        ] as const
+      ).map(
+        ([held, drawn]): IArchetypePromise => ({
+          name: `drawn, the ${drawn} of drawer ${k} still laps its ${held} by a third of its length`,
+          read: {
+            type: "distance",
+            from: { parts: [`${drawn}Left-${k}`], align: { z: "min" } },
+            to: { parts: [`${held}Left-${k}`], align: { z: "max" } },
+            along: "z",
+          },
+          least: 0.195,
+        }),
+      ),
     ]),
   },
   ...Object.fromEntries(

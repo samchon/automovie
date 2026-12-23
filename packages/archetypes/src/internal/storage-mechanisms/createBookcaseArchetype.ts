@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovie
 import { declareStorageFaces } from "./declareStorageFaces";
 import { drawStorage } from "./drawStorage";
 
-/** The BILLY's one fixed and four adjustable shelves, at even steps. */
+/** The BILLY's one fixed shelf, on the base board, and four adjustable ones. */
 const SHELVES: number = 5;
 
 /** Authored thickness of a panel and height of the base board under the lowest shelf, metres. */
@@ -66,13 +66,14 @@ export function createBookcaseArchetype(
     repeats: [
       {
         parts: ["shelf"],
-        at: { part: "back", align: { y: "min", z: "max" } },
+        // From the base board's top to the roof, a bay over every shelf.
+        at: { part: "plinth", align: { y: "max", z: "min" } },
         course: {
           type: "line",
           along: "y",
           align: "min",
-          length: height,
-          space: "evenly",
+          length: { operator: "-", left: height, right: PLINTH + PANEL },
+          space: "start",
         },
         count: SHELVES,
         first: 1,
@@ -108,7 +109,7 @@ export function createBookcaseArchetype(
       },
       {
         parent: { part: null },
-        child: { part: "shelf", align: { y: "max", z: "min" } },
+        child: { part: "shelf", align: { y: "min", z: "min" } },
       },
     ],
     sites: declareStorageFaces(width, height, depth),

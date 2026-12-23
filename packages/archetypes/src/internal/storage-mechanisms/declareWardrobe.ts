@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import { declareHollowCase } from "./declareHollowCase";
 import { declareStorageFaces } from "./declareStorageFaces";
 
 /**
@@ -26,8 +27,8 @@ const DOORS = [
 ] as const;
 
 /**
- * A wardrobe's two doors meet at the middle, hinge on their outer edges and
- * carry a pull near the meeting edge.
+ * A hollow case closed by two doors, which meet at the middle, hinge on their
+ * outer edges and carry a pull near the meeting edge.
  */
 export function declareWardrobe(
   draw: IAutoMovieModelDraw<AutoMovieArchetypeStorage.Dimension>,
@@ -48,6 +49,11 @@ export function declareWardrobe(
   const low = { operator: "-", left: pullHeight, right: GRIP / 2 } as const;
   const high = { operator: "+", left: pullHeight, right: GRIP / 2 } as const;
   const rear = { operator: "*", left: depth, right: -0.5 } as const;
+  const shell = declareHollowCase<AutoMovieArchetypeStorage.Dimension>(
+    { width, height, depth: carcass, panel: PANEL },
+    { y: 0, z: rear },
+    { color: "#9b7a55" },
+  );
   return {
     type: "model",
     location: params.location,
@@ -55,13 +61,7 @@ export function declareWardrobe(
     name: "wardrobe",
     draw,
     parts: [
-      {
-        id: "carcass",
-        shape: { type: "box", width, height, depth: carcass },
-        color: "#9b7a55",
-        // Authored, against the other parts: the carcass is hollow.
-        density: 0.3,
-      },
+      ...shell.parts,
       ...DOORS.flatMap(([side, , inner, sign]): Node<IAutoMovieModelElement>[] => [
         {
           id: `door-${side}`,
@@ -89,13 +89,10 @@ export function declareWardrobe(
       ]),
     ],
     connections: [
-      {
-        parent: { part: null, offset: { z: rear } },
-        child: { part: "carcass", align: { y: "min", z: "min" } },
-      },
+      ...shell.connections,
       ...DOORS.map(
         ([side, outer]): Node<IAutoMovieModelConnection> => ({
-          parent: { part: "carcass", align: { x: outer, z: "max" } },
+          parent: { part: `side-${side}`, align: { x: outer, z: "max" } },
           child: { part: `door-${side}`, align: { x: outer, z: "min" } },
         }),
       ),
@@ -110,7 +107,7 @@ export function declareWardrobe(
         id: `${side}Door`,
         kind: "hinge",
         at: {
-          part: "carcass",
+          part: `side-${side}`,
           align: { x: outer, y: "min", z: "max" },
           offset: { y: pullHeight, z: PANEL },
           facing: {

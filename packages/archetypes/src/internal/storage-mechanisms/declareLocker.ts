@@ -8,6 +8,7 @@ import type {
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import { declareHollowCase } from "./declareHollowCase";
 import { declareStorageFaces } from "./declareStorageFaces";
 
 const STEEL: string = "#8f979e";
@@ -63,6 +64,11 @@ export function declareLocker(
   const side = { operator: "-", left: depth, right: PANEL } as const;
   const stature = { operator: "+", left: legs, right: height } as const;
   const rear = { operator: "*", left: depth, right: -0.5 } as const;
+  const shell = declareHollowCase<AutoMovieArchetypeStorage.Dimension>(
+    { width, height, depth: side, panel: PANEL },
+    { y: legs, z: rear },
+    { color: STEEL, surface: "steel" },
+  );
   return {
     type: "model",
     location: params.location,
@@ -71,11 +77,7 @@ export function declareLocker(
     draw,
     parts: [
       ...LEGS.map(([leg]) => panel(leg, [LEG, legs, LEG])),
-      panel("side-left", [PANEL, height, side]),
-      panel("side-right", [PANEL, height, side]),
-      panel("back", [inner, height, PANEL]),
-      panel("bottom", [inner, PANEL, inside]),
-      panel("roof", [inner, PANEL, inside]),
+      ...shell.parts,
       panel("shelf", [inner, PANEL, inside]),
       { ...panel("door", [width, height, PANEL]), color: "#a3acb4" },
     ],
@@ -92,26 +94,7 @@ export function declareLocker(
           child: { part: leg, align: { x, y: "min", z } },
         }),
       ),
-      {
-        parent: { part: null, offset: { y: legs, z: rear } },
-        child: { part: "back", align: { y: "min", z: "min" } },
-      },
-      {
-        parent: { part: "back", align: { x: "max", z: "min" } },
-        child: { part: "side-left", align: { x: "min", z: "min" } },
-      },
-      {
-        parent: { part: "back", align: { x: "min", z: "min" } },
-        child: { part: "side-right", align: { x: "max", z: "min" } },
-      },
-      {
-        parent: { part: "back", align: { y: "min", z: "max" } },
-        child: { part: "bottom", align: { y: "min", z: "min" } },
-      },
-      {
-        parent: { part: "back", align: { y: "max", z: "max" } },
-        child: { part: "roof", align: { y: "max", z: "min" } },
-      },
+      ...shell.connections,
       {
         parent: {
           part: "back",

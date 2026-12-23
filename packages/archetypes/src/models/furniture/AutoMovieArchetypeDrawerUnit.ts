@@ -8,18 +8,21 @@ export namespace AutoMovieArchetypeDrawerUnit {
    * Build a three-drawer chest or a four-drawer filing cabinet.
    *
    * Drawers start at `drawer1` at the bottom and move along model `+Z`. Each
-   * chest pull moves with its drawer. Both variants expose side `push` and
-   * upper `top` surfaces.
+   * chest pull moves with its drawer, and `slide1` onward, the middle member of
+   * its slides, half as far. Both variants expose side `push` and upper `top`
+   * surfaces.
    *
    * @example
-   *   const chest = AutoMovieArchetypeDrawerUnit.create({ kind: "chest" });
-   *   const open = chest.articulate({ drawer1: 0.15 }).value;
+   *   const chest = AutoMovieArchetypeDrawerUnit.create(
+   *     { location, kind: "chest", model: "3832-E16", height: 0.9, mass: 35 },
+   *     1,
+   *   );
    *
    * @param params Unit kind, optional scene ID and the applicable dimensions or
    *   chest slide model. Defaults to ID `storage`.
    * @param seed Numeric seed for free dimensions and the chest slide model.
    *   Without it a dimension or slide left free is refused.
-   * @returns The admitted model or independent authored input findings.
+   * @returns A model declaration for the compiler.
    */
   export function create(
     params: AutoMovieArchetypeDrawerUnit.IParams,
@@ -38,10 +41,15 @@ export namespace AutoMovieArchetypeDrawerUnit {
   export type Dimension = "depth" | "height" | "mass" | "travel" | "width";
 
   /**
-   * Side `push`, upper `top` and bottom-up `drawer1` onward. A chest also has
-   * one carried `pull` per drawer.
+   * Side `push`, upper `top` and bottom-up `drawer1` onward with its `slide1`,
+   * which follows it. A chest also has one carried `pull` per drawer.
    */
-  export type Affordance = "push" | "top" | `drawer${number}` | `pull${number}`;
+  export type Affordance =
+    | "push"
+    | "top"
+    | `drawer${number}`
+    | `slide${number}`
+    | `pull${number}`;
 
   /**
    * Selects a chest's slide option or a filing cabinet's full-suspension
