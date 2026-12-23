@@ -127,8 +127,11 @@ export namespace AutoMovieRenderExport {
   }
 
   /**
-   * Capture a hard-cut clock once, without acquiring any models or resources.
-   * Refuse gaps, overlaps and subframe spans. Acquire each requested generation
+   * Capture a film's clock once, without acquiring any models or resources.
+   * Entries may overlap or leave gaps, on whole output frames. The generation of
+   * a requested range has a segment for every occurrence shown in it, so the
+   * segments of a range inside a transition overlap and those of a range with a
+   * gap leave it open. Refuse subframe spans. Acquire each requested generation
    * separately, advancing inherited state from the film opening before trimming.
    * An evaluator exception releases the lease and propagates to the caller.
    */
@@ -164,7 +167,7 @@ export namespace AutoMovieRenderExport {
     acquire(request: IAutoMovieExportProduction): IPin<State> | null;
   }
 
-  /** Immutable generation with explicit continuity across hard cuts. */
+  /** Immutable generation with explicit continuity from entry to entry. */
   export interface IPin<State> extends Omit<IAutoMovieExportSource.IGeneration,
     "production" | "scenes" | "clips" | "outcomes"> {
     /** Initial prop, light and other inherited state before the first entry. */

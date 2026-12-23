@@ -37,8 +37,14 @@ export function captureExportProduction<State>(
       && Number.isSafeInteger(captureBytes) && captureBytes >= 0 && captureBytes <= budget
       && start >= 0 && end <= frames && start < end) {
       let opening: State = lease.opening;
+      // Entries open in order, but the one before may end later than the next.
+      const shown = (entry: AutoMovieRenderExport.IEntry): boolean =>
+        entry.end > start && entry.origin < end;
+      let left: number = entries.filter(shown).length;
       for (const entry of entries) {
-        if (entry.end > start) {
+        if (left === 0) break;
+        if (shown(entry)) {
+          --left;
           const stage: AutoMovieRenderExport.IStage = lease.stage(
             entry,
             opening,
@@ -72,8 +78,7 @@ export function captureExportProduction<State>(
           for (const outcome of stage.outcomes)
             outcomes.push({ ...outcome, source: ["shot", String(entry.origin), ...outcome.source] });
         }
-        if (entry.end >= end) break;
-        opening = lease.advance(entry, opening);
+        if (left > 0) opening = lease.advance(entry, opening);
       }
     }
     return {
