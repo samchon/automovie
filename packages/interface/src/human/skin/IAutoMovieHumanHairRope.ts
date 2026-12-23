@@ -18,8 +18,8 @@ export interface IAutoMovieHumanHairRope {
   thickness: number;
 
   /**
-   * Way along the rope in which a strand returns to its place, millimetres. A
-   * loc has none and ignores it.
+   * Way along the rope in which a strand returns to its place, millimetres. In a
+   * loc the hair winds about the middle within it at most once.
    *
    * @exclusiveMinimum 0
    */

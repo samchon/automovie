@@ -136,23 +136,45 @@ test("a tail gathers at its tie", (): void => {
   }
 });
 
-test("short hairs at the hairline of a tail lie on the head toward its tie", (): void => {
+test("many hairs at the hairline of a tail end at its tie and lie on the head", (): void => {
   const strands: IHumanHairStrands = grow(AutoMovieHumanHairstyles.highPonytail, 200, 0.005);
   const { count, points, positions, radii }: IHumanHairStrands = strands;
+  const far = (at: number): number =>
+    Math.hypot(...CENTRE.map((middle: number, axis: number): number => positions[3 * at + axis]! - middle));
   let short: number = 0;
   for (let hair: number = 0; hair < count; ++hair) {
-    if (missTie(strands, hair) < 0.02) continue;
+    // The tail hangs lower than the tie, and hair that ends there never leaves the head.
+    if (Array.from({ length: points }, (_: unknown, k: number): number => far(points * hair + k)).some((way) => way > RADIUS + 0.02)) continue;
     ++short;
-    for (let k: number = 0; k < points; ++k) {
+    assert.ok(missTie(strands, hair) < 0.02, `hair ${hair}`);
+    for (let k: number = 1; k < points; ++k) {
       const at: number = 3 * (points * hair + k);
-      const far: number = Math.hypot(...CENTRE.map((middle: number, axis: number): number => positions[at + axis]! - middle));
-      assert.ok(far < RADIUS + 0.02, `hair ${hair} point ${k}: ${far}`);
       // The links between them are never seen.
-      if (k > 0 && Math.hypot(...[0, 1, 2].map((axis: number): number => positions[at + axis]! - positions[at - 3 + axis]!)) > 0.02)
+      if (Math.hypot(...[0, 1, 2].map((axis: number): number => positions[at + axis]! - positions[at - 3 + axis]!)) > 0.03)
         assert.equal(radii[points * hair + k]! * radii[points * hair + k - 1]!, 0);
     }
   }
-  assert.ok(short > 40 && short < 140, `${short}`);
+  assert.ok(short > 100 && short < 180, `${short}`);
+});
+
+test("hair gathered on two sides never crosses its part", (): void => {
+  for (const look of [AutoMovieHumanHairstyles.pigtails, AutoMovieHumanHairstyles.twinBraids]) {
+    const { count, points, positions, radii }: IHumanHairStrands = grow(look, 1_500, 0.05);
+    for (let hair: number = 0; hair < count; ++hair) {
+      const root: number = positions[3 * points * hair + 2]! - CENTRE[2];
+      // Hair lies over hair by half a centimetre, so one at the part leans over it that much.
+      for (let k: number = 1; k < points; ++k) {
+        const at: number = positions[3 * (points * hair + k) + 2]! - CENTRE[2];
+        if (radii[points * hair + k]! > 0) assert.ok(Math.sign(root) * at > -0.005, `hair ${hair} point ${k}: ${root} ${at}`);
+      }
+    }
+  }
+});
+
+test("no hair of a plait is as wide as its strand", (): void => {
+  const { radii }: IHumanHairStrands = grow(AutoMovieHumanHairstyles.singleBraid, 300, 0.05);
+  const { thickness, strands } = AutoMovieHumanHairstyles.singleBraid.style.ties[0]!.rope!;
+  assert.ok(2 * Math.max(...radii) < thickness / 1000 / strands / 2);
 });
 
 test("a place without weight stays bald", (): void => {

@@ -26,7 +26,7 @@ export const HUMAN_ROPED_HAIR = {
     length: 480, curl: "I", hairline: "round",
     style: designHumanHair({
       parts: {
-        middle: [[0, 30], [0, 60], [180, 80], [180, 30], [180, -35]],
+        middle: [[0, 30], [0, 60], [180, 80], [180, 30], [180, -65]],
       },
       ties: [{ name: "braid", place: { bearing: 106, elevation: -24 }, off: 9, radius: 8, tail: 12, rope: { strands: 3, thickness: 22, pitch: 48 } }],
       loose: 0.015,
@@ -86,7 +86,7 @@ export const HUMAN_ROPED_HAIR = {
         middle: [[0, 30], [0, 60], [180, 80]],
       },
       loose: 0.02,
-      common: { rise: 50, width: 17, stagger: 0.2, rope: { strands: 1, thickness: 9, pitch: 20 } },
+      common: { rise: 50, width: 17, stagger: 0.2, rope: { strands: 1, thickness: 9, pitch: 42 } },
       locks: [
         ["front", [4, 38], [[48, 46, 12], [76, 16, 12], [82, -14, 12]]],
         ["hairline", [34, 37], [[62, 34, 12], [80, 8, 12], [84, -14, 12]]],
@@ -102,7 +102,7 @@ export const HUMAN_ROPED_HAIR = {
     length: 330, curl: "VI", hairline: "round",
     style: designHumanHair({
       parts: {
-        middle: [[0, 30], [0, 60], [180, 80], [180, 30], [180, -35]],
+        middle: [[0, 30], [0, 60], [180, 80], [180, 30], [180, -65]],
       },
       loose: 0,
       common: { width: 12, rope: { strands: 3, thickness: 9, pitch: 15 }, row: true },

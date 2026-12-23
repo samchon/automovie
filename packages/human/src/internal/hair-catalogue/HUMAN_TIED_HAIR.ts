@@ -43,12 +43,14 @@ export const HUMAN_TIED_HAIR = {
     style: designHumanHair({
       ties: [{ name: "tail", place: { bearing: 180, elevation: 42 }, off: 10, radius: 7, tail: 15 }],
       locks: [
-        ["front", [4, 38], [[40, 56, 7], [120, 60, 6]], { rise: 18, tie: "tail" }],
-        ["top", [40, 78], [[150, 72, 7]], { rise: 18, tie: "tail" }],
+        ["front", [0, 38], [[0, 70, 6]], { side: "one", rise: 15, tie: "tail" }],
+        ["front side", [28, 38], [[45, 66, 6], [130, 66, 6]], { rise: 15, tie: "tail" }],
         ["temple", [58, 32], [[90, 42, 5], [140, 42, 5]], { rise: 18, tie: "tail" }],
         ["crown", [180, 66], [[180, 55, 6]], { side: "one", rise: 18, tie: "tail" }],
-        ["side", [92, 12], [[100, -10, 9]], { rise: 25 }],
-        ["back", [150, 15], [[155, -10, 10]], { rise: 25 }],
+        ["side front", [74, 14], [[84, -10, 9]], { rise: 25 }],
+        ["side", [98, 22], [[102, -10, 10]], { rise: 25 }],
+        ["back", [150, 34], [[154, -5, 11]], { rise: 25 }],
+        ["back low", [150, 0], [[154, -20, 9]], { rise: 25 }],
         ["nape", [160, -20], [[162, -38, 7]], { rise: 20 }],
       ],
     }),
@@ -57,7 +59,7 @@ export const HUMAN_TIED_HAIR = {
     length: 360, curl: "II", hairline: "round",
     style: designHumanHair({
       parts: {
-        middle: [[0, 30], [0, 60], [180, 80], [180, 30], [180, -35]],
+        middle: [[0, 30], [0, 60], [180, 80], [180, 30], [180, -65]],
       },
       ties: [{ name: "tail", place: { bearing: 112, elevation: 18 }, off: 16, radius: 8, tail: 18 }],
       common: { rise: 18, tie: "tail" },
@@ -126,7 +128,7 @@ export const HUMAN_TIED_HAIR = {
     length: 330, curl: "I", hairline: "round",
     style: designHumanHair({
       parts: {
-        middle: [[0, 30], [0, 60], [180, 80], [180, 30], [180, -35]],
+        middle: [[0, 30], [0, 60], [180, 80], [180, 30], [180, -65]],
       },
       ties: [{ name: "bun", place: { bearing: 76, elevation: 56 }, off: 5, radius: 8, tail: 10, bun: 18 }],
       loose: 0.015,
@@ -134,8 +136,9 @@ export const HUMAN_TIED_HAIR = {
       locks: [
         ["front", [4, 38], [[36, 52, 5]]],
         ["top", [30, 80], [[60, 68, 5]]],
-        ["temple", [62, 22], [[72, 40, 4]]],
-        ["side", [100, 8], [[92, 34, 4]]],
+        ["temple", [62, 22], []],
+        ["side front", [82, 14], []],
+        ["side", [104, 8], []],
         ["back top", [172, 60], [[130, 62, 5]]],
         ["back", [172, 10], [[140, 36, 4]]],
         ["nape", [168, -30], [[145, 8, 4]]],
