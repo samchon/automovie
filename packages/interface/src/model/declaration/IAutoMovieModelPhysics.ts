@@ -10,9 +10,10 @@ export interface IAutoMovieModelPhysics {
   /**
    * Total mass of the declared parts and lines, kilograms, without nested
    * assemblies. At most one of `mass`, `massPer`, `density` and the `mass` of
-   * repeats is stated. Without any, every solid part states its own mass, alone
-   * or in a group of `shares`, and the total is their sum, reported as the `mass`
-   * dimension.
+   * repeats is stated. Without any, the density of `material` weighs every solid
+   * part that states no mass, alone or in a group of `shares`. When the material
+   * states no density, every solid part states its own. The total is their sum,
+   * reported as the `mass` dimension.
    *
    * @minimum 0
    */
@@ -63,8 +64,8 @@ export interface IAutoMovieModelPhysics {
   material: AutoMovieModelMaterial;
 
   /**
-   * The class it sounds as when struck, for a `composite`. Absent, its material
-   * gives the class.
+   * What it sounds as when struck, such as for a `composite`. Absent, its
+   * material gives the sound.
    */
   acoustic?: AutoMovieAcousticMaterial;
 

@@ -1,7 +1,8 @@
-import type { AutoMovieModelMaterial, IAutoMovieModelFriction, IAutoMovieModelYield } from "@automovie/interface";
+import type { IAutoMovieModelYield } from "@automovie/interface";
 
 import type { IModelInput } from "./IModelInput";
 import type { ModelIssues } from "./ModelIssues";
+import { checkFriction } from "./checkFriction";
 
 /** Refuse a part whose stated friction or give no test could have measured. */
 export function checkPartContacts(input: IModelInput, issues: ModelIssues): void {
@@ -21,20 +22,6 @@ export function checkPartContacts(input: IModelInput, issues: ModelIssues): void
     } catch (error) {
       issues.collect(error, "model.assembly", path);
     }
-  }
-}
-
-function checkFriction(
-  pairs: readonly IAutoMovieModelFriction[], path: readonly (string | number)[], issues: ModelIssues,
-): void {
-  const seen: Set<AutoMovieModelMaterial> = new Set();
-  for (const [index, pair] of pairs.entries()) {
-    if (seen.has(pair.against))
-      issues.fail("model.friction", "duplicate", [...path, index, "against"], "State each material once.", pair.against);
-    seen.add(pair.against);
-    if (pair.kinetic < 0 || pair.kinetic > pair.static)
-      issues.fail("model.friction", "range", [...path, index, "kinetic"],
-        "Expected a coefficient from zero to the static one.", pair.kinetic);
   }
 }
 

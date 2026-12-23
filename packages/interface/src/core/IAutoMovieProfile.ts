@@ -1,6 +1,5 @@
 import type { IAutoMovieGait } from "../motion/entity/legged/IAutoMovieGait";
 import type { IAutoMovieChannelLimit } from "./IAutoMovieChannelLimit";
-import type { IAutoMovieDestructibleTrait } from "./IAutoMovieDestructibleTrait";
 import type { IAutoMovieDriver } from "./IAutoMovieDriver";
 
 /**
@@ -45,16 +44,6 @@ export interface IAutoMovieProfile {
    * caller's own limits, so a caller's limit has the final word.
    */
   limits: IAutoMovieChannelLimit[];
-
-  /**
-   * Typed semantic capabilities this profile declares, at most one of each
-   * kind; omitted is an empty list.
-   *
-   * `validateProfileCapabilities` and the production design lint validate them;
-   * declaring a trait alone performs no action. Model names and free-form
-   * labels are never a substitute. Locomotion is the gaits field, not a trait.
-   */
-  traits?: IAutoMovieDestructibleTrait[];
 
   /**
    * The characteristic gaits this profile's body performs, such as a horse's

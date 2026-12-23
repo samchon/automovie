@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { acousticClass } from "../family/acousticClass";
+import { materialSound } from "../physical-material/materialSound";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { rotateVector } from "../rotation/quaternion";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
@@ -46,7 +46,7 @@ export function environmentPatch(
   const support: IAutoMovieEnvironmentSupport = {
     entryId, spaceId, surfaceId: entryId + "/" + surface.id, kind: surface.kind,
     material: surface.material ?? null, availableStart: surface.availableStart ?? null,
-    acoustic: surface.acoustic ?? acousticClass(surface.material) ?? null,
+    acoustic: surface.acoustic ?? materialSound(surface.material) ?? null,
     boundary: surface.polygon.map(lift), holes: (surface.holes ?? []).map((ring) => ring.map(lift)),
   };
   return { rule, support, walkable, finish };

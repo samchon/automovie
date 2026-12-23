@@ -51,7 +51,8 @@ export interface IAutoMovieModelElement {
   envelope?: true;
 
   /**
-   * Flat sRGB swatch; a mid grey when absent.
+   * Flat sRGB swatch; its surface material's when absent, and a mid grey when
+   * that states none.
    *
    * @pattern ^#[0-9A-Fa-f]{6}$
    */
@@ -67,7 +68,8 @@ export interface IAutoMovieModelElement {
   opacity?: number;
 
   /**
-   * Microfacet roughness of the surface; 0.8 when absent.
+   * Microfacet roughness of the surface; its surface material's when absent, and
+   * 0.8 when that states none.
    *
    * @minimum 0
    * @maximum 1
@@ -130,8 +132,8 @@ export interface IAutoMovieModelElement {
 
   /**
    * Measured friction of this part in its own condition, each material once.
-   * Absent, or against a material not listed, the pair of `surface` has its
-   * tabulated dry coefficients.
+   * Absent, or against a material not listed, the pair is the one that `surface`
+   * or the other material states.
    */
   friction?: readonly IAutoMovieModelFriction[];
 

@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { acousticClass } from "../family/acousticClass";
+import { materialSound } from "../physical-material/materialSound";
 import { placedExtent } from "../family/placedExtent";
 import { convexForm } from "../model-form/convexForm";
 import { restExtent } from "../model-runtime/restExtent";
@@ -130,7 +130,7 @@ export function environmentRide(
     const key: Path = [entry, "track"];
     const id = qualify(key);
     const scene: IAutoMovieModel = { id, name: id, origin: "generated", asset: null, body: null, skeleton: null,
-      parts: [], materials: [environmentMaterial(id, rail.finish)], acoustic: acousticClass(rail.finish.material) };
+      parts: [], materials: [environmentMaterial(id, rail.finish)], acoustic: materialSound(rail.finish.material) };
     const shapes: IAutoMoviePhysicalShape[] = [];
     const count = (path.points.length - (path.closed ? 0 : 1)) * rail.segments;
     let start = preparePoint(at(0));

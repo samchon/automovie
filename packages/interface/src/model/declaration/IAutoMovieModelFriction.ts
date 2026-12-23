@@ -1,12 +1,10 @@
-import type { AutoMovieModelMaterial } from "./AutoMovieModelMaterial";
-
 /**
- * The measured friction of one part against one material, in the condition the
- * part is in, such as a wet or a polished floor.
+ * The measured friction of one part or material against another material, in the
+ * condition the part is in, such as a wet or a polished floor.
  */
 export interface IAutoMovieModelFriction {
-  /** The material that touches the part. */
-  readonly against: AutoMovieModelMaterial;
+  /** Identifier of the other material. */
+  readonly against: string;
 
   /**
    * Static coefficient.

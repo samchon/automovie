@@ -180,7 +180,7 @@ export interface IAutoMovieModelProducts {
 
   /**
    * Measured dimensionless coefficients for the requested material pair. The
-   * part's own measured pair comes before the tabulated dry one.
+   * part's own measured pair comes before the one its material states.
    */
   readonly friction: IAutoMovieModelProducts.IFriction;
 

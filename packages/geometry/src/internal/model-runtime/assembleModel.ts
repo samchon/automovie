@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { acousticClass } from "../family/acousticClass";
+import { materialId } from "../physical-material/materialId";
 import type { IModelForm } from "../model-form/IModelForm";
 import { betweenForm } from "../model-form/betweenForm";
 import { resolveLine } from "../model-lines/resolveLine";
@@ -21,6 +21,7 @@ import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
 import { bendIndex } from "./bendIndex";
+import { checkModelMaterials } from "./checkModelMaterials";
 import { checkPartContacts } from "./checkPartContacts";
 import { invertFrame } from "./invertFrame";
 import { modelAssetNames } from "./modelAssetNames";
@@ -61,6 +62,7 @@ export function assembleModel(
   const yields: Map<string, IAutoMovieModelYield> = new Map();
   const physics = input.physics;
   checkPartContacts(input, issues);
+  const made = checkModelMaterials(input, issues);
   if (physics?.outcome?.fracture !== undefined) {
     if (physics.outcome.fracture <= 0)
       issues.fail("model.assembly", "range", ["physics", "outcome", "fracture"], "Expected a positive fracture energy.");
@@ -78,8 +80,8 @@ export function assembleModel(
         { ...assets, used, names, images, materials, pieces, features, cells, solids, surfaces, frictions, yields, physical: !!physics }));
       continue;
     }
-    const material: string = modelMaterial(element, materials, assets.materialIds);
     const surface: AutoMovieModelMaterial | undefined = element.surface ?? physics?.material;
+    const material: string = modelMaterial(element, materials, assets.materialIds, made(surface)?.appearance);
     for (const [index, form] of forms.entries()) {
       let id: string = name;
       if (forms.length > 1) {
@@ -94,7 +96,7 @@ export function assembleModel(
       pieces.push({ element, part, frame: transform, form });
       if (physics && !element.drawn && form.solid) {
         if (form.cell) cells.set(id, form.cell);
-        solids.set(id, [{ ...form.solid, id, material: surface ?? physics.material,
+        solids.set(id, [{ ...form.solid, id, material: materialId(surface ?? physics.material),
           transform: { position: transform.translation, rotation: transform.rotation } }]);
       }
       if (surface !== undefined) surfaces.set(id, surface);
@@ -197,7 +199,7 @@ export function assembleModel(
   }
   const { masses, properties, moments } = modelMass(input, layout, pieces);
   const drag = physics?.drag;
-  const acoustic = physics?.acoustic ?? acousticClass(physics?.material);
+  const acoustic = physics?.acoustic ?? made(physics?.material)?.acoustic;
   const contact = physics?.rests ? { rests: physics.rests } : {};
   const pair = physics?.rests && physics.ground ? modelFriction(physics.rests, physics.ground) : null;
   const impact = physics?.restitution;

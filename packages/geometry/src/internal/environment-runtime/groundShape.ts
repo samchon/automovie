@@ -2,9 +2,11 @@ import type {
   IAutoMovieEnvironmentCollisionShape, IAutoMovieHeightRule, IAutoMovieVector3, IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import { materialId } from "../physical-material/materialId";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFrame } from "./environmentFrame";
 
+/** A ground patch as a fixed collider, naming its material by identifier. */
 export function groundShape(
   { support, rule }: IEnvironmentState.IPatch, digest: (value: unknown) => string,
 ): IAutoMovieEnvironmentCollisionShape {
@@ -33,7 +35,7 @@ export function groundShape(
   const boundary = support.boundary.map(plan);
   const holes = support.holes.map((ring) => ring.map(plan));
   return { id: JSON.stringify([entryId, spaceId, surfaceId, "ground"]), entryId, partId: null,
-    frame: environmentFrame(), bounds, material, anchored: true,
+    frame: environmentFrame(), bounds, material: material === null ? null : materialId(material), anchored: true,
     geometry: { kind: "ground", spaceId, surfaceId, boundary, holes, rule, key: digest({ rule, boundary, holes }) } };
 
   function include(y: number): void {

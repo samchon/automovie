@@ -1,6 +1,14 @@
+import type { IAutoMovieModelSubstance } from "./IAutoMovieModelSubstance";
+
 /**
- * The physical material of a model or of one part's surface. It selects the
- * measured friction pairs and the struck sound, independently of colour.
+ * The physical material of a model or of one part's surface: the identifier of
+ * a common one, or the record of any other. It gives the measured friction
+ * pairs, the struck sound, the density and the look that its user leaves out.
+ *
+ * The compiler knows `rubber`, `wood`, `steel`, `leather`, `teflon`, `sole`,
+ * `hoof`, `ice`, `concrete`, `asphalt`, `stone`, `brick`, `glass`, `ceramic`,
+ * `plastic`, `paper`, `fabric`, `foam`, `skin`, `wax`, `food`, `aluminium`,
+ * `lead`, `iron`, `composite` and `felt`, and refuses any other identifier.
  *
  * - `sole`: the underside of a shoe.
  * - `hoof`: an animal's hoof or its horseshoe.
@@ -12,30 +20,4 @@
  * - `felt`: pressed fibre felt, such as a tennis ball's cover.
  * - `composite`: a mixed construction, whose declaration states how it sounds.
  */
-export type AutoMovieModelMaterial =
-  | "rubber"
-  | "wood"
-  | "steel"
-  | "leather"
-  | "teflon"
-  | "sole"
-  | "hoof"
-  | "ice"
-  | "concrete"
-  | "asphalt"
-  | "stone"
-  | "brick"
-  | "glass"
-  | "ceramic"
-  | "plastic"
-  | "paper"
-  | "fabric"
-  | "foam"
-  | "skin"
-  | "wax"
-  | "food"
-  | "aluminium"
-  | "lead"
-  | "iron"
-  | "composite"
-  | "felt";
+export type AutoMovieModelMaterial = string | IAutoMovieModelSubstance;

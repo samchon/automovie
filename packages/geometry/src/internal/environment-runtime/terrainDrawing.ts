@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerEnvironment, IAutoMovieModel } from "@automovie/interface";
 
-import { acousticClass } from "../family/acousticClass";
+import { materialSound } from "../physical-material/materialSound";
 import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
 import { tessellateGround } from "../graded-ground/tessellateGround";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -13,7 +13,7 @@ export function terrainDrawing(
   const { ground, triangles } = prepareGroundTriangles(rule);
   const meshes = tessellateGround(ground, triangles, faces.map(({ pieces, finish }) => ({ pieces, drawn: !!finish })));
   const model: IAutoMovieModel = { id: placement, name: placement, origin: "generated", asset: null,
-    body: null, skeleton: null, parts: [], materials: [], acoustic: acousticClass(finish.material) };
+    body: null, skeleton: null, parts: [], materials: [], acoustic: materialSound(finish.material) };
   for (const [index, mesh] of meshes.entries()) {
     if (!mesh) continue;
     const face = faces[index];

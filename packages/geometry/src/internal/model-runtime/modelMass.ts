@@ -5,6 +5,7 @@ import type {
 
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { physicalMaterial } from "../physical-material/physicalMaterial";
 import { multiply, rotateVector } from "../rotation/quaternion";
 import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
@@ -43,6 +44,8 @@ export function modelMass(
   if (piecesPerUnit < 1 || !Number.isSafeInteger(piecesPerUnit) ||
     [physics.mass, physics.massPer, physics.density].filter((v) => v !== undefined).length > 1)
     throw new RangeError("Choose one measured mass basis and a whole number of pieces");
+  const bulk: number | undefined = physics.density ?? (physics.mass === undefined && !physics.massPer && !physics.balance
+    ? physicalMaterial(physics.material).density?.value : undefined);
   let total: number | undefined = physics.mass === undefined ? undefined : physics.mass / piecesPerUnit;
   if (physics.massPer) {
     const part = layout.placed.get(physics.massPer.part);
@@ -57,7 +60,7 @@ export function modelMass(
       throw new RangeError(`Conflicting mass assignments on ${id}`);
     const mass: number | undefined = massPer ? measuredMass(massPer, part) : part.element.mass;
     // A shell's enclosed volume weighs nothing.
-    if (hollow && mass === undefined && share === undefined && (volumes.size > 1 || physics.density !== undefined))
+    if (hollow && mass === undefined && share === undefined && (volumes.size > 1 || bulk !== undefined))
       throw new RangeError(`The hollow part ${id} needs its own mass or share`);
     if (typeof density === "object") {
       likeness.set(id, density.as);
@@ -71,7 +74,7 @@ export function modelMass(
     else if (share !== undefined && !physics.balance) {
       if (total === undefined) throw new RangeError("A mass share needs a total");
       masses.set(id, share * total);
-    } else if (physics.density !== undefined) masses.set(id, weight * physics.density);
+    } else if (bulk !== undefined) masses.set(id, weight * bulk);
     else if (share !== undefined) weights.set(id, share);
   }
   for (const group of physics.shares ?? []) {

@@ -6,6 +6,7 @@ import { prepareEntity } from "../entity-preparation/prepareEntity";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { compose } from "../rigid-transforms/transform/compose";
 import { rotateVector } from "../rotation/quaternion";
+import { materialId } from "../physical-material/materialId";
 import { cross, length, subtract } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
@@ -45,15 +46,16 @@ export function modelProduct(
     case "beams": return model.stems;
     case "runningGear": return modelGear(record);
     case "friction": {
+      const against: string = materialId(demand.against);
       const own = demand.part !== null && Object.hasOwn(model.frictions, demand.part)
-        ? model.frictions[demand.part]!.find((pair) => pair.against === demand.against) : undefined;
+        ? model.frictions[demand.part]!.find((pair) => pair.against === against) : undefined;
       if (own) return { static: own.static, kinetic: own.kinetic, source: own.source };
       const surface = demand.part === null ? record.rests
         : Object.hasOwn(model.surfaces, demand.part) && model.surfaces[demand.part];
       if (!surface) return new ModelIssues().fail("model.friction", "reference", ["part"],
         demand.part === null ? "No resting material was declared." : "The selected part has no stated surface.", demand.part);
       return modelFriction(surface, demand.against) ?? new ModelIssues().fail("model.friction", "unsupported", ["against"],
-        `No measured friction for ${surface} against ${demand.against}.`, demand.against);
+        `No measured friction for ${materialId(surface)} against ${against}.`, against);
     }
     case "surface":
       if (Object.hasOwn(model.surfaces, demand.part)) return model.surfaces[demand.part]!;

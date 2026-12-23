@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelShape } from "@automovie/interface";
+import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelShape, IAutoMovieModelSubstance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -1393,6 +1393,38 @@ test("a hollow ball turns as a shell of the same mass, and only a sphere is a sh
   assert.throws(() => compile(at({ type: "box", width: 1, depth: 1, height: 1 }, physics)), /hollow part ball/);
   assert.throws(() => compile(at({ type: "sphere", radius: 0.12 }, { density: 80, material: "composite" })),
     /needs its own mass or share/);
+});
+
+test("a stated material weighs, sounds, rubs and looks as its record says", (): void => {
+  const cork: IAutoMovieModelSubstance = {
+    id: "cork", density: { value: 200, source: "test" }, acoustic: "wood",
+    friction: [{ against: "glass", static: 0.6, kinetic: 0.5, source: "test" }],
+    appearance: { color: "#ff0000", metallic: 0.25, roughness: 0.9, source: "test" },
+  };
+  const block: IModelInput = { ...panel, joints: [], sites: [], connections: [],
+    parts: [{ id: "block", shape: { type: "box", width: 1, depth: 1, height: 0.5 } }],
+    physics: { material: cork, rests: "glass" } };
+  const record = compile(block);
+  assert.ok(Math.abs(record.model.properties!.mass - 100) < 1e-12);
+  assert.equal(record.model.acoustic, "wood");
+  assert.deepEqual(record.model.materials.map(({ metallic, roughness, baseColor }) => [metallic, roughness, baseColor.r]),
+    [[0.25, 0.9, 1]]);
+  const pair = { static: 0.6, kinetic: 0.5, source: "test" };
+  // Either side of the pair may state it.
+  assert.deepEqual(modelProduct(record, { type: "friction", part: "block", against: "glass" }), pair);
+  assert.deepEqual(modelProduct(record, { type: "friction", part: null, against: cork }), pair);
+  // A mass the model states comes before the density.
+  assert.equal(compile({ ...block, physics: { material: cork, mass: 3 } }).model.properties!.mass, 3);
+  for (const [material, path, reason] of [
+    ["corck", ["physics", "material"], /Unknown material "corck"/],
+    [{ id: "steel" }, ["physics", "material"], /"steel" is a common material/],
+    [{ ...cork, density: { value: 0, source: "test" } }, ["physics", "material", "density", "value"], /positive density/],
+  ] as const) {
+    const refused = modelAttempt("model.product", () => compile({ ...block, physics: { material } }));
+    assert.ok(!refused.success);
+    assert.deepEqual(refused.errors.map((error) => error.segments), [path]);
+    assert.match(refused.errors[0]!.reason, reason);
+  }
 });
 
 test("a ball distinguishes the actual support from the bulk and declared ground", (): void => {
