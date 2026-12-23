@@ -238,6 +238,22 @@ const ONE_KNEE = {
   posture: { left: { hip: 90, knee: 90 }, right: { knee: 90 } },
 } as const;
 
+/** Each of the three kisses of a farewell. */
+const FAREWELL_KISS = { approach: 0.45, hold: 0.32, withdraw: 0.45 } as const;
+const KISS_SECONDS: number = FAREWELL_KISS.approach + FAREWELL_KISS.hold + FAREWELL_KISS.withdraw;
+
+/** Between a forehead that is offered and the kiss, and again after it. */
+const KISS_BEAT_SECONDS = 0.55;
+
+/** The head goes over to the shoulder, stays there and comes back, for as long as the kiss each. */
+const OFFER_CHEEK_SECONDS: number = 3 * KISS_SECONDS;
+
+/** The eyes are down for the kiss with a beat on either side. */
+const OFFER_FOREHEAD = { rise: 0.4, hold: KISS_SECONDS + 2 * KISS_BEAT_SECONDS, fall: 0.4 };
+
+/** Stillness after an offered cheek or forehead. */
+const OFFER_REST_SECONDS = 0.1;
+
 const FAREWELL_FIST = [
   { performer: "tia", action: "farewell-fist-tia", role: "initiator", side: "right" },
   { performer: "val", action: "farewell-fist-val", role: "responder", side: "right" },
@@ -1132,9 +1148,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("cheekKiss", {
           partner: "val",
           cheek: "left",
-          approach: 0.45,
-          hold: 0.32,
-          withdraw: 0.45,
+          ...FAREWELL_KISS,
         }),
 
         // Roll toward the right shoulder to lift the offered left cheek away
@@ -1142,12 +1156,12 @@ export const SCENES_DAILY: readonly IScene[] = [
         // The planted stance holds each offered surface still.
         act(
           "stand",
-          { hold: 3.7, sway: 0 },
+          { hold: OFFER_CHEEK_SECONDS + OFFER_REST_SECONDS, sway: 0 },
           {
             over: [
               act(
                 "headTilt",
-                { degrees: 20, duration: 3.6 },
+                { degrees: 20, duration: OFFER_CHEEK_SECONDS },
                 { anchor: "farewell-cheek" },
               ),
             ],
@@ -1155,7 +1169,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         ),
         act(
           "stand",
-          { hold: 3.7, sway: 0 },
+          { hold: OFFER_FOREHEAD.rise + OFFER_FOREHEAD.hold + OFFER_FOREHEAD.fall + OFFER_REST_SECONDS, sway: 0 },
           {
             over: [
               act(
@@ -1169,9 +1183,7 @@ export const SCENES_DAILY: readonly IScene[] = [
                     },
                   },
                   recruit: "head",
-                  rise: 0.4,
-                  hold: 2.6,
-                  fall: 0.4,
+                  ...OFFER_FOREHEAD,
                 },
                 { anchor: "farewell-forehead" },
               ),
@@ -1228,8 +1240,6 @@ export const SCENES_DAILY: readonly IScene[] = [
         // Continue down the platform through both shoulder contacts.
         act("trudge", { to: to(0, -5), ...TRUDGE }),
       ]),
-      // Val is composed before Uli, whose pat waits for her hand on the heart:
-      // an action waits only for an anchor composed earlier.
       // Leave 0.615 m for the kisses and 1.21 m for the hand meetings.
       person("val", "f2", 0, 0.615, 175, [
         act(
@@ -1237,9 +1247,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           {
             partner: "tia",
             cheek: "left",
-            approach: 0.45,
-            hold: 0.32,
-            withdraw: 0.45,
+            ...FAREWELL_KISS,
           },
           { sync: { of: "farewell-cheek", event: "stroke" } },
         ),
@@ -1247,11 +1255,9 @@ export const SCENES_DAILY: readonly IScene[] = [
           "foreheadKiss",
           {
             partner: "tia",
-            approach: 0.45,
-            hold: 0.32,
-            withdraw: 0.45,
+            ...FAREWELL_KISS,
           },
-          { sync: { of: "farewell-forehead", event: "settled", offset: 0.55 } },
+          { sync: { of: "farewell-forehead", event: "settled", offset: KISS_BEAT_SECONDS } },
         ),
         // Read Tia's new position after her step back has settled.
         act(
@@ -1290,7 +1296,6 @@ export const SCENES_DAILY: readonly IScene[] = [
       // Stand directly behind Val along her heading. Both palms can approach
       // their own side without reaching diagonally across her back.
       person("uli", "m1", -0.046, 1.145, 175, [
-        act("stand", { hold: 18.9, sway: 0 }),
         // Val's right hand crosses the left shoulder area on its way down.
         // Wait for it to clear. Each hand reaches the nearest point on its
         // own shoulder patch from the planted stance, including swapped casts.
