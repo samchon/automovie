@@ -6,9 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { POLEARM_BANDS } from "../../internal/stage-prop-geometry/POLEARM_BANDS";
+import { POLEARM_GRIP } from "../../internal/stage-prop-geometry/POLEARM_GRIP";
 import { POLEARM_HEAD_THICKNESS } from "../../internal/stage-prop-geometry/POLEARM_HEAD_THICKNESS";
 import { POLEARM_LANCE_LENGTH } from "../../internal/stage-prop-geometry/POLEARM_LANCE_LENGTH";
 import { POLEARM_MODELS } from "../../internal/stage-prop-geometry/POLEARM_MODELS";
+import { POLEARM_REFERENCE } from "../../internal/stage-prop-geometry/POLEARM_REFERENCE";
 import { POLEARM_UNITS } from "../../internal/stage-prop-geometry/POLEARM_UNITS";
 import { createPolearmArchetype } from "../../internal/stage-prop-geometry/createPolearmArchetype";
 
@@ -20,20 +22,24 @@ export namespace AutoMovieArchetypePolearm {
    *
    * It stands along `+Y` from its butt at the origin. The `shaft` is one bar
    * the two hands share, so the hands' spacing and their sliding along it are
-   * the wielding act's choice of sites. A spear and a lance carry a flat head
-   * above the shaft, its edges toward `+Z` and `-Z`; `length` is the shaft
-   * alone and `headLength` the head above it. `tip` is the upper end, the way a
-   * thrust goes, and `butt` the lower. A lance also declares `grip`, the sling
-   * at the shaft's midpoint where the one hand holds it; the steel head puts
-   * the balance ahead of it, so a couched lance's point is carried forward of
-   * the hand. A thrown spear is `AutoMovieArchetypeJavelin`'s.
+   * the wielding act's choice of sites. A spear and a lance carry a head above
+   * the shaft: a `socket` that narrows to the blade's root, and the blade
+   * `head`, a lozenge in section, its edges toward `+Z` and `-Z`. `length` is
+   * the shaft alone and `headLength` socket and blade together. `tip` is the
+   * upper end, the way a thrust goes, and `butt` the lower. A lance also
+   * declares `grip`, where the one hand holds it, at the shaft's middle unless
+   * `gripHeight` says so; the steel head puts the balance ahead of the middle,
+   * so a couched lance's point is carried forward of the hand. A thrown spear
+   * is `AutoMovieArchetypeJavelin`'s.
+   *
+   * `model: "specimen"` takes a spear's head or a whole lance from its author's
+   * own sizes in place of a catalogued one.
    *
    * @param params The kind, a spear's head and any dimension the author fixes.
    * @param seed The seed that picks the head left free and draws every
    *   dimension left free inside its band. Without a seed, a head or dimension
    *   left free is refused.
    * @returns The admitted model or independent authored input findings.
-
    */
   export function create(
     params: AutoMovieArchetypePolearm.IParams,
@@ -55,7 +61,8 @@ export namespace AutoMovieArchetypePolearm {
   export const KINDS: readonly Kind[] = ["staff", "spear", "lance"];
 
   /**
-   * Authored thickness of a head as a share of its width.
+   * Authored thickness of a head as a share of its width, where the author
+   * states no `headThickness`.
    *
    * The head's stated mass, not its volume, places the balance.
    */
@@ -75,17 +82,21 @@ export namespace AutoMovieArchetypePolearm {
     /** None: a staff has no read models. */
     staff: never;
 
-    /** Met 1989.220 and Museum Wales' medieval iron spearhead. */
-    spear: "met1989" | "walesIron";
+    /**
+     * Met 1989.220 and Museum Wales' medieval iron spearhead, or the author's
+     * own head and mass.
+     */
+    spear: "met1989" | "walesIron" | "specimen";
 
-    /** None: the lance has no read models. */
-    lance: never;
+    /** The Pattern 1894 of the Royal Armouries, or the author's own lance. */
+    lance: "pattern1894" | "specimen";
   }
 
   /**
-   * The catalogued spearheads that state their weight, a spear's only:
-   * `met1989`, the Met's 1989.220, and `walesIron`, Museum Wales' medieval iron
-   * head.
+   * The catalogued spearheads that state their weight, `met1989`, the Met's
+   * 1989.220, and `walesIron`, Museum Wales' medieval iron head; the lance
+   * `pattern1894`; and `specimen`, one whose author states what the catalogue
+   * would.
    */
   export type Model = IKindModels[Kind];
 
@@ -104,10 +115,16 @@ export namespace AutoMovieArchetypePolearm {
    * gives the Met head's blade 287 g against the whole head's read 444 g and
    * the Wales head 131 g against its 141.7 g, and no weighed record gives the
    * socket that would close the gap.
+   *
+   * The Pattern 1894's 2.76 m and 2.19 kg stand in `LANCE_LENGTH` and `BANDS`:
+   * the shaft is what the author's head leaves of the whole.
    */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<
-      Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
+      Record<
+        Exclude<IKindModels[K], "specimen">,
+        Readonly<Partial<Record<Dimension, number>>>
+      >
     >;
   }> = POLEARM_MODELS;
 
@@ -118,7 +135,7 @@ export namespace AutoMovieArchetypePolearm {
    *   length along `+Y`.
    * - `tip`, `point`: the upper end for prop flight and held animation respectively.
    * - `butt`: the lower end, facing down.
-   * - `grip`: a lance's sling at the shaft's midpoint, taken from the `-Z` side.
+   * - `grip`: a lance's place for the one hand, taken from the `-Z` side.
    */
   export type Affordance = "shaft" | "tip" | "point" | "butt" | "grip";
 
@@ -132,6 +149,25 @@ export namespace AutoMovieArchetypePolearm {
    *   balance.
    * - `diameter`: the shaft's thickness.
    * - `mass`: kilograms.
+   *
+   * The head's shape, a spear's and a lance's only:
+   *
+   * - `headThickness`: the blade through, at its widest; a quarter of
+   *   `headWidth` when absent.
+   * - `socketLength`: the part of `headLength` below the blade; 0.3 of it when
+   *   absent.
+   * - `socketShare`: the socket's share of `headMass`, no unit.
+   * - `neckWidth`: across the socket's upper end and the blade's root; 0.4 of
+   *   `headWidth` when absent.
+   * - `bladeWidest`: the height of the blade's widest place above the shaft;
+   *   0.45 of `headLength` when absent.
+   * - `pointWidth`: the blade across at its point.
+   *
+   * A lance's hand:
+   *
+   * - `gripHeight`: the grip's middle above the butt; half of `length` when
+   *   absent.
+   * - `gripLength`: the grip along the shaft.
    */
   export type Dimension =
     | "length"
@@ -139,12 +175,26 @@ export namespace AutoMovieArchetypePolearm {
     | "headWidth"
     | "headMass"
     | "diameter"
-    | "mass";
+    | "mass"
+    | "headThickness"
+    | "socketLength"
+    | "socketShare"
+    | "neckWidth"
+    | "bladeWidest"
+    | "pointWidth"
+    | "gripHeight"
+    | "gripLength";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = POLEARM_UNITS;
+
+  /** What the head's shape and a lance's grip measure when the author is silent. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
+    ...POLEARM_REFERENCE,
+    ...POLEARM_GRIP,
+  };
 
   /**
    * The parameters: the kind, a spear's head, and any free dimension fixed to a
@@ -165,8 +215,9 @@ export namespace AutoMovieArchetypePolearm {
     kind: K;
 
     /**
-     * Which catalogued spearhead a spear carries; picked from the seed when
-     * absent. A staff and a lance have none.
+     * Which catalogued spearhead a spear carries, picked from the seed when
+     * absent; which lance, the Pattern 1894 when absent; or the author's own. A
+     * staff has none.
      */
     model?: IKindModels[K];
 

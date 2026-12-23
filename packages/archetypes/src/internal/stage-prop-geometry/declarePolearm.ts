@@ -1,122 +1,191 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
+  IAutoMovieModelElement,
+  IAutoMovieModelSite,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
-import { POLEARM_HEAD_THICKNESS } from "./POLEARM_HEAD_THICKNESS";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 
+type Affordance = AutoMovieArchetypePolearm.Affordance;
 type Dimension = AutoMovieArchetypePolearm.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+const STEEL = "#c9ccd1";
+const SIDES = 24;
 
 /**
- * A round shaft on its butt, with a flat head on a spear or a lance. The head
- * weighs its measured mass and the shaft the rest. A lance's shaft is the
- * measured overall length less its head.
+ * A round shaft on its butt, and on a spear or a lance a steel head: a socket
+ * that narrows from the shaft to the blade's root, and a blade whose lozenge
+ * section widens and then narrows to the point. The head weighs its own mass,
+ * shared between socket and blade, and the shaft the rest.
  */
 export function declarePolearm(
-  params: AutoMovieArchetypePolearm.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
-): IAutoMovieModelDeclaration<AutoMovieArchetypePolearm.Affordance, Dimension> {
+  params: AutoMovieArchetypePolearm.IParams,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind } = params;
   const bare: boolean = kind === "staff";
-  const length: Quantity = { dimension: "length" };
-  const diameter: Quantity = { dimension: "diameter" };
-  const radius: Quantity = { operator: "*", left: diameter, right: 0.5 };
-  const headMass: Quantity = { dimension: "headMass" };
-  const mass: Quantity = { dimension: "mass" };
-  const headLength: Quantity = { dimension: "headLength" };
-  const headWidth: Quantity = { dimension: "headWidth" };
-  // The head's measured mass as a share of the whole, the shaft taking the rest.
-  const headShare: Quantity = { operator: "/", left: headMass, right: mass };
-  const shaftShare: Quantity = { operator: "-", left: 1, right: headShare };
-  const top = { part: bare ? "shaft" : "head", align: { y: "max" } } as const;
+  const length = quantity<Dimension>("length");
+  const diameter = quantity<Dimension>("diameter");
+  const mass = quantity<Dimension>("mass");
+  const headLength = quantity<Dimension>("headLength");
+  const headWidth = quantity<Dimension>("headWidth");
+  const headThickness = quantity<Dimension>("headThickness");
+  const socketLength = quantity<Dimension>("socketLength");
+  const socketShare = quantity<Dimension>("socketShare");
+  const neckWidth = quantity<Dimension>("neckWidth");
+  const headShare: Bind = {
+    operator: "/",
+    left: quantity<Dimension>("headMass"),
+    right: mass,
+  };
+  /** A lozenge of one proportion all along, so each of its faces is flat. */
+  const lozenge = (
+    y: Bind,
+    width: Bind,
+  ): readonly IAutoMovieModelDeclaration.IBind<
+    IAutoMovieVector3,
+    Dimension
+  >[] => {
+    const edge = scaled(0.5, width);
+    const flat: Bind = {
+      operator: "/",
+      left: { operator: "*", left: edge, right: headThickness },
+      right: headWidth,
+    };
+    return [
+      { x: 0, y, z: scaled(-1, edge) },
+      { x: flat, y, z: 0 },
+      { x: 0, y, z: edge },
+      { x: scaled(-1, flat), y, z: 0 },
+    ];
+  };
+
+  const parts: Node<IAutoMovieModelElement>[] = [
+    {
+      id: "shaft",
+      color: "#b98d5b",
+      ...(bare ? {} : { share: difference(1, headShare) }),
+      shape: {
+        type: "cylinder",
+        radius: scaled(0.5, diameter),
+        height: length,
+      },
+    },
+  ];
+  const connections: Node<IAutoMovieModelConnection>[] = [
+    { parent: { part: null }, child: { part: "shaft", align: { y: "min" } } },
+  ];
+  if (!bare) {
+    parts.push(
+      {
+        id: "socket",
+        color: STEEL,
+        share: { operator: "*", left: headShare, right: socketShare },
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: scaled(0.5, diameter) },
+            { y: socketLength, outer: scaled(0.5, neckWidth) },
+          ],
+          segments: SIDES,
+        },
+      },
+      {
+        id: "head",
+        color: STEEL,
+        share: {
+          operator: "*",
+          left: headShare,
+          right: difference(1, socketShare),
+        },
+        shape: {
+          type: "loft",
+          outer: [
+            lozenge(0, neckWidth),
+            lozenge(
+              difference(quantity<Dimension>("bladeWidest"), socketLength),
+              headWidth,
+            ),
+            lozenge(
+              difference(headLength, socketLength),
+              quantity<Dimension>("pointWidth"),
+            ),
+          ],
+        },
+      },
+    );
+    connections.push(
+      {
+        parent: { part: "shaft", align: { y: "max" } },
+        child: { part: "socket" },
+      },
+      {
+        parent: { part: "socket", align: { y: "max" } },
+        child: { part: "head" },
+      },
+    );
+  }
+
   const behind = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
   } as const;
+  const top = { part: bare ? "shaft" : "head", align: { y: "max" } } as const;
+  const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
+    {
+      id: "shaft",
+      kind: "bar",
+      symmetry: "round",
+      at: { part: "shaft", facing: behind },
+      grip: "two-hand",
+      aperture: diameter,
+      length,
+    },
+    { id: "tip", kind: "surface", direction: "along", at: top },
+    { id: "point", kind: "surface", direction: "along", at: top },
+    {
+      id: "butt",
+      kind: "surface",
+      direction: "along",
+      at: {
+        part: "shaft",
+        align: { y: "min" },
+        facing: { out: { x: 0, y: -1, z: 0 } },
+      },
+    },
+  ];
+  if (kind === "lance")
+    sites.push({
+      id: "grip",
+      kind: "handle",
+      symmetry: "round",
+      at: {
+        part: "shaft",
+        align: { y: "min" },
+        offset: { y: quantity<Dimension>("gripHeight") },
+        facing: behind,
+      },
+      grip: "power",
+      aperture: diameter,
+      length: quantity<Dimension>("gripLength"),
+    });
   return {
     type: "model",
     location: params.location,
     id: params.id ?? kind,
     name: kind,
     draw,
-    parts: [
-      {
-        id: "shaft",
-        color: "#b98d5b",
-        ...(bare ? {} : { share: shaftShare }),
-        shape: { type: "cylinder", radius, height: length },
-      },
-      ...(bare
-        ? []
-        : ([
-            {
-              id: "head",
-              color: "#c9ccd1",
-              share: headShare,
-              shape: {
-                type: "box",
-                width: {
-                  operator: "*",
-                  left: headWidth,
-                  right: POLEARM_HEAD_THICKNESS,
-                },
-                height: headLength,
-                depth: headWidth,
-              },
-            },
-          ] as const)),
-    ],
-    connections: [
-      { parent: { part: null }, child: { part: "shaft", align: { y: "min" } } },
-      ...(bare
-        ? []
-        : ([
-            {
-              parent: { part: "shaft", align: { y: "max" } },
-              child: { part: "head", align: { y: "min" } },
-            },
-          ] as const)),
-    ],
-    sites: [
-      {
-        id: "shaft",
-        kind: "bar",
-        symmetry: "round",
-        at: { part: "shaft", facing: behind },
-        grip: "two-hand",
-        aperture: diameter,
-        length,
-      },
-      ...(kind === "lance"
-        ? ([
-            {
-              id: "grip",
-              kind: "handle",
-              symmetry: "round",
-              at: { part: "shaft", facing: behind },
-              grip: "power",
-              aperture: diameter,
-            },
-          ] as const)
-        : []),
-      { id: "tip", kind: "surface", direction: "along", at: top },
-      { id: "point", kind: "surface", direction: "along", at: top },
-      {
-        id: "butt",
-        kind: "surface",
-        direction: "along",
-        at: {
-          part: "shaft",
-          align: { y: "min" },
-          facing: { out: { x: 0, y: -1, z: 0 } },
-        },
-      },
-    ],
+    parts,
+    connections,
+    sites,
     physics: {
       mass,
       material: bare ? "wood" : "composite",

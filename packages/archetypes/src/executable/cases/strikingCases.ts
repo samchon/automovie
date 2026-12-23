@@ -45,6 +45,42 @@ function pellOf(
   }, 1);
 }
 
+/** A Pattern 1894 lance with changes laid over it. */
+const lance = (
+  changes: Partial<AutoMovieArchetypePolearm.IKindParams<"lance">> = {},
+) =>
+  AutoMovieArchetypePolearm.create(
+    {
+      location: { file: FILE, line: 50, column: 3 },
+      ...BLADE_PROP_INPUTS.polearm.lance,
+      ...changes,
+    },
+    1,
+  );
+
+/** A short spear with a broad head, every size its author's. */
+const boarSpear = (
+  changes: Partial<AutoMovieArchetypePolearm.IKindParams<"spear">> = {},
+) =>
+  AutoMovieArchetypePolearm.create({
+    location: { file: FILE, line: 64, column: 3 },
+    kind: "spear",
+    model: "specimen",
+    length: 1.9,
+    diameter: 0.032,
+    mass: 2.1,
+    headLength: 0.42,
+    headWidth: 0.09,
+    headThickness: 0.012,
+    headMass: 0.6,
+    socketLength: 0.16,
+    socketShare: 0.4,
+    neckWidth: 0.024,
+    bladeWidest: 0.22,
+    pointWidth: 0.003,
+    ...changes,
+  });
+
 /** One inch, metres. */
 const INCH: number = 0.0254;
 
@@ -731,6 +767,64 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "weapon-polearm-lance-held-behind-its-middle": {
+    create: () => lance({ gripHeight: 0.9, gripLength: 0.14 }),
+    promises: [
+      MASS_PROMISE,
+      {
+        name: "the hand holds the lance where its author says",
+        read: {
+          type: "distance",
+          from: { site: "butt" },
+          to: { site: "grip" },
+          along: "y",
+        },
+        equals: 0.9,
+        within: 1e-9,
+      },
+      partReaches("head", "y", "max", 2.76),
+    ],
+  },
+  "weapon-polearm-lance-specimen": {
+    create: () =>
+      lance({ model: "specimen", length: 3.2, mass: 2.9, headLength: 0.2 }),
+    promises: [MASS_PROMISE, partReaches("head", "y", "max", 3.4)],
+  },
+  "weapon-polearm-boar-spear": {
+    create: () => boarSpear(),
+    promises: [
+      MASS_PROMISE,
+      partReaches("socket", "y", "min", 1.9),
+      partReaches("socket", "y", "max", 2.06),
+      partReaches("head", "y", "max", 2.32),
+      partReaches("head", "z", "max", 0.045),
+      partReaches("head", "x", "max", 0.006),
+    ],
+  },
+  ...refusalCases(boarSpear, {
+    "weapon-polearm-head-heavier-than-the-whole": [
+      { headMass: 2.2 },
+      "Value outside The head is lighter than the whole.",
+    ],
+    "weapon-polearm-blade-widest-in-its-socket": [
+      { bladeWidest: 0.1 },
+      "The blade is widest above its socket.",
+    ],
+    "weapon-polearm-spear-with-a-grip": [
+      { gripHeight: 1 },
+      OTHER_KIND_REASON,
+    ],
+  }),
+  ...refusalCases(lance, {
+    "weapon-polearm-lance-of-another-length": [
+      { length: 3 },
+      OTHER_KIND_REASON,
+    ],
+    "weapon-polearm-lance-held-past-its-butt": [
+      { gripHeight: 0.05 },
+      "The whole hand is on the shaft.",
+    ],
+  }),
   "weapon-polearm-spear": {
     create: () =>
       AutoMovieArchetypePolearm.create(

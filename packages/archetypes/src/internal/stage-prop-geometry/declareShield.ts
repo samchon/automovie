@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
@@ -6,229 +7,323 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { SHIELD_BOARD } from "./SHIELD_BOARD";
-import { SHIELD_BOSS } from "./SHIELD_BOSS";
-import { SHIELD_GRIP } from "./SHIELD_GRIP";
+import { sum } from "../authored-measures/sum";
 
+type Affordance = AutoMovieArchetypeShield.Affordance;
 type Dimension = AutoMovieArchetypeShield.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+const { foamRubber, leather, pine, steel, ash } = MATERIAL_DENSITIES;
+const LEATHER = "#645579";
+
+/** Flats round the board, so that corners lie on its level and upright axes. */
+const SIDES = 32;
+
+/** What each board is of. */
+const BOARDS = {
+  buckler: { color: "#8a8d91", density: steel },
+  round: { color: "#a9825a", density: pine },
+  strapped: { color: "#a9825a", density: foamRubber },
+} as const;
+
+const NAMES = {
+  buckler: "buckler",
+  round: "round shield",
+  strapped: "strapped stage shield",
+} as const;
 
 /**
- * A round board facing `+Z` with a boss on its front and a grip bar against its
- * back. A strapped shield holds the bar near its edge and adds a forearm loop
- * on the other side.
+ * A round board facing `+Z` under a hollow boss. A buckler and a round shield
+ * have a hole behind the boss and a grip bar across it; a strapped one is
+ * whole, with a grip on two posts to one side and a loop for the forearm to the
+ * other.
  */
 export function declareShield(
-  params: AutoMovieArchetypeShield.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
-): IAutoMovieModelDeclaration<AutoMovieArchetypeShield.Affordance, Dimension> {
-  const strapped: boolean = params.kind === "strapped";
-  const diameter: Quantity = { dimension: "diameter" };
-  const radius: Quantity = scaled(0.5, diameter);
-  const bar: number = SHIELD_GRIP / 2;
+  params: AutoMovieArchetypeShield.IParams,
+  edge: AutoMovieArchetypeShield.Edge,
+): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const { kind } = params;
+  const strapped: boolean = kind === "strapped";
+  const bound: boolean = edge === "bound";
+  const diameter = quantity<Dimension>("diameter");
+  const thickness = quantity<Dimension>("boardThickness");
+  const binding = quantity<Dimension>("binding");
+  const bossRadius = quantity<Dimension>("bossRadius");
+  const hole = quantity<Dimension>("holeRadius");
+  const gripDiameter = quantity<Dimension>("gripDiameter");
+  const gripLength = quantity<Dimension>("gripLength");
+  const gripRoom = quantity<Dimension>("gripRoom");
+  const strapWidth = quantity<Dimension>("strapWidth");
+  const strapThickness = quantity<Dimension>("strapThickness");
+  const strapSpan = quantity<Dimension>("strapSpan");
+  const armRoom = quantity<Dimension>("armRoom");
+  const radius = scaled(0.5, diameter);
+  const bar = scaled(0.5, gripDiameter);
+  const outer: Bind = bound ? difference(radius, binding) : radius;
+  /** The same wall from one height of the board's axis to its opposite. */
+  const ring = (half: Bind, wall: Bind, inner?: Bind) =>
+    ({
+      type: "tube",
+      stations: [scaled(-1, half), half].map((y) => ({
+        y,
+        outer: wall,
+        ...(inner === undefined ? {} : { inner }),
+      })),
+      segments: SIDES,
+    }) as const;
   const front = { part: "board", align: { y: "max" } } as const;
   const back = {
     part: "board",
     align: { y: "min" },
     axes: "model",
   } as const;
-  const strapX: Quantity = scaled(-0.19, diameter);
-  const strapHalf: Quantity = scaled(0.095, diameter);
-  const loops = [
-    { id: "strap-low", end: "min", y: scaled(-1, strapHalf) },
-    { id: "strap-high", end: "max", y: strapHalf },
-  ] as const;
-  const facing = { out: { x: 0, y: 0, z: 1 } } as const;
-  const grip = strapped
-    ? { x: scaled(0.225, diameter), along: { x: 0, y: 1, z: 0 } }
-    : { x: 0 as Quantity, along: { x: 1, y: 0, z: 0 } };
   const behind = { x: 0, y: 0, z: -1 } as const;
+  const facing = { out: { x: 0, y: 0, z: 1 } } as const;
+  const { color, density } = BOARDS[kind];
+
+  const parts: Node<IAutoMovieModelElement>[] = [
+    {
+      id: "board",
+      color,
+      density,
+      shape: ring(scaled(0.5, thickness), outer, strapped ? undefined : hole),
+    },
+    {
+      id: "boss",
+      color: "#6c7076",
+      density: strapped ? foamRubber : steel,
+      shape: {
+        type: "dome",
+        radii: {
+          x: bossRadius,
+          y: quantity<Dimension>("bossHeight"),
+          z: bossRadius,
+        },
+        wall: quantity<Dimension>("bossWall"),
+        latitude: { from: 0, to: 90 },
+      },
+    },
+    {
+      id: "grip",
+      color: "#4a3324",
+      density: ash,
+      shape: { type: "cylinder", radius: bar, height: gripLength },
+    },
+  ];
+  const along = strapped ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+  const side: Bind = strapped ? quantity<Dimension>("gripOffset") : 0;
+  const connections: Node<IAutoMovieModelConnection>[] = [
+    { parent: { part: null, facing }, child: { part: "board" } },
+    { parent: front, child: { part: "boss" } },
+    {
+      parent: {
+        ...back,
+        offset: {
+          x: side,
+          z: scaled(-1, strapped ? sum(gripRoom, bar) : bar),
+        },
+        facing: { out: along, along: behind },
+      },
+      child: { part: "grip" },
+    },
+  ];
+  if (bound) {
+    // The binding stands proud of both faces by its own thickness.
+    parts.push({
+      id: "binding",
+      color: "#5b4230",
+      density: strapped ? foamRubber : leather,
+      shape: ring(sum(scaled(0.5, thickness), binding), radius, outer),
+    });
+    connections.push({
+      parent: { part: "board" },
+      child: { part: "binding" },
+    });
+  }
+  if (strapped) {
+    for (const { id, up } of [
+      { id: "grip-low", up: -1 },
+      { id: "grip-high", up: 1 },
+    ] as const) {
+      parts.push({
+        id,
+        color: "#4a3324",
+        density: ash,
+        shape: {
+          type: "box",
+          width: gripDiameter,
+          height: gripDiameter,
+          depth: sum(gripRoom, gripDiameter),
+        },
+      });
+      connections.push({
+        parent: {
+          ...back,
+          offset: {
+            x: side,
+            y: scaled(up, sum(scaled(0.5, gripLength), bar)),
+          },
+        },
+        child: { part: id, align: { z: "max" } },
+      });
+    }
+    const strapX = scaled(-1, quantity<Dimension>("strapOffset"));
+    for (const { id, up } of [
+      { id: "strap-low", up: -1 },
+      { id: "strap-high", up: 1 },
+    ] as const) {
+      parts.push({
+        id,
+        color: LEATHER,
+        density: leather,
+        shape: {
+          type: "box",
+          width: strapWidth,
+          height: strapThickness,
+          depth: armRoom,
+        },
+      });
+      connections.push({
+        parent: {
+          ...back,
+          offset: {
+            x: strapX,
+            y: scaled(
+              up,
+              sum(scaled(0.5, strapSpan), scaled(0.5, strapThickness)),
+            ),
+          },
+        },
+        child: { part: id, align: { z: "max" } },
+      });
+    }
+    parts.push({
+      id: "forearm-strap",
+      color: LEATHER,
+      density: leather,
+      shape: {
+        type: "box",
+        width: strapWidth,
+        height: sum(strapSpan, scaled(2, strapThickness)),
+        depth: strapThickness,
+      },
+    });
+    connections.push({
+      parent: { ...back, offset: { x: strapX, z: scaled(-1, armRoom) } },
+      child: { part: "forearm-strap", align: { z: "max" } },
+    });
+  }
+
+  const rim = bound ? "binding" : "board";
+  const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
+    {
+      id: "grip",
+      kind: "handle",
+      symmetry: "none",
+      at: {
+        part: "grip",
+        axes: "model",
+        facing: { out: behind, along },
+      },
+      grip: "power",
+      aperture: gripDiameter,
+      // A fist through the board has the hole's width and no more.
+      length: strapped ? gripLength : scaled(2, hole),
+    },
+    {
+      id: "face",
+      kind: "surface",
+      direction: "normal",
+      at: { ...front, axes: "model", facing },
+      width: diameter,
+      depth: diameter,
+    },
+    {
+      id: "boss",
+      kind: "surface",
+      direction: "normal",
+      at: { part: "boss", align: { y: "max" }, axes: "model", facing },
+    },
+    {
+      id: "rim",
+      kind: "ledge",
+      direction: "normal",
+      at: {
+        part: rim,
+        axes: "model",
+        offset: { y: radius },
+        facing: { out: { x: 0, y: 1, z: 0 } },
+      },
+    },
+    {
+      // Behind its rearmost part, where it clears the wearer's back.
+      id: "slung",
+      kind: "socket",
+      at: { part: null, align: { z: "min" }, facing: { out: behind } },
+    },
+  ];
+  if (strapped)
+    sites.push(
+      {
+        id: "forearm",
+        kind: "socket",
+        at: {
+          part: "forearm-strap",
+          align: { z: "max" },
+          axes: "model",
+          facing: { out: behind },
+        },
+      },
+      ...(
+        [
+          { id: "rim-negative-x", across: -1 },
+          { id: "rim-positive-x", across: 1 },
+        ] as const
+      ).map(
+        ({ id, across }): Node<IAutoMovieModelSite<Affordance>> => ({
+          id,
+          kind: "ledge",
+          at: {
+            part: rim,
+            axes: "model",
+            offset: { x: scaled(across, radius) },
+            facing: {
+              out: { x: across, y: 0, z: 0 },
+              along: { x: 0, y: 1, z: 0 },
+            },
+          },
+        }),
+      ),
+    );
   return {
     type: "model",
     location: params.location,
-    id: params.id ?? params.kind,
-    name: {
-      buckler: "buckler",
-      round: "round shield",
-      strapped: "strapped stage shield",
-    }[params.kind],
+    id: params.id ?? kind,
+    name: NAMES[kind],
     draw,
-    parts: [
+    parts,
+    connections,
+    sites,
+    relations: [
       {
-        id: "board",
-        color: params.kind === "buckler" ? "#8a8d91" : "#a9825a",
-        shape: {
-          type: "cylinder",
-          radius,
-          height: SHIELD_BOARD[params.kind],
-        },
+        type: "on",
+        things: strapped
+          ? ["grip-low", "grip-high", "strap-low", "strap-high"]
+          : ["grip"],
+        of: "board",
       },
-      {
-        id: "boss",
-        color: "#6c7076",
-        shape: { type: "sphere", radius: SHIELD_BOSS },
-      },
-      {
-        id: "grip",
-        color: "#4a3324",
-        shape: { type: "cylinder", radius: bar, height: 2 * SHIELD_BOSS },
-      },
-      ...(strapped
-        ? [
-            {
-              id: "forearm-strap",
-              color: "#645579",
-              shape: {
-                type: "cylinder" as const,
-                radius: bar,
-                height: scaled(2, strapHalf),
-              },
-            },
-            ...loops.map(
-              (
-                loop,
-              ): IAutoMovieModelDeclaration.INode<
-                IAutoMovieModelElement,
-                Dimension
-              > => ({
-                id: loop.id,
-                color: "#645579",
-                shape: {
-                  type: "strut",
-                  radius: bar,
-                  from: { ...back, offset: { x: strapX, y: loop.y } },
-                  to: { part: "forearm-strap", align: { y: loop.end } },
-                },
-              }),
-            ),
-          ]
-        : []),
-    ],
-    connections: [
-      {
-        parent: { part: null, facing },
-        child: { part: "board" },
-      },
-      { parent: front, child: { part: "boss" } },
-      {
-        parent: {
-          ...back,
-          offset: { x: grip.x, z: -bar },
-          facing: { out: grip.along, along: behind },
-        },
-        child: { part: "grip" },
-      },
-      ...(strapped
-        ? ([
-            {
-              parent: {
-                ...back,
-                offset: { x: strapX, z: -3 * bar },
-                facing: { out: { x: 0, y: 1, z: 0 } },
-              },
-              child: { part: "forearm-strap" },
-            },
-          ] as const)
-        : []),
-    ],
-    sites: [
-      {
-        id: "grip",
-        kind: "handle",
-        symmetry: "none",
-        at: {
-          part: "grip",
-          axes: "model",
-          facing: { out: behind, along: grip.along },
-        },
-        grip: "power",
-        aperture: SHIELD_GRIP,
-        length: 2 * SHIELD_BOSS,
-      },
-      {
-        id: "face",
-        kind: "surface",
-        direction: "normal",
-        at: { ...front, axes: "model", facing },
-        width: diameter,
-        depth: diameter,
-      },
-      {
-        id: "boss",
-        kind: "surface",
-        direction: "normal",
-        at: {
-          part: "boss",
-          axes: "model",
-          offset: { z: SHIELD_BOSS },
-          facing,
-        },
-      },
-      {
-        id: "rim",
-        kind: "ledge",
-        direction: "normal",
-        at: {
-          part: "board",
-          axes: "model",
-          offset: { y: radius },
-          facing: { out: { x: 0, y: 1, z: 0 } },
-        },
-      },
-      ...(strapped
-        ? [
-            {
-              id: "forearm" as const,
-              kind: "socket" as const,
-              at: {
-                part: "forearm-strap",
-                axes: "model" as const,
-                offset: { z: bar },
-                facing: { out: behind },
-              },
-            },
-            ...(
-              [
-                { id: "rim-negative-x", side: -1 },
-                { id: "rim-positive-x", side: 1 },
-              ] as const
-            ).map(
-              (
-                mark,
-              ): IAutoMovieModelDeclaration.INode<
-                IAutoMovieModelSite<AutoMovieArchetypeShield.Affordance>,
-                Dimension
-              > => ({
-                id: mark.id,
-                kind: "ledge",
-                at: {
-                  part: "board",
-                  axes: "model",
-                  offset: { x: scaled(mark.side, radius) },
-                  facing: {
-                    out: { x: mark.side, y: 0, z: 0 },
-                    along: { x: 0, y: 1, z: 0 },
-                  },
-                },
-              }),
-            ),
-          ]
-        : []),
-      {
-        // Behind its rearmost part, where it clears the wearer's back.
-        id: "slung",
-        kind: "socket",
-        at: { part: null, align: { z: "min" }, facing: { out: behind } },
-      },
+      { type: "on", things: ["boss"], of: "board" },
     ],
     physics: {
-      mass: { dimension: "mass" },
+      mass: quantity<Dimension>("mass"),
       material: strapped ? "foam" : "composite",
-      acoustic: strapped ? "soft" : "wood",
+      acoustic: strapped ? "soft" : kind === "buckler" ? "metal" : "wood",
     },
   };
 }

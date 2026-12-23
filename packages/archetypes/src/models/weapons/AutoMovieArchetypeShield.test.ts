@@ -24,7 +24,8 @@ const KINDS: readonly AutoMovieArchetypeShield.Kind[] = [
   "strapped",
 ];
 
-test("sets the grip bar against the board's back", (): void => {
+test("sets a centre grip against the board's back and a strapped one a hand's room off it", (): void => {
+  const room = AutoMovieArchetypeShield.REFERENCE.strapped.gripRoom!;
   for (const kind of KINDS) {
     const publication = requireArchetypeFixture(
       compiler.model.compile(
@@ -39,7 +40,8 @@ test("sets the grip bar against the board's back", (): void => {
     );
     assert.ok(
       Math.abs(
-        archetypeExtent(reader, "z", ["grip"]).high -
+        archetypeExtent(reader, "z", ["grip"]).high +
+          (kind === "strapped" ? room : 0) -
           archetypeExtent(reader, "z", ["board"]).low,
       ) <= 1e-12,
       kind,
