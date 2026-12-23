@@ -2,9 +2,9 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Sitting on the hind hooves while the fores steer is stated for a window. The slide down the bank is solved on the ground's shape.
+Sitting on the hind hooves while the fores steer is stated for a window. The slide down the bank is solved on the ground's shape. The trunk's pitch is not lowered until the hooves reach, so the engine refuses a pitch that carries the shoulders beyond the forelegs. The `@todo` stands at `bankSlide`.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -14,7 +14,7 @@ The two hind feet are what this figure is about.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-On level ground the trunk has to sit back by 20 degrees, both hind hooves stay on the ground and the fores step higher than in the plain walk. A bank of a real slope is not in the test.
+On level ground the trunk has to sit back by 20 degrees, both hind hooves stay on the ground and the fores step higher than in the plain walk. A bank of a real slope is not in the test. On both horses it is red until the engine lowers the pitched trunk.
 
 - satisfied: false
 
@@ -94,9 +94,9 @@ The side gives the sign of the offset, and behind is negative.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The foal has to be 0.8 m beside and 1.5 m behind within the contact limit, and to step at its own, quicker cadence.
+The foal has to be 0.8 m to the left and 1.5 m behind within the contact limit, and to step at its own, quicker cadence. The right side is not played.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.jump
 
@@ -114,7 +114,7 @@ The author has to find the angle at which the hooves clear the rail. This is a c
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Over the obstacle's metre every one of the four hooves has to be above its 0.8 m, and the horse lands and walks on.
+On two horses at a canter every one of the four hooves has to be above the obstacle's 0.8 m over its whole metre at 961 instants, both fore hooves are folded back at the height of the flight, and the horse lands and goes on.
 
 - satisfied: true
 
@@ -134,7 +134,7 @@ For a hind limb the excursion belongs to the pelvis, for a fore limb to the head
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The head's lows on the lame and the sound foreleg have to be the authored 24 mm apart, and level in the sound walk. A lame hind limb and its pelvis are not played.
+The head stands 12 mm higher than a sound horse's at the middle of the lame foreleg's stance and 12 mm lower at the sound one's, 24 mm in all as authored. A lame hind limb and its pelvis are not played.
 
 - satisfied: false
 
@@ -142,9 +142,9 @@ The head's lows on the lame and the sound foreleg have to be the authored 24 mm 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The inside hind hoof is the pivot of a turn on the gait.
+The inside hind hoof is the pivot of a turn on the gait. The figure plays on a straight course only, where the hoof keeps its place under the body and not on the ground. The `@todo` at `pirouette` waits for a stride figure on a turning course.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -154,9 +154,9 @@ The hoof's name follows from the side.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-On a narrow turn the inside hind hoof keeps its place while the outside fore goes more than a metre round it.
+On a straight course and on two horses the body turns to either side about the hoof, whose way from the trunk stands square to the course. The turn on its narrow leg, with the hoof in its place and the outside fore more than a metre round it, is red until the engine plays the figure there.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.plough
 
@@ -194,7 +194,7 @@ The author's `bound` is called a length in the operation.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Fores and hinds have to move as pairs, one pair bearing at every time, and both leave the ground. The length of a bound is not compared, nor is a bank under it.
+Fores and hinds have to move as pairs, one pair bearing at every time, and both leave the ground. The length of a bound is not compared, nor is a bank under it. On both horses it is red: The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
 
 - satisfied: false
 
@@ -242,9 +242,9 @@ Both hind hooves stay on the ground side by side under the body, and an advance 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Both forelegs swing straight by a stated turn within the walk. The footfalls stay those of the gait.
+Both forelegs swing straight by a stated turn within the walk. The footfalls stay those of the gait. The swing turns each link about one axis of the world, so the elbow closes with it. The `@todo` at `spanishWalk` waits for a swing about each joint's own bending axis.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -254,15 +254,15 @@ The turn is one number for both legs.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Both fore hooves rise at least 0.3 m higher than in the plain walk with the limb straight at the top, while the hinds step as before.
+Both fore hooves rise at least 0.3 m higher than in the plain walk with the limb straight at the top, while the hinds step as before. That the elbow opens with the swing is a case that is red until then.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.swim
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Four legs stroke with the author's phases and the neck raised. A stroke is four joint cycles of one skeleton and not the way of a hoof; the `@todo` at `swim` waits for a path in the trunk's frame that repeats with a phase.
+Four legs stroke with the author's phases and the neck raised. A stroke is four joint cycles of one skeleton and not the way of a hoof; the `@todo` at `swim` waits for a path in the trunk's frame that repeats with a phase. The angles behind the carpus and the fetlocks go on as slopes, which is exact because the bone above stands straight down in every horse.
 
 - satisfied: false
 
@@ -314,6 +314,6 @@ The side turns the angle's sign.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The heading has to be 15 and 30 degrees off the way, to either side, within its window only, on the unchanged path, and the far foreleg crosses further than in the plain walk.
+On two horses the heading has to be 15 and 30 degrees off the way, to either side, within its window only and on the unchanged path. The far foreleg crosses under the body by its stride times the sine of the angle, furthest when it is furthest ahead.
 
 - satisfied: true

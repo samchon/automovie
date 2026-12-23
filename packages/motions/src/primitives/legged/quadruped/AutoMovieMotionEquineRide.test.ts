@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeHorse, AutoMovieArchetypeOx } from "@automovie/archetypes";
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionLeggedFigure,
   IAutoMovieMotionMovementLegged,
@@ -15,6 +15,7 @@ import { HORSE_INPUTS } from "../../../internal/test/motions/horseInputs";
 import { movementRig } from "../../../internal/test/motions/movementRig";
 import { walkingTable } from "../../../internal/test/motions/walkingTable";
 import { readRig } from "../../../internal/test/motions/readRig";
+import { AutoMovieMotionEquineGait } from "./AutoMovieMotionEquineGait";
 import { AutoMovieMotionEquineRide } from "./AutoMovieMotionEquineRide";
 import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 
@@ -121,6 +122,35 @@ function under(plan: readRig.IPlan, hoof: string, time: number): IAutoMovieVecto
   return AutoMovieGeometryVector3.subtract(readRig.effector(plan, hoof, time), plan.pose(time).root.position);
 }
 
+/** A hoof's place from the trunk's, metres on the trunk's own axes. */
+function beside(plan: readRig.IPlan, hoof: string, time: number): IAutoMovieVector3 {
+  return AutoMovieGeometryQuaternion.rotateVector(
+    AutoMovieGeometryQuaternion.inverse(plan.pose(time).root.rotation), under(plan, hoof, time),
+  );
+}
+
+/** The same animal in a left-lead canter at the measured 5 m/s. */
+function cantering(animal: typeof BODIES[number], figure: IAutoMovieMotionLeggedFigure): readRig.IPlan {
+  const horse = walkingHorse("horse", animal);
+  const { table } = horse.walk;
+  const { lift, fold, bob, nod } = table.gaits.walk!;
+  const speed: number = AutoMovieMotionEquineGait.CANTER[1]!.speed;
+  return playMovementRig({
+    ...AutoMovieMotionLegged.move({
+      ...horse.walk,
+      table: {
+        ...table,
+        order: ["canter"],
+        gaits: { canter: {
+          rows: AutoMovieMotionEquineGait.CANTER, phases: AutoMovieMotionEquineGait.PHASES.canter, lift, fold, bob, nod,
+        } },
+      },
+      trajectory: { ...horse.route, cruise: speed, startSpeed: speed, endSpeed: speed },
+    }),
+    figures: [figure],
+  }, horse.model);
+}
+
 /** Leg-yield and shoulder-in turn the body on its two tracks while walking. */
 test.each(BODIES)("equine ride twoTrack compiles the angled body through its window on a %s", (animal): void => {
   const plain = ridden(animal);
@@ -130,11 +160,16 @@ test.each(BODIES)("equine ride twoTrack compiles the angled body through its win
     assert.ok(readRig.near(readRig.yaw(plan, 2), toward === "left" ? -angle : angle, EXACT), toward);
     assert.ok(readRig.near(readRig.yaw(plan, 0.9), 0, EXACT) && readRig.near(readRig.yaw(plan, 3.1), 0, EXACT), toward);
     assert.ok(readRig.meets(plan.pose(2).root.position, plain.pose(2).root.position, SITE), toward);
-    // The far foreleg crosses in front of the near one on the ground.
+    // The far foreleg crosses under the angled body by the sine of its stride.
     const far = toward === "left" ? "rightFore" : "leftFore";
-    const across = readRig.times(1.3, 2.7, 57).map((time) => under(plan, far, time).x * (toward === "left" ? 1 : -1));
-    assert.ok(Math.max(...across) > Math.max(...readRig.times(1.3, 2.7, 57).map((time) =>
-      under(plain, far, time).x * (toward === "left" ? 1 : -1))) + 0.05, toward);
+    const times = readRig.times(1.3, 2.7, 141);
+    const across = times.map((time) => beside(plan, far, time).x * (toward === "left" ? 1 : -1));
+    const strides = times.map((time) => under(plain, far, time).z);
+    const span = (values: readonly number[]): number => Math.max(...values) - Math.min(...values);
+    assert.ok(readRig.near(span(across), span(strides) * Math.sin(angle * Math.PI / 180), SITE), toward);
+    // It is furthest across when the hoof is furthest ahead.
+    const ahead = strides.indexOf(Math.max(...strides));
+    assert.ok(readRig.near(across[ahead]!, Math.max(...across), SITE), toward);
   }
 });
 
@@ -165,9 +200,21 @@ test.each(BODIES)("equine ride pirouette compiles its pivot figure on the gait o
   assert.ok(way("rightFore") > 1, `the forehand went ${way("rightFore")} m round it`);
 });
 
+/** On a straight course the pivot hoof keeps its place under the turned body. */
+test.each(BODIES)("equine ride pirouette turns the body about its pivot hoof on a straight course on a %s", (animal): void => {
+  for (const [side, hoof] of [["left", "leftHind"], ["right", "rightHind"]] as const) {
+    const plan = ridden(animal, AutoMovieMotionEquineRide.pirouette({ ...WINDOW, side }));
+    const angle: number = readRig.yaw(plan, 2);
+    assert.ok(side === "left" ? angle < -10 : angle > 10, `${side}: ${angle}`);
+    // The way from the trunk to the pivot hoof stands square to the course.
+    for (const time of [1.3, 2, 2.7])
+      assert.ok(Math.abs(under(plan, hoof, time).z) <= SITE, `${hoof} at ${time} s`);
+  }
+});
+
 /** A jump folds the forelimbs and shortens the hind legs over the obstacle. */
 test.each(BODIES)("equine ride jump compiles a leap over the authored obstacle on a %s", (animal): void => {
-  const plan = ridden(
+  const plan = cantering(
     animal,
     AutoMovieMotionEquineRide.jump({
       ...AutoMovieMotionEquineRide.JUMP_FORM,
@@ -176,7 +223,7 @@ test.each(BODIES)("equine ride jump compiles a leap over the authored obstacle o
   );
   // The obstacle stands from 3 to 4 m along the route and is 0.8 m high.
   const seen = new Set<string>();
-  for (const time of readRig.times(0, plan.end, 401))
+  for (const time of readRig.times(0, plan.end, 961))
     for (const hoof of HOOVES) {
       const { y, z } = readRig.effector(plan, hoof, time);
       if (z < 3 || z > 4) continue;
@@ -184,7 +231,11 @@ test.each(BODIES)("equine ride jump compiles a leap over the authored obstacle o
       assert.ok(y >= 0.8, `${hoof} at ${y} m over the obstacle at ${time} s`);
     }
   assert.equal(seen.size, 4);
-  // It lands and walks on.
+  // At the height of the flight each fore hoof is folded back under its forearm.
+  const middle: number = 3.5 / AutoMovieMotionEquineGait.CANTER[1]!.speed;
+  for (const hoof of ["leftFore", "rightFore"])
+    assert.ok(readRig.effector(plan, hoof, middle).z < readRig.link(plan, hoof + "Cannon", middle).position.z, `${hoof} is not folded back`);
+  // It lands and canters on.
   assert.ok(HOOVES.some((hoof) => Math.abs(readRig.effector(plan, hoof, plan.end).y) <= SITE));
 });
 
@@ -206,6 +257,21 @@ test.each(BODIES)("equine ride spanishWalk compiles the straight foreleg swing o
   // The hinds walk on as before.
   for (const hoof of ["leftHind", "rightHind"])
     assert.ok(times.every((time) => readRig.meets(readRig.effector(plan, hoof, time), readRig.effector(plain, hoof, time), SITE)), hoof);
+});
+
+/** The foreleg of the Spanish walk reaches out from the shoulder, so its elbow never closes. */
+test.each(BODIES)("equine ride spanishWalk opens the elbow with the swing on a %s", (animal): void => {
+  const plan = ridden(animal, AutoMovieMotionEquineRide.spanishWalk({ ...WINDOW, turn: -60 }));
+  const elbow = (time: number): number => {
+    const joint = readRig.link(plan, "leftForeRadius", time).position;
+    const way = (link: string): IAutoMovieVector3 =>
+      AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(readRig.link(plan, link, time).position, joint));
+    return Math.acos(AutoMovieGeometryVector3.dot(way("leftForeHumerus"), way("leftForeCannon"))) * 180 / Math.PI;
+  };
+  const height = (time: number): number => readRig.effector(plan, "leftFore", time).y;
+  const top = readRig.times(1.2, 2.8, 65).reduce((a, b) => height(b) > height(a) ? b : a);
+  // The standing horse's elbow is bent to 133.5 degrees.
+  assert.ok(elbow(top) >= 133.5 - EXACT, `the elbow is bent to ${elbow(top)} degrees`);
 });
 
 /** A sliding stop slides both hind hooves under the body to the halt. */
@@ -317,8 +383,11 @@ test("equine ride follow keeps a foal beside its mare's route", (): void => {
   const mareWalk = walkingHorse("mare", "mare");
   const mare = AutoMovieMotionLegged.move({ ...mareWalk.walk, trajectory: mareWalk.route });
   const foalWalk = walkingHorse("foal", "foal");
+  // Without the absolute reading, the rows scale to the foal's height.
+  const { scaling: _absolute, ...table } = foalWalk.walk.table;
   const foal = AutoMovieMotionEquineRide.follow({
     ...foalWalk.walk,
+    table,
     mare,
     side: "left",
     out: 0.8,
@@ -422,17 +491,17 @@ test("equine ride lame compiles a lame movement that differs from a sound walk",
       limb: "leftFore", excursion: 0.024, withers: AutoMovieMotionEquineRide.WITHERS_COMPENSATION,
     }),
   }, horse.model);
-  // The head drops on the sound foreleg's stance and stays up on the lame one's,
-  // its two lows 24 mm apart.
-  const low = (plan: readRig.IPlan, hoof: string): number => {
+  // The head stands higher at the middle of the lame foreleg's stance and lower at
+  // the sound one's than a sound horse's does, by 24 mm in all.
+  const raised = (hoof: string): number => {
     const after = (event: string, from: number): number =>
-      plan.instants.find((instant) => instant.name.startsWith(hoof + event) && instant.time > from)!.time;
+      sound.instants.find((instant) => instant.name.startsWith(hoof + event) && instant.time > from)!.time;
     const on: number = after("On", 1);
-    const off: number = after("Off", on);
-    return Math.min(...readRig.times(on, off, 41).map((t) => readRig.link(plan, "head", t).position.y));
+    const middle: number = (on + after("Off", on)) / 2;
+    return readRig.link(lame, "head", middle).position.y - readRig.link(sound, "head", middle).position.y;
   };
-  assert.ok(readRig.near(low(lame, "leftFore") - low(lame, "rightFore"), 0.024, SITE));
-  assert.ok(readRig.near(low(sound, "leftFore") - low(sound, "rightFore"), 0, SITE));
+  assert.ok(readRig.near(raised("leftFore"), 0.012, 0.001), `lame side ${raised("leftFore")}`);
+  assert.ok(readRig.near(raised("rightFore"), -0.012, 0.001), `sound side ${raised("rightFore")}`);
 });
 
 /** A plough's share cuts the authored furrow at depth and rides out of it on its share and handle. */

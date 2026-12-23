@@ -13,6 +13,8 @@ import { AutoMovieMotionEquineFace } from "./AutoMovieMotionEquineFace";
 import { AutoMovieMotionLegged } from "./AutoMovieMotionLegged";
 import { AutoMovieMotionQuadruped } from "./AutoMovieMotionQuadruped";
 import { here } from "../../../internal/test/here";
+import { heldPose, humanPerformer, motionSession } from "../../../internal/test/motions/humanPerformance";
+import { HORSE_INPUTS } from "../../../internal/test/motions/horseInputs";
 import {
   movementModel,
   playMovement,
@@ -38,8 +40,14 @@ const TARGET: IAutoMovieMotionFrameTargetWorld = {
   },
 };
 
-describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_body, HORSE) => {
+describe.each([
+  ["a warmblood", WARMBLOOD, HORSE_INPUTS.horse.withersHeight],
+  ["a cob", COB, HORSE_INPUTS.cob.withersHeight],
+] as const)("%s", (_body, HORSE, withers) => {
   const horseSubject = () => subject(HORSE);
+
+  /** Metres the trunk sinks at the least when it lies down: 0.4 m for the warmblood's 1.72 m. */
+  const LOWERED: number = 0.4 / 1.72 * withers;
 
   function phases() {
     return { ...horseSubject(), start: 0, entry: 0.5, hold: 1, exit: 0.5 };
@@ -126,8 +134,8 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
     // Unlike a startle, a baulk sinks over the haunches and props the forelegs.
     ["baulk", () => AutoMovieMotionEquine.baulk({ ...phases(), pitch: 8, drop: 0.02, back: 0.12 }), (plan) => ({
       slope: readRig.near(readRig.pitch(plan, HOLD), 8, EXACT),
-      back: shifted(plan, HOLD).z < -0.1,
-      straight: Math.abs(shifted(plan, HOLD).x) <= SITE,
+      // The trunk slopes about its shoulders, which go back and down as authored.
+      back: readRig.meets(shoulders(plan, HOLD), { x: 0, y: -0.02, z: -0.12 }, SITE),
       hooves: stands(plan, HOOVES, HOLD),
     })],
     ["setBack", () => AutoMovieMotionEquine.setBack({ ...phases(), pitch: 20 }), (plan) => ({
@@ -144,7 +152,7 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
       fores: ["leftFore", "rightFore"].every((hoof) => goes(plan, hoof, { x: 0, y: 0.7, z: 0 }, HOLD)),
     })],
     // Two leaps share the hold, so the first flight passes its top at a quarter.
-    ["courbette", () => AutoMovieMotionEquine.courbette({ ...phases(), leaps: 2, length: 0.35, pitch: 32.5, gather: 0.06, tuckHind: [20, 55, 35, 0] }), (plan) => ({
+    ["courbette", () => AutoMovieMotionEquine.courbette({ ...phases(), leaps: 2, length: 0.35, pitch: 32.5, gather: 0.06, tuckHind: [-20, 55, 35, 0] }), (plan) => ({
       pitch: [0.75, 1, 1.25].every((time) => readRig.near(readRig.pitch(plan, time), 32.5, EXACT)),
       flights: [0.75, 1.25].every((time) => lifted(plan, time) === HOOVES.join()),
       landing: goes(plan, "leftHind", { x: 0, y: 0, z: 0.35 }, 1) && goes(plan, "rightHind", { x: 0, y: 0, z: 0.35 }, 1),
@@ -152,7 +160,11 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
       end: HOOVES.every((hoof) => goes(plan, hoof, { x: 0, y: 0, z: 0.7 }, plan.end)),
     })],
     // The hold of one second is the flight, which lifts the trunk g / 8 metres.
-    ["capriole", () => AutoMovieMotionEquine.capriole({ ...phases(), gather: 0.06, tuckFore: [-20, 50, 70, 0], kick: [20, -15, 5, 0] }), (plan) => ({
+    ["capriole", () => AutoMovieMotionEquine.capriole({ ...phases(), gather: 0.06, tuckFore: [20, 50, 110, 20], kick: [-40, -30, -30, 0] }), (plan) => ({
+      // The carpus folds back under the forearm and the elbow forward.
+      tuck: ["leftFore", "rightFore"].every((hoof) =>
+        readRig.effector(plan, hoof, HOLD).z < readRig.link(plan, hoof + "Cannon", HOLD).position.z &&
+        readRig.link(plan, hoof + "Cannon", HOLD).position.z > readRig.link(plan, hoof + "Radius", HOLD).position.z),
       flight: lifted(plan, HOLD) === HOOVES.join(),
       height: readRig.near(shifted(plan, HOLD).y - shifted(plan, 0.5).y, 9.80665 / 8, SITE),
       kick: ["leftHind", "rightHind"].every((hoof) => readRig.moved(plan, hoof, HOLD).z < -0.2),
@@ -210,18 +222,18 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
       down: [0.5, 3, 6.5].every((time) => readRig.leftSide(plan, time) < -0.99),
       slides: readRig.near(plan.pose(6).root.position.z - plan.pose(0.5).root.position.z, 5.5, SITE),
       still: readRig.meets(plan.pose(6.5).root.position, plan.pose(6.1).root.position, SITE),
-      chest: Math.abs(readRig.leftSide(plan, 7.1)) < 0.01 && plan.pose(7.1).root.position.y < plan.pose(0).root.position.y - 0.4,
+      chest: Math.abs(readRig.leftSide(plan, 7.1)) < 0.01 && plan.pose(7.1).root.position.y < plan.pose(0).root.position.y - LOWERED,
       up: readRig.near(plan.pose(plan.end).root.position.y, plan.pose(0).root.position.y, SITE),
     })],
     ["rise", () => AutoMovieMotionEquine.rise({ ...horseSubject(), start: 0, rise: 1, side: "left", chest: 0.4 }), (plan) => ({
       side: readRig.leftSide(plan, 0) < -0.99,
       chest: Math.abs(readRig.leftSide(plan, 0.4)) < 0.01,
-      up: plan.pose(1).root.position.y - plan.pose(0.4).root.position.y > 0.4,
+      up: plan.pose(1).root.position.y - plan.pose(0.4).root.position.y > LOWERED,
       hooves: HOOVES.every((hoof) => Math.abs(readRig.effector(plan, hoof, 1).y) <= SITE),
     })],
     ["rise from the chest", () => AutoMovieMotionEquine.rise({ ...horseSubject(), start: 0, rise: 1 }), (plan) => ({
       chest: [0, 0.5].every((time) => Math.abs(readRig.leftSide(plan, time)) < 0.01),
-      up: plan.pose(1).root.position.y - plan.pose(0).root.position.y > 0.4,
+      up: plan.pose(1).root.position.y - plan.pose(0).root.position.y > LOWERED,
     })],
     ["kneel", () => AutoMovieMotionEquine.kneel(phases()), (plan) => ({
       knees: ["leftForeCannon", "rightForeCannon"].every((carpus) => Math.abs(readRig.link(plan, carpus, HOLD).position.y) < 0.1),
@@ -231,11 +243,15 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
     ["lie", () => AutoMovieMotionEquine.lie({ ...phases(), side: "left", rolled: { from: 0.4, to: 0.6 } }), (plan) => ({
       chest: [0.5, 1.5].every((time) => Math.abs(readRig.leftSide(plan, time)) < 0.01),
       side: [0.9, 1, 1.1].every((time) => readRig.leftSide(plan, time) < -0.99),
-      low: shifted(plan, 0.5).y < -0.4,
+      low: shifted(plan, 0.5).y < -LOWERED,
       up: stands(plan, HOOVES, plan.end),
     })],
     ["lie on the chest", () => AutoMovieMotionEquine.lie(phases()), (plan) => ({
-      chest: [0.5, 1, 1.5].every((time) => Math.abs(readRig.leftSide(plan, time)) < 0.01 && shifted(plan, time).y < -0.4),
+      chest: [0.5, 1, 1.5].every((time) => Math.abs(readRig.leftSide(plan, time)) < 0.01 && shifted(plan, time).y < -LOWERED),
+    })],
+    // Lying on the chest, a horse has its elbows on the ground.
+    ["bear on the chest", () => AutoMovieMotionEquine.lie(phases()), (plan) => ({
+      elbows: ["leftForeRadius", "rightForeRadius"].every((elbow) => readRig.link(plan, elbow, HOLD).position.y < 0.1 * withers),
     })],
     ["lift", () => AutoMovieMotionEquine.lift({ ...limbed(), goal: { point: { x: 0, y: 0.35, z: -0.2 }, frame: "rest" } }), (plan) => ({
       held: [0.5, 1, 1.5].every((time) => goes(plan, "leftFore", { x: 0, y: 0.35, z: -0.2 }, time)),
@@ -312,6 +328,17 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
     }],
   ];
 
+  /** How far the trunk carried the middle of the standing shoulder joints, world metres. */
+  function shoulders(plan: readRig.IPlan, time: number): IAutoMovieVector3 {
+    const [left, right] = [readRig.link(plan, "leftForeHumerus", plan.start), readRig.link(plan, "rightForeHumerus", plan.start)];
+    const stood = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.add(left.position, right.position), 0.5);
+    const { position, rotation } = plan.pose(time).root;
+    const arm = AutoMovieGeometryVector3.subtract(stood, plan.pose(plan.start).root.position);
+    return AutoMovieGeometryVector3.subtract(
+      AutoMovieGeometryVector3.add(position, AutoMovieGeometryQuaternion.rotateVector(rotation, arm)), stood,
+    );
+  }
+
   /** Where the middle of the hind hooves went, metres along the ground. */
   function middle(plan: readRig.IPlan, time: number): IAutoMovieVector3 {
     const [left, right] = [readRig.moved(plan, "leftHind", time), readRig.moved(plan, "rightHind", time)];
@@ -337,7 +364,9 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
       if (!moved.success) assert.fail(JSON.stringify(moved.errors));
       assert.ok(readRig.meets(moved.value.bodies.at(-1)!.frame("effector", "muzzle", HOLD)!.position, place, SITE));
     }
-    const place = { x: 0.2, y: 0.4, z: 0.2 };
+    // A fifth of its height up and a tenth back from where the hoof stands.
+    const standing = readRig.effector(playMovementRig(AutoMovieMotionEquine.stamp({ ...limbed(), height: 0.12 }), HORSE), "leftFore", 0);
+    const place = { x: standing.x, y: 0.2 * withers, z: standing.z - 0.1 * withers };
     const moved = playPlacedMovement(
       AutoMovieMotionEquine.lift({ ...limbed(), goal: { point: { type: "site", entity: "bucket", site: "rim" }, frame: "world" } }),
       staged(place), HORSE,
@@ -346,7 +375,7 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
     assert.ok(readRig.meets(moved.value.bodies.at(-1)!.frame("effector", "leftFore", HOLD)!.position, place, SITE));
   });
 
-  /** A bucket with one site at its origin, set down at a place. */
+  /** A bucket with one site at its origin, set down at a place while a groom stands by. */
   function staged(position: IAutoMovieVector3): IAutoMovieMotionPlan.IProps {
     const affordance = {
       id: "rim", kind: "hook" as const, extent: null,
@@ -357,15 +386,19 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
       [movementRig.bone("base", null, { x: 0, y: 0, z: 0 }, { type: "fixed" })],
       { sites: [{ id: "rim", link: "base", affordance }] },
     ));
-    return {
-      performance: {
-        type: "performance", id: "stable", location: here(), performers: [],
-        props: [{
-          id: "bucket", location: here(), subject: bucket.declaration, points: {}, fixed: true,
-          frame: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-        }],
-      },
-    };
+    const location = here();
+    const performance = motionSession().motion.author.prepare({
+      type: "performance", id: "stable", location,
+      performers: [humanPerformer(location, "groom", [heldPose("stand", 2)], {
+        position: { x: 3, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+      })],
+      props: [{
+        id: "bucket", location, subject: bucket.declaration, points: {}, fixed: true,
+        frame: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      }],
+    });
+    if (!performance.success) assert.fail(JSON.stringify(performance.errors));
+    return { performance: performance.value };
   }
 
   /** Idle repeats its authored habits over the standing window and seed. */
@@ -457,6 +490,14 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
         ears: readRig.meets(ear(plan, "leftEar"), pinned.leftEar, 0.01) && readRig.meets(ear(plan, "rightEar"), pinned.rightEar, 0.01),
       })];
     }),
+    // The author may turn the neck and leave the rest of the way to the watch.
+    ["threaten by an authored turn", () => AutoMovieMotionEquineFace.threaten({
+      ...phases(), pinned, turns: { neck: [0, 10, 0], head: [-5, 0, 0] },
+      watch: { target: { type: "world", transform: { position: THREATENED, rotation: TARGET.transform.rotation } }, start: 0, end: 2, ease: 0.5 },
+    }), (plan) => ({
+      turns: readRig.forward(plan, "neck", HOLD).x > Math.sin(10 * Math.PI / 180) - 0.01,
+      ears: readRig.meets(ear(plan, "leftEar"), pinned.leftEar, 0.01) && readRig.meets(ear(plan, "rightEar"), pinned.rightEar, 0.01),
+    })],
   ];
 
   test.each(FACE_ACTS)("equine face %s shows its expression", (name, build, reads): void => {
@@ -478,7 +519,7 @@ describe.each([["a warmblood", WARMBLOOD], ["a cob", COB]] as const)("%s", (_bod
       ...horseSubject(), start: 0, down: 1,
       roll: { posture: "lieRight", start: 1.5, reached: 2, leave: 2.5, end: 3 }, up: 3.5, end: 4,
     }), (plan) => ({
-      chest: [1, 1.5, 3, 3.5].every((time) => Math.abs(readRig.leftSide(plan, time)) < 0.01 && shifted(plan, time).y < -0.4),
+      chest: [1, 1.5, 3, 3.5].every((time) => Math.abs(readRig.leftSide(plan, time)) < 0.01 && shifted(plan, time).y < -LOWERED),
       side: [2, 2.25, 2.5].every((time) => readRig.leftSide(plan, time) > 0.99),
       up: stands(plan, HOOVES, 4),
     })],

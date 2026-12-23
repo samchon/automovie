@@ -26,7 +26,13 @@ export namespace AutoMovieMotionEquine {
   export type IPlaced<Props> = Omit<Props, keyof IAutoMovieMotionEquine.ISubject | "trajectory"> &
     Pick<IAutoMovieMotionMovementLeggedPose, "model" | "table" | "ground" | "trajectory">;
 
-  /** The local hinge changes of one limb from the proximal joint to the pastern. */
+  /**
+   * Degrees one limb folds from its standing form, from the shoulder or hip down.
+   *
+   * The first swings the upper bone forward. The others close the elbow or
+   * stifle, the carpus or hock and the fetlock. A negative value swings back or
+   * opens.
+   */
   export type IFold = readonly [number, number, number, number];
 
   /** Where a raised hoof is brought: its place and the frame it is read in. */
@@ -40,6 +46,10 @@ export namespace AutoMovieMotionEquine {
   /**
    * Fold one limb in flight by its hinges.
    *
+   * Every horse stands on a straight forearm and straight cannons. A bone that
+   * stands straight down turns about the animal's right and a slanted one about
+   * its left, so the signs below hold for a horse of any size.
+   *
    * @todo Waits for a goal of a hoof in the trunk's frame while no foot is
    *   planted. Then the folded hooves are stated as places under the trunk and
    *   these angles and link names go.
@@ -50,9 +60,9 @@ export namespace AutoMovieMotionEquine {
   ): NonNullable<IAutoMovieMotionLegged.IPoseKey["turns"]> {
     const fore: boolean = limb === "leftFore" || limb === "rightFore";
     return {
-      [limb + (fore ? "Humerus" : "Femur")]: [fold[0], 0, 0],
+      [limb + (fore ? "Humerus" : "Femur")]: [-fold[0], 0, 0],
       [limb + (fore ? "Radius" : "Tibia")]: [fold[1], 0, 0],
-      [limb + "Cannon"]: [fold[2], 0, 0],
+      [limb + "Cannon"]: [fore ? -fold[2] : fold[2], 0, 0],
       [limb + "Pastern"]: [fold[3], 0, 0],
     };
   }
@@ -489,6 +499,10 @@ export namespace AutoMovieMotionEquine {
    *
    * `rolled` gives the shares of the hold between which it lies on the side,
    * `from` before `to` and both inside the hold.
+   *
+   * @todo Waits for a rest of the trunk on the ground over limbs folded at every
+   *   joint. Then the chest bears; today one joint of each leg folds and the
+   *   horse rests on its carpi and hocks.
    */
   export function lie(
     props: Omit<IPlaced<IAutoMovieMotionEquine.ILie>, "side"> & (

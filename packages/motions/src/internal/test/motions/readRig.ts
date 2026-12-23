@@ -67,10 +67,14 @@ export namespace readRig {
 
   /** Degrees between a link's forward axis and the way from it to a world point. */
   export function aside(plan: IPlan, id: string, point: IAutoMovieVector3, time: number): number {
-    const { position, rotation } = link(plan, id, time);
-    const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, FORWARD);
+    const { position } = link(plan, id, time);
     const way: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryVector3.subtract(point, position));
-    return Math.acos(Math.min(1, AutoMovieGeometryVector3.dot(forward, way))) * 180 / Math.PI;
+    return Math.acos(Math.min(1, AutoMovieGeometryVector3.dot(forward(plan, id, time), way))) * 180 / Math.PI;
+  }
+
+  /** The world direction of a link's forward axis. */
+  export function forward(plan: IPlan, id: string, time: number): IAutoMovieVector3 {
+    return AutoMovieGeometryQuaternion.rotateVector(link(plan, id, time).rotation, FORWARD);
   }
 
   /** Whether two numbers lie within a tolerance. */

@@ -113,6 +113,10 @@ export namespace AutoMovieMotionQuadruped {
    * Lie down on the chest, optionally roll over, and rise to a square stand.
    *
    * Rest on the chest and on a side are distinct observed postures (PMC13491436).
+   *
+   * @todo Waits for a rest of the trunk on the ground over limbs folded at every
+   *   joint. Then the chest bears; today one joint of each leg folds and the
+   *   animal rests on its carpi and hocks.
    */
   export function lie<
     Gait extends string,

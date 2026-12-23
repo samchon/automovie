@@ -222,8 +222,8 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
     AutoMovieMotionEquine.capriole({
       ...horsePhases(s),
       gather: 0.06,
-      tuckFore: [-20, 50, 70, 0],
-      kick: [20, -15, 5, 0],
+      tuckFore: [20, 50, 110, 20],
+      kick: [-40, -30, -30, 0],
     }),
   ),
   "AutoMovieMotionEquine.carry": horseAct((s) =>
@@ -236,7 +236,7 @@ export const equineFixtures: Record<string, ProfileEntityFactory> = {
       length: 0.35,
       pitch: AutoMovieMotionEquine.AIR_PITCH.levade.min,
       gather: 0.06,
-      tuckHind: [20, 55, 35, 0],
+      tuckHind: [-20, 55, 35, 0],
     }),
   ),
   "AutoMovieMotionEquine.cowKick": horseAct((s) =>

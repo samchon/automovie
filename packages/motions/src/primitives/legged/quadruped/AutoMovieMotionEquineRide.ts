@@ -62,6 +62,10 @@ export namespace AutoMovieMotionEquineRide {
    * Pirouette: on a turn leg about as wide as the horse is long, the forehand
    * moves round the haunches and the inside hind hoof is the pivot (DR111). The
    * side is the one it turns to.
+   *
+   * @todo Waits for a stride figure on a turning course. Then the hoof keeps its
+   *   place on the ground; today the figure plays on a straight course only,
+   *   where the hoof keeps its place under the body.
    */
   export function pirouette(
     props: IAutoMovieMotionEquine.ISidedFigure,
@@ -99,6 +103,9 @@ export namespace AutoMovieMotionEquineRide {
   /**
    * Jump an obstacle out of the canter.
    *
+   * At a walk the fore hooves meet the obstacle before the flight begins, so the
+   * course must bring the speed.
+   *
    * The longest flight measured over Olympic fences is 0.73 s (Clayton et al.
    * 2021, doi:10.1016/j.jevs.2021.103698, Table 1). The FEI Jumping Rules admit
    * 1.70 m of height, 2 m of spread and 4 m of water.
@@ -112,8 +119,9 @@ export namespace AutoMovieMotionEquineRide {
       type: "leap",
       ...leap,
       turns: {
-        leftForeCannon: [carpus, 0, 0],
-        rightForeCannon: [carpus, 0, 0],
+        // The cannon stands straight down and turns about the animal's right.
+        leftForeCannon: [-carpus, 0, 0],
+        rightForeCannon: [-carpus, 0, 0],
       },
     };
   }
@@ -121,6 +129,9 @@ export namespace AutoMovieMotionEquineRide {
   /**
    * Spanish walk: each foreleg swung forward from the shoulder in one line by
    * the stated turn, the walk's footfalls kept.
+   *
+   * @todo Waits for a carried swing that turns each link about its own joint's
+   *   bending axis. Then the elbow opens with the swing; today it closes.
    */
   export function spanishWalk(
     props: IAutoMovieMotionLeggedFigure.IWindow & { turn: number },
@@ -148,6 +159,10 @@ export namespace AutoMovieMotionEquineRide {
    * Slide down a bank too steep for the hooves to hold: sat back on the hind
    * hooves, which slide under the body with folded hocks while the fores step to
    * steer.
+   *
+   * @todo Waits for a stride figure that lowers a pitched trunk until its hooves
+   *   reach the ground. Then every pitch of the range plays; today a pitch that
+   *   carries the shoulders beyond the forelegs is refused.
    */
   export function bankSlide(
     props: IAutoMovieMotionLeggedFigure.IWindow & Pick<IAutoMovieMotionLeggedFigure.ISlide,
@@ -175,7 +190,13 @@ export namespace AutoMovieMotionEquineRide {
     };
   }
 
-  /** Four angles along one limb, from the shoulder or hip to the fetlock. */
+  /**
+   * Four angles along one limb, from the shoulder or hip to the fetlock.
+   *
+   * The first is the upper bone's slope from straight down toward the front. The
+   * others are the angles between two bones, measured in front of the elbow and
+   * the hock and behind the carpus, the stifle and the fetlock.
+   */
   export type IAngles = Omit<IAutoMovieMotionLeggedFigure.IStrokeJoint, "link" | "angle">;
   export type IStroke = readonly [IAngles, IAngles, IAngles, IAngles];
 
@@ -219,10 +240,23 @@ export namespace AutoMovieMotionEquineRide {
       joints: [
         { ...angles[0], link: limb + (fore ? "Humerus" : "Femur"), angle: "slope" },
         { ...angles[1], link: limb + (fore ? "Radius" : "Tibia"), angle: "included" },
-        { ...angles[2], link: limb + "Cannon", angle: "included" },
-        { ...angles[3], link: limb + "Pastern", angle: "included" },
+        fore
+          ? { ...behind(angles[2]), link: limb + "Cannon", angle: "slope" }
+          : { ...angles[2], link: limb + "Cannon", angle: "included" },
+        { ...behind(angles[3]), link: limb + "Pastern", angle: "slope" },
       ],
     };
+  }
+
+  /**
+   * An angle measured behind a joint, as the slope of its lower bone.
+   *
+   * A slope is read with the bone above at rest. That bone stands straight down
+   * above the carpus and above each fetlock in every horse, so an angle of 180
+   * degrees leaves the lower one in its line at a slope of 0.
+   */
+  function behind(angles: IAngles): IAngles {
+    return { ...angles, flexion: angles.flexion - 180, extension: angles.extension - 180 };
   }
 
   /** Couple canter and gallop breathing to left fore contact (Lafortuna et al. 1996). */

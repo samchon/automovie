@@ -14,9 +14,9 @@ Pitch and tuck are the author's. The cited angles of pesade and levade are publi
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The played trunk has to hold 45 and 35 degrees, each fore hoof its authored tuck, and the hind hooves their places.
+The played trunk has to hold 45 and 35 degrees, each fore hoof its authored tuck, and the hind hooves their places. On the smaller horse the pesade is refused with 6 mm left. The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.baulk
 
@@ -34,7 +34,7 @@ Slope, drop and way back are three inputs of the author, passed as one key.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The slope of 8 degrees, the way back, the straight line of it and four standing hooves are read from the played hold.
+On two horses of unlike proportions the slope of 8 degrees, the way back of the shoulders, the straight line of it and four standing hooves are read from the played hold.
 
 - satisfied: true
 
@@ -102,7 +102,7 @@ Each hind hoof has to stand 0.2 m behind its place, the fores in theirs, and the
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Gathering, a flight with folded fores and kicking hinds, and a landing are three keys. The flight is stated by its time, not by its apex, and the limbs in the air by four joint angles of one skeleton (`AutoMovieMotionEquine.ts`, `capriole` and `turnEquineLimb`). Both wait for the engine: a leap by its apex, and a hoof goal without a planted foot.
+Gathering, a flight with folded fores and kicking hinds, and a landing are three keys. The flight is stated by its time, not by its apex. The limbs in the air are stated by how far each joint closes, with the signs of a horse's straight forearm and cannons (`turnEquineLimb`). Both wait for the engine: a leap by its apex, and a hoof goal without a planted foot.
 
 - satisfied: false
 
@@ -114,7 +114,7 @@ The flight's key lies at the middle of the hold. The author has to find the seco
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-All four hooves are off the ground at the middle, the trunk rises by the height that a flight of the hold's length has, the hinds go back and the horse lands on its places.
+On two horses all four hooves are off the ground at the middle, the trunk rises by the height that a flight of the hold's length has, the fore hooves fold back under the forearms, the hinds go back and the horse lands on its places.
 
 - satisfied: true
 
@@ -142,7 +142,7 @@ Neck and head are read at the hold and have to be turned by the authored 25 and 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Leaps from the author's pitch are repeated, each going on by a length. The folded hinds in the air are four joint angles by link name (`turnEquineLimb`), because a hoof goal is refused while no foot is planted. Waits for the engine.
+Leaps from the author's pitch are repeated, each going on by a length. The folded hinds in the air are stated by how far each joint closes (`turnEquineLimb`), because a hoof goal is refused while no foot is planted. Waits for the engine.
 
 - satisfied: false
 
@@ -182,9 +182,9 @@ The hoof has to be at its goal at the middle of the hold and be on its way back 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The horse drops to a side, slides to the end of its trajectory, lies still and rises. When the slide ends is read from the trajectory.
+The horse drops to a side, slides to the end of its trajectory, lies still and rises. When the slide ends is read from the trajectory. The trunk does not rest on the ground: one joint of each leg folds, and the animal rests on its carpi and hocks. The `@todo` at `lie` waits for a rest of the trunk over limbs folded at every joint.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -194,9 +194,9 @@ Three spans name their lengths by the author's seconds or by the trajectory's en
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The horse lies on its left side from the end of the drop, slides 5.5 m on the 1 m/s route, lies still for its half second, passes the chest at the authored share and stands at its height at the end.
+The horse lies on its left side from the end of the drop, slides 5.5 m on the 1 m/s route, lies still for its half second, passes the chest at the authored share and stands at its height at the end. The trunk's height over the ground on the chest is a case that is red until the engine lays it down.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.hop
 
@@ -282,9 +282,9 @@ Both carpi are near the ground at the hold, the hind hooves in their places and 
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-The horse lies on its chest and may roll to a side in between.
+The horse lies down and may roll to a side in between. The trunk does not rest on the ground: one joint of each leg folds, and the animal rests on its carpi and hocks. The `@todo` at `lie` waits for a rest of the trunk over limbs folded at every joint.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -294,9 +294,9 @@ The shares of the hold at which it reaches and leaves the side are the author's.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-With a roll the horse is on its chest at both ends of the hold and on its left side between the authored shares; without one it stays on the chest. It ends standing on its four places.
+With a roll the horse is on its chest at both ends of the hold and on its left side between the authored shares; without one it stays on the chest. It ends standing on its four places. The case that the chest bears is red until the engine lays it down.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.lift
 
@@ -314,7 +314,7 @@ The goal is handed on, with no weight on that hoof.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-A fore hoof keeps its displacement through the hold, a hind hoof meets a place of the world and a hoof meets the site of another entity. The turn of the sole cannot be asserted before the engine takes it.
+A fore hoof keeps its displacement through the hold, a hind hoof meets a place of the world and a hoof meets the site of another entity. The turn of the sole cannot be asserted before the engine takes it. On the smaller horse the displacement is refused with 53 mm left. The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
 
 - satisfied: false
 
@@ -382,9 +382,9 @@ The resting hoof has to be 0.05 m ahead of its place with the other three standi
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Getting up from the side goes over the chest, and from the chest it goes straight. The legs are found on the way.
+Getting up from the side goes over the chest, and from the chest it goes straight. The legs are found on the way. The trunk does not rest on the ground: one joint of each leg folds, and the animal rests on its carpi and hocks. The `@todo` at `lie` waits for a rest of the trunk over limbs folded at every joint.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -394,9 +394,9 @@ The share of the rise at which it lies on the chest is the author's and is asked
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-From the left side it passes the chest at the authored share and ends up on four hooves; from the chest it stays upright all the way.
+From the left side it passes the chest at the authored share and ends up on four hooves; from the chest it stays upright all the way. It starts from the carpi and hocks and not from the chest, which the case of `lie` shows.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.setBack
 

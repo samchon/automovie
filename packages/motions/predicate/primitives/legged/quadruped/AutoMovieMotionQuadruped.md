@@ -14,7 +14,7 @@ The author's instants become keys, and the attention is handed on.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Before the cue the neck is still, then the face has to point at the target within the stated angle, and the haunches to touch the ground. The aim to the side fails until the engine shares it.
+Before the cue the neck is still, then the face has to point at the target within the stated angle, and the haunches to touch the ground. The aim to the side fails until the engine shares it. Sitting: The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
 
 - satisfied: false
 
@@ -34,7 +34,7 @@ It adds one field to a copy.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The sitting is kept and the face has to point at the target. The aim to the side fails until the engine shares it over the chain.
+The sitting is kept and the face has to point at the target. The aim to the side fails until the engine shares it over the chain. Sitting: The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
 
 - satisfied: false
 
@@ -42,9 +42,9 @@ The sitting is kept and the face has to point at the target. The aim to the side
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
 
-Going down, rolling over and getting up are keys at the author's instants. The contact of chest and side with the ground is solved.
+Going down, rolling over and getting up are keys at the author's instants. The contact of chest and side with the ground is solved. The trunk does not rest on the ground: one joint of each leg folds, and the animal rests on its carpi and hocks. The `@todo` at `lie` waits for a rest of the trunk over limbs folded at every joint.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
@@ -94,9 +94,9 @@ Two keys are written.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The haunches have to touch the ground at the end, with the fore hooves in place and the tail at its seated turn.
+The haunches have to touch the ground at the end, with the fore hooves in place and the tail at its seated turn. The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/legged/quadruped/AutoMovieMotionQuadruped.ts#AutoMovieMotionQuadruped.stand
 
@@ -114,6 +114,6 @@ It is the sit with its two keys exchanged.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-It begins with the haunches on the ground and ends level on its feet.
+It begins with the haunches on the ground and ends level on its feet. The engine refuses it on a horse although a pose within the joints' ranges reaches the place; the case is red until the engine finds such a pose.
 
-- satisfied: true
+- satisfied: false
