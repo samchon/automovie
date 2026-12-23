@@ -92,7 +92,7 @@ function staged(
   };
   switch (move.type) {
     case "at":
-      // A goal without an end waits for a path that follows it, away from the first point of the path.
+      // A stop without a hold is left as it is reached. Without an end the prop would wait there for the next one.
       return [{
         type: "goal", start, end: end ?? start,
         goal: { effector, target: move.target, align: move.align ?? "frame" },

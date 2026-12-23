@@ -22,6 +22,10 @@ export interface IRideMove {
   /**
    * The lean of the trunk from the hips. Its azimuth is counted from the way the vehicle
    * goes, positive to the left.
+   *
+   * @todo Waits for a body that answers the acceleration of what carries it. Then the lean, the
+   *   bend of the knees and their seconds follow from the course of the vehicle, and an author
+   *   states only how firmly the passenger stands.
    */
   readonly lean: { readonly degrees: number; readonly azimuth: number };
 

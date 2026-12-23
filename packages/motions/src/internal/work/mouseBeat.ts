@@ -29,26 +29,22 @@ export function mouseBeat(props: mouseBeat.IMouse, from: string, after: string):
     handWay({ name: from, side: hand, to: { type: "site", entity: mouse, site: "bodyGrip" }, ...(reach === undefined ? {} : { seconds: reach }) }),
     { name: `${name}Held`, length: grip, fixed: true },
   ];
-  const stages: IAutoMovieMotionHumanReach.IStage<string>[] = [];
   const operations: IAutoMovieMotionHumanOperand<string>[] = [];
-  /** Where the mouse stands, and since when. */
-  let place: { target: IAutoMovieMotionFrameTarget; start: string } | undefined;
-  const stay = (end: string): void => {
-    if (place !== undefined && place.start !== end)
-      stages.push({
-        type: "goal", start: place.start, end,
-        goal: { effector: { type: "held", prop: mouse, site: "baseSlide" }, target: place.target, align: "contact" },
-      });
-  };
+  const glides: readonly mouseBeat.IStand[] = acts.flatMap((act, i) =>
+    act.type === "glide" ? [{ on: act.to, from: acts[i + 1]?.name ?? left, leaves: act.name }] : []);
+  // The mouse stands where it was found until the first glide and where each glide took it until the next one.
+  const stands: readonly Omit<mouseBeat.IStand, "leaves">[] = glides.length === 0 ? [] : [{ on: at, from: acts[0]!.name }, ...glides];
+  const stages: readonly IAutoMovieMotionHumanReach.IStage<string>[] = stands.flatMap(({ on, from: start }, i) => {
+    const end: string = glides[i]?.leaves ?? left;
+    return start === end ? [] : [{
+      type: "goal" as const, start, end,
+      goal: { effector: { type: "held" as const, prop: mouse, site: "baseSlide" }, target: on, align: "contact" as const },
+    }];
+  });
   for (const [i, act] of acts.entries()) {
     const next: string = acts[i + 1]?.name ?? left;
     switch (act.type) {
       case "glide":
-        if (i !== 0) {
-          place ??= { target: at, start: acts[0]!.name };
-          stay(act.name);
-        }
-        place = { target: act.to, start: next };
         phases.push({ name: act.name, length: act.seconds });
         break;
       case "click": {
@@ -93,7 +89,6 @@ export function mouseBeat(props: mouseBeat.IMouse, from: string, after: string):
       }
     }
   }
-  stay(left);
   phases.push({ name: left, length: withdraw, fixed: true });
   return {
     phases,
@@ -162,6 +157,17 @@ export namespace mouseBeat {
   }
 
   export type IAct = IGlide | IClick | IScroll;
+
+  /** A place where the mouse stands between two glides. */
+  export interface IStand {
+    readonly on: IAutoMovieMotionFrameTarget;
+
+    /** The instant it comes to stand there. */
+    readonly from: string;
+
+    /** The instant the glide that brought it set off. */
+    readonly leaves: string;
+  }
 
   /** Slide the mouse over the desk. */
   export interface IGlide {

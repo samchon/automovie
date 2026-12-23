@@ -32,19 +32,18 @@ export function crutchWalk(props: crutchWalk.IProps): IAutoMovieMotionHumanPlay 
 
   const tip = (side: AutoMovieHumanSide): crutchWalk.IBearer => {
     const prop: string = crutches[side];
-    const past: number = mode === "swingThrough" ? style.past : 0;
     return {
       effector: { type: "held", prop, site: "tip" }, lift: style.tipLift,
       entered: { type: "site", entity: prop, site: "tip" },
       // The foot lands ahead of tips that stop short of the place it swings to.
-      place: (station) => past === 0 ? station : { type: "proportional", of: station, axes: "of", z: { shares: { thigh: -past } } },
+      ...(mode === "swingThrough" ? { short: style.past } : {}),
       // Both tips carry the whole body while the foot swings, and a part of it otherwise.
-      load: (k) => swings ? { share: 1 / 2, start: `footUp${k}`, end: `footDown${k}` } : { share: style.partial },
+      load: swings ? { share: 1 / 2, during: "foot" } : { share: style.partial },
     };
   };
   const foot = (side: AutoMovieHumanSide): crutchWalk.IBearer => ({
     effector: { type: "foot", side }, lift: style.footLift,
-    entered: { type: "site", site: sided("sole", side) }, place: (station) => station,
+    entered: { type: "site", site: sided("sole", side) },
   });
   const movers: readonly crutchWalk.IMover[] = swings
     ? [{ name: "tips", bearers: [tip("left"), tip("right")] }, { name: "foot", bearers: [foot(healthy)] }]
@@ -65,13 +64,13 @@ export function crutchWalk(props: crutchWalk.IProps): IAutoMovieMotionHumanPlay 
       const length: number = mover.bearers[0]!.effector.type === "held" ? seconds.tip : seconds.foot;
       phases.push(
         ...(mover.name === "foot"
-          ? [{ name: `footUp${k}`, length: length / 2, fixed: true }, { name: `footPass${k}`, length: length / 2, fixed: true }]
+          ? [`footUp${k}`, `footPass${k}`].map((name) => ({ name, length: { type: "part" as const, of: length, share: 1 / 2 }, fixed: true }))
           : [{ name: `${mover.name}Up${k}`, length, fixed: true }]),
         { name: `${mover.name}Down${k}`, length: last ? seconds.settle : seconds.shift, fixed: true },
       );
     }
 
-  const contacts: Contact[] = movers.flatMap(({ name, bearers }) => bearers.flatMap(({ effector, lift, entered, place, load }): Contact[] => [
+  const contacts: Contact[] = movers.flatMap(({ name, bearers }) => bearers.flatMap(({ effector, lift, entered, short, load }): Contact[] => [
     { effector, end: `${name}Up1` },
     ...stations.map((station, index): Contact => {
       const k: number = index + 1;
@@ -79,8 +78,13 @@ export function crutchWalk(props: crutchWalk.IProps): IAutoMovieMotionHumanPlay 
         effector, lift, start: `${name}Down${k}`,
         ...(k === stations.length ? {} : { end: `${name}Up${k + 1}` }),
         // It stands to the walker there as it stands to the walker now.
-        target: { type: "kept", of: entered, from: { type: "root" }, to: place(station) },
-        ...(load === undefined ? {} : { load: load(k) }),
+        target: {
+          type: "kept", of: entered, from: { type: "root" },
+          to: short === undefined ? station : { type: "proportional", of: station, axes: "of", z: { shares: { thigh: -short } } },
+        },
+        ...(load === undefined ? {} : {
+          load: { share: load.share, ...(load.during === undefined ? {} : { start: `${load.during}Up${k}`, end: `${load.during}Down${k}` }) },
+        }),
       };
     }),
   ]));
@@ -181,11 +185,14 @@ export namespace crutchWalk {
     /** The bearing point as the play is entered. */
     readonly entered: IAutoMovieMotionFrameTarget;
 
-    /** What it stands beside at a station. */
-    readonly place: (station: IAutoMovieMotionFrameTarget) => IAutoMovieMotionFrameTarget;
+    /** Thigh lengths it stops short of a station; it goes up to the station when absent. */
+    readonly short?: number;
 
-    /** The weight on it at the `k`-th station; what the balance gives it when absent. */
-    readonly load?: (k: number) => NonNullable<Contact["load"]>;
+    /**
+     * The share of the weight on it while it stands at a station, or while the mover named by
+     * `during` is in the air there; what the balance gives it when absent.
+     */
+    readonly load?: { readonly share: number; readonly during?: string };
   }
 
   /** What leaves the floor together and comes down together. */

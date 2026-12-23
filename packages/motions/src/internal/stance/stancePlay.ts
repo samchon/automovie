@@ -83,7 +83,12 @@ export namespace stancePlay {
   }
 }
 
-/** The feet under a stance, one of them set out if asked, the hips over one of them if asked. */
+/**
+ * The feet under a stance, one of them set out if asked, the hips over one of them if asked.
+ *
+ * @todo Waits for a step that takes the weight off its foot by itself. Then the rows that put the
+ *   hips over the other foot before each step go, and only the weight of the stance is stated.
+ */
 function standing({ step, weight }: IStance.IFeet, stays: boolean): IAutoMovieMotionHumanOperand<string> {
   const kept = (time: string): IAutoMovieMotionHumanBase.IWeight<string> =>
     ({ time, side: weight?.side ?? "left", share: weight?.share ?? 0 });

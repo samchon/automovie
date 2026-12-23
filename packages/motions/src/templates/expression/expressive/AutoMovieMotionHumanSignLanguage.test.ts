@@ -64,6 +64,8 @@ test("an arc leaves the first place, passes over the middle and stays at the sec
     }],
   });
   assert.deepEqual(names(play), ["prepare", "sign1", "sign1Over", "sign1To", "sign1ToLeave"]);
+  const half = { type: "part", of: { type: "longest", of: [0.5] }, share: 0.5 };
+  assert.deepEqual(play.binding?.timing?.phases.slice(1, 3).map(({ length }) => length), [half, half]);
 });
 
 test("a nod lasts as long as its sign and a role shift overlaps the next one", () => {

@@ -161,5 +161,11 @@ test("a gliding tip crosses on the floor and a probe taps twice after the last s
   assert.ok(swept(play).slice(0, 7).every(({ up, touch }) => up === 0 && touch));
   assert.equal(swept(play)[2]?.margin, -0.1);
   assert.deepEqual(swept(play).slice(-3).map(({ time, up, touch }) => [time, up, touch]), [["tap1", 0, true], ["lift", 0.04, false], ["tap2", 0, true]]);
-  assert.deepEqual(phases(play).slice(-4).map(({ name, length }) => [name, length]), [["strike3", 0.6], ["tap1", 0.3], ["lift", 0.3], ["tap2", 0.3]]);
+  assert.deepEqual(phases(play).slice(-4).map(({ name, length }) => [name, length]), [
+    ["strike3", 0.6], ["tap1", { type: "part", of: 0.6, share: 0.5 }], ["lift", { type: "part", of: 0.6, share: 0.5 }], ["tap2", 0.3],
+  ]);
+  // The feet are down for a fifth of the step of half a second, and the tip crosses in the middle of the rest.
+  const both = { type: "part", of: 0.5, share: 0.2 };
+  const half = { type: "part", of: { type: "split", of: 0.5, lead: both, take: "rest" }, share: 0.5 };
+  assert.deepEqual(phases(play).slice(1, 4).map(({ name, length }) => [name, length]), [["leave1", half], ["cross1", half], ["strike1", both]]);
 });

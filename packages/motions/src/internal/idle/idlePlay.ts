@@ -9,7 +9,12 @@ import { AutoMovieMotionHumanFidget } from "../../primitives/human/authoring/sta
 import { pacedSwings } from "../carriage/pacedSwings";
 import type { IIdle } from "./IIdle";
 
-/** What a gesture or a held prop may take from somebody who only passes the time. */
+/**
+ * What a gesture or a held prop may take from somebody who only passes the time.
+ *
+ * @todo Waits for actions that share a body by the joints and contacts each of them uses. Then
+ *   this list and the row of interruptions go.
+ */
 const YIELDED = ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkTurn"] as const;
 
 /**

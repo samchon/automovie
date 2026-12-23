@@ -51,7 +51,8 @@ export function signedPhrase(props: signedPhrase.IProps): IAutoMovieMotionHumanP
       ...(approach === undefined ? {} : { approach }), ...(repeat === undefined ? {} : { repeat }),
     };
     if (arcs.length === 0) return { name, leave: `${name}Leave`, rows: [{ ...first, hold: duration }] };
-    const seconds: number = Math.max(...arcs.map((arc) => arc.seconds)) / 2;
+    // Both hands arrive together, by the longer of their ways, and are halfway at the top.
+    const seconds: IHandPhrase.Way = { type: "part", of: { type: "longest", of: arcs.map((arc) => arc.seconds) }, share: 1 / 2 };
     const ways = arcs.map(({ side, pose, to }) => {
       const { surface = "palm" } = pose;
       return { side, surface, from: standing(side, pose), to: handPlace(side, to, surface) };

@@ -17,16 +17,13 @@ import { carriedTravel } from "./carriedTravel";
  */
 export function carriedWalk(props: carriedWalk.IProps): IAutoMovieMotionHumanPlay {
   const { name, route, carriage, more = [] } = props;
-  const row = { kind: "inertialize", entry: 0, blend: carriage.release } as const;
-  const moving = [{ ...row, window: { start: 0, end: 1 } }] as const;
   return carriedTravel({
     name,
     travel: AutoMovieMotionHumanStep.prepareWalk(route).operation,
     policy: {
       family: "walk",
-      interrupts: {
-        any: [{ ...row, window: { start: "lastFootfall", end: 1 } }], walk: moving, run: moving, stand: moving,
-      },
+      // Any action may take over at any instant, and the carriage then goes in the seconds of its release.
+      interrupts: { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, blend: carriage.release }] },
     },
     carriage,
     more,

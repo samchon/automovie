@@ -19,6 +19,9 @@ import type { supportedPlay } from "./supportedPlay";
  * @returns The clock and the support. The foot leaves at `stepping`, is down at
  *   `stepped`, the pose stands from `posed` to `posedLeave`, and the foot leaves
  *   again at `stepBack` and is back at `closed`.
+ * @todo Waits for a foot that turns on the floor to a stated heading by contacts of the
+ *   compiler's own choice. Then the staying foot is stated by its two headings, and the rows
+ *   that turn it about its heel go.
  */
 export function longStance(
   props: longStance.IProps,
