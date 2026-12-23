@@ -137,6 +137,7 @@ const FAMILIES: readonly Family[] = [
   ["expressive", async () => (await import("./expressiveFeatures")).expressiveFeatures()],
   ["affordance", async (stage) => (await import("./affordanceFeatures")).affordanceFeatures(stage.affordance)],
   ["archery", async (stage) => (await import("./archeryFeatures")).archeryFeatures(stage.archery)],
+  ["cannon", async () => (await import("./cannonFeatures")).cannonFeatures()],
   ["crossbow", async (stage) => (await import("./crossbowFeatures")).crossbowFeatures(stage.crossbow)],
   ["firearm", async (stage) => (await import("./firearmFeatures")).firearmFeatures(stage.firearm)],
   ["rifle", async (stage) => (await import("./rifleFeatures")).rifleFeatures(stage.rifle)],

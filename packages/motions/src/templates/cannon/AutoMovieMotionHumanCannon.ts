@@ -191,8 +191,15 @@ export namespace AutoMovieMotionHumanCannon {
     return insert("sponge", p, p.rammer, p.tip ?? "sponge", "muzzle");
   }
 
-  /** Ram the charge home and withdraw the staff. */
+  /**
+   * Ram the charge home and withdraw the staff.
+   *
+   * The charge is one that {@link load} has left in the muzzle.
+   */
   export function ram(p: IRam): IAutoMovieMotionHumanPlay {
+    // @todo Waits for a loose prop that a moving contact pushes along a guide and leaves where
+    // it stops. The charge then goes down the bore before the rammer's head. Until then it
+    // stays in the muzzle.
     return insert("ram", p, p.rammer, p.tip ?? "rammer", "muzzle");
   }
 
@@ -253,14 +260,28 @@ export namespace AutoMovieMotionHumanCannon {
     }
   }
 
-  /** Turn the elevating screw or hold the trail handspike. */
+  /**
+   * Turn the elevating screw or hold the trail handspike.
+   *
+   * The screw lays the barrel by its own lead. The hand on the handspike goes wherever the
+   * trail goes.
+   */
   export function point(p: IPoint): IAutoMovieMotionHumanPlay {
+    // @todo Waits for a prop on the ground that the hands on it turn about where it rests. The
+    // trail then goes round with the handspike, and `traverse` takes the degrees it is heaved.
     if (p.kind === "traverse") return hold("point", p, "handspike", "grip");
     return drive("point", p, "screw", { type: "turn", angle: p.turn });
   }
 
-  /** Draw the lanyard toggle to fire the piece. */
+  /**
+   * Draw the lanyard toggle to fire the piece.
+   *
+   * The piece fires at `strokeEnd`. Start its recoil and its shot, which are
+   * `AutoMovieMotionCannon`, at that second.
+   */
   export function pullLanyard(p: IPullLanyard): IAutoMovieMotionHumanPlay {
+    // @todo Waits for an object whose own law starts at an instant of a performer. The recoil and
+    // the shot then start at `strokeEnd` by its name.
     return drive("pullLanyard", p, "lanyard", { type: "slide", travel: p.travel ?? "forwardStop" });
   }
 
