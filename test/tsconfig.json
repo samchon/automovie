@@ -20,6 +20,7 @@
     "../packages/cli/build/*.ts",
     "../packages/recovery/build/*.ts",
     "../config/check-sdk.ts",
+    "../config/check-evidence.ts",
     "../config/check-predicate.ts",
     "../config/find-unused-files.ts",
     "../config/run-cases.ts",

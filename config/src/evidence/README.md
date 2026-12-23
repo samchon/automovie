@@ -17,7 +17,7 @@ The obligations themselves live in the contract skill pages.
 
 ## A statement document
 
-The H1 names one selected function using its package-root address as `pnpm exec evidence list` prints it. Beneath it, one `## @evidence <contract path>#<heading-slug>` section answers each selected contract `h2` clause in English prose.
+The H1 names one selected function using its package-root address as `pnpm exec evidence list` prints it. Beneath it, one `## @evidence <contract path>#<heading-slug>` section answers each selected contract `h2` clause in English prose and ends with its [satisfied line](#satisfied-lines).
 
 ```md
 # src/primitives/human/authoring/foot/AutoMovieMotionHumanFoot.ts#AutoMovieMotionHumanFoot.plant
@@ -26,20 +26,41 @@ The H1 names one selected function using its package-root address as `pnpm exec 
 
 The function declares only the foot contact outcome; the Motion compiler computes the pose and contact.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
 Its call path reaches no renamed or moved calculation and only genuine Motion compiler paths.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
 The public SDK foot-plant test verifies the compiled contact pose, option effects and impossible-input refusals.
+
+- satisfied: true
 ```
+
+## Satisfied lines
+
+Every `##` section of a Markdown file below `predicate/` ends with the line `- satisfied: true` or `- satisfied: false`, spelled exactly so. The check lists each section that does not end with `- satisfied: true`, then the totals by kind, and fails if it lists any.
+
+| Kind | Meaning |
+| --- | --- |
+| `missing` | The section has no such line. |
+| `false` | The section says that the function does not keep the clause. |
+| `malformed` | The line has another spelling or value, is not the last line of the section, or is not the only one. |
+| `no section` | The file has no `##` section. |
+
+A package whose `predicate/` folder is missing or holds no Markdown file fails. A heading or line inside fenced code does not count.
+
+To connect a package, set its `evidence` script to `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/check-evidence.ts`. Add the package to `check-predicate.ts` so that the root command and CI check it too.
 
 ## Commands
 
-`pnpm evidence` at the repository root checks both packages and is what CI runs. After the checker's report it prints the statements that the repository's policy refuses although the checker accepts them, such as one text repeated for two functions. Only its exit code of 0 counts as complete.
+`pnpm evidence` at the repository root checks both packages and is what CI runs. After the checker's report it prints the statements that the repository's policy refuses although the checker accepts them, such as one text repeated for two functions, and the sections that are not [satisfied](#satisfied-lines). Only its exit code of 0 counts as complete.
 
-Run the other commands inside either package. They apply the checker without that policy.
+Run the other commands inside either package. They apply the checker without that policy. `pnpm evidence` also checks the satisfied lines of the whole package, with every option.
 
 | Command | Purpose |
 | --- | --- |

@@ -38,7 +38,7 @@
     "test:cases": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/run-cases.ts",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
-    "evidence": "evidence check",
+    "evidence": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../../config/check-evidence.ts",
     "node:capture": "ttsx --no-plugins --noCheck src/executable/motionCapture.ts",
     "node:grip": "ttsx --no-plugins --noCheck src/executable/motionGrip.ts",
     "node:person": "ttsx --no-plugins --noCheck src/executable/motionPerson.ts",
