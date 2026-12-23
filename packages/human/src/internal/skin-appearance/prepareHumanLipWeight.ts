@@ -1,0 +1,205 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
+import type { IHumanLipWeight } from "./IHumanLipWeight";
+import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
+
+/**
+ * Read the vermilion of both lips at any point of one rest skin.
+ *
+ * It ends on the border that the surface names, and the weight blends over
+ * `EDGE` on both sides. The border's two lines are closed at the corners of the
+ * mouth. The distance is taken in the frontal plane, where the lines run, so it
+ * is zero wherever the border crosses the skin.
+ *
+ * A surface that names no border grows the vermilion outward from the mouth
+ * port's rim on each lip instead. A point takes the nearer rim polyline and its
+ * Euclidean distance `d` to it. The admitted stomion-to-labiale height `H` of
+ * that lip tapers to the corners as `H sqrt(1 - s^2)`, where `s` is the closest
+ * rim point's lateral share of the half width. Weight is
+ * `1 - smoothstep(h - EDGE, h + EDGE, d)`. The straight distance stands in for
+ * the surface distance on the curved lip, and the taper replaces the actual
+ * Cupid's bow.
+ *
+ * @param skin The prepared rest generation.
+ * @param positions Its flat rest positions, metres.
+ * @param indices Its triangles.
+ * @param inLining One per owner of the oral lining, which is no vermilion.
+ * @returns The reader, or null without a border and a rim.
+ */
+export function prepareHumanLipWeight(
+  skin: IHumanSkinAppearanceSkin,
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
+  inLining: Uint8Array,
+): IHumanLipWeight | null {
+  if (skin.mouth.vermilion !== undefined)
+    return {
+      owners: Uint8Array.from(skin.owners, (name: string): number => Number(name === "lips")),
+      weigh: weighBorder(skin.mouth.vermilion),
+    };
+  const weigh: IHumanLipWeight["weigh"] | null = weighRim(skin, positions, indices);
+  return weigh && { owners: inLining.map((lined: number): number => 1 - lined), weigh };
+}
+
+/** Own: half-width of the vermilion border's blend, metres. */
+const EDGE: number = 0.0003;
+
+/** Hermite smoothstep from `a` to `b`. */
+function smoothstep(a: number, b: number, x: number): number {
+  const t: number = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Weigh by the signed frontal distance to the closed border, whose points are in millimetres. */
+function weighBorder(
+  { upper, lower }: NonNullable<IHumanSkinAppearanceSkin["mouth"]["vermilion"]>,
+): IHumanLipWeight["weigh"] {
+  const loop: readonly AutoMovieVector3Tuple[] = [...upper, ...[...lower].reverse()];
+  return (_x: number, y: number, z: number): number => {
+    const [up, right]: [number, number] = [1000 * y, 1000 * z];
+    let square: number = Infinity;
+    let inside: boolean = false;
+    let [, py, pz]: AutoMovieVector3Tuple = loop.at(-1)!;
+    for (const [, qy, qz] of loop) {
+      const [dy, dz]: [number, number] = [qy - py, qz - pz];
+      const span: number = dy * dy + dz * dz;
+      const t: number = span === 0
+        ? 0
+        : Math.max(0, Math.min(1, ((up - py) * dy + (right - pz) * dz) / span));
+      const [ey, ez]: [number, number] = [up - py - t * dy, right - pz - t * dz];
+      square = Math.min(square, ey * ey + ez * ez);
+      if (pz > right !== qz > right && up < py + ((right - pz) / dz) * dy) inside = !inside;
+      py = qy;
+      pz = qz;
+    }
+    const distance: number = Math.sqrt(square) / 1000;
+    return smoothstep(-EDGE, EDGE, inside ? distance : -distance);
+  };
+}
+
+/** Weigh by the distance to the rim of the mouth port, or null without a rim. */
+function weighRim(
+  skin: IHumanSkinAppearanceSkin,
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
+): IHumanLipWeight["weigh"] | null {
+  const sides: Int8Array = readHumanMouthRimSides(
+    Array.isArray(indices)
+      ? (indices as readonly number[])
+      : Array.from(indices),
+    skin.coordinates,
+    skin.owners,
+    undefined,
+    positions,
+  );
+  const upper: number[] = [];
+  const lower: number[] = [];
+  for (let v: number = 0; v < sides.length; ++v)
+    if (sides[v] !== 0) (sides[v] === 1 ? upper : lower).push(v);
+  if (upper.length === 0 || lower.length === 0) return null;
+  function z(v: number): number {
+    return positions[3 * v + 2]!;
+  }
+  for (const edge of [upper, lower])
+    edge.sort((a: number, b: number): number => z(a) - z(b));
+  // Both lips close at the shared corners.
+  for (const [from, to] of [
+    [upper, lower],
+    [lower, upper],
+  ] as const) {
+    if (z(from[0]!) < z(to[0]!)) to.unshift(from[0]!);
+    if (z(from.at(-1)!) > z(to.at(-1)!)) to.push(from.at(-1)!);
+  }
+  const left: number = z(upper[0]!);
+  const right: number = z(upper.at(-1)!);
+  const centre: number = (left + right) / 2;
+  const half: number = (right - left) / 2;
+  if (half <= 0) return null;
+  const heights0: number = skin.mouth.upper / 1000;
+  const heights1: number = skin.mouth.lower / 1000;
+  const reach: number = Math.max(heights0, heights1) + EDGE;
+  let lowX: number = Infinity;
+  let lowY: number = Infinity;
+  let lowZ: number = Infinity;
+  let highX: number = -Infinity;
+  let highY: number = -Infinity;
+  let highZ: number = -Infinity;
+  for (const rim of [upper, lower]) {
+    for (let i: number = 0; i < rim.length; ++i) {
+      const p3: number = 3 * rim[i]!;
+      const x: number = positions[p3]!;
+      const y: number = positions[p3 + 1]!;
+      const pz: number = positions[p3 + 2]!;
+      if (x - reach < lowX) lowX = x - reach;
+      if (y - reach < lowY) lowY = y - reach;
+      if (pz - reach < lowZ) lowZ = pz - reach;
+      if (x + reach > highX) highX = x + reach;
+      if (y + reach > highY) highY = y + reach;
+      if (pz + reach > highZ) highZ = pz + reach;
+    }
+  }
+  const upperCoords: Float64Array = packRim(upper, positions);
+  const lowerCoords: Float64Array = packRim(lower, positions);
+  let nearDistSq: number = Infinity;
+  let nearPlace: number = 0;
+  // Squared distance to a rim polyline and the lateral place of the closest point.
+  function measureRim(coords: Float64Array, px: number, py: number, pz: number): void {
+    let best: number = Infinity;
+    let place: number = 0;
+    const count: number = coords.length / 3;
+    for (let i: number = 0; i < count; ++i) {
+      const a: number = 3 * i;
+      const b: number = i + 1 < count ? a + 3 : a;
+      const ax: number = coords[a]!;
+      const ay: number = coords[a + 1]!;
+      const az: number = coords[a + 2]!;
+      const dx: number = coords[b]! - ax;
+      const dy: number = coords[b + 1]! - ay;
+      const dz: number = coords[b + 2]! - az;
+      const span: number = dx * dx + dy * dy + dz * dz;
+      let t: number = 0;
+      if (span > 0) {
+        const along: number = (px - ax) * dx + (py - ay) * dy + (pz - az) * dz;
+        t = Math.max(0, Math.min(1, along / span));
+      }
+      const ex: number = px - (ax + t * dx);
+      const ey: number = py - (ay + t * dy);
+      const ez: number = pz - (az + t * dz);
+      const distance: number = ex * ex + ey * ey + ez * ez;
+      if (distance < best) {
+        best = distance;
+        place = az + t * dz;
+      }
+    }
+    nearDistSq = best;
+    nearPlace = place;
+  }
+  const invHalf: number = 1 / half;
+  return (px: number, py: number, pz: number): number => {
+    if (px < lowX || px > highX || py < lowY || py > highY || pz < lowZ || pz > highZ) return 0;
+    measureRim(upperCoords, px, py, pz);
+    const topDistSq: number = nearDistSq;
+    const topPlace: number = nearPlace;
+    measureRim(lowerCoords, px, py, pz);
+    const useTop: boolean = topDistSq <= nearDistSq;
+    const distance: number = Math.sqrt(useTop ? topDistSq : nearDistSq);
+    const place: number = useTop ? topPlace : nearPlace;
+    const share: number = (place - centre) * invHalf;
+    const height: number = (useTop ? heights0 : heights1) *
+      Math.sqrt(Math.max(0, 1 - share * share));
+    return 1 - smoothstep(height - EDGE, height + EDGE, distance);
+  };
+}
+
+function packRim(rim: readonly number[], positions: ArrayLike<number>): Float64Array {
+  const packed: Float64Array = new Float64Array(3 * rim.length);
+  for (let i: number = 0; i < rim.length; ++i) {
+    const src: number = 3 * rim[i]!;
+    const dst: number = 3 * i;
+    packed[dst] = positions[src]!;
+    packed[dst + 1] = positions[src + 1]!;
+    packed[dst + 2] = positions[src + 2]!;
+  }
+  return packed;
+}

@@ -9,9 +9,6 @@ export interface IHumanSkinSites {
   /** Inflamed spot density relative to the face. */
   readonly acne: Float32Array;
 
-  /** Vermilion share. */
-  readonly lip: Float32Array;
-
   /** Bare face share, which carries the fine relief. */
   readonly face: Float32Array;
 }

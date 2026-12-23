@@ -1,5 +1,4 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieMeshSkin,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
@@ -10,10 +9,11 @@ import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
-import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
+import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinMask } from "./IHumanSkinMask";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
+import { prepareHumanLipWeight } from "./prepareHumanLipWeight";
 import { weighHumanFaceTone } from "./weighHumanFaceTone";
 
 /**
@@ -22,15 +22,7 @@ import { weighHumanFaceTone } from "./weighHumanFaceTone";
  *
  * The lining is read from its surface owners.
  *
- * The vermilion ends on the border that the surface names. The weight blends
- * over `EDGE` on both sides of its two lines. A surface that names no border
- * grows the vermilion outward from the mouth port's rim on each lip instead. A
- * vertex takes the nearer rim polyline and its Euclidean distance `d` to it.
- * The admitted stomion-to-labiale height `H` of that lip tapers to the corners
- * as `H sqrt(1 - s^2)`, where `s` is the closest rim point's lateral share of
- * the half width. Weight is `1 - smoothstep(h - EDGE, h + EDGE, d)`. The
- * straight distance stands in for the surface distance on the curved lip,
- * and the taper replaces the actual Cupid's bow.
+ * `prepareHumanLipWeight` tells the vermilion.
  *
  * Glabrous skin takes the summed skin weight `w` of one hand's or foot's
  * joints. Its rest normal faces palmar or plantar by `c`. The weight is
@@ -66,11 +58,11 @@ export function prepareHumanSkinRegions(
   const lining: number[] = [];
   for (let v: number = 0; v < count; ++v)
     if (inLining[skin.coordinates[3 * v]!] === 1) lining.push(v);
+  const vermilion: IHumanLipWeight | null = prepareHumanLipWeight(skin, positions, indices, inLining);
   return {
     lining: Uint32Array.from(lining),
-    lip: skin.mouth.vermilion === undefined
-      ? vermilion(skin, positions, indices, inLining)
-      : borderedVermilion(skin, positions, skin.mouth.vermilion),
+    vermilion,
+    lip: vermilion === null ? mask([], []) : weighLip(skin.coordinates, positions, vermilion),
     palm: glabrous(skin, positions, normals, count),
     ...complexion(skin, positions, normals, inLining),
     ...nails(skin),
@@ -170,9 +162,6 @@ const EAR: number = 0.6;
 /** ESTIMATE: share of a nail's stations at which it leaves its bed. */
 const FREE: number = 0.9;
 
-/** Own: half-width of the vermilion border's blend, metres. */
-const EDGE: number = 0.0003;
-
 /** Hermite smoothstep from `a` to `b`. */
 function smoothstep(a: number, b: number, x: number): number {
   const t: number = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -186,207 +175,22 @@ function mask(vertices: number[], weights: number[]): IHumanSkinMask {
   };
 }
 
-/**
- * Weigh the skin of the lips between the two lines of its named border. The
- * lines run side by side across the face, so a point's height against each line
- * at its own lateral place tells whether it lies between them.
- */
-function borderedVermilion(
-  skin: IHumanSkinAppearanceSkin,
+/** The vermilion's share at every vertex. */
+function weighLip(
+  coordinates: ArrayLike<number>,
   positions: ArrayLike<number>,
-  { upper, lower }: NonNullable<IHumanSkinAppearanceSkin["mouth"]["vermilion"]>,
+  { owners, weigh }: IHumanLipWeight,
 ): IHumanSkinMask {
-  const inLips: Uint8Array = Uint8Array.from(
-    skin.owners,
-    (name: string): number => Number(name === "lips"),
-  );
   const vertices: number[] = [];
   const weights: number[] = [];
-  for (let v: number = 0; v < positions.length / 3; ++v) {
-    const v3: number = 3 * v;
-    if (inLips[skin.coordinates[v3]!] !== 1) continue;
-    const point: AutoMovieVector3Tuple = [
-      1000 * positions[v3]!, 1000 * positions[v3 + 1]!, 1000 * positions[v3 + 2]!,
-    ];
-    const over: IBorderReading = readBorder(upper, point);
-    const under: IBorderReading = readBorder(lower, point);
-    const inside: boolean = over.height !== null && under.height !== null &&
-      point[1] < over.height && point[1] > under.height;
-    const distance: number = Math.min(over.distance, under.distance) / 1000;
-    const weight: number = smoothstep(-EDGE, EDGE, inside ? distance : -distance);
-    if (weight > 0) {
-      vertices.push(v);
-      weights.push(weight);
-    }
+  for (let v3: number = 0; v3 < positions.length; v3 += 3) {
+    if (owners[coordinates[v3]!] !== 1) continue;
+    const weight: number = weigh(positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!);
+    if (weight === 0) continue;
+    vertices.push(v3 / 3);
+    weights.push(weight);
   }
   return mask(vertices, weights);
-}
-
-/** Distance from a point to one line, and the line's height at its lateral place. */
-interface IBorderReading {
-  readonly distance: number;
-  /** Null beyond the ends of the line. */
-  readonly height: number | null;
-}
-
-function readBorder(
-  line: readonly AutoMovieVector3Tuple[],
-  [x, y, z]: AutoMovieVector3Tuple,
-): IBorderReading {
-  let distance: number = Infinity;
-  let height: number | null = null;
-  for (let i: number = 1; i < line.length; ++i) {
-    const [a, b]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [line[i - 1]!, line[i]!];
-    const [dx, dy, dz]: AutoMovieVector3Tuple = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-    const along: number = ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) /
-      (dx * dx + dy * dy + dz * dz);
-    const t: number = Math.max(0, Math.min(1, along));
-    distance = Math.min(distance, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy, z - a[2] - t * dz));
-    if (z >= a[2] && z <= b[2]) height = a[1] + ((z - a[2]) / dz) * dy;
-  }
-  return { distance, height };
-}
-
-function vermilion(
-  skin: IHumanSkinAppearanceSkin,
-  positions: ArrayLike<number>,
-  indices: ArrayLike<number>,
-  inLining: Uint8Array,
-): IHumanSkinMask {
-  const sides: Int8Array = readHumanMouthRimSides(
-    Array.isArray(indices)
-      ? (indices as readonly number[])
-      : Array.from(indices),
-    skin.coordinates,
-    skin.owners,
-    undefined,
-    positions,
-  );
-  const upper: number[] = [];
-  const lower: number[] = [];
-  for (let v: number = 0; v < sides.length; ++v)
-    if (sides[v] !== 0) (sides[v] === 1 ? upper : lower).push(v);
-  if (upper.length === 0 || lower.length === 0) return mask([], []);
-  function z(v: number): number {
-    return positions[3 * v + 2]!;
-  }
-  for (const edge of [upper, lower])
-    edge.sort((a: number, b: number): number => z(a) - z(b));
-  // Both lips close at the shared corners.
-  for (const [from, to] of [
-    [upper, lower],
-    [lower, upper],
-  ] as const) {
-    if (z(from[0]!) < z(to[0]!)) to.unshift(from[0]!);
-    if (z(from.at(-1)!) > z(to.at(-1)!)) to.push(from.at(-1)!);
-  }
-  const left: number = z(upper[0]!);
-  const right: number = z(upper.at(-1)!);
-  const centre: number = (left + right) / 2;
-  const half: number = (right - left) / 2;
-  if (half <= 0) return mask([], []);
-  const heights0: number = skin.mouth.upper / 1000;
-  const heights1: number = skin.mouth.lower / 1000;
-  const reach: number = Math.max(heights0, heights1) + EDGE;
-  let lowX: number = Infinity;
-  let lowY: number = Infinity;
-  let lowZ: number = Infinity;
-  let highX: number = -Infinity;
-  let highY: number = -Infinity;
-  let highZ: number = -Infinity;
-  for (const rim of [upper, lower]) {
-    for (let i: number = 0; i < rim.length; ++i) {
-      const p3: number = 3 * rim[i]!;
-      const x: number = positions[p3]!;
-      const y: number = positions[p3 + 1]!;
-      const pz: number = positions[p3 + 2]!;
-      if (x - reach < lowX) lowX = x - reach;
-      if (y - reach < lowY) lowY = y - reach;
-      if (pz - reach < lowZ) lowZ = pz - reach;
-      if (x + reach > highX) highX = x + reach;
-      if (y + reach > highY) highY = y + reach;
-      if (pz + reach > highZ) highZ = pz + reach;
-    }
-  }
-  const upperCoords: Float64Array = packRim(upper, positions);
-  const lowerCoords: Float64Array = packRim(lower, positions);
-  let nearDistSq: number = Infinity;
-  let nearPlace: number = 0;
-  // Squared distance to a rim polyline and the lateral place of the closest point.
-  function measureRim(coords: Float64Array, px: number, py: number, pz: number): void {
-    let best: number = Infinity;
-    let place: number = 0;
-    const count: number = coords.length / 3;
-    for (let i: number = 0; i < count; ++i) {
-      const a: number = 3 * i;
-      const b: number = i + 1 < count ? a + 3 : a;
-      const ax: number = coords[a]!;
-      const ay: number = coords[a + 1]!;
-      const az: number = coords[a + 2]!;
-      const dx: number = coords[b]! - ax;
-      const dy: number = coords[b + 1]! - ay;
-      const dz: number = coords[b + 2]! - az;
-      const span: number = dx * dx + dy * dy + dz * dz;
-      let t: number = 0;
-      if (span > 0) {
-        const along: number = (px - ax) * dx + (py - ay) * dy + (pz - az) * dz;
-        t = Math.max(0, Math.min(1, along / span));
-      }
-      const ex: number = px - (ax + t * dx);
-      const ey: number = py - (ay + t * dy);
-      const ez: number = pz - (az + t * dz);
-      const distance: number = ex * ex + ey * ey + ez * ez;
-      if (distance < best) {
-        best = distance;
-        place = az + t * dz;
-      }
-    }
-    nearDistSq = best;
-    nearPlace = place;
-  }
-  const vertices: number[] = [];
-  const weights: number[] = [];
-  const invHalf: number = 1 / half;
-  const coordinates: ArrayLike<number> = skin.coordinates;
-  for (let v: number = 0; v < sides.length; ++v) {
-    const v3: number = 3 * v;
-    if (inLining[coordinates[v3]!] === 1) continue;
-    const px: number = positions[v3]!;
-    if (px < lowX || px > highX) continue;
-    const py: number = positions[v3 + 1]!;
-    if (py < lowY || py > highY) continue;
-    const pz: number = positions[v3 + 2]!;
-    if (pz < lowZ || pz > highZ) continue;
-    measureRim(upperCoords, px, py, pz);
-    const topDistSq: number = nearDistSq;
-    const topPlace: number = nearPlace;
-    measureRim(lowerCoords, px, py, pz);
-    const useTop: boolean = topDistSq <= nearDistSq;
-    const distance: number = Math.sqrt(useTop ? topDistSq : nearDistSq);
-    const place: number = useTop ? topPlace : nearPlace;
-    const share: number = (place - centre) * invHalf;
-    const height: number = (useTop ? heights0 : heights1) *
-      Math.sqrt(Math.max(0, 1 - share * share));
-    const weight: number = 1 -
-      smoothstep(height - EDGE, height + EDGE, distance);
-    if (weight > 0) {
-      vertices.push(v);
-      weights.push(weight);
-    }
-  }
-  return mask(vertices, weights);
-}
-
-function packRim(rim: readonly number[], positions: ArrayLike<number>): Float64Array {
-  const packed: Float64Array = new Float64Array(3 * rim.length);
-  for (let i: number = 0; i < rim.length; ++i) {
-    const src: number = 3 * rim[i]!;
-    const dst: number = 3 * i;
-    packed[dst] = positions[src]!;
-    packed[dst + 1] = positions[src + 1]!;
-    packed[dst + 2] = positions[src + 2]!;
-  }
-  return packed;
 }
 
 function glabrous(

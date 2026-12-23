@@ -242,6 +242,14 @@ test("a named border ends the vermilion on its lines, whatever the lip heights",
     assert.ok(nclose(border[k]!, (paint.base![k]! + upper[k]!) / 2, 1e-6));
   for (const outside of ["philtrum", "lower", "cheek"])
     assert.equal(drawn(paint, at[outside]!), undefined, outside);
+
+  // An image over the skin colours the lips, so their vertices keep the skin.
+  const imaged: IHumanSkinPaint = prepareHumanSkinAppearance(
+    { ...skin, owners, mouth: { upper: 1, lower: 1, vermilion } }, undefined, true,
+  )(pigment(0.2))!;
+  for (const name of ["upper", "border"])
+    assert.deepEqual(drawn(imaged, at[name]!) ?? [...imaged.base!], [...imaged.base!], name);
+  assert.deepEqual(drawn(imaged, at.palm!), drawn(paint, at.palm!));
 });
 
 test("zero melanin ignores the eumelanin share across every output", (): void => {

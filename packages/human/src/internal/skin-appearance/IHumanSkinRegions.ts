@@ -1,3 +1,4 @@
+import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinMask } from "./IHumanSkinMask";
 
 /** Rest-surface regions of one generation, independent of pigmentation. */
@@ -5,7 +6,10 @@ export interface IHumanSkinRegions {
   /** Oral lining vertices, strictly increasing. Their drawn colour is preserved. */
   readonly lining: Uint32Array;
 
-  /** Vermilion of both lips, excluding the lining. */
+  /** Reader of the vermilion at any point, or null without lips. */
+  readonly vermilion: IHumanLipWeight | null;
+
+  /** Vermilion of both lips at the vertices, excluding the lining. */
   readonly lip: IHumanSkinMask;
 
   /** Glabrous palms, volar fingers and soles. */

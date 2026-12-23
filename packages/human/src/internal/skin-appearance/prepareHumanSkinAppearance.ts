@@ -45,12 +45,15 @@ import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
  * Regions are located once per generation. Pigment, oil and iris edits
  * recompute only their own output. The reader retains the last result.
  *
+ * @param imaged Whether an image over the skin colours the vermilion
+ *   (`bakeHumanSkinMarks`). The vertices then keep the skin under it.
  * @throws RangeError for a value outside the admitted contracts.
  * @throws Error when the generation behind the reader has been replaced.
  */
 export function prepareHumanSkinAppearance(
   skin: IHumanSkinAppearanceSkin,
   profile?: IHumanSkinAppearanceProfile,
+  imaged: boolean = false,
 ): (
   pigmentation?: IAutoMovieHumanPigmentation,
   appearance?: Pick<IAutoMovieHumanSkinAppearance, "oiliness">,
@@ -101,7 +104,7 @@ export function prepareHumanSkinAppearance(
     if (tone === undefined || pigment === undefined || pigment.melanin !== melanin ||
         (melanin !== 0 &&
           pigment.eumelaninShare !== eumelaninShare) || pigment.haemoglobin !== haemoglobin) {
-      rows ??= prepareRows(skin, profile);
+      rows ??= prepareRows(skin, profile, imaged);
       const input: Parameters<typeof prepareHumanSkinTone>[0] = {
         melanin,
         eumelaninShare,
@@ -181,6 +184,7 @@ const EMPTY_FACTORS: Float32Array = new Float32Array(0);
 function prepareRows(
   skin: IHumanSkinAppearanceSkin,
   profile: IHumanSkinAppearanceProfile | undefined,
+  imaged: boolean,
 ): IRows {
   const regions: IHumanSkinRegions = prepareHumanSkinRegions(skin);
   if (profile) ++profile.regions;
@@ -217,6 +221,7 @@ function prepareRows(
     shade![v] = shade![v]! * skinned;
     palm![v] = palm![v]! * (1 - nail![v]! - edge![v]!);
   }
+  if (imaged) lip!.fill(0);
   const dense: readonly Float32Array[] = [lip!, palm!, flush!, shade!, nail!, edge!];
   const vertices: number[] = [];
   for (let v: number = 0; v < count; ++v) if (flags[v] === 1) vertices.push(v);

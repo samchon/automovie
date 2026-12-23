@@ -31,6 +31,7 @@ import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import type { IHumanLipTexels } from "./IHumanLipTexels";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanSkinRegions } from "./IHumanSkinRegions";
 import type { IHumanSkinSites } from "./IHumanSkinSites";
@@ -42,6 +43,7 @@ import { bakeHumanIris } from "./bakeHumanIris";
 import { bakeHumanNailGloss } from "./bakeHumanNailGloss";
 import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
 import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
+import { prepareHumanLipTexels } from "./prepareHumanLipTexels";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
 import { unwrapHumanGlobe } from "./unwrapHumanGlobe";
@@ -81,7 +83,7 @@ export function prepareHumanTexturedSkin(
 ): IHumanTexturedSkin {
   const finish: IAutoMovieHumanSkinAppearance | undefined = author.appearance?.skin;
   const paint: IHumanSkinPaint | undefined =
-    prepareHumanSkinAppearance(prepared)(author.pigmentation, finish);
+    prepareHumanSkinAppearance(prepared, undefined, finish !== undefined)(author.pigmentation, finish);
   const { bodyMesh, model }: typeof prepared = prepared;
   const tone: ITone = layTone(bodyMesh, material(model, "human.skin"), paint);
   const images: IAutoMovieImage[] = [...(model.images ?? [])];
@@ -131,7 +133,7 @@ export function prepareHumanTexturedSkin(
         skin: {},
       }
     : drawSkin(
-        prepared, finish, tone, paint?.roughness ?? material(model, "human.skin").roughness, size, carry,
+        prepared, finish, author.pigmentation !== undefined, tone, paint?.roughness ?? material(model, "human.skin").roughness, size, carry,
       );
   let iris: IAutoMovieTextureReference | null = null;
   let film: IAutoMovieTextureReference | null = null;
@@ -306,6 +308,7 @@ function layTone(
 function drawSkin(
   prepared: Parameters<typeof prepareHumanTexturedSkin>[0],
   finish: IAutoMovieHumanSkinAppearance,
+  pigmented: boolean,
   tone: ITone,
   roughness: number,
   size: number,
@@ -328,6 +331,8 @@ function drawSkin(
   const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(prepared);
   const regions: IHumanSkinRegions = prepareHumanSkinRegions(prepared);
   const sites: IHumanSkinSites = weighHumanSkinSites(prepared, regions, face);
+  const lips: IHumanLipTexels | null = regions.vermilion &&
+    prepareHumanLipTexels(regions.vermilion, positions, corners, prepared.coordinates);
   const active: Uint8Array = new Uint8Array(corners.length / 3);
   for (let i: number = 0; i < corners.length; ++i)
     if (sites.face[corners[i]!]! > 0) active[(i / 3) | 0] = 1;
@@ -389,15 +394,7 @@ function drawSkin(
     skin.normalTexture = carry("relief", bakeHumanSkinRelief(
       unwrap, owners, positions, normals, active,
       (point, normal, triangle, weights): number => {
-        const tri: number = 3 * triangle;
-        const w0: number = weights[0]! > 0 ? weights[0]! : 0;
-        const w1: number = weights[1]! > 0 ? weights[1]! : 0;
-        const w2: number = weights[2]! > 0 ? weights[2]! : 0;
-        const lip: number =
-          w0 * sites.lip[corners[tri]!]! +
-          w1 * sites.lip[corners[tri + 1]!]! +
-          w2 * sites.lip[corners[tri + 2]!]!;
-        const vermilion: number = lip < 1 ? lip : 1;
+        const vermilion: number = lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0;
         return height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
           grain * (1 - vermilion) *
             weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!) * micro(point, normal);
@@ -423,11 +420,14 @@ function drawSkin(
       1000 / (unwrap.density[chart]! * Math.sqrt(Math.PI)),
     ),
   });
-  if (marks.freckles.count + marks.moles.count + marks.acne.count > 0)
+  // Without an authored pigment the lips keep the prepared colour.
+  const red: IHumanLipTexels | null = pigmented ? lips : null;
+  if (marks.freckles.count + marks.moles.count + marks.acne.count > 0 || red !== null)
     skin.baseColorTexture = carry(
-      "marks", bakeHumanSkinMarks(unwrap, owners, marks), size, "srgb",
+      "marks", bakeHumanSkinMarks(unwrap, owners, marks, red), size, "srgb",
       [
         String(seed),
+        red === null ? "none" : "lip",
         finish.freckles === undefined
           ? "none"
           : `f:${finish.freckles.density}:${finish.freckles.diameterMm}:${finish.freckles.contrast}`,

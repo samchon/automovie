@@ -1,27 +1,35 @@
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
 import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
+import type { IHumanLipTexels } from "./IHumanLipTexels";
+import { HUMAN_LIP_REFLECTANCE } from "./HUMAN_LIP_REFLECTANCE";
 import { HUMAN_SKIN_MARK_COLOR } from "./HUMAN_SKIN_MARK_COLOR";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
 
 /**
- * Bake seeded marks into an image that multiplies the skin's own colour.
+ * Bake the vermilion and the seeded marks into an image that multiplies the skin's
+ * own colour.
  *
  * Bare skin is white. A mark lerps from white to its ratio by its filtered
- * coverage in linear light, and overlapping fields multiply. Bytes are sRGB.
+ * coverage in linear light, the vermilion by its share, and overlapping fields
+ * multiply. Bytes are sRGB.
  *
  * @param unwrap The image layout.
  * @param owners Triangle per texel.
  * @param marks Marks prepared on the same triangles.
+ * @param lip The vermilion on the same triangles, or null for none.
  * @returns RGB bytes in row order.
  */
 export function bakeHumanSkinMarks(
   unwrap: IHumanSkinUnwrap,
   owners: Int32Array,
   marks: Pick<IHumanSkinMarks, "sample" | "hasMarks">,
+  lip: IHumanLipTexels | null = null,
 ): Uint8Array {
   const { size, indices, uvs }: IHumanSkinUnwrap = unwrap;
   const pixels: Uint8Array = new Uint8Array(3 * owners.length).fill(255);
   const cover: [number, number, number] = [0, 0, 0];
+  const weights: [number, number, number] = [0, 0, 0];
+  const [lip0, lip1, lip2]: number[] = HUMAN_LIP_REFLECTANCE.map((ratio: number): number => 1 - ratio);
   const pigment0: number = 1 - HUMAN_SKIN_MARK_COLOR.pigment[0]!;
   const pigment1: number = 1 - HUMAN_SKIN_MARK_COLOR.pigment[1]!;
   const pigment2: number = 1 - HUMAN_SKIN_MARK_COLOR.pigment[2]!;
@@ -31,6 +39,7 @@ export function bakeHumanSkinMarks(
   const hasMarks: ((triangle: number) => boolean) | undefined = marks.hasMarks;
   let lastT: number = -1;
   let lastMarked: boolean = false;
+  let lastLipped: boolean = false;
   let u0: number = 0;
   let v0: number = 0;
   let ux: number = 0;
@@ -46,7 +55,8 @@ export function bakeHumanSkinMarks(
       if (t !== lastT) {
         lastT = t;
         lastMarked = hasMarks === undefined || hasMarks(t);
-        if (lastMarked) {
+        lastLipped = lip !== null && lip.triangles[t] === 1;
+        if (lastMarked || lastLipped) {
           const tri: number = 3 * t;
           const a: number = 2 * indices[tri]!;
           const b: number = 2 * indices[tri + 1]!;
@@ -60,25 +70,34 @@ export function bakeHumanSkinMarks(
           area = ux * vy - uy * vx;
         }
       }
-      if (!lastMarked) continue;
+      if (!lastMarked && !lastLipped) continue;
       const px: number = (x + 0.5) / size - u0;
       const py: number = vTex - v0;
       const w1: number = (px * vy - py * vx) / area;
       const w2: number = (ux * py - uy * px) / area;
-      marks.sample(t, 1 - w1 - w2, w1, w2, cover);
+      const w0: number = 1 - w1 - w2;
+      if (lastMarked) marks.sample(t, w0, w1, w2, cover);
+      else cover.fill(0);
       const c0: number = cover[0];
       const c1: number = cover[1];
       const c2: number = cover[2];
-      if (c0 === 0 && c1 === 0 && c2 === 0) continue;
+      let red: number = 0;
+      if (lastLipped) {
+        weights[0] = w0;
+        weights[1] = w1;
+        weights[2] = w2;
+        red = lip!.weigh(t, weights);
+      }
+      if (c0 === 0 && c1 === 0 && c2 === 0 && red === 0) continue;
       const base: number = 3 * i;
       pixels[base] = encodeHumanSrgb(
-        (1 - c0 * pigment0) * (1 - c1 * pigment0) * (1 - c2 * inflamed0),
+        (1 - c0 * pigment0) * (1 - c1 * pigment0) * (1 - c2 * inflamed0) * (1 - red * lip0!),
       );
       pixels[base + 1] = encodeHumanSrgb(
-        (1 - c0 * pigment1) * (1 - c1 * pigment1) * (1 - c2 * inflamed1),
+        (1 - c0 * pigment1) * (1 - c1 * pigment1) * (1 - c2 * inflamed1) * (1 - red * lip1!),
       );
       pixels[base + 2] = encodeHumanSrgb(
-        (1 - c0 * pigment2) * (1 - c1 * pigment2) * (1 - c2 * inflamed2),
+        (1 - c0 * pigment2) * (1 - c1 * pigment2) * (1 - c2 * inflamed2) * (1 - red * lip2!),
       );
     }
   }
