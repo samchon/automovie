@@ -1,5 +1,5 @@
 import type { IAutoMovieCompilerExecution } from "@automovie/compiler";
-import { BakedTake, FILM_FPS, type IPlaygroundComposition, type IPlaygroundRefusal, type ITake, SCENE_FPS } from "@automovie/gallery";
+import { BakedTake, describePlaygroundFinding, FILM_FPS, type IPlaygroundComposition, type IPlaygroundRefusal, type ITake, SCENE_FPS } from "@automovie/gallery";
 import {
   checkSceneTakes,
   compareTakeRates,
@@ -52,7 +52,7 @@ function locateError(error: IAutoMovieError): NonNullable<IProfileResult["refusa
       ? error.act
       : error.location?.act ?? (error.domain === "compiler" ? error.producer : ""),
     instance: error.domain === "motion" ? error.instance : error.location?.instance ?? 0,
-    axis: error.domain === "motion" || error.domain === "archetype" ? error.axis : error.path,
+    axis: error.domain === "motion" || error.domain === "archetype" ? error.axis : describePlaygroundFinding.place(error),
     feasible: "feasible" in error && error.feasible !== undefined ? error.feasible : null,
     fix: error.fix,
   };

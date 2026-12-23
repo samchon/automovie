@@ -1,4 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
+import { describePlaygroundFinding } from "@automovie/gallery";
 import { createProfileCompiler } from "../profileCompiler";
 import type {
   IAutoMovieArticulatedRig,
@@ -30,7 +31,7 @@ export type ProfileEntityFactory = () => IProfileEntityPlan | Promise<IProfileEn
 /** Keep SDK refusals separate from structural failures during measurement. */
 export class ProfileEntityRefusal extends Error {
   constructor(readonly findings: readonly IAutoMovieError[]) {
-    super(findings.map(({ path, reason, fix }) => `${path}: ${reason} ${fix}`).join("\n"));
+    super(findings.map(describePlaygroundFinding).join("\n"));
   }
 }
 

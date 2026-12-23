@@ -381,7 +381,8 @@ export namespace TakeCompute {
               if (!frameSample.success) {
                 for (const error of frameSample.errors)
                   sample(PlaygroundConstraintRefusal.sampled(error, "performance", seconds, ORIGIN));
-                throw new Error(frameSample.errors.map((error) => error.reason).join("\n"));
+                // The findings are already observed, each with its place and value.
+                throw new Error(`The recording stopped at ${seconds} s.`);
               }
               textiles?.sample(seconds, frameSample.value.effects);
               faces.sample(frameSample.value.performers);

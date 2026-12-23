@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IPlaygroundRefusal } from "../structures/IPlaygroundRefusal";
+import { PlaygroundConstraintRefusal } from "./PlaygroundConstraintRefusal";
 import { playgroundRefusal } from "./playgroundRefusal";
 
 /** A motion finding with only the fields a refusal reads set. */
@@ -125,5 +126,38 @@ describe("playground refusal", () => {
     assert.match(lines[1]!, /Compose it earlier\.$/);
     for (const line of lines.slice(2))
       assert.match(line, /^trv\.pickUp#1 of: att:ll-set is unavailable because att\.putDown#1 could not publish ll-set\. Repair that action first\.$/);
+  });
+
+  /**
+   * Findings made while a frame is read, whose request supplied no path.
+   *
+   * 1. Every line names the limb, the joint and the axis from the segments.
+   * 2. A range or reach line ends with its number, and a value of another
+   *    kind or type stays out of the text.
+   * 3. The sample observer keeps two joints apart and drops a joint it has
+   *    seen in an earlier frame.
+   */
+  test("names the joint and the excess of a finding without a path", () => {
+    const joint = (kind: string, value: unknown, ...segments: string[]): IAutoMovieError => ({
+      domain: "compiler", severity: "error", producer: "motion.fit", kind, path: "", segments, value, sources: [], iterations: [],
+      expected: "an admitted joint angle", reason: "The fitted joint exceeds its range.", fix: "Provide an admitted joint angle.",
+    });
+    const errors: IAutoMovieError[] = [];
+    const observe = PlaygroundConstraintRefusal.prepareSampleObserver(errors, []);
+    observe(joint("range", 12.3456789, "leftArm", "leftLowerArm", "twist"));
+    observe(joint("range", 3, "leftArm", "leftHand", "flexion"));
+    observe(joint("range", 14, "leftArm", "leftLowerArm", "twist"));
+    observe(joint("reach", { metres: 1 }, "leftArm", "point"));
+    observe(joint("timing", 2, "leftArm", "start"));
+    const refusal: IPlaygroundRefusal = playgroundRefusal(errors);
+
+    assert.equal(refusal.axis, "leftArm.leftLowerArm.twist");
+    const text: string = "The fitted joint exceeds its range. Provide an admitted joint angle.";
+    assert.deepEqual(refusal.message.split("\n"), [
+      `leftArm.leftLowerArm.twist: ${text} (value 12.3457)`,
+      `leftArm.leftHand.flexion: ${text} (value 3)`,
+      `leftArm.point: ${text}`,
+      `leftArm.start: ${text}`,
+    ]);
   });
 });
