@@ -1,40 +1,27 @@
 import type {
   AutoMovieTextureBinding,
   IAutoMovieMaterial,
-  IAutoMovieMaterialOverlay,
 } from "@automovie/interface";
 
+import type { IMaterialInput } from "./IMaterialInput";
+import { MATERIAL_INPUTS } from "./MATERIAL_INPUTS";
+
 /**
- * Every texture binding one material declares, in slot order, then the
- * thickness, specular intensity and anisotropy maps, then each overlay's colour
- * and normal map, nulls dropped.
+ * Every texture binding one material declares, in the order of
+ * `MATERIAL_INPUTS`, nulls dropped.
  */
 export function materialTextureBindings(
   material: IAutoMovieMaterial,
 ): AutoMovieTextureBinding[] {
-  return [
-    material.baseColorTexture,
-    material.metallicRoughnessTexture,
-    material.normalTexture,
-    material.detailNormalTexture,
-    material.occlusionTexture,
-    material.emissiveTexture,
-    material.thicknessTexture,
-    material.specularIntensityTexture,
-    material.anisotropy?.texture,
-    ...(material.overlays ?? []).flatMap(
-      (
-        overlay: IAutoMovieMaterialOverlay,
-      ): (AutoMovieTextureBinding | null | undefined)[] => [
-        overlay.baseColorTexture,
-        overlay.normalTexture,
-      ],
-    ),
-  ].flatMap(
-    // An absent slot becomes an empty list, so it drops out without a guard.
-    (
-      value: AutoMovieTextureBinding | null | undefined,
-    ): AutoMovieTextureBinding[] =>
-      value === null || value === undefined ? [] : [value],
-  );
+  const bindings: AutoMovieTextureBinding[] = [];
+  function append<Key extends keyof IAutoMovieMaterial>(key: Key): void {
+    const input: IMaterialInput<IAutoMovieMaterial[Key]> = MATERIAL_INPUTS[key];
+    const value: IAutoMovieMaterial[Key] = material[key];
+    if (value === undefined || value === null) return;
+    for (const binding of input.textures?.(value) ?? [])
+      if (binding !== null && binding !== undefined) bindings.push(binding);
+  }
+  for (const key of Object.keys(MATERIAL_INPUTS))
+    append(key as keyof IAutoMovieMaterial);
+  return bindings;
 }

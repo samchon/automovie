@@ -19,6 +19,7 @@ import { hasViolation } from "../test/archetypes/hasViolation";
 import { createModel } from "../test/engine/createModel";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { buildRenderMaterial } from "./buildRenderMaterial";
+import { materialTextureBindings } from "./materialTextureBindings";
 
 describe("buildRenderMaterial", (): void => {
   const material: IAutoMovieMaterial = {
@@ -96,6 +97,37 @@ describe("buildRenderMaterial", (): void => {
       glass.thicknessMap?.dispose();
       glass.dispose();
       plain.dispose();
+    }
+  });
+
+  test("lists every texture it resolves and leaves unstated inputs at the defaults of three", (): void => {
+    const full: IAutoMovieMaterial = {
+      ...material,
+      metallicRoughnessTexture: "metal", occlusionTexture: "ao", thicknessTexture: "depth",
+      specularIntensityTexture: "shine", detailNormalTexture: "weave",
+      anisotropy: { strength: 0.5, rotationDeg: 90, texture: "brush" },
+    };
+    const asked: string[] = [];
+    const drawn: THREE.MeshPhysicalMaterial = buildRenderMaterial(full, ({ asset }: IAutoMovieTextureReference): undefined => {
+      asked.push(asset);
+      return undefined;
+    });
+    const bare: THREE.MeshPhysicalMaterial = buildRenderMaterial({
+      ...material, baseColorTexture: null, normalTexture: null, emissiveTexture: null,
+    });
+    const stock: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({ name: material.id });
+    try {
+      assert.deepEqual(asked, materialTextureBindings(full).map((binding) =>
+        typeof binding === "string" ? binding : binding.asset));
+      assert.equal(asked.length, 9);
+      assert.equal(drawn.anisotropyRotation, Math.PI / 2);
+      const { uuid: _a, ...left } = bare.toJSON();
+      const { uuid: _b, ...right } = stock.toJSON();
+      assert.deepEqual(left, right);
+    } finally {
+      drawn.dispose();
+      bare.dispose();
+      stock.dispose();
     }
   });
 
