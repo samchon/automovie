@@ -72,12 +72,10 @@ describe("readCaptureMotionTrails", (): void => {
     assert.equal(readCaptureMotionTrails([trail("a", [0], { motion: { samples: [] } })], clock), null);
   });
 
-  test("bounds each path to 1,201 times across segments and the still to 64 paths", (): void => {
-    const half: number[] = Array.from({ length: 601 }, (_, i: number): number => i);
-    assert.notEqual(readCaptureMotionTrails([trail("a", half), trail("a", half.slice(0, 600))], clock), null);
-    assert.equal(readCaptureMotionTrails([trail("a", half), trail("a", half)], clock), null);
-    const paths = Array.from({ length: 65 }, (_, i: number) => trail(`p${i}`, [0]));
-    assert.notEqual(readCaptureMotionTrails(paths.slice(0, 64), clock), null);
-    assert.equal(readCaptureMotionTrails(paths, clock), null);
+  test("admits a crowd of paths and a path sampled through a long take", (): void => {
+    const long: number[] = Array.from({ length: 3_000 }, (_, i: number): number => i / 24);
+    assert.equal(readCaptureMotionTrails([trail("a", long), trail("a", long)], clock)?.length, 2);
+    const paths = Array.from({ length: 300 }, (_, i: number) => trail(`p${i}`, [0]));
+    assert.equal(readCaptureMotionTrails(paths, clock)?.length, 300);
   });
 });

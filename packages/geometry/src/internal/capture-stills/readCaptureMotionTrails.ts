@@ -6,27 +6,18 @@ import type {
 import type { ICaptureRecordFields } from "../capture-journal/ICaptureRecordFields";
 import { readCaptureRecordFields } from "../capture-journal/readCaptureRecordFields";
 import { readCaptureValues } from "../capture-journal/readCaptureValues";
-import { MAXIMUM_TRAIL_PATHS } from "./MAXIMUM_TRAIL_PATHS";
-import { MAXIMUM_TRAIL_SEGMENTS } from "./MAXIMUM_TRAIL_SEGMENTS";
-import { MAXIMUM_TRAIL_TIMES } from "./MAXIMUM_TRAIL_TIMES";
 import { isTrailMotionSample } from "./isTrailMotionSample";
 import { isTrailRoute } from "./isTrailRoute";
 
 /**
- * Admit only complete source-backed numeric traces from a stored still row:
- * at most 1,201 sample times across 64 selected paths.
+ * Admit only complete source-backed numeric traces from a stored still row, of
+ * any number of paths and sample times.
  */
 export function readCaptureMotionTrails(
   value: unknown,
   readTime: (value: unknown) => IAutoMovieInspectionDiagnostics.ITime | null,
 ): readonly IAutoMovieInspectionTrail[] | null {
-  if (
-    !Array.isArray(value) ||
-    value.length === 0 ||
-    value.length > MAXIMUM_TRAIL_SEGMENTS
-  )
-    return null;
-  const pathCounts: Map<string, number> = new Map();
+  if (!Array.isArray(value) || value.length === 0) return null;
   return readCaptureValues(value, function readTrail(
     item: unknown,
   ): IAutoMovieInspectionTrail | null {
@@ -37,7 +28,6 @@ export function readCaptureMotionTrails(
       typeof trail.stationary !== "boolean" ||
       !Array.isArray(trail.times) ||
       trail.times.length === 0 ||
-      trail.times.length > MAXIMUM_TRAIL_TIMES ||
       !Array.isArray(trail.positions) ||
       trail.positions.length !== trail.times.length * 3 ||
       !trail.positions.every(
@@ -45,12 +35,6 @@ export function readCaptureMotionTrails(
       )
     )
       return null;
-    const count: number =
-      (pathCounts.get(trail.path) ?? 0) + trail.times.length;
-    if (count > MAXIMUM_TRAIL_TIMES) return null;
-    pathCounts.set(trail.path, count);
-    if (pathCounts.size > MAXIMUM_TRAIL_PATHS) return null;
-
     const motion: ICaptureRecordFields | null = readCaptureRecordFields(
       trail.motion,
     );

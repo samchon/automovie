@@ -9,9 +9,9 @@ const P = { x: 0, y: 0, z: 0 };
 const ROUTE = { id: "r", points: [P, P], requestedSpeed: 1, effectiveSpeed: 0.5 };
 
 describe("isTrailRoute", (): void => {
-  test("admits a named polyline of 2 to 1,201 points with positive speeds", (): void => {
+  test("admits a named polyline of two or more points with positive speeds", (): void => {
     assert.equal(isTrailRoute(ROUTE), true);
-    assert.equal(isTrailRoute({ ...ROUTE, points: Array(1_201).fill(P) }), true);
+    assert.equal(isTrailRoute({ ...ROUTE, points: Array(5_000).fill(P) }), true);
   });
 
   test("refuses each broken field", (): void => {
@@ -20,7 +20,6 @@ describe("isTrailRoute", (): void => {
       [ROUTE],
       { ...ROUTE, id: " " },
       { ...ROUTE, points: [P] },
-      { ...ROUTE, points: Array(1_202).fill(P) },
       { ...ROUTE, points: [P, { x: 0, y: 0 }] },
       { ...ROUTE, requestedSpeed: 0 },
       { ...ROUTE, effectiveSpeed: "1" },

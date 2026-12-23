@@ -189,8 +189,11 @@ export namespace IAutoMovieRetainedWorldRootComparison {
     /** The acting entity of the source event. */
     readonly actor: IAutoMovieInteractionEvent["actor"];
 
-    /** The kind of interaction. */
-    readonly kind: IAutoMovieInteractionEvent["kind"];
+    /**
+     * The source event's own label, such as "hit" or "splash": any nonblank text.
+     * The comparison only repeats it.
+     */
+    readonly kind: string;
 
     /** The producer of the source event. */
     readonly source: IAutoMovieInteractionEvent["source"];
