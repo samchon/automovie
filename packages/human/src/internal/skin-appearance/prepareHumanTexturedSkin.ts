@@ -373,10 +373,11 @@ function drawSkin(
     : prepareHumanNailTexels(
         regions, corners, prepared.coordinates, prepareHumanSkinTone(pigmentation), tone.factors,
       );
+  const wall: Uint8Array = findHumanConjunctiva(prepared, positions, corners);
+  // The wall behind the lids lies within the face and has neither pores nor lines.
   const active: Uint8Array = new Uint8Array(corners.length / 3);
   for (let i: number = 0; i < corners.length; ++i)
-    if (sites.face[corners[i]!]! > 0) active[(i / 3) | 0] = 1;
-  const wall: Uint8Array = findHumanConjunctiva(prepared, positions, corners);
+    if (sites.face[corners[i]!]! > 0 && wall[(i / 3) | 0] === 0) active[(i / 3) | 0] = 1;
   const texel: number = (REFERENCE_TEXEL * REFERENCE_SIZE) / size;
   const unwrap: IHumanSkinUnwrap = unwrapHumanSkin(
     positions,
