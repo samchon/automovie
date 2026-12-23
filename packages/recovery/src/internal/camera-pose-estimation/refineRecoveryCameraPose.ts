@@ -1,12 +1,9 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPoseRefinement,
   IAutoMovieRecoveryEpipolarErrorsMeasurement,
   IAutoMovieRecoveryPoseModelCreation,
   IAutoMovieRecoveryPoseResidualsLinearize,
-  IAutoMovieSingularDecomposition,
-  IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
 import { createRecoveryPoseModel } from "../camera-calibration/createRecoveryPoseModel";
@@ -17,9 +14,20 @@ import {
 import {
   measureRecoveryEpipolarErrors,
 } from "../image-calibration/measureRecoveryEpipolarErrors";
+import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
+import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
+import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
+import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
+import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
+import { refineRecoveryLeastSquares } from "../least-squares/refineRecoveryLeastSquares";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
-/** Refine one calibrated relative pose on an unchanged paired pixel subset. */
+/**
+ * Refine one calibrated relative pose on an unchanged paired pixel subset.
+ *
+ * Each pair gives one residual, its signed Sampson distance, and the pose has
+ * five unknowns, so five pairs are the least it can use.
+ */
 export function refineRecoveryCameraPose(
   initial: IAutoMovieRecoveryCameraPoseRefinement.IInitial,
   firstPoints: readonly (readonly [number, number])[],
@@ -28,222 +36,97 @@ export function refineRecoveryCameraPose(
   second: IAutoMovieRecoveryCameraChartCreation.IResult,
   policy: IAutoMovieRecoveryCameraPoseRefinement.IPolicy,
 ): IAutoMovieRecoveryCameraPoseRefinement.IResult {
-  if (
-    firstPoints.length !== secondPoints.length ||
-    firstPoints.length < 8 ||
-    policy.lossScalePx <= 0
-  )
+  if (firstPoints.length !== secondPoints.length || policy.lossScalePx <= 0)
     throw new Error(
       "camera-refinement: fixed paired subset and positive loss scale required",
     );
-  let pose: IRefineRecoveryCameraPose = {
+  if (firstPoints.length < UNKNOWNS)
+    throw new RecoverySolverRefusal(
+      "missingEvidence",
+      "camera-refinement: fewer pairs than unknowns of the pose",
+    );
+  function evaluate(pose: IPose): IEvaluation | null {
+    const model: IAutoMovieRecoveryPoseModelCreation.IResult =
+      createRecoveryPoseModel(pose, first, second);
+    const errors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
+      measureRecoveryEpipolarErrors(model.matrix, firstPoints, secondPoints);
+    let cost: number = 0;
+    for (const error of errors) {
+      if (error === null) return null;
+      cost += measureRecoverySoftLoss(Math.abs(error.signedSampsonPx), policy.lossScalePx).cost;
+    }
+    return { model, cost };
+  }
+  const pose: IPose = {
     rotation: initial.rotation.slice(),
     translation: [...initial.translation],
   };
-  function costOf(residuals: readonly number[]): number {
-    let sum: number = 0;
-    for (const residual of residuals) {
-      const absolute: number = Math.abs(residual);
-      // Rationalizing sqrt(1+z^2)-1 preserves the small-residual loss.
-      sum +=
-        absolute *
-        (absolute / (Math.hypot(1, residual / policy.lossScalePx) + 1));
-    }
-    return sum;
-  }
-  let model: IAutoMovieRecoveryPoseModelCreation.IResult =
-    createRecoveryPoseModel(pose, first, second);
-  let linear: IAutoMovieRecoveryPoseResidualsLinearize.IResult =
-    linearizeRecoveryPoseResiduals(model, firstPoints, secondPoints);
-  let cost: number = costOf(linear.residuals);
-  const initialCost: number = cost;
-  let damping: number = 1e-3;
-  let iterations: number = 0,
-    acceptedSteps: number = 0,
-    minimumLocalDesignRatio: number = Infinity;
-  let termination: IAutoMovieRecoveryCameraPoseRefinement.IResult["termination"] =
-    "iteration-budget";
-  let prepared: IRefineRecoveryCameraPosePrepared | null = null;
-  const options: IAutoMovieSingularMatrixBudget = {
-    maxEntries: Math.max(25, 5 * (firstPoints.length + 5)),
-    maxSweeps: policy.maxSweeps,
-    orthogonalityTolerance: 1e-12,
-  };
-  for (; iterations < policy.maxIterations; iterations++) {
-    if (prepared === null) {
-      const count: number = linear.residuals.length;
-      const weighted: number[][] = new Array<number[]>(count);
-      const right: number[] = new Array<number>(count);
-      let s0: number = 0;
-      let s1: number = 0;
-      let s2: number = 0;
-      let s3: number = 0;
-      let s4: number = 0;
-      for (let at: number = 0; at < count; at++) {
-        const res: number = linear.residuals[at]!;
-        const weight: number =
-          1 / Math.sqrt(Math.hypot(1, res / policy.lossScalePx));
-        const jRow: readonly number[] = linear.jacobian[at]!;
-        const r0: number = jRow[0]! * weight;
-        const r1: number = jRow[1]! * weight;
-        const r2: number = jRow[2]! * weight;
-        const r3: number = jRow[3]! * weight;
-        const r4: number = jRow[4]! * weight;
-        weighted[at] = [r0, r1, r2, r3, r4];
-        right[at] = -res * weight;
-        s0 = Math.hypot(s0, r0);
-        s1 = Math.hypot(s1, r1);
-        s2 = Math.hypot(s2, r2);
-        s3 = Math.hypot(s3, r3);
-        s4 = Math.hypot(s4, r4);
-      }
-      if (s0 <= 0 || s1 <= 0 || s2 <= 0 || s3 <= 0 || s4 <= 0)
-        throw new RecoverySolverRefusal(
-          "singular",
-          "camera-refinement: unresolved local parameter direction",
+  const measured: IEvaluation | null = evaluate(pose);
+  if (measured === null)
+    throw new RecoverySolverRefusal("seed", "camera-refinement: undefined initial pixel objective");
+  let minimumLocalDesignRatio: number = Infinity;
+  const fit: IRecoveryLeastSquaresFit<IPose, IEvaluation> = refineRecoveryLeastSquares(
+    pose,
+    measured,
+    {
+      evaluate,
+      factor: (_: IPose, { model }: IEvaluation): IRecoveryDesignStep => {
+        const linear: IAutoMovieRecoveryPoseResidualsLinearize.IResult =
+          linearizeRecoveryPoseResiduals(model, firstPoints, secondPoints);
+        const weights: number[] = linear.residuals.map(
+          (residual: number): number =>
+            measureRecoverySoftLoss(Math.abs(residual), policy.lossScalePx).weight,
         );
-      const scales: number[] = [s0, s1, s2, s3, s4];
-      const rows: number[][] = new Array<number[]>(count);
-      for (let at: number = 0; at < count; at++) {
-        const wRow: number[] = weighted[at]!;
-        rows[at] = [
-          wRow[0]! / s0,
-          wRow[1]! / s1,
-          wRow[2]! / s2,
-          wRow[3]! / s3,
-          wRow[4]! / s4,
-        ];
-      }
-      const rank: IAutoMovieSingularDecomposition =
-        AutoMovieGeometryMath.decomposeSingularMatrix(rows, options);
-      const ratio: number = rank.singularValues[4]! / rank.singularValues[0]!;
-      if (rank.singularValues[0] === 0 || ratio < policy.minimumDesignRatio)
-        throw new RecoverySolverRefusal("singular", "camera-refinement: rank-degenerate local pose design");
-      minimumLocalDesignRatio = Math.min(minimumLocalDesignRatio, ratio);
-      let gradient: number = 0;
-      for (let column: number = 0; column < 5; column++) {
-        let component: number = 0;
-        for (let at: number = 0; at < count; at++)
-          component += rows[at]![column]! * right[at]!;
-        gradient = Math.max(gradient, Math.abs(component));
-      }
-      prepared = { rows, right, scales, gradient };
-    }
-    if (prepared.gradient <= 1e-8) {
-      termination = "gradient";
-      break;
-    }
-    const rootDamping: number = Math.sqrt(damping);
-    const augmented: number[][] = prepared.rows.slice();
-    augmented.push(
-      [rootDamping, 0, 0, 0, 0],
-      [0, rootDamping, 0, 0, 0],
-      [0, 0, rootDamping, 0, 0],
-      [0, 0, 0, rootDamping, 0],
-      [0, 0, 0, 0, rootDamping],
-    );
-    const factors: IAutoMovieSingularDecomposition =
-      AutoMovieGeometryMath.decomposeSingularMatrix(augmented, options);
-    let ss0: number = 0;
-    let ss1: number = 0;
-    let ss2: number = 0;
-    let ss3: number = 0;
-    let ss4: number = 0;
-    const rightLen: number = prepared.right.length;
-    for (let component: number = 0; component < 5; component++) {
-      const leftCol: readonly number[] = factors.leftColumns[component]!;
-      let projection: number = 0;
-      for (let row: number = 0; row < rightLen; row++)
-        projection += leftCol[row]! * prepared.right[row]!;
-      const coefficient: number =
-        projection / factors.singularValues[component]!;
-      const rightCol: readonly number[] = factors.rightColumns[component]!;
-      ss0 += rightCol[0]! * coefficient;
-      ss1 += rightCol[1]! * coefficient;
-      ss2 += rightCol[2]! * coefficient;
-      ss3 += rightCol[3]! * coefficient;
-      ss4 += rightCol[4]! * coefficient;
-    }
-    const step: number[] = [
-      ss0 / prepared.scales[0]!,
-      ss1 / prepared.scales[1]!,
-      ss2 / prepared.scales[2]!,
-      ss3 / prepared.scales[3]!,
-      ss4 / prepared.scales[4]!,
-    ];
-    const candidate: typeof pose = stepRecoveryRelativePose(
-      pose,
-      model.tangent,
-      step,
-    );
-    const candidateModel: IAutoMovieRecoveryPoseModelCreation.IResult =
-      createRecoveryPoseModel(candidate, first, second);
-    const errors: IAutoMovieRecoveryEpipolarErrorsMeasurement.IResult =
-      measureRecoveryEpipolarErrors(
-        candidateModel.matrix,
-        firstPoints,
-        secondPoints,
-      );
-    let nextCost: number = 0;
-    for (let i: number = 0; i < errors.length; i++) {
-      const err = errors[i];
-      if (err === null || err === undefined)
-        throw new RecoverySolverRefusal("nonfinite", "camera-refinement: undefined trial pixel objective");
-      const residual: number = err.signedSampsonPx;
-      const absolute: number = Math.abs(residual);
-      nextCost +=
-        absolute *
-        (absolute / (Math.hypot(1, residual / policy.lossScalePx) + 1));
-    }
-    if (nextCost < cost) {
-      const decrease: number = cost - nextCost;
-      pose = candidate;
-      model = candidateModel;
-      cost = nextCost;
-      acceptedSteps++;
-      damping /= 3;
-      if (damping <= 0)
-        throw new RecoverySolverRefusal(
-          "stalled",
-          "camera-refinement: damping is no longer representable",
+        const design: IRecoveryDesignStep = factorRecoveryDesignStep(
+          {
+            rows: linear.jacobian.map((row: readonly number[], at: number): number[] =>
+              row.map((value: number): number => value * weights[at]!),
+            ),
+            right: linear.residuals.map((value: number, at: number): number => -value * weights[at]!),
+          },
+          policy.minimumDesignRatio,
+          {
+            maxLinearEntries: (firstPoints.length + UNKNOWNS) * UNKNOWNS,
+            maxSingularSweeps: policy.maxSweeps,
+          },
         );
-      if (Math.hypot(step[0]!, step[1]!, step[2]!, step[3]!, step[4]!) <= 1e-8) {
-        termination = "step";
-        iterations++;
-        break;
-      }
-      if (decrease <= 1e-8 * Math.max(1, cost)) {
-        termination = "cost";
-        iterations++;
-        break;
-      }
-      linear = linearizeRecoveryPoseResiduals(model, firstPoints, secondPoints);
-      prepared = null;
-    } else {
-      damping *= 10;
-    }
-  }
+        minimumLocalDesignRatio = Math.min(minimumLocalDesignRatio, design.designRatio);
+        return design;
+      },
+      move: (state: IPose, step: number[]): IPose =>
+        stepRecoveryRelativePose(state, createRecoveryPoseModel(state, first, second).tangent, step),
+    },
+    policy.maxIterations,
+    RECOVERY_LEAST_SQUARES_RULES,
+  );
+  const { termination } = fit;
+  if (termination === "stalled" || termination === "nonfinite" || termination === "interrupted")
+    throw new RecoverySolverRefusal(
+      termination === "nonfinite" ? "nonfinite" : "stalled",
+      "camera-refinement: no damped step decreases the pixel objective",
+    );
   return {
-    ...pose,
-    fundamental: model.matrix,
+    ...fit.state,
+    fundamental: fit.evaluation.model.matrix,
     converged: termination !== "iteration-budget",
     termination,
-    iterations,
-    acceptedSteps,
-    initialCost,
-    finalCost: cost,
+    iterations: fit.iterations,
+    acceptedSteps: fit.acceptedSteps,
+    initialCost: measured.cost,
+    finalCost: fit.evaluation.cost,
     minimumLocalDesignRatio,
   };
 }
 
-interface IRefineRecoveryCameraPose {
+/** Three turns and the direction of the baseline. */
+const UNKNOWNS: number = 5;
+
+interface IPose {
   rotation: number[];
   translation: [number, number, number];
 }
 
-interface IRefineRecoveryCameraPosePrepared {
-  rows: number[][];
-  right: number[];
-  scales: number[];
-  gradient: number;
+interface IEvaluation {
+  readonly model: IAutoMovieRecoveryPoseModelCreation.IResult;
+  readonly cost: number;
 }

@@ -4,6 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { countRecoveryMapCameraUnknowns } from "../camera-calibration/countRecoveryMapCameraUnknowns";
 import { refuseRecoverySceneBudget } from "./refuseRecoverySceneBudget";
 
 /**
@@ -17,7 +18,7 @@ export function assertRecoverySceneLinearRetention(
   landmarks: number,
   transientEntries: number = 0,
 ): IAutoMovieResult<null, IAutoMovieRecoveryError.ISceneBudget> {
-  const width: number = 6 * cameras - 7;
+  const width: number = countRecoveryMapCameraUnknowns(cameras);
   const slots: number =
     16 * observations * (width + 4) +
     16 * width * width +

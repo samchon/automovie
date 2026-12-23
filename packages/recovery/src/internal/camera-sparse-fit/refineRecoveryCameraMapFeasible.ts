@@ -28,10 +28,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { createRecoveryMapTangent } from "../camera-calibration/createRecoveryMapTangent";
+import { layoutRecoveryMapCameras } from "../camera-calibration/layoutRecoveryMapCameras";
+import { moveRecoveryMapCameras } from "../camera-calibration/moveRecoveryMapCameras";
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
-import { stepRecoveryMapPose } from "../camera-calibration/stepRecoveryMapPose";
-import { stepRecoveryMapSeedPose } from "../camera-calibration/stepRecoveryMapSeedPose";
 import {
   copyRecoveryUntiltedEstimate,
 } from "../camera-constraints/copyRecoveryUntiltedEstimate";
@@ -48,6 +47,7 @@ import {
   refineRecoveryFeasibleState,
 } from "../camera-constraints/refineRecoveryFeasibleState";
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
+import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import { admitRecoveryMapCurvature } from "./admitRecoveryMapCurvature";
 import { assembleRecoveryMapCurvature } from "./assembleRecoveryMapCurvature";
@@ -141,7 +141,7 @@ export function refineRecoveryCameraMapFeasible(
   let minimumPointDesignRatio: number = Infinity,
     minimumCameraDesignRatio: number = Infinity;
   let initialSquaredError: number | null = null;
-  let damping: number = 1e-3;
+  let damping: number = RECOVERY_LEAST_SQUARES_RULES.damping;
   let currentBlocks: readonly IAutoMovieRecoveryMapJointBlock[] | null = null;
   let currentGradient: readonly number[] | null = null;
   let currentBase: IAutoMovieRecoveryMapState | null = null;
@@ -313,26 +313,11 @@ export function refineRecoveryCameraMapFeasible(
           const charged: ReturnType<typeof charge> = charge(8 * (width + observations) + 256);
           if (charged?.success === false) return charged;
           const value: IAutoMovieRecoveryMapState = {
-            poses: [
-              state.poses[0]!,
-              stepRecoveryMapSeedPose(
-                state.poses[1]!,
-                createRecoveryMapTangent(state.poses[1]!.translation),
-                step.slice(0, 5),
-              ),
-              ...state.poses
-                .slice(2)
-                .map(
-                  (
-                    pose: IAutoMovieRecoveryMapPose,
-                    at: number,
-                  ): IAutoMovieRecoveryMapPose =>
-                    stepRecoveryMapPose(
-                      pose,
-                      step.slice(5 + 6 * at, 11 + 6 * at),
-                    ),
-                ),
-            ],
+            poses: moveRecoveryMapCameras(
+              layoutRecoveryMapCameras(state.poses.length),
+              state.poses,
+              step,
+            ),
             landmarks: state.landmarks.map(
               (
                 landmark: IAutoMovieRecoveryMapLandmark,

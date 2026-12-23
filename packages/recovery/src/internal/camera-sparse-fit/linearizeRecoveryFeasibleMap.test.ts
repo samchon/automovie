@@ -15,7 +15,7 @@ import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryC
 import { linearizeRecoveryFeasibleMap } from "./linearizeRecoveryFeasibleMap";
 
 describe("linearizeRecoveryFeasibleMap", (): void => {
-  // Three generating cameras (width 6 * 3 - 7 = 11) see six points at their
+  // Three generating cameras (width 0 + 5 + 6 = 11) see six points at their
   // exact pixels, so the state has width 11 + 18 = 29 and eighteen disks.
   const fixture = createRecoveryMapNumericalFixture();
   const intrinsics: number[][] = fixture.input.views.map((view: IAutoMovieRecoveryCameraView): number[] => requireRecoveryValue(createRecoveryCameraChart(view)).matrix);

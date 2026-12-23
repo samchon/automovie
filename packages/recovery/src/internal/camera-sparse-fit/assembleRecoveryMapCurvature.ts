@@ -7,10 +7,13 @@ import type {
   IAutoMovieRecoveryUntiltedEstimate,
 } from "@automovie/interface";
 
+import type { IRecoveryMapCameraBlock } from "../camera-calibration/IRecoveryMapCameraBlock";
+import { countRecoveryMapCameraUnknowns } from "../camera-calibration/countRecoveryMapCameraUnknowns";
 import { createRecoveryMapTangent } from "../camera-calibration/createRecoveryMapTangent";
 import {
   differentiateRecoveryMapProjection,
 } from "../camera-calibration/differentiateRecoveryMapProjection";
+import { layoutRecoveryMapCameras } from "../camera-calibration/layoutRecoveryMapCameras";
 import {
   validateRecoveryMapMetricScales,
 } from "../camera-calibration/validateRecoveryMapMetricScales";
@@ -29,7 +32,7 @@ export function assembleRecoveryMapCurvature(
 ): IAutoMovieRecoveryMapCurvatureBlocks | null {
   const cameraWidth: number = scales.cameraScales.length;
   if (
-    cameraWidth !== 6 * state.poses.length - 7 ||
+    cameraWidth !== countRecoveryMapCameraUnknowns(state.poses.length) ||
     scales.pointScales.length !== state.landmarks.length ||
     seed.width !== cameraWidth + 3 * state.landmarks.length ||
     damping < 0
@@ -54,8 +57,16 @@ export function assembleRecoveryMapCurvature(
     }
     points[p] = pBlock;
   }
-  const tangent: [number, number, number][] = createRecoveryMapTangent(
-    state.poses[1]!.translation,
+  const layout: IRecoveryMapCameraBlock[] = layoutRecoveryMapCameras(state.poses.length);
+  // An empty basis holds a camera, two directions turn it about the origin and
+  // no basis leaves it free.
+  const tangents: ([number, number, number][] | null)[] = layout.map(
+    (block: IRecoveryMapCameraBlock, view: number): [number, number, number][] | null =>
+      block.freedom === "fixed"
+        ? []
+        : block.freedom === "direction"
+          ? createRecoveryMapTangent(state.poses[view]!.translation)
+          : null,
   );
   let row: number = 0,
     selected: number = 0;
@@ -73,7 +84,7 @@ export function assembleRecoveryMapCurvature(
           state.poses[view]!,
           landmark.point,
           intrinsics[view]!,
-          view === 0 ? [] : view === 1 ? tangent : null,
+          tangents[view]!,
         );
       if (local === null) return null;
       const jac0: number[] = local.jacobian[0]!;
@@ -81,7 +92,7 @@ export function assembleRecoveryMapCurvature(
       const hess0: number[][] = local.hessians[0]!;
       const hess1: number[][] = local.hessians[1]!;
       const count: number = jac0.length - 3;
-      const start: number = view === 1 ? 0 : 5 + 6 * (view - 2);
+      const start: number = layout[view]!.offset;
       const r0: number = local.pixel[0] - observation.pixel[0];
       const r1: number = local.pixel[1] - observation.pixel[1];
       const h: number = Math.hypot(1, Math.hypot(r0, r1) / policy.lossScalePx);

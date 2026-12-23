@@ -1,5 +1,6 @@
 import type {
   AutoMovieRecoveryBudgetCallback,
+  AutoMovieRecoveryMapCameraFreedom,
   AutoMovieRecoverySceneWorkKind,
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryCameraChartCreation,
@@ -242,6 +243,7 @@ import {
 import {
   refineRecoveryCameraMapFeasible,
 } from "../internal/camera-sparse-fit/refineRecoveryCameraMapFeasible";
+import { scaleRecoveryCameraMap } from "../internal/camera-sparse-fit/scaleRecoveryCameraMap";
 import {
   solveRecoveryMapDesign,
 } from "../internal/camera-sparse-fit/solveRecoveryMapDesign";
@@ -466,10 +468,11 @@ export namespace AutoMovieRecoveryCameraMap {
   /**
    * Refines registered cameras and landmarks against fixed pixel observations.
    *
-   * Keep the first pose at identity. The seed translation retains its radius.
-   * Defaults to robust local least squares. Supplying feasible options selects
-   * hard pixel limits. Admission failures report the requested resources and
-   * available capacity. Invalid population and gauge throw.
+   * Without `freedoms` keep the first pose at identity and the second at unit
+   * distance. Known cameras are `fixed` and may stand in any frame. Defaults to
+   * robust local least squares. Supplying feasible options selects hard pixel
+   * limits in the default gauge. Admission failures report the requested
+   * resources and available capacity. Invalid population and gauge throw.
    */
   export function refineCameraMap(
     initialPoses: readonly IAutoMovieRecoveryMapPose[],
@@ -481,6 +484,7 @@ export namespace AutoMovieRecoveryCameraMap {
     charge: AutoMovieRecoveryBudgetCallback.Charge | undefined = undefined,
     feasible?: IAutoMovieRecoveryFeasibleJointOptions | undefined,
     reportCapacity?: IAutoMovieRecoveryFeasibleReportCapacity | undefined,
+    freedoms?: readonly AutoMovieRecoveryMapCameraFreedom[] | undefined,
   ): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {
     return refineRecoveryCameraMap(
       initialPoses,
@@ -492,7 +496,23 @@ export namespace AutoMovieRecoveryCameraMap {
       charge,
       feasible,
       reportCapacity,
+      freedoms,
     );
+  }
+
+  /**
+   * Gives a camera map the scale of one known length between two landmarks.
+   *
+   * Pixels do not determine the scale of a map, so every projection stays in
+   * place. Unknown or coincident landmarks and a nonpositive length throw.
+   */
+  export function scaleCameraMap(
+    map: IAutoMovieRecoveryMapState,
+    first: number,
+    second: number,
+    length: number,
+  ): IAutoMovieRecoveryMapState {
+    return scaleRecoveryCameraMap(map, first, second, length);
   }
 
   /**

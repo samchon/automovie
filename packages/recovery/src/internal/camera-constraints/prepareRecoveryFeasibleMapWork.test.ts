@@ -18,7 +18,7 @@ interface ICapacityCase {
 
 describe("prepareRecoveryFeasibleMapWork", (): void => {
   /*
-   * Two cameras and six landmarks seen twice: 12 observations, 6 * 2 - 7 = 5
+   * Two cameras and six landmarks seen twice: 12 observations, 0 + 5 = 5
    * camera coordinates and 5 + 18 = 23 coordinates in all. The direction
    * program has 23 + 12 * 8 = 119 coefficients in 13 rows, so it stores
    * 2 * 119 + 3 * 13 + 2 * 23 + 128 = 451 entries and needs at least
@@ -132,7 +132,8 @@ describe("prepareRecoveryFeasibleMapWork", (): void => {
     const small: IAutoMovieRecoveryFeasibleJointOptions = options(1, 1, 1);
     const shifted: IAutoMovieRecoveryMapPose[] = [{ ...poses[0], translation: [0, 0, 1] }, poses[1]];
     const cases: readonly [string, () => unknown][] = [
-      ["five landmarks", () => prepareRecoveryFeasibleMapWork(poses, landmarks.slice(0, 5), intrinsics, budget, small, (): undefined => undefined)],
+      // Four landmarks give 16 pixel coordinates for 5 + 12 unknowns.
+      ["four landmarks", () => prepareRecoveryFeasibleMapWork(poses, landmarks.slice(0, 4), intrinsics, budget, small, (): undefined => undefined)],
       ["one camera", () => prepareRecoveryFeasibleMapWork(poses.slice(0, 1), landmarks, intrinsics, budget, small, (): undefined => undefined)],
       ["tracks over budget", () => prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, { ...budget, maxTracks: 5 }, small, (): undefined => undefined)],
       ["observations over budget", () => prepareRecoveryFeasibleMapWork(poses, landmarks, intrinsics, { ...budget, maxObservations: 11 }, small, (): undefined => undefined)],

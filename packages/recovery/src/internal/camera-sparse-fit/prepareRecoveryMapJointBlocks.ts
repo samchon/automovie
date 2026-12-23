@@ -11,7 +11,7 @@ import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusa
 
 /**
  * Prepare bounded original point blocks and the gauge-fixed reduced camera
- * design.
+ * design. Camera rows are empty where every camera is known.
  */
 export function prepareRecoveryMapJointBlocks(
   blocks: readonly IAutoMovieRecoveryMapJointBlock[],
@@ -24,7 +24,7 @@ export function prepareRecoveryMapJointBlocks(
       sum + block.right.length,
     0,
   );
-  const cameraWidth: number = blocks[0]?.cameraRows[0]?.length ?? 0;
+  const cameraWidth: number = blocks[0]?.cameraRows[0]?.length ?? -1;
   const localWidth: number = cameraWidth + 4;
   const maximumLocalEntries: number =
     blocks.reduce(
@@ -34,7 +34,7 @@ export function prepareRecoveryMapJointBlocks(
     ) * localWidth;
   const maximumReducedEntries: number =
     (totalRows + 2 * cameraWidth) * cameraWidth;
-  if (blocks.length < 1 || cameraWidth < 1)
+  if (cameraWidth < 0)
     throw new Error("camera-map: joint blocks required");
   if (
     maximumLocalEntries > budget.maxLinearEntries ||

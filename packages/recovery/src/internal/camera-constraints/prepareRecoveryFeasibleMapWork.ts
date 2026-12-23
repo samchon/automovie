@@ -9,14 +9,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { countRecoveryMapCameraUnknowns } from "../camera-calibration/countRecoveryMapCameraUnknowns";
 import {
   isRecoveryMapIdentityGauge,
 } from "../camera-calibration/isRecoveryMapIdentityGauge";
 import { refuseRecoveryFeasibleCapacity } from "./refuseRecoveryFeasibleCapacity";
 
 /**
- * Size numerical storage and work for a fixed map with at least two cameras,
- * six tracked points and a fixed identity first pose.
+ * Size numerical storage and work for a fixed map with at least two cameras, as
+ * many pixel coordinates as unknowns and a fixed identity first pose.
  */
 export function prepareRecoveryFeasibleMapWork(
   initialPoses: readonly IAutoMovieRecoveryMapPose[],
@@ -28,7 +29,7 @@ export function prepareRecoveryFeasibleMapWork(
 ): IAutoMovieResult<IAutoMovieRecoveryFeasibleMapWork, IAutoMovieRecoveryError, null> {
   const cameras: number = initialPoses.length;
   const points: number = initialLandmarks.length;
-  if (points < 6 || cameras < 2 || points > budget.maxTracks)
+  if (points < 1 || cameras < 2 || points > budget.maxTracks)
     throw new Error("camera-feasible: bounded landmark metadata required");
   const charged: ReturnType<typeof charge> = charge(4 * points);
   if (charged?.success === false) return charged;
@@ -37,7 +38,7 @@ export function prepareRecoveryFeasibleMapWork(
       sum + landmark.observations.length,
     0,
   );
-  const cameraWidth: number = 6 * cameras - 7;
+  const cameraWidth: number = countRecoveryMapCameraUnknowns(cameras);
   const width: number = cameraWidth + 3 * points;
   const adaptive: boolean = options.adaptiveRegularization === true;
   const agreementEntries: number = adaptive
@@ -87,8 +88,7 @@ export function prepareRecoveryFeasibleMapWork(
   if (
     cameras < 2 ||
     intrinsics.length !== cameras ||
-    points < 6 ||
-    points > budget.maxTracks ||
+    2 * observations < width ||
     observations > budget.maxObservations ||
     (adaptive && (agreementEntries <= 0 || agreementWork <= 0)) ||
     ![

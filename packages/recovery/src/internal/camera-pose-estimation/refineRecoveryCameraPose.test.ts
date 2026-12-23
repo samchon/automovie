@@ -78,7 +78,7 @@ describe("refineRecoveryCameraPose", (): void => {
     }
   });
 
-  test("refuses fewer than eight pairs, unpaired points and a nonpositive loss scale", (): void => {
+  test("refuses fewer pairs than unknowns, unpaired points and a nonpositive loss scale", (): void => {
     const run = (count: number, secondCount: number, loss: number): unknown =>
       refineRecoveryCameraPose(
         perturbed(),
@@ -88,8 +88,10 @@ describe("refineRecoveryCameraPose", (): void => {
         second,
         { ...policy, lossScalePx: loss },
       );
+    // One residual for each pair meets the five unknowns of the pose.
+    assert.throws(() => run(4, 4, 1), { termination: "missingEvidence" });
+    assert.doesNotThrow(() => run(5, 5, 1));
     const cases: [number, number, number][] = [
-      [7, 7, 1],
       [9, 8, 1],
       [9, 9, 0],
     ];

@@ -1,3 +1,4 @@
+export type * from "./AutoMovieRecoveryMapCameraFreedom";
 export type * from "./IAutoMovieRecoveryAnalyticDomain";
 export type * from "./IAutoMovieRecoveryAnalyticDomainsInput";
 export type * from "./IAutoMovieRecoveryDomainAddress";

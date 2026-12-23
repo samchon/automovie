@@ -71,7 +71,12 @@ describe("refineRecoveryResection", (): void => {
   test("refuses a short or unpaired population, an unbounded design and a landmark behind the camera", (): void => {
     const run = (points: [number, number, number][], pixels: [number, number][], pose: IAutoMovieRecoveryMapPose, entries: number): unknown =>
       refineRecoveryResection(pose, points, pixels, chart.matrix, fixture.input.policy, { ...fixture.input.budget, maxLinearEntries: entries }, (): void => {});
-    assert.throws(() => run(fixture.points.slice(0, 5), fixture.pixels[2].slice(0, 5), truth, 12000), { termination: "missingEvidence" });
+    // Two pixels give four coordinates for the six unknowns of the pose.
+    assert.throws(() => run(fixture.points.slice(0, 2), fixture.pixels[2].slice(0, 2), truth, 12000), { termination: "missingEvidence" });
+    // The first three points lie on one line, about which the camera can turn.
+    assert.throws(() => run(fixture.points.slice(0, 3), fixture.pixels[2].slice(0, 3), truth, 12000), { termination: "singular" });
+    const triangle: number[] = [0, 5, 9];
+    assert.doesNotThrow(() => run(triangle.map((at) => fixture.points[at]!), triangle.map((at) => fixture.pixels[2][at]!), truth, 12000));
     assert.throws(() => run(fixture.points, fixture.pixels[2].slice(0, 39), truth, 12000), /paired points required/u);
     // Forty observations need (2 * 40 + 6) * 6 = 516 entries.
     assert.throws(() => run(fixture.points, fixture.pixels[2], truth, 515), { termination: "exhausted" });
