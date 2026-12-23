@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { weldDistance } from "../../mesh-topology/weldDistance";
 import type { IPhysicalHullMesh } from "./IPhysicalHullMesh";
 import type { IPhysicalHullPlaneFace } from "./IPhysicalHullPlaneFace";
 import type { IPhysicalHullPlaneResult } from "./IPhysicalHullPlaneResult";
@@ -26,8 +27,8 @@ interface ITripledFace {
  *
  * A plane through three points is a face when no point lies in front of it;
  * every point on that plane then belongs to the face, and their planar convex
- * hull (Andrew's monotone chain) orders the loop. Points within `tolerance`
- * of a plane count as on it, so a flat ring of many points yields one face
+ * hull (Andrew's monotone chain) orders the loop. Points that stand off a
+ * plane by no more than the weld distance of their coordinates count as on it, so a flat ring of many points yields one face
  * rather than a fan of slivers. A point set that spans no volume has no
  * face.
  *
@@ -46,11 +47,13 @@ export function buildPhysicalHullFaces(
 ): IAutoMoviePhysicalHullFaces.IHull {
   const count: number = points.length;
   let maxSquared: number = 0;
+  let reach: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const pi: IAutoMovieVector3 = points[i]!;
     const ix: number = pi.x;
     const iy: number = pi.y;
     const iz: number = pi.z;
+    reach = Math.max(reach, Math.abs(ix), Math.abs(iy), Math.abs(iz));
     for (let j: number = i + 1; j < count; ++j) {
       const pj: IAutoMovieVector3 = points[j]!;
       const dx: number = pj.x - ix;
@@ -61,7 +64,7 @@ export function buildPhysicalHullFaces(
     }
   }
   const extent: number = Math.sqrt(maxSquared);
-  const tolerance: number = 1e-9 * extent;
+  const tolerance: number = weldDistance(reach);
   const minimumArea: number = tolerance * extent;
   const strictBehind: number = -4 * tolerance;
 

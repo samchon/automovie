@@ -29,7 +29,7 @@ const REVERSIBLE = AutoMovieGeometryAffordanceAdmissionOperations.REVERSIBLE;
  *
  * An `outline` belongs to a `surface` with a `width` and `depth`; it has at
  * least three finite XZ points, each inside the width by depth rectangle
- * centred on the frame within a nanometre, encloses positive area and is
+ * centred on the frame within its rounding, encloses positive area and is
  * simple, no two of its non-adjacent edges meeting, because the render clips
  * the surface's graphics to it.
  */

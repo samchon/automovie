@@ -16,8 +16,10 @@ import type {
 } from "@automovie/interface";
 
 import { cubicHermiteBasis } from "../../internal/interpolation/interpolation/cubicHermiteBasis";
+import { meshWeldDistance } from "../../internal/mesh-topology/meshWeldDistance";
 import { measureTuplePlanarArea } from "../../internal/planar-area/measureTuplePlanarArea";
 import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupleRing";
+import { roundingBound } from "../../internal/scalar-arithmetic/roundingBound";
 import { positiveModulo } from "../../internal/scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { locateSpan } from "../../internal/sorted-search/locateSpan";
 import { AutoMovieGeometryNaturalSpline } from "../curve/AutoMovieGeometryNaturalSpline";
@@ -665,6 +667,8 @@ export namespace AutoMovieGeometryMeshExtract {
     const a: AutoMovieVector3Tuple = frame.axes[((axis + 1) % 3) as 0 | 1 | 2];
     const b: AutoMovieVector3Tuple = frame.axes[((axis + 2) % 3) as 0 | 1 | 2];
     const count: number = Math.floor(mesh.indices.length / 3);
+    // Crossings closer than the mesh's own weld are one point.
+    const near: number = meshWeldDistance(mesh.positions);
     const r2: number = Math.SQRT1_2;
     const directions: [
       keyof NonNullable<IAutoMovieMeshSectionCut["extremes"]>,
@@ -781,11 +785,12 @@ export namespace AutoMovieGeometryMeshExtract {
               AutoMovieGeometrySolidVector.dot(p, b),
             ];
           },
+          near,
         );
         const broken: number = loops.filter(
           (l: IAutoMovieMeshSectionChain): boolean => !l.closed,
         ).length;
-        const envelope: IOutlineEnvelope = enclose(loops, bridge);
+        const envelope: IOutlineEnvelope = enclose(loops, bridge, near);
         const flags: string[] =
           dangling === 0
             ? []
@@ -830,11 +835,12 @@ export namespace AutoMovieGeometryMeshExtract {
    * Chain a section's segments through their shared crossings.
    *
    * Chains start first at crossings of other than two segments (open ends),
-   * then anywhere left (closed loops). Consecutive coincident points merge.
+   * then anywhere left (closed loops). Consecutive points within `near` merge.
    */
   function chain(
     segments: readonly [string, string][],
     place: (key: string) => [number, number],
+    near: number,
   ): IChainResult {
     const incident: Map<string, number[]> = new Map();
     for (let s: number = 0; s < segments.length; ++s)
@@ -875,7 +881,7 @@ export namespace AutoMovieGeometryMeshExtract {
         const last: [number, number] | undefined = points.at(-1);
         if (
           last === undefined ||
-          Math.hypot(p[0] - last[0], p[1] - last[1]) > 1e-9
+          Math.hypot(p[0] - last[0], p[1] - last[1]) > near
         )
           points.push(p);
       }
@@ -885,7 +891,7 @@ export namespace AutoMovieGeometryMeshExtract {
         Math.hypot(
           points[0]![0] - points.at(-1)![0],
           points[0]![1] - points.at(-1)![1],
-        ) <= 1e-9
+        ) <= near
       )
         points.pop();
       loops.push({ points, closed });
@@ -909,6 +915,7 @@ export namespace AutoMovieGeometryMeshExtract {
   function enclose(
     pieces: readonly IAutoMovieMeshSectionChain[],
     bridge: number,
+    near: number,
   ): IEncloseResult {
     const closed: [number, number][][] = pieces
       .filter((l: IAutoMovieMeshSectionChain): boolean => l.closed)
@@ -961,7 +968,7 @@ export namespace AutoMovieGeometryMeshExtract {
         const a: [number, number][] = best.flipI
           ? open[best.i]!.slice().reverse()
           : open[best.i]!;
-        if (best.gap > 1e-9)
+        if (best.gap > near)
           gaps.push(
             `bridged: ${best.gap.toFixed(3)} mm${best.flipI || best.flipJ ? " (a chain reversed)" : ""}`,
           );
@@ -974,7 +981,7 @@ export namespace AutoMovieGeometryMeshExtract {
           ? open[best.j]!.slice().reverse()
           : open[best.j]!;
         const joined: [number, number][] =
-          best.gap > 1e-9 ? a.concat(b) : a.concat(b.slice(1));
+          best.gap > near ? a.concat(b) : a.concat(b.slice(1));
         open[best.i] = joined;
         open.splice(best.j, 1);
       }
@@ -1234,6 +1241,10 @@ export namespace AutoMovieGeometryMeshExtract {
       ([i, j]): { k: number[]; u: number[]; h: number } =>
         inside(problem, i, j),
     );
+    const samples: number = insides.reduce(
+      (total: number, span: IRefitInside): number => total + span.k.length,
+      0,
+    );
     for (let d: number = 0; d < dims; ++d) {
       const v: readonly number[] = problem.values[d]!;
       const m: number[] = problem.slopes[d]!;
@@ -1275,7 +1286,9 @@ export namespace AutoMovieGeometryMeshExtract {
       let xa: number = m[a]!;
       let xb: number = m[b]!;
       const det: number = saa * sbb - sab * sab;
-      if (freeA && freeB && det > 1e-12 * saa * sbb) {
+      // Each of the four sums in the determinant rounds once a sample and up to
+      // 14 times in a term; below that the samples fix only one slope.
+      if (freeA && freeB && det > roundingBound(4 * (samples + 14), saa * sbb)) {
         xa = (ya * sbb - yb * sab) / det;
         xb = (yb * saa - ya * sab) / det;
       } else if (freeA) xa = (ya - sab * xb) / saa;

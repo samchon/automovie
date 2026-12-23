@@ -121,6 +121,29 @@ describe("createSignedMeshQuery", () => {
     assert.throws(() => createSignedMeshQuery(mesh(positions, indices)), /disconnected surface fans/);
   });
 
+  test("closes the faces around triangles without area", () => {
+    // A sharp ridge along y. Its upper face ends in
+    // one edge from 0 to 4 and its lower one in two, joined by a flat triangle.
+    const s: number = 0.5;
+    const positions: number[] = [0, 0, 0, 0, 4, 0, 0, 1.5, 0, 4, 2, s, 4, 2, -s];
+    const tip = createSignedMeshQuery(mesh(positions, [0, 3, 1, 0, 2, 4, 2, 1, 4, 0, 1, 2]), { boundary: "open" });
+    assert.deepEqual(tip.flat, [3]);
+    const whole = createSignedMeshQuery(mesh(positions.slice(), [0, 3, 1, 0, 1, 4]), { boundary: "open" });
+    assert.deepEqual(whole.flat, []);
+    for (const y of [0.5, 1, 1.5, 2, 3])
+      for (const z of [-0.2, 0.2]) {
+        const hit = tip([-0.1, y, z]);
+        const plain = whole([-0.1, y, z]);
+        near([hit.distance, hit.signedDistance, ...hit.normal], [plain.distance, plain.signedDistance, ...plain.normal]);
+        assert.equal(hit.boundary, false);
+      }
+    // A corner given twice leaves its neighbours joined, and a sliver ten times
+    // the weld distance high still has a side.
+    assert.deepEqual(createSignedMeshQuery(mesh(CUBE, [...CUBE_INDICES, 0, 1, 1])).flat, [12]);
+    const sliver = createSignedMeshQuery(mesh([0, 0, 0, 1, 0, 0, 0.5, 1e-11, 0], [0, 1, 2]), { boundary: "open" });
+    assert.deepEqual([sliver.flat, sliver([0.5, 0.5e-11, 1]).feature, sliver([0.5, 1, 0]).feature], [[], "face", "vertex"]);
+  });
+
   test("refuses an empty surface, a point without three coordinates and an overflowing extent", () => {
     assert.throws(() => createSignedMeshQuery(mesh(CUBE, [])), /nonempty surface/);
     const query = createSignedMeshQuery(mesh(CUBE, CUBE_INDICES));

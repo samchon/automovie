@@ -9,6 +9,7 @@ import type {
 
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
 import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
+import { restrictBernsteinScalar } from "../bernstein-polynomials/restrictBernsteinScalar";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
@@ -20,6 +21,7 @@ import type {
   IAutoMovieSupportLoftStation64,
 } from "./IAutoMovieSupportLoftPlan64";
 import type { ISupportLoftEvent } from "./ISupportLoftEvent";
+import { supportSlackRounding } from "./supportSlackRounding";
 
 /**
  * Plan plane-pair boundary curves and feasible incidence events.
@@ -27,8 +29,9 @@ import type { ISupportLoftEvent } from "./ISupportLoftEvent";
  * Three support planes meet where a scalar cubic slack vanishes. Isolated roots
  * come from the binary64 cubic solver and are not certified. The determinant's
  * exact-sign fallback separates continuous zero incidence from a small
- * coefficient. Near events share one phase only when every plane equation holds
- * there within the same relative bound; otherwise planning refuses.
+ * coefficient. An event joins an earlier station when its three planes stay
+ * together, within the rounding of their crossing, from one phase to the other.
+ * Two events at one phase that do not both hold there are refused.
  */
 export function planSupportLoft64(
   loft: IAutoMovieConvexSupportLoft,
@@ -154,11 +157,10 @@ export function planSupportLoft64(
             normals[k][0] * curve.x[q] +
             normals[k][1] * curve.z[q] -
             field.offsets[k][q];
-          const allowance: number =
-            (512 *
-              Number.EPSILON *
-              Math.max(scale, Math.abs(curve.x[q]), Math.abs(curve.z[q]))) /
-            curve.determinant ** 2;
+          const allowance: number = supportSlackRounding(
+            scale,
+            curve.determinant,
+          );
           if (slack <= allowance) {
             separated = false;
             break;
@@ -201,8 +203,7 @@ export function planSupportLoft64(
       const curve: IAutoMovieSupportLoftCurve64 = span.curves.get(pair)!;
       const x: number = AutoMovieGeometryBernsteinAlgebra64.scalar(curve.x, phase),
         z: number = AutoMovieGeometryBernsteinAlgebra64.scalar(curve.z, phase);
-      const epsilon: number =
-        512 * Number.EPSILON * Math.max(scale, Math.abs(x), Math.abs(z));
+      const epsilon: number = supportSlackRounding(scale, curve.determinant);
       return normals.every(
         (normal: readonly [number, number], k: number): boolean => {
           const slack: number =
@@ -254,16 +255,34 @@ export function planSupportLoft64(
             slack.map((value: number): number => value / magnitude),
           ))
             if (feasible(pair, phase, [i, j, k]))
-              events.push({ phase, triple: [i, j, k], pair });
+              events.push({
+                phase,
+                triple: [i, j, k],
+                slack: slack.map(
+                  (value: number): number =>
+                    value / span.curves.get(pair)!.determinant,
+                ),
+                pair,
+              });
         }
     events.sort(
       (a: ISupportLoftEvent, b: ISupportLoftEvent): number => a.phase - b.phase,
     );
     for (const event of events) {
+      const epsilon: number = supportSlackRounding(
+        scale,
+        span.curves.get(event.pair)!.determinant,
+      );
       const station: IAutoMovieSupportLoftStation64 | undefined =
         span.stations.find(
           (candidate: IAutoMovieSupportLoftStation64): boolean =>
-            Math.abs(candidate.phase - event.phase) < 1e-10,
+            candidate.phase === event.phase ||
+            (feasible(event.pair, candidate.phase, event.triple) &&
+              restrictBernsteinScalar(
+                event.slack,
+                Math.min(candidate.phase, event.phase),
+                Math.max(candidate.phase, event.phase),
+              ).every((value: number): boolean => Math.abs(value) <= epsilon)),
         );
       if (station) {
         if (!feasible(event.pair, station.phase, event.triple))
