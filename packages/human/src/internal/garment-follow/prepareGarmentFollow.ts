@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryMeshQueryHierarchyOperations,
   AutoMovieGeometryResultOperations,
-  AutoMovieGeometrySegmentGeometryOperations,
   AutoMovieGeometryTriangleGeometryOperations,
 } from "@automovie/geometry";
 import type {
@@ -15,10 +14,10 @@ import { garmentWearerRows } from "../garment-wearer/garmentWearerRows";
 import type { IGarmentBind } from "./IGarmentBind";
 import { bindGarmentPoint } from "./bindGarmentPoint";
 import type { GarmentFollow } from "./GarmentFollow";
+import { prepareGarmentTurns } from "./prepareGarmentTurns";
 
 const { refuseGeometry } = AutoMovieGeometryResultOperations;
 const { buildMeshQueryHierarchy, boundMeshQueryPoint } = AutoMovieGeometryMeshQueryHierarchyOperations;
-const { segmentShare } = AutoMovieGeometrySegmentGeometryOperations;
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
 type Vector = readonly [number, number, number];
@@ -30,10 +29,11 @@ interface ITriangle extends IAutoMovieMeshQueryHierarchy.IEntry {
  * Bind points to a neutral skin, so that they keep their place on it and their
  * distance from it in every pose.
  *
- * Blender 93044e114a, `modifiers/intern/MOD_surfacedeform.cc`,
- * `buildAdjacencyMap`, `nearestVert`, `bindVert` and `deformVert`: take the
- * faces around the nearer end of the nearest edge of the nearest face, and
- * carry the point with each face's corners and current normal.
+ * A point holds on to the nearest point of the skin by its barycentric shares.
+ * Each corner of that face carries the way from itself to the cloth as the skin
+ * round it turns and stretches, and the point lies at the mean of the three by
+ * the shares. Both the shares and the turns run on across an edge, so the cloth
+ * passes from face to face without a step.
  *
  * @returns The binding of `XYZ` triples in metres, or why the skin cannot
  *   carry them.
@@ -78,36 +78,48 @@ export function prepareGarmentFollow(
   if (!triangles.length)
     return refuseGeometry("mesh", "The skin has no face that may carry cloth.", { path: "wearer.indices" });
   const root: IAutoMovieMeshQueryHierarchy<ITriangle> = buildMeshQueryHierarchy(triangles);
+  const turnAt: ReturnType<typeof prepareGarmentTurns> = prepareGarmentTurns(positions, around);
   return { success: true, value: bind };
 
   function bind(
     points: ArrayLike<number>,
   ): IAutoMovieResult<GarmentFollow, IAutoMovieGeometryError, null> {
-    const binds: (readonly IGarmentBind[])[] = [];
+    const binds: IGarmentBind[] = [];
+    const turns: Map<number, NonNullable<ReturnType<typeof turnAt>>> = new Map();
     for (let i: number = 0; i < points.length; i += 3) {
       const point: Vector = [points[i]!, points[i + 1]!, points[i + 2]!];
-      const nearest: number = findNearestRow(positions, findNearestFace(root, positions, point), point);
-      const bound: IGarmentBind[] | null = bindGarmentPoint(positions, point, around.get(nearest)!);
-      if (!bound)
-        return refuseGeometry("mesh", "A face of the skin below the cloth is degenerate.",
-          { path: "wearer.positions", value: nearest });
-      binds.push(bound);
+      const { rows, shares } = findNearestPoint(root, positions, point);
+      for (const row of rows) {
+        if (turns.has(row)) continue;
+        const turn: ReturnType<typeof turnAt> = turnAt(row);
+        if (!turn)
+          return refuseGeometry("mesh", "The skin below the cloth has no area.",
+            { path: "wearer.positions", value: row });
+        turns.set(row, turn);
+      }
+      binds.push(bindGarmentPoint(positions, point, rows, shares));
     }
-    return { success: true, value: (skin, out) => followGarment(binds, skin, out) };
+    const order: Map<number, number> = new Map([...turns.keys()].map((row, i) => [row, 9 * i]));
+    return { success: true, value: (skin, out) => {
+      const posed: Float64Array = new Float64Array(9 * turns.size);
+      for (const [row, turn] of turns) turn(skin, posed, order.get(row)!);
+      followGarment(binds, order, posed, skin, out);
+    } };
   }
 }
 
-/** Find the face nearest to a point. */
-function findNearestFace(
+/** Find the point of the skin nearest to a point, as shares of its face. */
+function findNearestPoint(
   root: IAutoMovieMeshQueryHierarchy<ITriangle>,
   positions: ArrayLike<number>,
   point: Vector,
-): Vector {
+): { readonly rows: Vector; readonly shares: Float64Array } {
   const weights: Float64Array = new Float64Array(3);
+  const shares: Float64Array = new Float64Array(3);
   let found: Vector | null = null;
   let least: number = Infinity;
   visit(root, boundMeshQueryPoint(root, point));
-  return found!;
+  return { rows: found!, shares };
 
   function visit(node: IAutoMovieMeshQueryHierarchy<ITriangle>, bound: number): void {
     if (bound >= least) return;
@@ -133,66 +145,30 @@ function findNearestFace(
         positions[c]!, positions[c + 1]!, positions[c + 2]!,
         weights,
       );
-      if (distance < least) [least, found] = [distance, rows];
+      if (distance >= least) continue;
+      [least, found] = [distance, rows];
+      shares.set(weights);
     }
   }
 }
 
-/** Find the nearer end of the face's nearest edge. */
-function findNearestRow(positions: ArrayLike<number>, rows: Vector, point: Vector): number {
-  const apart = (a: ArrayLike<number>, i: number, b: ArrayLike<number>, j: number): Vector =>
-    [a[i]! - b[j]!, a[i + 1]! - b[j + 1]!, a[i + 2]! - b[j + 2]!];
-  let found: number = rows[0];
-  let least: number = Infinity;
-  for (let i: number = 0; i < 3; ++i) {
-    const [a, b] = [rows[i]!, rows[(i + 1) % 3]!];
-    const edge: Vector = apart(positions, 3 * b, positions, 3 * a);
-    const from: Vector = apart(point, 0, positions, 3 * a);
-    const share: number = segmentShare(dot(edge, from), dot(edge, edge));
-    const rest: Vector = [
-      from[0] - share * edge[0], from[1] - share * edge[1], from[2] - share * edge[2],
-    ];
-    const distance: number = dot(rest, rest);
-    if (distance >= least) continue;
-    least = distance;
-    const to: Vector = apart(point, 0, positions, 3 * b);
-    found = dot(from, from) < dot(to, to) ? a : b;
-  }
-  return found;
-}
-
-/** Carry each point with the corners and the normal of its faces. */
+/** Carry each point with the corners of its face and the turn of the skin at each. */
 function followGarment(
-  binds: readonly (readonly IGarmentBind[])[],
+  binds: readonly IGarmentBind[],
+  order: ReadonlyMap<number, number>,
+  turns: Float64Array,
   skin: ArrayLike<number>,
   out: Float32Array | Float64Array,
 ): void {
-  for (const [i, faces] of binds.entries()) {
-    let [x, y, z] = [0, 0, 0];
-    for (const { rows, influence, weights, rise } of faces) {
-      const [a, b, c] = [3 * rows[0], 3 * rows[1], 3 * rows[2]];
-      const ux: number = skin[b]! - skin[a]!;
-      const uy: number = skin[b + 1]! - skin[a + 1]!;
-      const uz: number = skin[b + 2]! - skin[a + 2]!;
-      const vx: number = skin[c]! - skin[a]!;
-      const vy: number = skin[c + 1]! - skin[a + 1]!;
-      const vz: number = skin[c + 2]! - skin[a + 2]!;
-      const nx: number = uy * vz - uz * vy;
-      const ny: number = uz * vx - ux * vz;
-      const nz: number = ux * vy - uy * vx;
-      // A face without area has no side, as in the source.
-      const height: number = rise / (Math.hypot(nx, ny, nz) || Infinity);
-      const [, v, w] = weights;
-      x += influence * (skin[a]! + v * ux + w * vx + height * nx);
-      y += influence * (skin[a + 1]! + v * uy + w * vy + height * ny);
-      z += influence * (skin[a + 2]! + v * uz + w * vz + height * nz);
+  for (const [i, { rows, shares, ways }] of binds.entries())
+    for (let axis: number = 0; axis < 3; ++axis) {
+      let place: number = 0;
+      for (let corner: number = 0; corner < 3; ++corner) {
+        const row: number = rows[corner]!;
+        const at: number = order.get(row)! + 3 * axis;
+        const [x, y, z] = ways[corner]!;
+        place += shares[corner]! * (skin[3 * row + axis]! + turns[at]! * x + turns[at + 1]! * y + turns[at + 2]! * z);
+      }
+      out[3 * i + axis] = place;
     }
-    out[3 * i] = x;
-    out[3 * i + 1] = y;
-    out[3 * i + 2] = z;
-  }
-}
-
-function dot(a: Vector, b: Vector): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }

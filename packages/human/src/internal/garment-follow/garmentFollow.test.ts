@@ -3,7 +3,6 @@ import type { IAutoMovieGarmentWearer } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import { bindGarmentPoint } from "./bindGarmentPoint";
 import type { GarmentFollow } from "./GarmentFollow";
 import { prepareGarmentFollow } from "./prepareGarmentFollow";
 
@@ -14,7 +13,6 @@ const hexagon: IAutoMovieGarmentWearer = {
   indices: [0, 1, 2, 3, 4, 5].flatMap((i) => [0, 1 + i, 1 + (i + 1) % 6]),
   joints: {},
 };
-const fan = [0, 1, 2, 3, 4, 5].map((i) => [0, 1 + i, 1 + (i + 1) % 6] as const);
 
 function follow(wearer: IAutoMovieGarmentWearer, points: readonly number[]): GarmentFollow {
   const prepared = prepareGarmentFollow(wearer);
@@ -54,26 +52,20 @@ describe("garment follow", () => {
       assert.ok(nclose(out[i]!, i % 3 === 2 ? value : 1.5 * value, 1e-6));
   });
 
-  it("shares a point over a vertex evenly and gives a face's middle to that face", () => {
-    const even = bindGarmentPoint(hexagon.positions, [0, 0, 0.01], fan)!;
-    assert.equal(even.length, 6);
-    for (const { influence, rise, weights } of even) {
-      assert.ok(nclose(influence, 1 / 6, 1e-12));
-      assert.ok(nclose(rise, 0.01, 1e-15));
-      assert.ok(nclose(weights[0], 1, 1e-12));
-    }
-    const middle = bindGarmentPoint(hexagon.positions, [0.5, Math.sqrt(3) / 6, 0.01], fan)!;
-    assert.deepEqual(middle.map(({ rows }) => rows), [[0, 1, 2]]);
-    for (const weight of middle[0]!.weights) assert.ok(nclose(weight, 1 / 3, 1e-12));
+  it("keeps a point over a vertex on the skin's mean way out", () => {
+    // The ring sinks evenly, so the way out over the middle stays upright.
+    const cone = Array.from(hexagon.positions, (value, i) => i > 2 && i % 3 === 2 ? -0.5 : value);
+    const [x, y, z] = move(cone, follow(hexagon, [0, 0, 0.01]), 1);
+    assert.ok(nclose(x!, 0, 1e-12) && nclose(y!, 0, 1e-12));
+    // Each face leans by the same angle from the upright.
+    assert.ok(nclose(z!, 0.01 * Math.cos(Math.atan2(0.5, Math.sqrt(3) / 2)), 1e-12));
   });
 
-  it("changes the shares without a step across an edge", () => {
-    const share = (y: number): number[] => {
-      const bound = bindGarmentPoint(hexagon.positions, [0.3, y, 0.01], fan)!;
-      return fan.map((rows) => bound.find((one) => one.rows === rows)?.influence ?? 0);
-    };
-    const [above, below] = [share(1e-9), share(-1e-9)];
-    for (const i of fan.keys()) assert.ok(nclose(above[i]!, below[i]!, 1e-6));
+  it("carries cloth across an edge of a bent skin without a step", () => {
+    const bent = Array.from(hexagon.positions, (value, i) => i === 3 * 1 + 2 ? 0.6 : value);
+    const at = (y: number): Float64Array => move(bent, follow(hexagon, [0.3, y, 0.05]), 1);
+    const [above, below] = [at(1e-9), at(-1e-9)];
+    for (const i of [0, 1, 2]) assert.ok(nclose(above[i]!, below[i]!, 1e-6));
   });
 
   it("joins the copies of a seam and passes over a refused part", () => {
