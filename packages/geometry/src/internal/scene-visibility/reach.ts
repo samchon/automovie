@@ -1,96 +1,106 @@
-import {
+import type {
+  IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
-  IAutoMovieBuiltOpening,
-  IAutoMovieBuiltSpace,
   IAutoMovieConnectorLanding,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { EXTERIOR } from "./EXTERIOR";
+import { coversSight } from "./coversSight";
+import type { ISightCone } from "./ISightCone";
+import { narrowSightCone } from "./narrowSightCone";
+import { openingSight } from "./openingSight";
 
-/*
- * Every space kept visible from `origin`.
+/** A space that sight enters, or null for the exterior. */
+type Place = string | null;
+
+/**
+ * Every space that sight from the camera enters, with the spaces around them.
  *
- * The portal closure runs over cells only, and containers are added at the end.
- * A storey is not something the camera sees THROUGH, it is something a visible
- * room is INSIDE, so it is a consequence of the closure and never a route
- * through it: making a container a routing node would let sight pass between
- * two sealed rooms merely because they share a floor.
+ * Sight starts with the picture's own directions and is cut down at each
+ * opening it passes (Luebke and Georges, "Portals and Mirrors: Simple, Fast
+ * Evaluation of Potentially Visible Sets", 1995), here as cones of directions
+ * instead of boxes on the screen. A place may be entered through several
+ * openings. It is walked again only for directions it was not walked for, which
+ * also ends every circle.
+ *
+ * @param starts Spaces that the whole picture is assumed to see into.
+ * @param view Directions of the picture, or null for every direction.
  */
-export function reach(
-  environment: IAutoMovieBuiltEnvironment,
-  origin: string,
-): Set<string> {
-  const parentOf: Map<string, string | null> = new Map(
-    environment.spaces.map(
-      (space: IAutoMovieBuiltSpace): [string, string | null] => [
-        space.id,
-        space.parent,
+export function reach(props: {
+  environment: IAutoMovieBuiltEnvironment;
+  camera: IAutoMovieVector3;
+  starts: readonly string[];
+  view: ISightCone | null;
+}): Set<string> {
+  const { environment, camera } = props;
+  const exits: Map<Place, { to: Place; sight: ISightCone | null }[]> =
+    new Map();
+  function join(places: readonly Place[], sight: ISightCone | null): void {
+    for (const from of places)
+      for (const to of places)
+        if (from !== to) {
+          const bucket = exits.get(from);
+          if (bucket === undefined) exits.set(from, [{ to, sight }]);
+          else bucket.push({ to, sight });
+        }
+  }
+  const boundaries: Map<string, IAutoMovieBuiltBoundary> = new Map(
+    environment.boundaries.map((boundary) => [boundary.id, boundary]),
+  );
+  for (const opening of environment.openings) {
+    const boundary = boundaries.get(opening.boundary);
+    if (boundary === undefined) continue;
+    // A boundary of one space is its envelope, so its openings lead outside.
+    join(
+      boundary.spaces.length === 1
+        ? [boundary.spaces[0]!, null]
+        : boundary.spaces,
+      openingSight(boundary, opening, camera),
+    );
+  }
+  // A connector joins every pair of its stops, and sight runs both ways even
+  // when walking is declared one way. The hole it takes through a floor is not
+  // declared, so it bounds no direction.
+  for (const connector of environment.connectors)
+    join(
+      [
+        connector.from,
+        ...(connector.landings ?? []).map(
+          (landing: IAutoMovieConnectorLanding): string => landing.space,
+        ),
+        connector.to,
       ],
-    ),
-  );
-  const edges: Map<string, Set<string>> = new Map<string, Set<string>>();
-  function join(from: string, to: string): void {
-    const bucket: Set<string> | undefined = edges.get(from);
-    if (bucket === undefined) edges.set(from, new Set([to]));
-    else bucket.add(to);
+      null,
+    );
+
+  const walked: Map<Place, (ISightCone | null)[]> = new Map();
+  const queue: { place: Place; sight: ISightCone | null }[] = [];
+  function enter(place: Place, sight: ISightCone | null): void {
+    if (sight !== null && sight.rays.length === 0) return;
+    const before = walked.get(place) ?? [];
+    if (before.some((outer) => coversSight(outer, sight))) return;
+    walked.set(place, [...before, sight]);
+    queue.push({ place, sight });
   }
-  const openBoundaries: Set<string> = new Set(
-    environment.openings.map(
-      (opening: IAutoMovieBuiltOpening): string => opening.boundary,
-    ),
-  );
-  for (const boundary of environment.boundaries) {
-    if (!openBoundaries.has(boundary.id)) continue;
-    // A boundary enclosing exactly one space is that space's envelope, so an
-    // opening in it is a window or a door onto the outside.
-    if (boundary.spaces.length === 1) {
-      join(boundary.spaces[0]!, EXTERIOR);
-      join(EXTERIOR, boundary.spaces[0]!);
-    } else
-      for (const from of boundary.spaces)
-        for (const to of boundary.spaces) if (from !== to) join(from, to);
-  }
-  // A connector is a route between every space it stops at, so it is a portal
-  // in both directions for sight even when traversal is declared one-way, and
-  // between every pair of its stops rather than only its two ends. A lift
-  // passing five floors is one shaft, not five relations, and the storeys it
-  // serves in between reach the graph through its landings alone: joining ends
-  // only would hide exactly the floors the run exists to serve, while the
-  // adjacency query beside this one already answers with them.
-  for (const connector of environment.connectors) {
-    const stops: string[] = [
-      connector.from,
-      ...(connector.landings ?? []).map(
-        (landing: IAutoMovieConnectorLanding): string => landing.space,
-      ),
-      connector.to,
-    ];
-    for (const from of stops)
-      for (const to of stops) if (from !== to) join(from, to);
+  for (const start of props.starts) enter(start, props.view);
+  for (let head: number = 0; head < queue.length; ++head) {
+    const { place, sight } = queue[head]!;
+    for (const exit of exits.get(place) ?? [])
+      enter(exit.to, narrowSightCone(sight, exit.sight));
   }
 
-  const reachable: Set<string> = new Set<string>();
-  const queue: string[] = [];
-  function seed(id: string): void {
-    if (reachable.has(id)) return;
-    reachable.add(id);
-    queue.push(id);
-  }
-  seed(origin);
-  for (let head: number = 0; head < queue.length; ++head) {
-    const current: string = queue[head]!;
-    for (const next of edges.get(current) ?? []) seed(next);
-  }
-  reachable.delete(EXTERIOR);
-  // A container of a visible cell is visible. Hiding the storey that holds a
-  // room the camera can see through a stair would delete the floor the shot
-  // stands on, which is the opposite of conservative.
-  for (const id of [...reachable]) {
-    let ancestor: string | null = parentOf.get(id) ?? null;
-    while (ancestor !== null && !reachable.has(ancestor)) {
-      reachable.add(ancestor);
-      ancestor = parentOf.get(ancestor) ?? null;
-    }
-  }
-  return reachable;
+  // A space around a visible one is visible, but sight never passes through it:
+  // two closed rooms do not see each other for sharing a floor.
+  const parents: Map<string, string | null> = new Map(
+    environment.spaces.map((space) => [space.id, space.parent]),
+  );
+  const visible: Set<string> = new Set();
+  for (const place of walked.keys())
+    for (
+      let id: string | null = place;
+      id !== null && !visible.has(id);
+      id = parents.get(id) ?? null
+    )
+      visible.add(id);
+  return visible;
 }

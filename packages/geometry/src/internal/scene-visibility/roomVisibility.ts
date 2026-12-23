@@ -9,6 +9,8 @@ import {
 import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { cameraSight } from "./cameraSight";
+import type { ISightCone } from "./ISightCone";
 import { reach } from "./reach";
 
 export function roomVisibility(
@@ -19,6 +21,8 @@ export function roomVisibility(
     camera,
   }: { environment: IAutoMovieBuiltEnvironment; camera: IAutoMovieVector3 } =
     props;
+  const view: ISightCone | null =
+    props.view === undefined ? null : cameraSight(props.view);
   const all: string[] = environment.spaces
     .map((space: IAutoMovieBuiltSpace): string => space.id)
     .sort(compareCodeUnits);
@@ -79,24 +83,23 @@ export function roomVisibility(
     };
 
   const origin: string = containing[0]!;
-  if (cellless.length !== 0)
-    // Placement is settled, the proof is not: an unknown extent anywhere in the
-    // building could carry a sight line into any cell.
-    return {
-      version: 1,
-      camera: origin,
-      cameraPlacement: "interior",
-      hidden: [],
-      visible: all,
-      inconclusive: `leaf space "${cellless[0]!}" declares no cells, so its extent is unknown and no sight line through it can be ruled out`,
-    };
-  const reachable: Set<string> = reach(environment, origin);
+  // A space of unknown extent may reach into the camera's room, so the picture
+  // is assumed to see into it as well. Only what neither leads to is hidden.
+  const reachable: Set<string> = reach({
+    environment,
+    camera,
+    starts: [origin, ...cellless],
+    view,
+  });
   return {
     version: 1,
     camera: origin,
     cameraPlacement: "interior",
     hidden: all.filter((id: string): boolean => !reachable.has(id)),
     visible: all.filter((id: string): boolean => reachable.has(id)),
-    inconclusive: null,
+    inconclusive:
+      cellless.length === 0
+        ? null
+        : `leaf space "${cellless[0]!}" declares no cells, so its extent is unknown and everything seen through it stays visible`,
   };
 }
