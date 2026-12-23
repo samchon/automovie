@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A stiff panel rests against two poles that two people carry. It does not billow, and the poles keep their distance because the whole is rigid. The compiler shares one mass over all three parts.
+A panel is fast along its two side seams to two poles that two people carry, and hangs limp between them where its cloth was measured. The compiler shares one mass over all three parts. The poles keep their distance; the `@todo` there waits for the engine to let two rigid rests of one model move apart.
 
 - satisfied: false
 
@@ -14,6 +14,6 @@ Six measurements are the author's, bounded so that the poles stay apart and reac
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests ground a pole at each panel edge, grip each pole along the length left bare, and lay the upright face on the panel's front.
+Tests ground a pole at each panel edge, grip each pole along the length left bare, and lay the upright face on the panel's front. The limp panel, a banner of other sizes and two refusals have not run.
 
-- satisfied: true
+- satisfied: false

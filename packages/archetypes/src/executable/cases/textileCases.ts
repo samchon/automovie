@@ -7,6 +7,39 @@ import { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieA
 import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { refusalCases } from "./internal/refusalCases";
+
+/** A short, thick standard with a large banner, of an author's own sizes. */
+function ownStandard(
+  change: Partial<Record<AutoMovieArchetypeScenicStandard.StatedDimension, number>>,
+) {
+  return AutoMovieArchetypeScenicStandard.create({
+    location: { file: "src/executable/cases/textileCases.ts", line: 17, column: 10 },
+    kind: "banner",
+    length: 2.4,
+    shaftDiameter: 0.05,
+    headSpan: 0.9,
+    faceDepth: 0.004,
+    mass: 3.2,
+    ...change,
+  });
+}
+
+/** A low, wide parade banner on thick poles, of an author's own sizes. */
+function ownParadeBanner(
+  change: Partial<AutoMovieArchetypeScenicParadeBanner.IParams>,
+) {
+  return AutoMovieArchetypeScenicParadeBanner.create({
+    location: { file: "src/executable/cases/textileCases.ts", line: 34, column: 10 },
+    width: 4,
+    panelHeight: 1.1,
+    depth: 0.003,
+    poleHeight: 2.6,
+    poleDiameter: 0.05,
+    mass: 7,
+    ...change,
+  });
+}
 
 /** The model's lowest point is on the surface it is placed on. */
 const RESTING: IArchetypePromise = {
@@ -83,12 +116,18 @@ function line(model: "rope" | "lace"): IArchetypeCase {
 /** A carried standard: a staff from the ground with its head ahead of it. */
 function standard(
   kind: AutoMovieArchetypeScenicStandard.Kind,
+  create: IArchetypeCase["create"] = () =>
+    AutoMovieArchetypeScenicStandard.create({
+      location: { file: "src/executable/cases/textileCases.ts", line: 87, column: 5 },
+      kind,
+      ...TEXTILE_INPUTS.standard,
+    }),
 ): IArchetypeCase {
   const dimension = (id: string): IArchetypePromise.Bound => ({
     read: { type: "dimension", id },
   });
   return {
-    create: () => AutoMovieArchetypeScenicStandard.create({ location: { file: "src/executable/cases/textileCases.ts", line: 91, column: 19 },  kind, ...TEXTILE_INPUTS.standard }),
+    create,
     promises: [
       RESTING,
       measures("y", "length"),
@@ -184,18 +223,38 @@ function standard(
         equals: { read: { type: "size", site: "grip", of: "length" } },
         within: 1e-9,
       },
+      ...(kind === "banner"
+        ? [
+            {
+              name: "the seam runs along the head's upper edge",
+              read: {
+                type: "distance",
+                from: { parts: ["panel"], align: { y: "max" } },
+                to: { site: "seam" },
+                along: "y",
+              },
+              equals: 0,
+              within: 1e-9,
+            } as const,
+          ]
+        : []),
     ],
   };
 }
 
 /** A parade banner carried by its two poles, its face on the panel front. */
-function paradeBanner(): IArchetypeCase {
+function paradeBanner(
+  create: IArchetypeCase["create"] = () =>
+    AutoMovieArchetypeScenicParadeBanner.create({
+      location: { file: "src/executable/cases/textileCases.ts", line: 217, column: 5 },
+      ...TEXTILE_INPUTS.parade,
+    }, 1),
+): IArchetypeCase {
   const dimension = (id: string): IArchetypePromise.Bound => ({
     read: { type: "dimension", id },
   });
   return {
-    create: () =>
-      AutoMovieArchetypeScenicParadeBanner.create({ location: { file: "src/executable/cases/textileCases.ts", line: 198, column: 7 },  ...TEXTILE_INPUTS.parade }, 1),
+    create,
     promises: [
       RESTING,
       {
@@ -244,6 +303,23 @@ function paradeBanner(): IArchetypeCase {
           type: "distance",
           from: { parts: ["panel"], align: { x: "max" } },
           to: { site: "rightGrip" },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the panel is fast to the left pole along its height",
+        read: { type: "size", site: "leftSeam", of: "depth" },
+        equals: dimension("panelHeight"),
+        within: 1e-9,
+      },
+      {
+        name: "the right seam lies on the right pole",
+        read: {
+          type: "distance",
+          from: { site: "rightGrip" },
+          to: { site: "rightSeam" },
           along: "x",
         },
         equals: 0,
@@ -367,7 +443,34 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
   "textile-lace": line("lace"),
   "textile-standard-banner": standard("banner"),
   "textile-standard-roundel": standard("roundel"),
+  "textile-standard-of-an-authors-sizes": standard("banner", () => ownStandard({})),
   "textile-parade-banner": paradeBanner(),
+  "textile-parade-banner-of-an-authors-sizes": paradeBanner(() => ownParadeBanner({})),
+  ...refusalCases(ownStandard, {
+    "textile-standard-shorter-than-its-head": [
+      { length: 0.8 },
+      "Staff extending below the head.",
+    ],
+    // The head hangs half a staff's thickness below the top.
+    "textile-standard-without-a-clear-grip": [
+      { length: 0.91 },
+      "Staff extending below the head.",
+    ],
+    "textile-standard-with-a-staff-wider-than-its-head": [
+      { headSpan: 0.04 },
+      "Shaft narrower than its head.",
+    ],
+  }),
+  ...refusalCases(ownParadeBanner, {
+    "textile-parade-banner-with-poles-in-one": [
+      { width: 0.05 },
+      "The poles must be separate.",
+    ],
+    "textile-parade-banner-without-a-bare-pole": [
+      { poleHeight: 1.1 },
+      "Bare grip below the panel.",
+    ],
+  }),
   "textile-table-knife": {
     create: () => AutoMovieArchetypeTableKnife.create({ location: { file: "src/executable/cases/textileCases.ts", line: 358, column: 19 },  ...TOOL_INPUTS.knife, model: "eichenlaub" }, 1),
     promises: [

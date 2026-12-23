@@ -10,11 +10,14 @@ import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMov
 import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
 import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
+import { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
+import { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
 import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
+import { TEXTILE_INPUTS } from "./internal/TEXTILE_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
 import { publishedParts } from "./internal/publishedParts";
 
@@ -132,6 +135,29 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
       },
     ]),
   ),
+  "parade banner": {
+    create: (sheet) =>
+      AutoMovieArchetypeScenicParadeBanner.create({
+        location: { file: FILE, line: 135, column: 7 },
+        ...TEXTILE_INPUTS.parade,
+        sheet,
+      }),
+    parts: ["panel"],
+    along: "x",
+    held: ["leftSeam", "rightSeam"],
+  },
+  "standard's banner": {
+    create: (sheet) =>
+      AutoMovieArchetypeScenicStandard.create({
+        location: { file: FILE, line: 146, column: 7 },
+        ...TEXTILE_INPUTS.standard,
+        kind: "banner",
+        sheet,
+      }),
+    parts: ["panel"],
+    along: "y",
+    held: ["seam"],
+  },
   banknote: {
     create: (sheet) =>
       AutoMovieArchetypeBanknote.create({

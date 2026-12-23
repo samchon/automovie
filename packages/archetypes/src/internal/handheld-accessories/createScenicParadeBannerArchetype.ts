@@ -13,7 +13,7 @@ export function createScenicParadeBannerArchetype(
   ScenicParadeBannerAffordance,
   ScenicParadeBannerDimension
 > {
-  const { location, id, ...fixed } = params;
+  const { location, id, sheet, ...fixed } = params;
   return declareScenicParadeBanner({
     family: "scenicParadeBanner",
     units: SCENIC_PARADE_BANNER_UNITS,
@@ -27,5 +27,5 @@ export function createScenicParadeBannerArchetype(
       poleDiameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured pole diameter." },
       mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Complete two-pole banner." },
     },
-  }, { location, id });
+  }, { location, id, sheet });
 }

@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { SCENIC_STANDARD_UNITS } from "../../../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
@@ -12,8 +13,9 @@ export namespace AutoMovieArchetypeScenicStandard {
   /**
    * A carried processional standard with a banner panel or a round sign. The
    * staff starts at local ground and points up. The scene can mount a hand on
-   * `grip` along the exposed shaft and use `face` as a framing point. The panel
-   * keeps a fixed silhouette through the authored carry. The head is mounted
+   * `grip` along the exposed shaft and use `face` as a framing point. A roundel
+   * is a stiff plate. A banner hangs limp from its crossbar where the author
+   * measured its cloth, and is a stiff panel otherwise. The head is mounted
    * ahead of the staff, its back on the staff's front. `face` spans the head's
    * `headSpan` square on its front, read with model `+Y` up; on a roundel the
    * square's corners lie outside the disc, so content placed there overhangs
@@ -55,16 +57,26 @@ export namespace AutoMovieArchetypeScenicStandard {
    * - `face`: the head's front at its centre, ahead of the staff, a surface whose
    *   `+Y` points out along `+Z`, read with model `+Y` up. It spans the
    *   `headSpan` square, so on a roundel its corners lie outside the disc.
+   * - `seam`: a banner's upper edge on its crossbar, as wide as the head.
    */
-  export type Affordance = "grip" | "face";
+  export type Affordance = "grip" | "face" | "seam";
 
-  /** The overall shaft height, diameter, head width, head depth and model mass. */
-  export type Dimension =
+  /**
+   * The dimensions the author states: the overall shaft height, diameter, head
+   * width, head depth and model mass.
+   */
+  export type StatedDimension =
     | "length"
     | "shaftDiameter"
     | "headSpan"
     | "faceDepth"
     | "mass";
+
+  /**
+   * Every dimension; `headEnd`, the head's lower edge below the staff's top, is
+   * found by the compiler.
+   */
+  export type Dimension = StatedDimension | "headEnd";
 
   /** Each dimension uses metres or kilograms. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -74,12 +86,28 @@ export namespace AutoMovieArchetypeScenicStandard {
   export const BANDS = {} as const;
 
   /** One built standard. */
-  export interface IParams extends Record<Dimension, number> {
+  export type IParams = IBannerParams | IRoundelParams;
+
+  /** What every standard states. */
+  export interface IStandardParams extends Record<StatedDimension, number> {
     location: IAutoMovieCompilerLocation;
-    /** The principal outline. */
-    kind: Kind;
 
     /** Scene-unique id. */
     id?: string;
+  }
+
+  /** A standard with a banner. */
+  export interface IBannerParams extends IStandardParams {
+    /** The principal outline. */
+    kind: "banner";
+
+    /** What was measured of the banner's cloth; absent, the panel is stiff. */
+    sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+  }
+
+  /** A standard with a round sign. */
+  export interface IRoundelParams extends IStandardParams {
+    /** The principal outline. */
+    kind: "roundel";
   }
 }
