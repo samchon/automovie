@@ -21,9 +21,11 @@ for (const [name, family] of Object.entries(listArchetypeFamilies())) {
 /**
  * A kind's own dimensions that take their band from the read model instead of
  * the kind's `BANDS`: a walker's height is its model's handle height range, and
- * a tube's length is the range of its chosen model.
+ * a tube's length is the range of its chosen model. A longbow takes an author's
+ * brace height, which has no band, in place of its share of the length.
  */
 const MODEL_BANDED: Readonly<Record<string, readonly string[]>> = {
+  "AutoMovieArchetypeBow/longbow": ["brace"],
   "AutoMovieArchetypeCareItem/tube": ["length"],
   "AutoMovieArchetypeMobilityAid/walker": ["height"],
 };
