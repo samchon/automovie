@@ -31,6 +31,7 @@ import { kayakCases } from "./kayakCases";
 import { keyboardCases } from "./keyboardCases";
 import { instrumentCases } from "./instrumentCases";
 import { scenicContainerCases } from "./scenicContainerCases";
+import { vesselCases } from "./vesselCases";
 import { scenicShipCases } from "./scenicShipCases";
 import { tackCases } from "./tackCases";
 import { boatSeatCases } from "./boatSeatCases";
@@ -183,6 +184,7 @@ export function listArchetypeCases(): Readonly<Record<string, IArchetypeCase>> {
     handholdCases,
     domesticAnimalCases,
     scenicContainerCases,
+    vesselCases,
     scenicShipCases,
     tablewareCases,
     householdCases,

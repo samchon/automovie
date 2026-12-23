@@ -35,9 +35,9 @@ export namespace AutoMovieArchetypeVase {
   /** Upward `rim` and floor `inside`, plus a lateral mid-body `body` grasp. */
   export type Affordance = "body" | "inside" | "rim";
 
-  /** Optional scene ID and width, height or mass admitted by the vase bands. */
-  export type IParams = Pick<
-    AutoMovieArchetypeVessel.IParams,
-    "location" | "id" | "diameter" | "height" | "mass"
+  /** Optional scene ID, outside sizes, mass and build. */
+  export type IParams = Omit<
+    AutoMovieArchetypeVessel.IKindParams<"vase">,
+    "kind" | "model" | "lid"
   >;
 }

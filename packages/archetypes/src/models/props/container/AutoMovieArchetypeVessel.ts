@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { VESSEL_BANDS } from "../../../internal/container-geometry/VESSEL_BANDS";
+import { VESSEL_BUILDS } from "../../../internal/container-geometry/VESSEL_BUILDS";
 import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLORS";
 import { VESSEL_GRIP } from "../../../internal/container-geometry/VESSEL_GRIP";
 import { VESSEL_HANDLE } from "../../../internal/container-geometry/VESSEL_HANDLE";
@@ -119,13 +120,13 @@ export namespace AutoMovieArchetypeVessel {
     "vase",
   ];
 
-  /** Authored thickness of the wall and floor, metres. */
+  /** Authored thickness of the wall and floor where a build states none, metres. */
   export const WALL: number = VESSEL_WALL;
 
-  /** Authored diameter of the cooking-pot handle rods, 0.025 metres. */
+  /** Authored diameter of a cooking pot's rods where a build states none, metres. */
   export const GRIP: number = VESSEL_GRIP;
 
-  /** The saucepan handle's 0.18 metre exposed length beyond the body. */
+  /** Authored length of a saucepan's handle where a build states none, metres. */
   export const HANDLE: number = VESSEL_HANDLE;
 
   /** Fixed sRGB body colours indexed by the saved vessel kind. */
@@ -135,7 +136,9 @@ export namespace AutoMovieArchetypeVessel {
   /**
    * The `rim` opening and physically supported `inside` floor. Bowls, ashtrays
    * and vases add `body`. A saucepan uses `handle`, and a stockpot uses
-   * `leftHandle` at `+X` and `rightHandle` at `-X`.
+   * `leftHandle` at `+X` and `rightHandle` at `-X`. A pot's lid is held by the
+   * knob `lid` and raised by `lift`. `rest-0` on are the notches of an ashtray's
+   * rim, the first between `+X` and `+Z`.
    */
   export type Affordance =
     | "rim"
@@ -143,7 +146,94 @@ export namespace AutoMovieArchetypeVessel {
     | "body"
     | "handle"
     | "leftHandle"
-    | "rightHandle";
+    | "rightHandle"
+    | "lid"
+    | "lift"
+    | `rest-${number}`;
+
+  /** The wall and floor every vessel has. */
+  export interface IWellBuild {
+    /** Thickness of the wall, metres. */
+    wall: number;
+
+    /** Thickness of the floor, metres. */
+    floor: number;
+
+    /** The floor's diameter as a share of the rim's. */
+    foot: number;
+  }
+
+  /** The notches a cigarette lies in. */
+  export interface INotches {
+    /** How many, evenly round the rim. Four keep its whole width both ways. */
+    count: number;
+
+    /** How much of the rim each takes, degrees. */
+    turn: number;
+
+    /** Their depth as a share of the wall's height. */
+    depth: number;
+  }
+
+  /** An ashtray's well and notches. */
+  export interface IAshtrayBuild extends IWellBuild {
+    notches: INotches;
+  }
+
+  /** A pot's lid, metres. */
+  export interface ILidBuild {
+    /** Thickness of its plate and of its lip. */
+    plate: number;
+
+    /** How deep the lip hangs inside the wall. */
+    lip: number;
+
+    /** The room between lip and wall. */
+    slack: number;
+
+    /** The knob: its width and height, and the stem it stands on. */
+    knob: { diameter: number; height: number; stem: number };
+
+    /** How high the lid lifts. */
+    lift: number;
+  }
+
+  /** A saucepan's well, handle and lid, metres. */
+  export interface ISaucepanBuild extends IWellBuild {
+    /** Diameter of the handle, which hangs as far below the rim. */
+    grip: number;
+
+    /** Its length beyond the wall. */
+    handle: number;
+
+    lid: ILidBuild;
+  }
+
+  /** A stockpot's well, side handles and lid, metres. */
+  export interface IStockpotBuild extends IWellBuild {
+    /** Diameter of the bars, which hang as far below the rim. */
+    grip: number;
+
+    /** Length of each bar. */
+    bar: number;
+
+    /** Distance of a bar from the wall. */
+    stand: number;
+
+    lid: ILidBuild;
+  }
+
+  /** The build of each kind. */
+  export interface IBuilds {
+    bowl: IWellBuild;
+    ashtray: IAshtrayBuild;
+    saucepan: ISaucepanBuild;
+    stockpot: IStockpotBuild;
+    vase: IWellBuild;
+  }
+
+  /** The builds of vessels whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = VESSEL_BUILDS;
 
   /** Outside rim span and rim height in metres. Empty model mass uses kilograms. */
   export type Dimension = "diameter" | "height" | "mass";
@@ -172,6 +262,20 @@ export namespace AutoMovieArchetypeVessel {
 
     /** The catalogue model of a bowl or an ashtray; other kinds ignore it. */
     model?: IKindModels[K];
+
+    /**
+     * Whose sizes these are. `published` takes the catalogue model or the bands.
+     * A `specimen` states its own diameter, height and mass.
+     *
+     * @default "published"
+     */
+    sizes?: "published" | "specimen";
+
+    /** What the vessel is made to, over {@link BUILDS}. */
+    build?: Partial<IBuilds[K]>;
+
+    /** Closes a saucepan or a stockpot with its lid. Absent, it is open. */
+    lid?: K extends "saucepan" | "stockpot" ? true : never;
 
     /** Scene object ID, defaulting to the kind. */
     id?: string;

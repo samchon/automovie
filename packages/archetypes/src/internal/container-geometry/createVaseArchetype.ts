@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
+import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { declareVesselWell } from "./declareVesselWell";
 import { drawVessel } from "./drawVessel";
@@ -13,7 +14,10 @@ export function createVaseArchetype(
   AutoMovieArchetypeVase.Affordance,
   AutoMovieArchetypeVase.Dimension
 > {
-  const well = declareVesselWell(VESSEL_COLORS.vase, 1);
+  const well = declareVesselWell(VESSEL_COLORS.vase, {
+    ...VESSEL_BUILDS.vase,
+    ...params.build,
+  });
   return {
     type: "model",
     location: params.location,

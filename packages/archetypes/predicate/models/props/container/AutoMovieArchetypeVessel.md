@@ -8,9 +8,9 @@ Bowl, ashtray, saucepan, stockpot and vase are saved under one family. Three pro
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-It passes the recipe to the producer of its kind and returns that producer's declaration.
+It passes the recipe, its sizes, build and lid with it, to the producer of its kind and returns that producer's declaration.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
@@ -34,7 +34,7 @@ Choosing the catalogue row is left to the bowl's draw. The entry is a name for i
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The vessel test builds the bowl from a location alone in its own family and compares it with the saved bowl.
+The producer test calls this entry with a location alone and compares the bowl with its family's. It has not run yet.
 
 - satisfied: false
 
@@ -42,9 +42,9 @@ The vessel test builds the bowl from a location alone in its own family and comp
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This leads to the glass ashtray, a separate family of the household props, whose well has no notch for a cigarette.
+This leads to the glass ashtray, a separate family of the household props, whose rim is notched for cigarettes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -54,7 +54,7 @@ Glass thickness and diameter are the ashtray's concern. The getter reads neither
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The ashtray's own family and the saved ashtray meet in the vessel test with equal models from equal seeds.
+The producer test calls this entry and finds the ashtray of its own family from equal seeds. It has not run yet.
 
 - satisfied: false
 
@@ -68,13 +68,13 @@ The cooking pot's function serves for the saucepan and its one long handle. The 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The 18 cm rod is a constant of the cooking pot's family and is not repeated here.
+The rod's length is an input of the cooking pot's build and is not repeated here.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-A tableware case holds the pan at that distance. The vessel test checks the family against the recipe for this kind.
+The producer test calls this entry for the pan and compares it with its family's. It has not run yet.
 
 - satisfied: false
 
@@ -82,9 +82,9 @@ A tableware case holds the pan at that distance. The vessel test checks the fami
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A two-handled stockpot is reached by this key through the function that the saucepan shares. It has no lid.
+A two-handled stockpot is reached by this key through the function that the saucepan shares. Either takes its lid when the author asks for it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
@@ -94,7 +94,7 @@ No handle is mirrored and no mass is spread in the table. It returns the functio
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The vessel test covers the stockpot in its comparison, and a tableware case mirrors its two grips.
+The producer test calls this entry for the stockpot and compares it with its family's. It has not run yet.
 
 - satisfied: false
 
@@ -114,6 +114,6 @@ The rim's diameter and the mass go from the author to the vase's family with not
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-With the same diameter and mass, the vase's family and the saved recipe give one model in the vessel test.
+The producer test calls this entry with a diameter and a mass and finds the vase of its own family. It has not run yet.
 
 - satisfied: false

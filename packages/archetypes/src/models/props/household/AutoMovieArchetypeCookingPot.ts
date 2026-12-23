@@ -3,17 +3,17 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createCookingPotArchetype } from "../../../internal/container-geometry/createCookingPotArchetype";
 import { type AutoMovieArchetypeVessel } from "../container/AutoMovieArchetypeVessel";
 
-/** Constructs an open steel saucepan or stockpot with usable handles. */
+/** Constructs a steel saucepan or stockpot, open or lidded, with its handles. */
 export namespace AutoMovieArchetypeCookingPot {
   /**
-   * Build a floor-supported steel cooking vessel with an open top.
+   * Build a floor-supported steel cooking vessel, open unless `lid` closes it.
    *
-   * The saucepan's 0.18 metre grip extends along `+X`. Stockpot grips run along
+   * The saucepan's grip extends along `+X`. Stockpot grips run along
    * Z on opposite X sides and have two attachments to the wall. Both forms
    * expose an upward rim and supported inner floor.
    *
-   * @param params Required saucepan or stockpot kind, optional scene ID and
-   *   dimensions in its bands. The ID defaults to the kind.
+   * @param params Required saucepan or stockpot kind, its mass, and optional
+   *   scene ID, sizes, build and lid. The ID defaults to the kind.
    * @param seed Numeric seed for an omitted mass. Without it an omitted mass
    *   is refused.
    * @returns The admitted model or independent authored input findings.
@@ -44,26 +44,21 @@ export namespace AutoMovieArchetypeCookingPot {
 
   /**
    * Opening `rim` and floor `inside`, plus one `handle` or opposed `leftHandle`
-   * and `rightHandle`.
+   * and `rightHandle`. A `lid` adds the knob `lid` and its rise `lift`.
    */
   export type Affordance =
     | "handle"
     | "inside"
     | "leftHandle"
     | "rightHandle"
-    | "rim";
+    | "rim"
+    | "lid"
+    | "lift";
 
-  /**
-   * Required cooking-pot kind, optional scene ID and measurements in that
-   * form's bands.
-   */
-  export interface IParams extends Pick<
-    AutoMovieArchetypeVessel.IParams,
-    "location" | "id" | "diameter" | "height" | "mass"
-  > {
-    /** Selects `saucepan` for a long handle or `stockpot` for side handles. */
-    kind: Kind;
-  }
+  /** A pot by its kind: `saucepan` or `stockpot`, its sizes, build and lid. */
+  export type IParams =
+    | AutoMovieArchetypeVessel.IKindParams<"saucepan">
+    | AutoMovieArchetypeVessel.IKindParams<"stockpot">;
 
   /** The two cooking-pot shapes in saucepan then stockpot order. */
   export const KINDS: readonly Kind[] = ["saucepan", "stockpot"];
