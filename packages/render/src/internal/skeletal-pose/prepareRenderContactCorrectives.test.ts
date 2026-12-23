@@ -169,6 +169,30 @@ function compare(
   return normals;
 }
 
+/** The joints must turn the drawn rest normals into Three's shading of the posed surface. */
+function judgeShading(
+  model: IAutoMovieModel,
+  pose: IAutoMoviePose,
+  posed: ArrayLike<number>,
+  normals: ArrayLike<number>,
+): void {
+  const mesh: IAutoMovieMesh = meshOf(model);
+  const rig = prepareRenderRig({ skeleton: model.skeleton! });
+  const turns: Float64Array = AutoMovieGeometrySkinning.prepareSkinJacobians(
+    mesh,
+    readRenderRig(rig, { pose: poseOf(model, 0) }).bones,
+  )(readRenderRig(rig, { pose }).bones, MOVED, new Float64Array(9 * MOVED.length));
+  const whole: ArrayLike<number> = shade(mesh, posed);
+  MOVED.forEach((v: number, i: number): void => {
+    const drawn: THREE.Vector3 = new THREE.Vector3()
+      .fromArray(normals, 3 * v)
+      .applyMatrix3(new THREE.Matrix3().fromArray(turns, 9 * i).transpose())
+      .normalize();
+    const gap: number = drawn.distanceTo(new THREE.Vector3().fromArray(whole, 3 * v));
+    assert.ok(gap < 1e-5, `normal of vertex ${v} is ${gap} off`);
+  });
+}
+
 /** Three's own shading of a whole surface. */
 function shade(mesh: IAutoMovieMesh, positions: ArrayLike<number>): ArrayLike<number> {
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
@@ -189,6 +213,8 @@ describe("prepareCorrectedRestSurface", (): void => {
   const mesh: IAutoMovieMesh = meshOf(createSkinnedTubeModel());
   const count: number = mesh.positions.length / 3;
   const moved: number[] = [40, 41, 90];
+  const keep = (): void => undefined;
+  const untouched = (): void => assert.fail("The rest shape has normals of its own.");
   function offsetsOf(scale: number): Float64Array {
     const offsets: Float64Array = new Float64Array(3 * count);
     for (const v of moved)
@@ -197,30 +223,33 @@ describe("prepareCorrectedRestSurface", (): void => {
     return offsets;
   }
 
-  test("shades a moved surface as Three shades the whole of it", (): void => {
+  test("moves the listed vertices and takes their normals from the caller", (): void => {
     const normals: ArrayLike<number> = shade(mesh, mesh.positions);
     const surface: ICorrectedRestSurface = prepareCorrectedRestSurface(
       moved,
       mesh.indices,
       count,
     )(mesh.positions, normals);
-    for (const scale of [0.05, -0.02]) {
-      const offsets: Float64Array = offsetsOf(scale);
-      surface.move(offsets);
-      assert.deepEqual(
-        Array.from(surface.positions),
-        mesh.positions.map((x: number, i: number): number => x + offsets[i]!),
-      );
-      const whole: ArrayLike<number> = shade(mesh, surface.positions);
-      surface.normals.forEach((x: number, i: number): void => {
-        assert.ok(Math.abs(x - whole[i]!) < 1e-12, `component ${i}`);
-      });
-    }
-    // Only the faces around a moved vertex shade anew.
+    const offsets: Float64Array = offsetsOf(0.05);
+    surface.move(offsets, (out: Float64Array): void => {
+      // The normals of the last pose are gone when the next ones are written.
+      assert.deepEqual(Array.from(out), Array.from(normals));
+      out[3 * moved[0]!] = 2;
+    });
+    assert.deepEqual(
+      Array.from(surface.positions),
+      mesh.positions.map((x: number, i: number): number => x + offsets[i]!),
+    );
+    assert.equal(surface.normals[3 * moved[0]!], 2);
+    // A face with a moved corner turns, so its other corners are listed too.
     const listed: Set<number> = new Set(surface.vertices);
-    assert.ok(moved.every((v: number): boolean => listed.has(v)));
+    for (let t: number = 0; t < mesh.indices!.length; t += 3) {
+      const face: number[] = mesh.indices!.slice(t, t + 3);
+      if (face.some((v: number): boolean => moved.includes(v)))
+        assert.ok(face.every((v: number): boolean => listed.has(v)));
+    }
     assert.ok(listed.size < count / 4);
-    surface.move(null);
+    surface.move(null, untouched);
     assert.deepEqual(Array.from(surface.positions), Array.from(mesh.positions));
     assert.deepEqual(Array.from(surface.normals), Array.from(normals));
   });
@@ -231,14 +260,14 @@ describe("prepareCorrectedRestSurface", (): void => {
       mesh.indices,
       count,
     )(mesh.positions, mesh.normals!);
-    surface.move(offsetsOf(0.05));
+    surface.move(offsetsOf(0.05), keep);
     const wide: number[] = mesh.positions.map(
       (x: number, i: number): number => (i % 3 === 1 ? x : 1.5 * x),
     );
     surface.reset(wide, mesh.normals!);
     assert.deepEqual(Array.from(surface.positions), wide);
     const offsets: Float64Array = offsetsOf(0.01);
-    surface.move(offsets);
+    surface.move(offsets, keep);
     assert.deepEqual(
       Array.from(surface.positions),
       wide.map((x: number, i: number): number => x + offsets[i]!),
@@ -281,6 +310,7 @@ describe("a drawn skin with a corrective network", (): void => {
             );
           } else {
             assert.ok(reach > 0.005, `the network moves ${reach} m`);
+            judgeShading(model, pose, expected, normals);
             assert.ok(
               MOVED.some(
                 (v: number): boolean =>

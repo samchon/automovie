@@ -25,6 +25,7 @@ import { prepareSkinContact as prepareSkinContactOwner } from "../internal/skinn
 import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
 import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/prepareSkinMesh";
 import { prepareSkinMeshInto as prepareSkinMeshIntoOwner } from "../internal/skinning/prepareSkinMeshInto";
+import { prepareSkinNormals as prepareSkinNormalsOwner } from "../internal/skinning/prepareSkinNormals";
 import { prepareSkinOffsets as prepareSkinOffsetsOwner } from "../internal/skinning/prepareSkinOffsets";
 import { resolveSkinRollHelperRotation as resolveSkinRollHelperRotationOwner } from "../internal/skinning/resolveSkinRollHelperRotation";
 
@@ -108,6 +109,35 @@ export namespace AutoMovieGeometrySkinning {
     helperPoses?: readonly IAutoMovieHelperPose[],
   ) => Float64Array {
     return prepareSkinOffsetsOwner(mesh, rest, helpers);
+  }
+
+  /**
+   * Prepare the rest normals of a corrected skin for a draw that blends the
+   * joints itself. A normal of the displaced rest shape is wrong at a deep bend,
+   * where that shape folds over itself. These are the normals of the posed
+   * surface, carried back through each vertex's blend, so the draw's own turn
+   * restores them.
+   *
+   * @param mesh A skinned mesh in its rest shape.
+   * @param vertices The vertices to shade.
+   * @param rest The skeleton's rest bones.
+   * @param helpers The skeleton's helpers.
+   * @returns The evaluator. `offsets` are what `prepareSkinOffsets` gives for the
+   *   same pose. It writes unit normals into `out`, `[x, y, z, ...]` by source
+   *   vertex, and leaves every other vertex alone.
+   */
+  export function prepareSkinNormals(
+    mesh: IAutoMovieMesh,
+    vertices: Int32Array,
+    rest: readonly IAutoMovieResolvedBone[],
+    helpers?: readonly IAutoMovieHelperBone[],
+  ): (
+    posed: readonly IAutoMovieResolvedBone[],
+    offsets: Float64Array,
+    out: Float64Array,
+    helperPoses?: readonly IAutoMovieHelperPose[],
+  ) => void {
+    return prepareSkinNormalsOwner(mesh, vertices, rest, helpers);
   }
 
   /**

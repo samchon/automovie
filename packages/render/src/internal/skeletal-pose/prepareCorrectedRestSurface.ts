@@ -5,10 +5,9 @@ import type { ICorrectedRestSurface } from "./ICorrectedRestSurface";
  *
  * NVIDIA SOMA-X (01ab5b5, Apache-2.0), `soma/body/soma.py`, `SOMALayer.pose`,
  * adds the network's displacements to the rest shape before it blends the
- * joints. The draw shades the moved shape by the law it shades every rest
- * shape with, Three r187 `BufferGeometry.computeVertexNormals`: each face adds
- * its cross product to its three corners, whose sums are then normalized. Only
- * the faces around a moved vertex are added again.
+ * joints. The shader turns the normals with the joints, so the caller supplies
+ * rest normals that arrive as those of the posed surface
+ * (`AutoMovieGeometrySkinning.prepareSkinNormals`).
  *
  * @param moved The vertices the network can move, increasing.
  * @param indices The mesh's triangles, or null for consecutive vertices.
@@ -49,24 +48,7 @@ export function prepareCorrectedRestSurface(
   const vertices: Int32Array = new Int32Array(activeCount);
   for (let v: number = 0, at: number = 0; v < vertexCount; ++v)
     if (state[v] !== 0) vertices[at++] = v;
-  let faces: number = 0;
-  for (let t: number = 0; t < corners.length; t += 3)
-    if (touches(t)) faces += 3;
-  const triangles: Int32Array = new Int32Array(faces);
-  for (let t: number = 0, at: number = 0; t < corners.length; t += 3) {
-    if (!touches(t)) continue;
-    for (let k: number = 0; k < 3; ++k) triangles[at++] = 3 * corners[t + k]!;
-  }
   return bind;
-
-  /** Whether a face adds to the normal of a vertex that shades anew. */
-  function touches(t: number): boolean {
-    return (
-      state[corners[t]!] !== 0 ||
-      state[corners[t + 1]!] !== 0 ||
-      state[corners[t + 2]!] !== 0
-    );
-  }
 
   function bind(
     restPositions: ArrayLike<number>,
@@ -88,59 +70,20 @@ export function prepareCorrectedRestSurface(
       normals.set(nextNormals);
     }
 
-    function move(offsets: Float64Array | null): void {
+    function move(
+      offsets: Float64Array | null,
+      shade: (normals: Float64Array) => void,
+    ): void {
       for (let i: number = 0; i < moved.length; ++i) {
         const at: number = 3 * moved[i]!;
         for (let k: number = at; k < at + 3; ++k)
           positions[k] = rest[k]! + (offsets?.[k] ?? 0);
       }
-      if (offsets === null) {
-        for (let i: number = 0; i < vertices.length; ++i) {
-          const at: number = 3 * vertices[i]!;
-          for (let k: number = at; k < at + 3; ++k) normals[k] = restShading[k]!;
-        }
-        return;
-      }
       for (let i: number = 0; i < vertices.length; ++i) {
         const at: number = 3 * vertices[i]!;
-        normals[at] = 0;
-        normals[at + 1] = 0;
-        normals[at + 2] = 0;
+        for (let k: number = at; k < at + 3; ++k) normals[k] = restShading[k]!;
       }
-      // Faces reach one ring past `vertices`. Those corners keep their own.
-      for (let t: number = 0; t < triangles.length; t += 3) {
-        const a: number = triangles[t]!;
-        const b: number = triangles[t + 1]!;
-        const c: number = triangles[t + 2]!;
-        const ax: number = positions[a]!;
-        const ay: number = positions[a + 1]!;
-        const az: number = positions[a + 2]!;
-        const bx: number = positions[b]! - ax;
-        const by: number = positions[b + 1]! - ay;
-        const bz: number = positions[b + 2]! - az;
-        const cx: number = positions[c]! - ax;
-        const cy: number = positions[c + 1]! - ay;
-        const cz: number = positions[c + 2]! - az;
-        const x: number = by * cz - bz * cy;
-        const y: number = bz * cx - bx * cz;
-        const z: number = bx * cy - by * cx;
-        for (let k: number = t; k < t + 3; ++k) {
-          const at: number = triangles[k]!;
-          if (state[at / 3] === 0) continue;
-          normals[at] = normals[at]! + x;
-          normals[at + 1] = normals[at + 1]! + y;
-          normals[at + 2] = normals[at + 2]! + z;
-        }
-      }
-      for (let i: number = 0; i < vertices.length; ++i) {
-        const at: number = 3 * vertices[i]!;
-        const x: number = normals[at]!;
-        const y: number = normals[at + 1]!;
-        const z: number = normals[at + 2]!;
-        const length: number = Math.sqrt(x * x + y * y + z * z);
-        for (let k: number = at; k < at + 3; ++k)
-          normals[k] = length > 0 ? normals[k]! / length : restShading[k]!;
-      }
+      if (offsets !== null) shade(normals);
     }
   }
 }

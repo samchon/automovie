@@ -417,6 +417,9 @@ export function prepareRenderContact(
     let correct:
       | ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets>
       | undefined;
+    let light:
+      | ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinNormals>
+      | undefined;
     let corrected: ICorrectedRestSurface | undefined;
     let displaced: boolean = false;
     /** Where `miss` sums a surface's distance from a line, zeros between calls. */
@@ -542,7 +545,15 @@ export function prepareRenderContact(
       const offsets: Float64Array | null = resting
         ? null
         : (known ?? correct(resolved, helpers));
-      corrected.move(offsets);
+      corrected.move(offsets, (out: Float64Array): void => {
+        light ??= AutoMovieGeometrySkinning.prepareSkinNormals(
+          { ...contactSource, positions: restPositions as number[] },
+          corrected!.vertices,
+          currentRest,
+          currentSkeleton.helpers,
+        );
+        light(resolved, offsets!, out, helpers);
+      });
       displaced = !resting;
       if (previous.length !== 0) {
         write(previous, "position", corrected.positions);
@@ -1086,6 +1097,7 @@ export function prepareRenderContact(
         shaded = undefined;
         corrected?.reset(restPositions, restNormals ?? readDrawnNormals());
         correct = undefined;
+        light = undefined;
         displaced = false;
         positionsEdited = true;
         dirtyRegionBounds = true;
@@ -1111,6 +1123,7 @@ export function prepareRenderContact(
       if (patch.skeleton !== undefined) {
         currentSkeleton = patch.skeleton;
         correct = undefined;
+        light = undefined;
         dirtyRest = true;
         dirtyRegionBounds = true;
         dirtyProjector = true;
