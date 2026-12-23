@@ -42,7 +42,7 @@ import { refineRecoveryCameraMapFeasible } from "./refineRecoveryCameraMapFeasib
  * unknowns, and the rank of its design refuses what they leave unseen.
  *
  * @param freedoms What of each camera is unknown. Without them the first camera
- *   is the frame of the map and the second keeps the unit distance from it.
+ *   is the frame of the map and the second keeps its distance from it.
  */
 export function refineRecoveryCameraMap(
   initialPoses: readonly IAutoMovieRecoveryMapPose[],
@@ -78,7 +78,7 @@ export function refineRecoveryCameraMap(
       "exhausted",
       "camera-map: the landmarks exceed the track budget",
     );
-  // A unit distance is measured from the origin, so a camera must stand there.
+  // The kept distance is measured from the origin, so a camera must stand there.
   if (
     layout.some((block: IRecoveryMapCameraBlock): boolean => block.freedom === "direction") &&
     !layout.some(

@@ -1,5 +1,7 @@
-import { AutoMovieGeometryConstruction, AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import { AutoMovieGeometryConstruction, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieSingularDecomposition } from "@automovie/interface";
+
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 
 /**
  * Find every essential matrix that five pairs of viewing rays allow.
@@ -27,11 +29,7 @@ export function solveRecoveryFivePointEssential(
   const rows: number[][] = first.map((a: Readonly<AutoMovieVector3Tuple>, i: number): number[] =>
     second[i]!.flatMap((b: number): number[] => a.map((value: number): number => b * value)),
   );
-  const factors: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(rows, {
-    maxEntries: 81,
-    maxSweeps,
-    orthogonalityTolerance: 1e-12,
-  });
+  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(rows, maxSweeps);
   if (factors.numericalRank !== 5) return [];
   const basis: readonly (readonly number[])[] = factors.rightColumns.slice(5, 9);
   const equations: number[][] = createEssentialEquations(basis);

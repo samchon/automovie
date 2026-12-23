@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMath,
   AutoMovieGeometryMatrix3,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -10,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
@@ -40,10 +40,7 @@ export function calibrateRecoveryEpipolarMatrix(
     AutoMovieGeometryMatrix3.multiply(fundamental, first.matrix),
   );
   const factors: IAutoMovieSingularDecomposition =
-    AutoMovieGeometryMath.decomposeSingularMatrix(
-      [raw.slice(0, 3), raw.slice(3, 6), raw.slice(6, 9)],
-      { maxEntries: 9, maxSweeps, orthogonalityTolerance: 1e-12 },
-    );
+    decomposeRecoveryMatrix([raw.slice(0, 3), raw.slice(3, 6), raw.slice(6, 9)], maxSweeps);
   const largest: number = factors.singularValues[0]!;
   const ratio: number = factors.singularValues[1]! / largest;
   if (largest === 0 || ratio <= factors.relativeNullCutoff)

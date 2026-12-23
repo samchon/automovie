@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapElimination,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
@@ -89,11 +89,7 @@ export function prepareRecoveryMapJointBlocks(
       pointRows[r] = [pr[0]! / s0, pr[1]! / s1, pr[2]! / s2];
     }
     const factors: IAutoMovieSingularDecomposition =
-      AutoMovieGeometryMath.decomposeSingularMatrix(pointRows, {
-        maxEntries: budget.maxLinearEntries,
-        maxSweeps: budget.maxSingularSweeps,
-        orthogonalityTolerance: 1e-12,
-      });
+      decomposeRecoveryMatrix(pointRows, budget.maxSingularSweeps);
     const ratio: number =
       factors.singularValues[2]! / factors.singularValues[0]!;
     if (ratio < minimumRatio)

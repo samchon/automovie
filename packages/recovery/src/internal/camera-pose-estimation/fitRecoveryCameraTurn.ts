@@ -22,5 +22,5 @@ export function fitRecoveryCameraTurn(
       for (let column: number = 0; column < 3; column++)
         sum[3 * row + column] = sum[3 * row + column]! + second[at]![row]! * ray[column]!;
   });
-  return turnRecoveryMatrix(sum, { maxEntries: 9, maxSweeps, orthogonalityTolerance: 1e-12 });
+  return turnRecoveryMatrix(sum, maxSweeps);
 }

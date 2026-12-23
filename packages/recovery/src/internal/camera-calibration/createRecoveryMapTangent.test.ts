@@ -5,7 +5,14 @@ import { createRecoveryMapTangent } from "./createRecoveryMapTangent";
 describe("createRecoveryMapTangent", (): void => {
   test("takes tangent directions orthogonal to a unit seed", (): void => {
     assert.deepEqual(createRecoveryMapTangent([1, 0, 0]), [[0, 1, 0], [0, 0, 1]]);
-    assert.throws(() => createRecoveryMapTangent([2, 0, 0]), /unit seed translation/u);
+  });
+
+  test("reads a direction of any length and refuses only the zero vector", (): void => {
+    assert.deepEqual(createRecoveryMapTangent([2, 0, 0]), createRecoveryMapTangent([1, 0, 0]));
+    // A unit vector that was saved with six digits.
+    const saved: [number, number, number][] = createRecoveryMapTangent([0.267261, 0.534522, 0.801784]);
+    for (const row of saved) assert.ok(Math.abs(Math.hypot(...row) - 1) <= 1e-15, "unit directions");
+    assert.throws(() => createRecoveryMapTangent([0, 0, 0]), { termination: "singular" });
   });
 
   test("builds an oriented tangent basis for a unit translation", (): void => {
@@ -27,6 +34,5 @@ describe("createRecoveryMapTangent", (): void => {
       [dot(a, b), 0],
     ] as const)
       assert.ok(Math.abs(value - expected) <= 1e-15, "an orthonormal tangent basis");
-    assert.throws(() => createRecoveryMapTangent([0, 0, 2]), /unit seed translation/u);
   });
 });

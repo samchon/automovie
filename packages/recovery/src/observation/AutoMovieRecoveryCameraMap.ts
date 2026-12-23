@@ -407,10 +407,10 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Build the pixel epipolar matrix and five local derivatives from a near-unit
-   * two-view translation. Rotation acts on the left in radians. The returned
-   * tangent basis gives the two dimensionless translation increments.
-   * Unresolved or nonunit gauge throws.
+   * Build the pixel epipolar matrix and five local derivatives from the
+   * direction of a two-view translation. Rotation acts on the left in radians.
+   * The returned tangent basis gives the two dimensionless translation
+   * increments. A zero translation throws.
    */
   export function createPoseModel(
     pose: IRecoveryPoseModelPose,
@@ -1166,9 +1166,9 @@ export namespace AutoMovieRecoveryCameraMap {
 
   /**
    * Apply a left rotation in radians and two translation coefficients in the
-   * supplied seed tangent basis. Normalize the changed translation to the
-   * current radius and return an owned pose. A collapsed direction or
-   * unresolved seed chart throws.
+   * supplied seed tangent basis. Bring the changed translation back to its
+   * length and return an owned pose. A zero translation or a collapsed
+   * direction throws.
    */
   export function stepMapSeedPose(
     pose: IAutoMovieRecoveryMapPose,
@@ -1236,10 +1236,9 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Create two coordinate directions tangent to a near-unit seed translation.
-   * The first is the projection of the least-aligned axis, and the second
-   * completes its orientation. A translation outside the admitted near-unit
-   * gauge throws.
+   * Create two unit directions across a translation of any nonzero length. The
+   * first is the projection of the least-aligned axis, and the second completes
+   * its orientation. A zero translation throws.
    */
   export function createMapTangent(
     t: readonly [number, number, number],

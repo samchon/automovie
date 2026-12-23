@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   IAutoMovieRecoveryError,
@@ -12,6 +11,7 @@ import type {
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { chooseRecoverySqpTightening } from "./chooseRecoverySqpTightening";
 import { mixRecoveryFeasibleSqpStep } from "./mixRecoveryFeasibleSqpStep";
@@ -198,11 +198,7 @@ export function createRecoveryFeasibleSqpArc(
       right.push(value);
     }
     try {
-      factor = AutoMovieGeometryMath.decomposeSingularMatrix(transpose, {
-        maxEntries: options.maxEntries,
-        maxSweeps: options.maxSweeps,
-        orthogonalityTolerance: 1e-12,
-      });
+      factor = decomposeRecoveryMatrix(transpose, options.maxSweeps);
     } catch (error: unknown) {
       if (readRecoverySolverRefusal(error) === null) throw error;
       return fail("working-factor-unresolved");

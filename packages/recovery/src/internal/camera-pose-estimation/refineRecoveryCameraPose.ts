@@ -57,9 +57,11 @@ export function refineRecoveryCameraPose(
     }
     return { model, cost };
   }
+  // Two views fix the direction of the translation alone, so its length is one.
+  const length: number = Math.hypot(...initial.translation);
   const pose: IPose = {
     rotation: initial.rotation.slice(),
-    translation: [...initial.translation],
+    translation: [initial.translation[0] / length, initial.translation[1] / length, initial.translation[2] / length],
   };
   const measured: IEvaluation | null = evaluate(pose);
   if (measured === null)

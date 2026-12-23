@@ -6,6 +6,13 @@ import type {
 /**
  * Choose strict inward margin for selected affine constraints against the
  * mixed step's physical objective descent.
+ *
+ * The margin is at most a power of the step length. For the corrected step to
+ * keep the fast local convergence, Lawrence and Tits require a power between
+ * two and three, so that the margin vanishes faster than the curvature of the
+ * constraints and slower than the third order that the correction ignores.
+ *
+ * @see https://doi.org/10.1137/S1052623498344562
  */
 export function chooseRecoverySqpTightening(
   rows: readonly IAutoMovieSimplexAtom[],
@@ -25,7 +32,7 @@ export function chooseRecoverySqpTightening(
     throw new Error(
       "camera-sqp: admitted correction rows, dual and directions required",
     );
-  const original: number = mixedNorm ** 2.5;
+  const original: number = mixedNorm ** MARGIN_POWER;
   const result: IAutoMovieRecoverySqpTightening = {
     // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
     ceiling: original !== Infinity ? original : null,
@@ -114,3 +121,6 @@ export function chooseRecoverySqpTightening(
   result.reason = cap < original ? "objective-cap" : "original-ceiling";
   return result;
 }
+
+/** The middle of the open interval from two to three. */
+const MARGIN_POWER: number = 2.5;

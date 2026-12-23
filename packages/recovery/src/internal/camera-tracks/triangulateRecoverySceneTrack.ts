@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraMapBudget,
@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
@@ -61,11 +62,7 @@ export function triangulateRecoverySceneTrack(
   }
   let factors: IAutoMovieSingularDecomposition;
   try {
-    factors = AutoMovieGeometryMath.decomposeSingularMatrix(rows, {
-      maxEntries: budget.maxLinearEntries,
-      maxSweeps: budget.maxSingularSweeps,
-      orthogonalityTolerance: 1e-12,
-    });
+    factors = decomposeRecoveryMatrix(rows, budget.maxSingularSweeps);
   } catch (error: unknown) {
     const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
     if (refusal === null) throw error;

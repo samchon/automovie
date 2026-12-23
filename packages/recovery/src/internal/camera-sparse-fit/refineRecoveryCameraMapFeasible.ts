@@ -184,9 +184,6 @@ export function refineRecoveryCameraMapFeasible(
         ): ReturnType<Problem["evaluate"]> => {
           const charged: ReturnType<typeof charge> = charge(evaluationWork);
           if (charged?.success === false) return charged;
-          const t1 = state.poses[1]!.translation;
-          if (Math.abs(Math.hypot(t1[0], t1[1], t1[2]) - 1) > 1e-10)
-            return null;
           let cost: number = 0,
             square: number = 0;
           function observe(norm: number): void {
@@ -353,12 +350,6 @@ export function refineRecoveryCameraMapFeasible(
                   throw new Error(
                     "camera-sqp: ordered original inequality rows required",
                   );
-                const t1 = state.poses[1]!.translation;
-                if (
-                  Math.abs(Math.hypot(t1[0], t1[1], t1[2]) - 1) >
-                  1e-10
-                )
-                  return null;
                 const values: number[] = [];
                 let row: number = 0,
                   at: number = 0;

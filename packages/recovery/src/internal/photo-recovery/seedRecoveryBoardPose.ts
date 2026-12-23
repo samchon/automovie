@@ -1,10 +1,11 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryMapPose,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoLens } from "./IRecoveryPhotoLens";
@@ -48,14 +49,7 @@ export function seedRecoveryBoardPose(
     AutoMovieGeometryMatrix3.skew(a),
     b,
   );
-  const factor: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(
-    [a, b, c],
-    {
-      maxEntries: 9,
-      maxSweeps,
-      orthogonalityTolerance: 64 * Number.EPSILON,
-    },
-  );
+  const factor: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix([a, b, c], maxSweeps);
   if (factor.numericalRank < 3)
     throw new RecoverySolverRefusal("singular", "photo-board: unresolved pose orientation");
   // [a, b, c] stores the target basis transposed, hence V Uᵀ.

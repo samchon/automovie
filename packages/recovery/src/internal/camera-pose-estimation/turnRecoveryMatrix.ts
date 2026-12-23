@@ -1,10 +1,12 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3 } from "@automovie/geometry";
-import type { IAutoMovieSingularDecomposition, IAutoMovieSingularMatrixBudget } from "@automovie/interface";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
+import type { IAutoMovieSingularDecomposition } from "@automovie/interface";
+
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 
 /** The rotation nearest to nine row-major entries, or null for a rank of one. */
-export function turnRecoveryMatrix(entries: readonly number[], options: IAutoMovieSingularMatrixBudget): number[] | null {
+export function turnRecoveryMatrix(entries: readonly number[], maxSweeps: number): number[] | null {
   const { leftColumns, rightColumns, numericalRank }: IAutoMovieSingularDecomposition =
-    AutoMovieGeometryMath.decomposeSingularMatrix([entries.slice(0, 3), entries.slice(3, 6), entries.slice(6, 9)], options);
+    decomposeRecoveryMatrix([entries.slice(0, 3), entries.slice(3, 6), entries.slice(6, 9)], maxSweeps);
   if (numericalRank < 2) return null;
   // Two pairs of directions fix the rotation. The third follows with the hand
   // of a rotation, whatever the sign or size of its singular value.

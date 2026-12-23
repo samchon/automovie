@@ -248,8 +248,6 @@ export function completeRecoverySceneCheckpoint(
     });
     const reasons: Set<string> = new Set();
     if (!lastJoint.converged) reasons.add("joint-not-converged");
-    if (Math.abs(Math.hypot(...nextPoses[partner]!.translation) - 1) > 1e-10)
-      reasons.add("seed-gauge-drift");
     let maximumReprojectionErrorPx: number = 0,
       minimumPointParallaxRadians: number = Infinity;
     const landmarks: IAutoMovieRecoverySceneLandmark[] = [];

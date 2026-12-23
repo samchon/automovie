@@ -1,7 +1,6 @@
 import {
   AutoMovieGeometryBernsteinAlgebra64,
   AutoMovieGeometryBernsteinSubdivision64,
-  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
@@ -9,6 +8,7 @@ import type {
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import type { IRecoveryCurveSpan } from "./IRecoveryCurveSpan";
 import type { IRecoveryTangentEnd } from "./IRecoveryTangentEnd";
 
@@ -74,11 +74,7 @@ export function fitRecoveryTangentPiece(
   }
   let decomposition: IAutoMovieSingularDecomposition;
   try {
-    decomposition = AutoMovieGeometryMath.decomposeSingularMatrix(rows, {
-      maxEntries: rows.length * width,
-      maxSweeps: 30,
-      orthogonalityTolerance: Math.max(64, Math.sqrt(rows.length)) * Number.EPSILON,
-    });
+    decomposition = decomposeRecoveryMatrix(rows, 30);
   } catch {
     return null;
   }

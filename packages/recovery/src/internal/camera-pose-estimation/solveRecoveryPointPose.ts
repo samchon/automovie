@@ -1,11 +1,10 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import { AutoMovieGeometryMatrix3, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapPose,
   IAutoMovieRecoveryResectionDesign,
   IAutoMovieSingularDecomposition,
-  IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
 import { rotateRecoveryCameraFrame } from "../camera-calibration/rotateRecoveryCameraFrame";
@@ -13,6 +12,7 @@ import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignS
 import type { IRecoveryDesignStep } from "../least-squares/IRecoveryDesignStep";
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { refineRecoveryLeastSquares } from "../least-squares/refineRecoveryLeastSquares";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
@@ -53,11 +53,7 @@ export function solveRecoveryPointPose(
   // Three rows of nine columns per point.
   if (27 * count > budget.maxLinearEntries)
     throw new RecoverySolverRefusal("exhausted", "camera-resection: the design exceeds its linear entries");
-  const options: IAutoMovieSingularMatrixBudget = {
-    maxEntries: budget.maxLinearEntries,
-    maxSweeps: budget.maxSingularSweeps,
-    orthogonalityTolerance: 1e-12,
-  };
+  const { maxSingularSweeps } = budget;
   const centre: number[] = [0, 1, 2].map(
     (k: number): number => points.reduce((sum: number, point: Readonly<AutoMovieVector3Tuple>): number => sum + point[k]! / count, 0),
   );
@@ -83,7 +79,7 @@ export function solveRecoveryPointPose(
   const whole: number[][] = [0, 1, 2].map((row: number): number[] =>
     [0, 1, 2].map((column: number): number => across.reduce((sum: number, q: number[]): number => sum + q[3 * row + column]!, 0)),
   );
-  const pull: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(whole, options);
+  const pull: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(whole, maxSingularSweeps);
   if (pull.numericalRank !== 3)
     throw new RecoverySolverRefusal("singular", "camera-resection: parallel rays leave the distance open");
   // t = P r minimizes the distances for the rotation r.
@@ -112,7 +108,7 @@ export function solveRecoveryPointPose(
           return value;
         }),
       );
-  const factors: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(design, options);
+  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(design, maxSingularSweeps);
 
   /** The coordinates of `M r` in its left singular vectors. */
   function project(rotation: readonly number[]): number[] {
@@ -135,7 +131,7 @@ export function solveRecoveryPointPose(
     ).map(({ rotation }: IAutoMovieRecoveryMapPose): number[] => rotation),
     ...factors.rightColumns.flatMap((column: readonly number[]): (number[] | null)[] =>
       [1, -1].map((sign: number): number[] | null =>
-        turnRecoveryMatrix(column.map((value: number): number => sign * value), options),
+        turnRecoveryMatrix(column.map((value: number): number => sign * value), maxSingularSweeps),
       ),
     ),
   ];

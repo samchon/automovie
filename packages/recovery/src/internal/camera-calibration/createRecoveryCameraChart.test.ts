@@ -46,3 +46,17 @@ test("refuses a nonpositive focal axis and a principal point that loses unit inc
     camera: { ...view.camera, principalPointPx: [2 ** 60, 0] },
   }), /pixel-centre round trip loses image increments|distinct image-axis increments/);
 });
+
+test("admits a crop far from the principal point as long as its pixels stay apart", (): void => {
+  function admit(principal: number): boolean {
+    return createRecoveryCameraChart({
+      ...view,
+      width: 4000,
+      height: 3000,
+      camera: { ...view.camera, focalPx: [3000, 3000], skewPx: 0, principalPointPx: [principal, 0] },
+    }).success;
+  }
+  // The round trip of a pixel p sums |p| and the principal point c twice with
+  // an error up to 6 eps (|p| + 2 c), which reaches half a pixel near c = 2 ** 47.
+  assert.deepEqual([1e3, 1e6, 2 ** 46, 2 ** 49].map(admit), [true, true, true, false]);
+});

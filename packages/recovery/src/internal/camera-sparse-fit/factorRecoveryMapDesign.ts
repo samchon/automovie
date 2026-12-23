@@ -4,9 +4,9 @@ import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryMapDesignFactor,
   IAutoMovieSingularDecomposition,
-  IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
 
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 
 /**
@@ -46,11 +46,6 @@ export function factorRecoveryMapDesign(
       dst[column] = src[column]! / scales[column]!;
     rows[r] = dst;
   }
-  const options: IAutoMovieSingularMatrixBudget = {
-    maxEntries: budget.maxLinearEntries,
-    maxSweeps: budget.maxSingularSweeps,
-    orthogonalityTolerance: 1e-12,
-  };
   const compressed: IAutoMovieQrDesignReduction | null =
     rows.length >= 2 * width
       ? AutoMovieGeometryMath.reduceQrDesign(rows, right, {
@@ -61,7 +56,7 @@ export function factorRecoveryMapDesign(
   const solveRows: number[][] = compressed?.rows ?? rows;
   const solveRight: readonly number[] = compressed?.right ?? right;
   const rank: IAutoMovieSingularDecomposition =
-    AutoMovieGeometryMath.decomposeSingularMatrix(solveRows, options);
+    decomposeRecoveryMatrix(solveRows, budget.maxSingularSweeps);
   const designRatio: number =
     rank.singularValues[width - 1]! / rank.singularValues[0]!;
   if (designRatio < minimumRatio)

@@ -1,5 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix3, AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import { AutoMovieGeometryMatrix3, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieRecoveryMapPose, IAutoMovieSingularDecomposition } from "@automovie/interface";
+
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 
 /**
  * Find the camera motions that map a plane by a calibrated homography.
@@ -23,9 +25,9 @@ export function decomposeRecoveryHomography(
   maxSweeps: number,
 ): IAutoMovieRecoveryMapPose[] {
   const { cross, dot, scale } = AutoMovieGeometrySolidVector;
-  const factors: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(
+  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(
     [homography.slice(0, 3), homography.slice(3, 6), homography.slice(6, 9)],
-    { maxEntries: 9, maxSweeps, orthogonalityTolerance: 1e-12 },
+    maxSweeps,
   );
   const [large, middle, small]: readonly number[] = factors.singularValues;
   if (middle! <= factors.relativeNullCutoff * large!) return [];

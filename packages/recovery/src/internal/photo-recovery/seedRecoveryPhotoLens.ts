@@ -1,9 +1,9 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoardFit } from "./IRecoveryPhotoBoardFit";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
@@ -70,14 +70,7 @@ export function seedRecoveryPhotoLens(
   if (held.includes("cy")) rows.push([0, 0, 0, 0, 1, 0]);
   if (policy.focal === "shared") rows.push([Math.SQRT1_2, 0, -Math.SQRT1_2, 0, 0, 0]);
   while (rows.length < 6) rows.push([0, 0, 0, 0, 0, 0]);
-  const factors: IAutoMovieSingularDecomposition = AutoMovieGeometryMath.decomposeSingularMatrix(
-    rows,
-    {
-      maxEntries: Math.max(36, rows.length * 6),
-      maxSweeps,
-      orthogonalityTolerance: 64 * Number.EPSILON,
-    },
-  );
+  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(rows, maxSweeps);
   const spectrum: number[] = factors.singularValues;
   if (
     factors.numericalRank < 5 ||

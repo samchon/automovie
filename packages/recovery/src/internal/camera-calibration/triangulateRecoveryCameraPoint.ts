@@ -1,13 +1,11 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryMatrix3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMatrix3 } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryCameraChartCreation,
   IAutoMovieRecoveryCameraPointTriangulation,
   IAutoMovieSingularDecomposition,
 } from "@automovie/interface";
 
+import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
 import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 
 
@@ -60,11 +58,7 @@ export function triangulateRecoveryCameraPoint(
     ],
   ];
   const factors: IAutoMovieSingularDecomposition =
-    AutoMovieGeometryMath.decomposeSingularMatrix(rows, {
-      maxEntries: 16,
-      maxSweeps,
-      orthogonalityTolerance: 1e-12,
-    });
+    decomposeRecoveryMatrix(rows, maxSweeps);
   const ratio: number = factors.singularValues[2]! / factors.singularValues[0]!;
   if (factors.singularValues[0] === 0 || ratio < minimumDesignRatio)
     return null;
