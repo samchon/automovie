@@ -377,6 +377,11 @@ describe("AutoMovieMotionHumanHand", () => {
           // The notes begin half a second apart.
           lasts(own("press1"), own("press2"), 0.5),
           lasts(own("press2"), own("press3"), 0.5),
+          // Each note's own key is down by its dip as the note begins.
+          ...[60, 64, 67].map((pitch, i): IMotionFeaturePromise => ({
+            type: "travel", point: { type: "site", prop: "piano", site: `key${pitch - PIANO_ZERO}` },
+            from: FILM_START, to: own(`press${i + 1}`), measure: "height", minimum: -travel - 0.001, maximum: -travel + 0.001,
+          })),
           ...[1, 2, 3].map((i): IMotionFeaturePromise => ({ type: "contact", part: "rightHand", with: "piano", open: true, during: at(own(`press${i}`)) })),
         ],
       };

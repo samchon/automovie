@@ -254,6 +254,6 @@ Onsets are counted from the author's instant without being added up.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-Three notes that begin half a second apart have to be heard at that distance, each with the hand on the piano, on two unlike people. Which key sounds is not read. A strummed chord is declared through a trace and is not part of this test.
+Three notes of a piano have to begin half a second apart, each with its own key down by the dip and the hand on the instrument, on two unlike people. The left hand and the length of a note are not read. A strummed chord is declared through a trace and is not part of this test.
 
 - satisfied: false
