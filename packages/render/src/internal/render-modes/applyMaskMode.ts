@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
@@ -65,6 +66,7 @@ export function applyMaskMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
   }
   return {
     mode: "mask",
+    effects: AutoMovieRenderInspectionEffect.MATERIAL,
     semantic: null,
     palette: colors,
     restore: restoreSceneRenderModeOnce((): void =>

@@ -76,6 +76,7 @@ export function applyInspectionShadeImplementation(
             posePreset,
           });
   return {
+    effects: pass.effects,
     update: pass.update ?? ((): void => {}),
     restore: pass.restore,
   };

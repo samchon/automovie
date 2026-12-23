@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieRenderFilm,
+  AutoMovieRenderInspectionEffect,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderFilmProduction,
 } from "@automovie/render";
@@ -141,14 +142,17 @@ describe("scene mount lifecycle", () => {
       const renderer = host.renderers[0]!;
       await host.run(0);
       mounted.apply(readInspectorAddress("marks=nothing"));
+      await host.run(16);
       assert.equal(report.refusals.length, 1);
       assert.equal(report.refusals[0]![0], request);
-      mounted.apply(readInspectorAddress("marks=contact*&at=1"));
-      assert.equal(report.refusals.length, 1);
+      // The refused request asked for second 0; the kept one samples 0.25.
+      assert.equal(playhead.getSnapshot().seconds, 0.25);
       assert.deepEqual(report.legends.at(-1), []);
+      mounted.apply(readInspectorAddress("marks=contact*&at=1"));
       assert.equal(playhead.getSnapshot().seconds, 1);
       const drawn: number = renderer.renders;
       await host.run(100);
+      assert.equal(report.refusals.length, 1);
       assert.equal(renderer.renders, drawn + 1);
       assert.ok(
         report.legends.at(-1)!.some(
@@ -856,6 +860,80 @@ describe("scene mount inspection reapplication", () => {
     } finally {
       mounted.dispose();
     }
+  });
+
+  /*
+   * A subject with one step of its own and no `inspectPlaced`: the step reads
+   * the layers of a prop that the request hides. A second step draws, and this
+   * host has no renderer for it.
+   */
+  test("runs a step the mount does not know on the scene as placed", async (): Promise<void> => {
+    const seen: number[] = [];
+    const unprepared: (readonly string[])[] = [];
+    const host = new InspectorMountRecording.Host();
+    const playhead = new AutoMovieViewerInspectorPlayhead();
+    const report = Object.assign(new InspectorMountRecording.Report(), {
+      unprepared: (steps: readonly string[]): void => {
+        unprepared.push(steps);
+      },
+    });
+    const prop: THREE.Mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(),
+      new THREE.MeshBasicMaterial(),
+    );
+    prop.name = "prop";
+    const scene: THREE.Scene = new THREE.Scene();
+    scene.add(prop);
+    const subject: IAutoMovieRenderDrawScene = {
+      scene,
+      camera: new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 50),
+      durationSeconds: 1,
+      fps: 24,
+      width: 640,
+      height: 360,
+      placedSteps: [
+        {
+          id: "gap",
+          phase: "observe",
+          disturbedBy: AutoMovieRenderInspectionEffect.VISIBILITY,
+          run: (): undefined => {
+            seen.push(prop.layers.mask);
+          },
+        },
+        {
+          id: "mirror",
+          phase: "prepare",
+          disturbedBy: AutoMovieRenderInspectionEffect.APPEARANCE,
+          run: (): void => {
+            throw new Error("There is no renderer to draw the mirror with.");
+          },
+        },
+      ],
+      seek: async (): Promise<void> => {},
+      dispose: (): void => {},
+    };
+    const mounted: IAutoMovieViewerInspectorScene = mountInspectorScene({
+      subject: { create: async (): Promise<IAutoMovieRenderDrawScene> => subject },
+      name: "crank",
+      request: readInspectorAddress("at=0&hide=prop"),
+      playhead,
+      host,
+      report,
+    });
+    try {
+      await drain();
+      await host.run(0);
+      assert.equal(prop.layers.mask, 0);
+      playhead.seek(0.5);
+      await host.run(16);
+      assert.deepEqual(seen, [1, 1]);
+      assert.equal(prop.layers.mask, 0);
+      assert.deepEqual(unprepared, [["mirror"]]);
+      assert.deepEqual([report.errors, report.refusals], [[], []]);
+    } finally {
+      mounted.dispose();
+    }
+    assert.equal(prop.layers.mask, 1);
   });
 });
 

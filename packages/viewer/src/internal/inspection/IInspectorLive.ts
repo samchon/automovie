@@ -104,6 +104,12 @@ export interface IInspectorLive {
    */
   seeking: boolean;
 
+  /**
+   * Whether the inspection was restored for the subject's steps on its placed
+   * scene and waits to be installed again.
+   */
+  lifted: boolean;
+
   /** Whether a change involving trails still needs a settled inspection. */
   trailRequestPending: boolean;
 

@@ -13,6 +13,7 @@ import {
   AutoMovieRenderDraw,
   AutoMovieRenderInspection,
   AutoMovieRenderInspectionCamera,
+  AutoMovieRenderInspectionEffect,
   AutoMovieRenderInspectionOverlay,
   AutoMovieRenderVideo,
   type IAutoMovieRenderDrawScene,
@@ -31,7 +32,6 @@ import type { IInspectorSound } from "./IInspectorSound";
 import type { IInspectorTransition } from "./IInspectorTransition";
 import { assertInspectorRaster } from "./assertInspectorRaster";
 import { assertInspectorReports } from "./assertInspectorReports";
-import { changesObservedScene } from "./changesObservedScene";
 import { createInspectorBeauty } from "./createInspectorBeauty";
 import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
 import { createInspectorSound } from "./createInspectorSound";
@@ -56,7 +56,6 @@ import { overInspectorTransition } from "./overInspectorTransition";
 import { placeInspectorTransition } from "./placeInspectorTransition";
 import { readInspectorAddress } from "./readInspectorAddress";
 import { readInspectorFacts } from "./readInspectorFacts";
-import { readsInspectorPlacedScene } from "./readsInspectorPlacedScene";
 import { releaseInspectorSteps } from "./releaseInspectorSteps";
 import { reportInspectorLabels } from "./reportInspectorLabels";
 import { resolveInspectorCamera } from "./resolveInspectorCamera";
@@ -79,10 +78,12 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  * frame, or by what its sound has played while the sound is on, follows the
  * host's size, and redraws when the playhead's snapshot or
  * the request changed. A redraw places the instance; once the instance is
- * ready, it runs the subject's `beforeDraw` on a WebGL renderer, as the draw
- * host does, so surface feeds show the drawn second with the scene's own
- * materials, then updates the inspection with the second's marks, resolves the
- * view and renders. Beauty pictures draw through `drawInspectorBeauty` with
+ * ready, it runs the subject's steps on the placed scene, as the draw host
+ * does, so a mirror or a surface feed shows the drawn second with the scene's
+ * own materials, then installs or updates the inspection with the second's
+ * marks, resolves the view and renders. A changed request is installed by the
+ * same frame, whatever the subject does on its placed scene, and a scene that
+ * refuses it is refused then. Beauty pictures draw through `drawInspectorBeauty` with
  * the subject's optics and indirect shading, as delivery draws one sample.
  * While a seek is pending no other starts, and the next frame seeks the newest
  * second, so a slow subject drops intermediate seconds. A trail request shares
@@ -100,11 +101,12 @@ import { writeInspectorInspection } from "./writeInspectorInspection";
  * and creates no renderer, and a seek that resolves after dispose draws
  * nothing.
  *
- * A subject with `beforeDraw` or `inspectPlaced` is sampled at the second
- * actually placed, before the inspection changes the scene. An inspection that
- * changes layers, materials, mark geometry or clipping is restored before the
- * seek and applied again after it; one that changes none of them, such as the
- * default request, stays applied and only updates its marks. An observed
+ * A subject's steps read the second actually placed, before the inspection
+ * changes the scene. An inspection whose stated effects disturb one of them is
+ * restored before the seek and applied again after it; any other one, and
+ * every one of a subject without steps, stays applied and only updates its
+ * marks. A step that draws needs a WebGL renderer, and the report's
+ * `unprepared` names those left out without one. An observed
  * subject's findings reach the report and the diagnostic log with the
  * playhead's playing flag and jump count, so uninterrupted playback can join
  * painted samples into an observed span. Its witness cubes are drawn under the
@@ -153,6 +155,7 @@ export function mountInspectorScene(
   }
   let reportedTrails = false;
   let reportedPicks: boolean = false;
+  let reportedUnprepared: readonly string[] = [];
   let shadeDraw: AutoMovieRenderInspection.IPreparedShadeDraw | undefined;
 
   // The instance arrives later; one that arrives after dispose is released at once.
@@ -285,6 +288,7 @@ export function mountInspectorScene(
         drawing: undefined,
         dirty: true,
         seeking: false,
+        lifted: false,
         trailRequestPending: false,
         error: null,
         labelled: false,
@@ -392,10 +396,12 @@ export function mountInspectorScene(
       // Sample the subject's objects before the previous inspection changes them.
       if (
         bindingTrails ||
-        (readsInspectorPlacedScene(now.instance) &&
-          changesObservedScene(now.applied.inspection))
+        AutoMovieRenderDraw.disturbsPlacedSteps(
+          now.instance,
+          now.inspection.effects,
+        )
       )
-        now.inspection.restore();
+        lift(now);
       const trails: IAutoMovieInspectionTrail[] =
         request.inspection.trail.length === 0
           ? []
@@ -482,9 +488,14 @@ export function mountInspectorScene(
                 value: read(snapshot.seconds),
               }),
             );
-      // The subject's render-target work, such as surface feeds, runs once on the placed scene's own materials before any shade applies, as the draw host runs it; only a WebGL renderer has render targets.
-      if (now.compositor !== null)
-        instance.beforeDraw?.(now.compositor, snapshot.seconds);
+      // The subject's drawing work, such as surface feeds, runs once on the placed scene's own materials before any shade applies, as the draw host runs it.
+      tellUnprepared(
+        AutoMovieRenderDraw.preparePlacedScene(
+          instance,
+          now.compositor,
+          snapshot.seconds,
+        ),
+      );
       let paintedTrails: readonly IAutoMovieInspectionTrail[] | undefined;
       const trailMarks:
         | ReturnType<typeof AutoMovieRenderInspection.markTrails>
@@ -506,18 +517,27 @@ export function mountInspectorScene(
             );
         }
         now.trailRequestPending = false;
-      } else if (
-        readsInspectorPlacedScene(instance) &&
-        (changesObservedScene(now.applied.inspection) ||
-          changesObservedScene(wanted.inspection) ||
-          (wanted.inspection !== now.applied.inspection &&
-            writeInspectorInspection(wanted) !==
-              writeInspectorInspection(now.applied)))
-      ) {
-        now.inspection.restore();
-        if (installInspection(now, wanted, snapshot.seconds))
-          now.applied = wanted;
-      } else now.inspection.update(now.readMarks?.(snapshot.seconds));
+      } else {
+        // A request with a trail waits for the draw that samples it.
+        const next: IAutoMovieCapturePlanRequest = now.trailRequestPending
+          ? now.applied
+          : wanted;
+        const changed: boolean =
+          next !== now.applied &&
+          writeInspectorInspection(next) !==
+            writeInspectorInspection(now.applied);
+        if (now.lifted || changed) {
+          lift(now);
+          if (installInspection(now, next, snapshot.seconds))
+            now.applied = next;
+          // A paused picture reports its legend with its labels.
+          if (changed && snapshot.playing)
+            report.legend([...now.inspection.legend]);
+        } else {
+          now.applied = next;
+          now.inspection.update(now.readMarks?.(snapshot.seconds));
+        }
+      }
       const diagnostics: IAutoMovieInspectionDiagnostics | undefined =
         AutoMovieRenderDraw.reportMarkFindings(
           authoredDiagnostics,
@@ -638,8 +658,8 @@ export function mountInspectorScene(
    *
    * Picks are read while paused only, as labels are, since each one snapshots
    * the meshes its ray meets. They describe the delivered surfaces, so an
-   * inspection that changes layers, materials or the scene's meshes is lifted
-   * around the query and installed again with the same marks. While playing,
+   * inspection that changed how the placed scene looks is lifted around the
+   * query and installed again with the same marks. While playing,
    * or once the request picks nothing, a prior report is cleared once with an
    * empty list.
    */
@@ -656,8 +676,11 @@ export function mountInspectorScene(
     if (report.picks === undefined) return null;
     if (snapshot.playing || points.length === 0)
       return reportedPicks ? [] : null;
-    const lifted: boolean = changesObservedScene(now.applied.inspection);
-    if (lifted) now.inspection.restore();
+    if (
+      (now.inspection.effects & AutoMovieRenderInspectionEffect.APPEARANCE) !==
+      0
+    )
+      lift(now);
     try {
       return points.map(
         (point: IAutoMovieInspectionPickPoint): IAutoMovieInspectionPick =>
@@ -668,9 +691,22 @@ export function mountInspectorScene(
           }),
       );
     } finally {
-      if (lifted)
+      if (now.lifted)
         installInspection(now, now.applied, snapshot.seconds, trailMarks);
     }
+  }
+
+  /** Put the scene back as placed until an inspection is installed again. */
+  function lift(now: IInspectorLive): void {
+    now.inspection.restore();
+    now.lifted = true;
+  }
+
+  /** Tell which drawing steps the picture lacks, once per change. */
+  function tellUnprepared(steps: readonly string[]): void {
+    if (steps.join("\n") === reportedUnprepared.join("\n")) return;
+    reportedUnprepared = steps;
+    report.unprepared?.(steps);
   }
 
   /** Clear the previous painted trace once when the selection loses it. */
@@ -708,15 +744,28 @@ export function mountInspectorScene(
     seconds: number,
     trailMarks?: ReturnType<typeof AutoMovieRenderInspection.markTrails>,
   ): boolean {
-    return installInspectorRequest({
+    const accepted: boolean = installInspectorRequest({
       ...{ now, request, seconds },
       reportMarkFindings: recordMarkFindings,
       ...(trailMarks === undefined ? {} : { trailMarks }),
       refused: (error: unknown): void => {
         wanted = now.applied;
+        // The playhead goes back with the request to the second it samples.
+        const asked: ReturnType<typeof firstSecond> = firstSecond(
+          request,
+          now.instance,
+        );
+        const kept: ReturnType<typeof firstSecond> = firstSecond(
+          now.applied,
+          now.instance,
+        );
+        if (asked.success && kept.success && asked.value !== kept.value)
+          playhead.seek(kept.value);
         report.refused(now.applied, messageOfInspectorError(error));
       },
     });
+    now.lifted = false;
+    return accepted;
   }
 
   function firstSecond(
@@ -746,16 +795,13 @@ export function mountInspectorScene(
       if (now === undefined) return;
 
       const next: ReturnType<typeof firstSecond> = firstSecond(request, now.instance);
-      const prior: ReturnType<typeof firstSecond> = firstSecond(now.applied, now.instance);
-      const refused = next.success ? (prior.success ? undefined : prior) : next;
-      if (!next.success || !prior.success) {
+      if (!next.success) {
         wanted = now.applied;
-        const findings: readonly IAutoMovieCaptureAdmissionError[] = refused?.errors ?? [];
+        const findings: readonly IAutoMovieCaptureAdmissionError[] = next.errors;
         report.refused(now.applied, findings.map(({ reason }) => reason).join("\n"), findings);
         return;
       }
-      const nextSecond: number = next.value;
-      const previousSecond: number = prior.value;
+      const prior: ReturnType<typeof firstSecond> = firstSecond(previous, now.instance);
 
       if (request.inspection.trail.length === 0)
         clearTrails(playhead.getSnapshot().seconds);
@@ -763,37 +809,14 @@ export function mountInspectorScene(
       if (request.sampling !== previous.sampling)
         followInspectorSampling(playhead, request);
 
-      // Wait for the placed scene before binding a trail or observing an opted-in subject.
+      // The next frame places the subject and installs the request then.
       now.trailRequestPending =
         now.trailRequestPending ||
         request.inspection.trail.length !== 0 ||
         previous.inspection.trail.length !== 0 ||
         now.applied.inspection.trail.length !== 0;
-      if (now.instance.inspectPlaced !== undefined || now.trailRequestPending) {
-        if (nextSecond !== previousSecond) playhead.seek(nextSecond);
-        now.dirty = true;
-        return;
-      }
-
-      // A generic subject keeps its inspection until its request changes.
-      if (
-        writeInspectorInspection(request) !==
-        writeInspectorInspection(now.applied)
-      ) {
-        now.inspection.restore();
-        const accepted: boolean = installInspection(
-          now,
-          request,
-          playhead.getSnapshot().seconds,
-        );
-        if (!accepted) {
-          now.dirty = true;
-          return;
-        }
-        report.legend([...now.inspection.legend]);
-      }
-      if (nextSecond !== previousSecond) playhead.seek(nextSecond);
-      now.applied = request;
+      if (!prior.success || next.value !== prior.value)
+        playhead.seek(next.value);
       now.dirty = true;
     },
     overlay: (show: boolean): void => {

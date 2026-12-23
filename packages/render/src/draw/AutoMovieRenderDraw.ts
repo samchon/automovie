@@ -21,6 +21,7 @@ import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawP
 import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
 import { bindDrawSceneSoftProps } from "../internal/draw-session/bindDrawSceneSoftProps";
 import { composeDrawLayers } from "../internal/draw-session/composeDrawLayers";
+import { disturbsPlacedSteps as disturbsPlacedStepsInternal } from "../internal/draw-session/disturbsPlacedSteps";
 import { installDraw } from "../internal/draw-session/installDraw";
 import { isPlainBeautyRequest } from "../internal/draw-session/isPlainBeautyRequest";
 import { observePlacedInspection } from "../internal/draw-session/observePlacedInspection";
@@ -29,6 +30,7 @@ import { planDrawCall } from "../internal/draw-session/planDrawCall";
 import { planDrawLayers } from "../internal/draw-session/planDrawLayers";
 import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
 import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
+import { preparePlacedScene as preparePlacedSceneInternal } from "../internal/draw-session/preparePlacedScene";
 import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
 import { selectDrawSubject } from "../internal/draw-session/selectDrawSubject";
 import type { AutoMovieRenderDrawSubjects } from "./AutoMovieRenderDrawSubjects";
@@ -325,7 +327,9 @@ export namespace AutoMovieRenderDraw {
    *
    * Call after seek and before inspection. Capture and delivery may supply a
    * raster audit context. Outgoing `seekShot` samples have no film-clock `place`.
-   * Refuse diagnostics whose time or frame does not match the sample.
+   * Refuse diagnostics whose time or frame does not match the sample. Every
+   * `observe` step of the subject runs in order, and their findings are joined
+   * under the first one's scope.
    *
    * @param subject Subject whose placement has completed.
    * @param seconds Film second at which the subject was placed.
@@ -346,6 +350,50 @@ export namespace AutoMovieRenderDraw {
     byShot: boolean = false,
   ): IAutoMovieInspectionDiagnostics | undefined {
     return observePlacedInspection(subject, seconds, mode, auditRaster, byShot);
+  }
+
+  /**
+   * Whether an inspection with these effects would make one of the subject's
+   * steps on its placed scene read something else.
+   *
+   * Restore such an inspection before placing the subject, run the steps, and
+   * install it again. A subject without steps is never disturbed.
+   *
+   * @param subject Subject whose steps are asked.
+   * @param effects The `effects` of the inspection in force.
+   */
+  export function disturbsPlacedSteps<TRenderer>(
+    subject: Pick<
+      IAutoMovieRenderDrawScene<TRenderer>,
+      "inspectPlaced" | "beforeDraw" | "placedSteps"
+    >,
+    effects: number,
+  ): boolean {
+    return disturbsPlacedStepsInternal(subject, effects);
+  }
+
+  /**
+   * Run the subject's drawing work on its placed scene, after its observations
+   * and before any inspection or pass changes it.
+   *
+   * The renderer's target, viewport and scissor are put back after each step.
+   *
+   * @param subject Subject whose placement has completed.
+   * @param renderer The renderer to draw with, or null when there is none.
+   * @param seconds Film second at which the subject was placed.
+   * @returns The ids of the steps left out for want of a renderer.
+   */
+  export function preparePlacedScene<
+    TRenderer extends IAutoMovieRenderDrawScene.IStepRenderer,
+  >(
+    subject: Pick<
+      IAutoMovieRenderDrawScene<TRenderer>,
+      "inspectPlaced" | "beforeDraw" | "placedSteps"
+    >,
+    renderer: TRenderer | null,
+    seconds: number,
+  ): readonly string[] {
+    return preparePlacedSceneInternal(subject, renderer, seconds);
   }
 
   /**

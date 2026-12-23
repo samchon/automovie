@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { EDGE_SHELL_NAME } from "./EDGE_SHELL_NAME";
@@ -92,6 +93,9 @@ export function applyEdgeMode(
   }
   return {
     mode: "outline",
+    effects:
+      AutoMovieRenderInspectionEffect.MATERIAL |
+      AutoMovieRenderInspectionEffect.ADDED,
     semantic: null,
     update: (): void => {
       for (const { mesh, shell } of shells) followEdgeShell(mesh, shell);

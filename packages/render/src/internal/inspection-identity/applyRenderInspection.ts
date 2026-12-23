@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import type { AutoMovieRenderInspectionMaterial } from "../../scene/inspection/AutoMovieRenderInspectionMaterial";
 import type { IAutoMovieRenderApplyInspectionProps } from "../../scene/inspection/IAutoMovieRenderApplyInspectionProps";
@@ -47,11 +48,13 @@ import type { IApplyInspectionReservedItem } from "./IApplyInspectionReservedIte
 import type { IApplyInspectionShade } from "./IApplyInspectionShade";
 import type { IInspectionChosen } from "./IInspectionChosen";
 import type { IInspectionIdentities } from "./IInspectionIdentities";
+import type { IInspectionLedger } from "./IInspectionLedger";
 import type { IInspectionPlaced } from "./IInspectionPlaced";
 import { INSPECTION_PALETTE } from "./INSPECTION_PALETTE";
 import { admitInspectionPatterns } from "./admitInspectionPatterns";
 import { applyInspectionSection } from "./applyInspectionSection";
 import { applyInspectionShade } from "./applyInspectionShade";
+import { createInspectionLedger } from "./createInspectionLedger";
 import { focusRenderInspection } from "./focusRenderInspection";
 import { identifyInspectionPath } from "./identifyInspectionPath";
 import { listRenderInspectionPaths } from "./listRenderInspectionPaths";
@@ -123,7 +126,8 @@ import { underlayLegend } from "./underlayLegend";
  *
  * The legend lists each drawn kind once with its number of marks, a flag
  * entry per kind with flagged marks, and under the faces shade the two
- * surface colours with the number of surfaces shaded. `selected` lists the
+ * surface colours with the number of surfaces shaded. `effects` states what
+ * the operations above changed, each by its own declaration. `selected` lists the
  * paths the request selected, and `labels` places the names the `label`
  * patterns ask for on a picture.
  *
@@ -362,15 +366,20 @@ export function applyRenderInspection(
     shownMeshes.length,
   );
 
-  const undo: (() => void)[] = [];
+  const ledger: IInspectionLedger = createInspectionLedger();
   try {
     // Isolation: off every layer, which leaves the objects beneath as selected.
     const masks: Map<THREE.Object3D, number> = new Map<
       THREE.Object3D,
       number
     >();
-    undo.push((): void => {
-      for (const [object, mask] of masks) object.layers.mask = mask;
+    ledger.change({
+      id: "isolation",
+      effects: AutoMovieRenderInspectionEffect.VISIBILITY,
+      restore: (): void => {
+        for (const [object, mask] of masks) object.layers.mask = mask;
+      },
+      active: (): boolean => masks.size !== 0,
     });
     for (const { path, object } of drawn)
       if (
@@ -388,13 +397,31 @@ export function applyRenderInspection(
       depth: request.depth,
       pose: request.pose,
     });
-    undo.push(shade.restore);
+    if (shade.effects === 0) ledger.own(shade.restore);
+    else
+      ledger.change({
+        id: `shade ${request.shade}`,
+        effects: shade.effects,
+        restore: shade.restore,
+      });
 
     // Colours: the meshes the request colours take their colour over the shade.
-    if (request.color.length !== 0)
-      undo.push(
-        colorInspectionObjects({
-          meshes: shownMeshes.map(
+    const coloured: AutoMovieRenderInspectionGeometry.IMeasuredMesh[] =
+      shownMeshes.filter(
+        ({
+          path,
+          mesh,
+        }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): boolean =>
+          request.color.some(({ pattern }): boolean =>
+            matchInspectionIdentity(path, identityOf(mesh), pattern),
+          ),
+      );
+    if (coloured.length !== 0)
+      ledger.change({
+        id: "colour",
+        effects: AutoMovieRenderInspectionEffect.MATERIAL,
+        restore: colorInspectionObjects({
+          meshes: coloured.map(
             ({
               path,
               mesh,
@@ -407,12 +434,17 @@ export function applyRenderInspection(
           shade: request.shade,
           color: request.color,
         }),
-      );
+      });
 
     // Marks: one group at the scene root holding the measured marks and the current supplied ones.
     const group: THREE.Group = new THREE.Group();
-    undo.push((): void => {
-      scene.remove(group);
+    ledger.change({
+      id: "marks",
+      effects: AutoMovieRenderInspectionEffect.ADDED,
+      restore: (): void => {
+        scene.remove(group);
+      },
+      active: (): boolean => group.parent !== null,
     });
     let current: IInspectionChosen = choose(supplied);
     let kinds: Map<string, IAutoMovieInspectionKindStyle> =
@@ -439,13 +471,13 @@ export function applyRenderInspection(
       ),
       style,
     );
-    undo.push(own.dispose);
+    ledger.own(own.dispose);
     group.add(own.object);
     let overlay: IAutoMovieRenderInspectionOverlay = buildInspectionMarks(
       paint(current.sets, kinds),
       style,
     );
-    undo.push((): void => overlay.dispose());
+    ledger.own((): void => overlay.dispose());
     group.add(overlay.object);
 
     // Grid: one plane for every line of it.
@@ -458,7 +490,7 @@ export function applyRenderInspection(
         },
         style,
       );
-      undo.push(plane.dispose);
+      ledger.own(plane.dispose);
       group.add(plane.object);
     }
 
@@ -473,7 +505,7 @@ export function applyRenderInspection(
         underlayPlacement,
         underlayTexture,
       );
-      undo.push(plane.dispose);
+      ledger.own(plane.dispose);
       group.add(plane.object);
     }
 
@@ -494,13 +526,23 @@ export function applyRenderInspection(
       localClippingEnabled: false,
     };
     if (request.section !== null)
-      undo.push(
-        applyInspectionSection({
+      ledger.change({
+        id: "section",
+        effects: AutoMovieRenderInspectionEffect.GEOMETRY,
+        restore: applyInspectionSection({
           scene,
           renderer,
           section: request.section,
         }),
-      );
+      });
+
+    // Labels: names stamped on the finished picture, which touch no object.
+    if (request.label.length !== 0)
+      ledger.change({
+        id: "label",
+        effects: AutoMovieRenderInspectionEffect.SCREEN,
+        restore: (): void => {},
+      });
 
     // The legend and the selection are rewritten in place whenever the supplied marks change.
     const legend: IAutoMovieInspectionLegendEntry[] = [];
@@ -593,6 +635,9 @@ export function applyRenderInspection(
     }
 
     return {
+      get effects(): number {
+        return ledger.effects();
+      },
       legend,
       selected,
       update,
@@ -635,11 +680,12 @@ export function applyRenderInspection(
               objects: shownObjects,
               marks: placed(),
             }),
-      restore: restoreSceneRenderModeOnce((): void =>
-        restoreRenderModeState([...undo].reverse()),
-      ),
+      restore: restoreSceneRenderModeOnce((): void => {
+        restoreRenderModeState(ledger.steps());
+        ledger.clear();
+      }),
     };
   } catch (error) {
-    return restoreRenderModeState([...undo].reverse(), { error });
+    return restoreRenderModeState(ledger.steps(), { error });
   }
 }

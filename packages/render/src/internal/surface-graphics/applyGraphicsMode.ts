@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
@@ -47,6 +48,7 @@ export function applyGraphicsMode(
   scene.background = null;
   return {
     mode: "graphics",
+    effects: AutoMovieRenderInspectionEffect.MATERIAL,
     semantic: null,
     restore: restoreSceneRenderModeOnce((): void => {
       scene.background = background;

@@ -3,6 +3,7 @@ import type * as THREE from "three";
 
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
 import { placeDrawLayer } from "./placeDrawLayer";
+import { preparePlacedScene } from "./preparePlacedScene";
 
 /**
  * A layer's placement at an output second on its own entry clock by
@@ -17,6 +18,6 @@ export function placeDrawFilmLayer<
 ): (seconds: number) => Promise<void> {
   return async (at: number): Promise<void> => {
     await placeDrawLayer(props.name, props.scene, layer, at);
-    props.scene.beforeDraw?.(props.renderer, at);
+    preparePlacedScene(props.scene, props.renderer, at);
   };
 }

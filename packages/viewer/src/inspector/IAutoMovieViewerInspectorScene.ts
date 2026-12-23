@@ -315,6 +315,12 @@ export namespace IAutoMovieViewerInspectorScene {
      */
     drawing?(size: AutoMovieViewerDisplay.IDrawingSize): void;
 
+    /**
+     * Hear on each change which of the subject's drawing steps the picture
+     * lacks, because the inspector has no WebGL renderer to run them with.
+     */
+    unprepared?(steps: readonly string[]): void;
+
     /** Hear each change of the subject's sound. */
     sound?(state: ISoundState): void;
 

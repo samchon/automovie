@@ -1,6 +1,7 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { applyGuideCoverage } from "../material-textures/applyGuideCoverage";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
@@ -80,6 +81,7 @@ export function overrideRenderModeMaterials(
   }
   return {
     mode,
+    effects: AutoMovieRenderInspectionEffect.MATERIAL,
     semantic: null,
     restore: restoreSceneRenderModeOnce((): void =>
       guardRenderModeRetirement(scene, { run: restore }),

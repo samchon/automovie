@@ -1,6 +1,7 @@
 export * from "./AutoMovieRenderInspection";
 export * from "./AutoMovieRenderInspectionCamera";
 export * from "./AutoMovieRenderInspectionDepthLead";
+export * from "./AutoMovieRenderInspectionEffect";
 export * from "./AutoMovieRenderInspectionGeometry";
 export * from "./AutoMovieRenderInspectionKeys";
 export * from "./AutoMovieRenderInspectionKinds";

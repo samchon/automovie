@@ -14,6 +14,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
@@ -40,10 +41,12 @@ import { frameDrawPlacement } from "./frameDrawPlacement";
 import { inspectDrawPlacement } from "./inspectDrawPlacement";
 import { isPlainBeautyRequest } from "./isPlainBeautyRequest";
 import { prepareDrawFilm } from "./prepareDrawFilm";
+import { preparePlacedScene } from "./preparePlacedScene";
 import { readDrawPlacementMouths } from "./readDrawPlacementMouths";
 import { readDrawResultParts } from "./readDrawResultParts";
 import { readDrawnFilmCameras } from "./readDrawnFilmCameras";
 import { readFramePicks } from "./readFramePicks";
+import { readPlacedSteps } from "./readPlacedSteps";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
 
@@ -60,6 +63,8 @@ export async function submitDrawCall(
 ): Promise<ISubmittedDrawCall> {
   const { scene, renderer, placement, beauty, port }: ILoaded = loaded;
   const inspection = loaded.inspection.begin();
+  const steps: readonly IAutoMovieRenderDrawScene.IPlacedStep[] =
+    readPlacedSteps(scene);
   const shade: IAutoMovieDrawCall["request"]["shade"] = call.request.shade;
   // Only the whole-body pose draws a landmark binding; refuse one it cannot.
   const bound: readonly IAutoMovieWholeBodyLandmark[] | undefined =
@@ -161,7 +166,9 @@ export async function submitDrawCall(
         }
       : {}),
     configureRaster: (): void =>
-      configureRaster(scene.beforeDraw !== undefined),
+      configureRaster(
+        steps.some(({ phase }): boolean => phase === "prepare"),
+      ),
     restore: (): void => restoreDrawPlacement(placement),
   });
   const composites: boolean = picture.layers !== null;
@@ -192,9 +199,9 @@ export async function submitDrawCall(
           clearMouths,
           call.witnessWindow,
         );
-      else if (scene.inspectPlaced !== undefined)
+      else if (steps.some(({ phase }): boolean => phase === "observe"))
         updateInspectionTransforms(scene);
-      scene.beforeDraw?.(renderer, call.seconds);
+      preparePlacedScene(scene, renderer, call.seconds);
       if (call.request.pick.length !== 0) {
         const camera: THREE.Camera = resolveAt(call.seconds).camera;
         frame = readFramePicks(

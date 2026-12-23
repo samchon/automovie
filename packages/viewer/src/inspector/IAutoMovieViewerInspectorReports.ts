@@ -57,6 +57,9 @@ export namespace IAutoMovieViewerInspectorReports {
     /** The size the picture is drawn with, or null before the first. */
     readonly drawing: IKind<AutoMovieViewerDisplay.IDrawingSize | null>;
 
+    /** The subject's drawing steps the picture lacks for want of a renderer. */
+    readonly unprepared: IKind<readonly string[]>;
+
     /** What the sound does. */
     readonly sound: IKind<IAutoMovieViewerInspectorScene.ISoundState>;
 

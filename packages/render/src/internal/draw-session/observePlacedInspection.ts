@@ -5,10 +5,15 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IReuseDrawInspection } from "./IReuseDrawInspection";
 import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 import { inspectionKey } from "./inspectionKey";
+import { mergeInspectionPackets } from "./mergeInspectionPackets";
+import { readPlacedSteps } from "./readPlacedSteps";
 import { stockDrawInspectors } from "./stockDrawInspectors";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
 
-/** Read and validate the settled inspection, optionally reusing a stock draw. */
+/**
+ * Run a subject's `observe` steps on the settled scene and join what they
+ * found, optionally reusing a stock draw.
+ */
 export function observePlacedInspection(
   subject: IAutoMovieRenderDrawScene,
   seconds: number,
@@ -18,7 +23,10 @@ export function observePlacedInspection(
   reuse?: IReuseDrawInspection,
   witnessWindow?: IAutoMovieInspectionDiagnostics.IInterval,
 ): IAutoMovieInspectionDiagnostics | undefined {
-  if (subject.inspectPlaced === undefined) return undefined;
+  const observers: IAutoMovieRenderDrawScene.IObserveStep[] = [];
+  for (const step of readPlacedSteps(subject))
+    if (step.phase === "observe") observers.push(step);
+  if (observers.length === 0) return undefined;
   const { scene, camera, width, height, fps, durationSeconds } = subject;
   updateInspectionTransforms(subject);
 
@@ -35,6 +43,8 @@ export function observePlacedInspection(
   if (
     reuse !== undefined &&
     mode !== "viewer" &&
+    observers.length === 1 &&
+    subject.inspectPlaced !== undefined &&
     stockDrawInspectors.get(subject) === subject.inspectPlaced
   ) {
     key =
@@ -51,7 +61,7 @@ export function observePlacedInspection(
 
   const place: IAutoMovieRenderDrawScene["place"] =
     subject.place?.bind(subject);
-  const packet: IAutoMovieInspectionDiagnostics = subject.inspectPlaced({
+  const sample: IAutoMovieRenderDrawScene.IPlacedSample = {
     time,
     scene,
     camera,
@@ -71,15 +81,25 @@ export function observePlacedInspection(
           },
         }),
     ...(mode === "viewer" || auditRaster === undefined ? {} : { auditRaster }),
-  });
-  if (
-    packet.time.filmTime !== time.filmTime ||
-    (packet.time.outputFrame !== undefined &&
-      packet.time.outputFrame !== outputFrame)
-  )
-    throw new Error(
-      `Inspection diagnostics do not match the placed sample at ${seconds} s.`,
-    );
+  };
+  const packets: IAutoMovieInspectionDiagnostics[] = [];
+  for (const observer of observers) {
+    const found: IAutoMovieInspectionDiagnostics | undefined =
+      observer.run(sample);
+    if (found === undefined) continue;
+    if (
+      found.time.filmTime !== time.filmTime ||
+      (found.time.outputFrame !== undefined &&
+        found.time.outputFrame !== outputFrame)
+    )
+      throw new Error(
+        `Inspection diagnostics do not match the placed sample at ${seconds} s.`,
+      );
+    packets.push(found);
+  }
+  const packet: IAutoMovieInspectionDiagnostics | undefined =
+    mergeInspectionPackets(packets);
+  if (packet === undefined) return undefined;
   const diagnostics: IAutoMovieInspectionDiagnostics =
     outputFrame === undefined
       ? packet

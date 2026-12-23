@@ -20,7 +20,7 @@ import type { IInspectorTransitionDisplays } from "./IInspectorTransitionDisplay
  * compositor, the condition under which the draw page composites, it first
  * places, paints and holds every other layer of positive weight on its own
  * entry's clock, the outgoing shot in slot 0 and the live entry in slot 1,
- * running the subject's `beforeDraw` after each placement. A layer of weight 0
+ * running the subject's drawing work after each placement. A layer of weight 0
  * is neither painted nor held; when it is the shown layer, it is still placed
  * for the frame's records. `finishInspectorTransition`, in the mount's paint
  * after the shown layer's records, paints the shown layer when it has weight,

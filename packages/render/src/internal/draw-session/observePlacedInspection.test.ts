@@ -158,3 +158,76 @@ test("gives the delivery camera and exact output frame to an admitted placed sam
     undefined,
   );
 });
+
+/**
+ * A subject's own observations join the stock one.
+ *
+ * 1. A crank gap measured in a second step is reported beside the first packet
+ *    under its scope, on the same sample.
+ * 2. A step that finds nothing adds nothing, and alone gives no packet.
+ */
+test("joins the findings of every observation of one placed sample", (): void => {
+  const base: IAutoMovieRenderDrawScene = {
+    scene: new Scene(),
+    camera: new PerspectiveCamera(90, 1, 1, 20),
+    durationSeconds: 1,
+    fps: 4,
+    width: 320,
+    height: 160,
+    seek: async (): Promise<void> => {},
+    dispose: (): void => {},
+  };
+  const seen: IAutoMovieRenderDrawScene.IPlacedSample[] = [];
+  function packet(
+    scope: string,
+    check: string,
+  ): (
+    sample: IAutoMovieRenderDrawScene.IPlacedSample,
+  ) => IAutoMovieInspectionDiagnostics {
+    return (
+      sample: IAutoMovieRenderDrawScene.IPlacedSample,
+    ): IAutoMovieInspectionDiagnostics => {
+      seen.push(sample);
+      return {
+        scope,
+        time: { filmTime: sample.time.filmTime },
+        findings: [],
+        coverage: [{ check, key: "crank", required: false, success: true }],
+      };
+    };
+  }
+  const silent: IAutoMovieRenderDrawScene.IPlacedStep = {
+    id: "silent",
+    phase: "observe",
+    disturbedBy: 0,
+    run: (): undefined => undefined,
+  };
+  const joined: IAutoMovieInspectionDiagnostics | undefined =
+    AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
+      {
+        ...base,
+        inspectPlaced: packet("shot/engine", "collision"),
+        placedSteps: [
+          silent,
+          { id: "gap", phase: "observe", disturbedBy: 0, run: packet("gap", "gap") },
+        ],
+      },
+      0.5,
+      "viewer",
+    );
+  assert.equal(joined?.scope, "shot/engine");
+  assert.equal(joined?.time.outputFrame, 2);
+  assert.deepEqual(
+    joined?.coverage.map(({ check }): string => check),
+    ["collision", "gap"],
+  );
+  assert.equal(seen[0], seen[1]);
+  assert.equal(
+    AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
+      { ...base, placedSteps: [silent] },
+      0.5,
+      "viewer",
+    ),
+    undefined,
+  );
+});

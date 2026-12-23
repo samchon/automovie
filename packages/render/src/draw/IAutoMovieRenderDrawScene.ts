@@ -32,8 +32,8 @@ import type { IAutoMovieRenderMotionTrailSource } from "./IAutoMovieRenderMotion
  * resolves to. A production's film and a motion case both fit it; nothing in it
  * names what kind of subject it is.
  *
- * Every reader, `marks`, `views`, `optics`, `shading`, `inspectPlaced` and
- * `beforeDraw`, describes the subject as last placed, by `seek` or `seekShot`,
+ * Every reader, `marks`, `views`, `optics`, `shading`, `inspectPlaced`,
+ * `placedSteps` and `beforeDraw`, describes the subject as last placed, by `seek` or `seekShot`,
  * and is asked right after that placement; its `seconds` is the output second
  * drawn. After `seekShot` it describes the placed shot at its own shot-local
  * time, so a transition's outgoing tail takes its own exposure, white balance,
@@ -184,10 +184,19 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   ) => IAutoMovieInspectionDiagnostics;
 
   /**
+   * Run any number of further steps on the settled scene, in this order.
+   *
+   * The host runs them between `inspectPlaced` and `beforeDraw`, observations
+   * before drawing work, and lifts an inspection that would disturb one. A gear
+   * train can measure its gaps in one step and a mirror draw itself in another.
+   */
+  placedSteps?: readonly IAutoMovieRenderDrawScene.IPlacedStep<TRenderer>[];
+
+  /**
    * Run host-renderer work after placing each frame, layer or sub-frame sample.
    *
-   * Run against original materials before applying the pass. Restore the host's
-   * render target before returning.
+   * Run against original materials before applying the pass. The host puts its
+   * own render target, viewport and scissor back afterwards.
    */
   beforeDraw?: (renderer: TRenderer, seconds: number) => void;
 
@@ -229,6 +238,81 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
 
 /** Types shared by the draw and review hosts of a placed subject. */
 export namespace IAutoMovieRenderDrawScene {
+  /** One piece of work on the scene as placed, before an inspection changes it. */
+  export type IPlacedStep<TRenderer = THREE.WebGLRenderer> =
+    | IObserveStep
+    | IPrepareStep<TRenderer>;
+
+  /** What every step on a placed scene states. */
+  export interface IPlacedStepIdentity {
+    /** The step's name, which no other step of the subject has. */
+    readonly id: string;
+
+    /**
+     * Effects of an inspection that would make the step read something else
+     * than the placed scene, as bits of `AutoMovieRenderInspectionEffect`. Its
+     * `SURFACES` suit a measurement and its `APPEARANCE` a picture.
+     */
+    readonly disturbedBy: number;
+  }
+
+  /** A step that reads the placed scene and reports what it found. */
+  export interface IObserveStep extends IPlacedStepIdentity {
+    /** Discriminates an observation. */
+    readonly phase: "observe";
+
+    /**
+     * Read the sample and return its findings and coverage, or undefined for
+     * nothing to report. Leave the scene as it was.
+     */
+    readonly run: (
+      sample: IPlacedSample,
+    ) => IAutoMovieInspectionDiagnostics | undefined;
+  }
+
+  /** A step that draws into targets of its own, such as a mirror or a screen. */
+  export interface IPrepareStep<TRenderer = THREE.WebGLRenderer>
+    extends IPlacedStepIdentity {
+    /** Discriminates drawing work. */
+    readonly phase: "prepare";
+
+    /**
+     * Draw with the host's renderer at the output second. The host puts the
+     * render target, viewport and scissor back. A host without a renderer
+     * leaves the step out and says so.
+     */
+    readonly run: (renderer: TRenderer, seconds: number) => void;
+  }
+
+  /**
+   * The part of a renderer that is put back after a `prepare` step. A double
+   * without viewports has only its target put back.
+   */
+  export interface IStepRenderer
+    extends Partial<
+      Pick<
+        THREE.WebGLRenderer,
+        | "getActiveCubeFace"
+        | "getActiveMipmapLevel"
+        | "getViewport"
+        | "setViewport"
+        | "getScissor"
+        | "setScissor"
+        | "getScissorTest"
+        | "setScissorTest"
+      >
+    > {
+    /** The target drawn into now; null is the canvas. */
+    getRenderTarget(): THREE.WebGLRenderTarget | null;
+
+    /** Draw into a target, or the canvas when null. */
+    setRenderTarget(
+      target: THREE.WebGLRenderTarget | null,
+      face?: number,
+      level?: number,
+    ): void;
+  }
+
   /** One value of the subject for every picture. */
   export interface IReport {
     /** Names the value among the subject's own, such as `boiler.pressure`. */

@@ -47,7 +47,7 @@ export async function placeInspectorTransition<
       // subject's render-target work runs after the placement, as the draw
       // page runs it.
       if (transition.disposed) return;
-      instance.beforeDraw?.(compositor, seconds);
+      AutoMovieRenderDraw.preparePlacedScene(instance, compositor, seconds);
       props.paint();
       transition.displays.hold(compositor, drawing.slot);
     }

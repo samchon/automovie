@@ -1,6 +1,7 @@
 import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/viewer/IAutoMovieRenderSemanticMaskHandle";
 import { applySceneSemanticMask } from "../semantic-mask/applySceneSemanticMask";
@@ -24,6 +25,9 @@ export function applySemanticMaskMode(
     });
   return {
     mode: "mask",
+    effects:
+      AutoMovieRenderInspectionEffect.MATERIAL |
+      AutoMovieRenderInspectionEffect.VISIBILITY,
     semantic: {
       painted: handle.painted,
       unaddressed: handle.unaddressed,

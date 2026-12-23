@@ -8,7 +8,10 @@ import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieV
 import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
 import { useInspectorReport } from "./useInspectorReport";
 
-/** What the picture does not show: detail the device cannot give and labels left out. */
+/**
+ * What the picture does not show: detail the device cannot give, work of the
+ * scene that needs a renderer the page lacks, and labels left out.
+ */
 export function InspectorPictureNotes(
   props: IInspectorPictureNotesProps,
 ): JSX.Element {
@@ -18,6 +21,10 @@ export function InspectorPictureNotes(
     props.reports,
     INSPECTOR_REPORTS.labels,
   );
+  const unprepared: readonly string[] = useInspectorReport(
+    props.reports,
+    INSPECTOR_REPORTS.unprepared,
+  );
   return (
     <>
       {drawing === null || drawing.wanted === null ? null : (
@@ -25,6 +32,11 @@ export function InspectorPictureNotes(
           Drawn at {drawing.device.width} × {drawing.device.height} of{" "}
           {drawing.wanted.width} × {drawing.wanted.height} pixels, the most the
           graphics device gives.
+        </p>
+      )}
+      {unprepared.length === 0 ? null : (
+        <p role="status">
+          Not drawn without a WebGL renderer: {unprepared.join(", ")}
         </p>
       )}
       {labels.dropped === 0 ? null : (

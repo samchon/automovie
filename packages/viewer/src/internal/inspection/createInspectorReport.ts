@@ -33,6 +33,8 @@ export function createInspectorReport(
       ),
     picks: (picks): void => store.publish(INSPECTOR_REPORTS.picks, picks),
     drawing: (size): void => store.publish(INSPECTOR_REPORTS.drawing, size),
+    unprepared: (steps): void =>
+      store.publish(INSPECTOR_REPORTS.unprepared, steps),
     sound: (state: IAutoMovieViewerInspectorScene.ISoundState): void => {
       store.publish(INSPECTOR_REPORTS.sound, state);
       if (state.status === "off") props.silenced();

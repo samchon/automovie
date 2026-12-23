@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { createAlbedoMaterial } from "../material-textures/createAlbedoMaterial";
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
@@ -96,7 +97,7 @@ export function applyRenderMode(
 ): IAutoMovieRenderModeHandle {
   guardRenderModeRetirement(scene);
   if (mode === "beauty")
-    return { mode, semantic: null, restore: (): void => {} };
+    return { mode, effects: 0, semantic: null, restore: (): void => {} };
   if (mode === "mask") {
     const semantic: IAutoMovieSemanticMaskBinding | null =
       readSceneSemanticMask(scene);
@@ -181,6 +182,11 @@ export function applyRenderMode(
   }
   return {
     mode,
+    // This boundary hides helpers and graphics and suspends the fog and the image lighting itself.
+    effects:
+      handle.effects |
+      AutoMovieRenderInspectionEffect.VISIBILITY |
+      AutoMovieRenderInspectionEffect.MATERIAL,
     semantic: handle.semantic,
     omitted: helpers.omitted,
     ...(handle.update === undefined ? {} : { update: handle.update }),

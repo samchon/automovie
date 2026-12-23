@@ -9,6 +9,7 @@ import { parseInspectionRequest } from "../inspection-identity/parseInspectionRe
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import type { ILoaded } from "./ILoaded";
 import { inspectDrawPlacement } from "./inspectDrawPlacement";
+import { preparePlacedScene } from "./preparePlacedScene";
 
 /**
  * Place the second the film picture shows at `seconds`, as every structural
@@ -17,7 +18,7 @@ import { inspectDrawPlacement } from "./inspectDrawPlacement";
  * null for a subject without a sequence.
  *
  * The scene is read before any pass changes its materials; the subject's
- * `beforeDraw` runs first, as it does before every picture.
+ * drawing work runs first, as it does before every picture.
  */
 export async function readFilmPlacement<Value>(
   loaded: ILoaded,
@@ -41,7 +42,7 @@ export async function readFilmPlacement<Value>(
     request,
     seconds,
     (placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null): void => {
-      scene.beforeDraw?.(renderer, seconds);
+      preparePlacedScene(scene, renderer, seconds);
       const camera: THREE.Camera = loaded.resolveView({
         view,
         text: "film",

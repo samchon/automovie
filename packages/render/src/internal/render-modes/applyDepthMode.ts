@@ -1,6 +1,7 @@
 import type { IAutoMovieDepthRange } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { makeNormalizedDepthMaterial } from "./makeNormalizedDepthMaterial";
@@ -37,6 +38,7 @@ export function applyDepthMode(
   scene.background = new THREE.Color(0x000000);
   return {
     mode: "depth",
+    effects: AutoMovieRenderInspectionEffect.MATERIAL,
     semantic: null,
     restore: restoreSceneRenderModeOnce((): void => {
       guardRenderModeRetirement(scene, {

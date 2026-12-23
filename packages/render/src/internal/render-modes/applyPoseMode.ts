@@ -1,6 +1,7 @@
 import type { AutoMovieInspectionPosePreset } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { isBone } from "../three-kinds/isBone";
@@ -49,6 +50,9 @@ export function applyPoseMode(
   if (preset === "coco18" || preset === "coco-wholebody")
     return {
       mode: "pose",
+      effects:
+        AutoMovieRenderInspectionEffect.MATERIAL |
+        AutoMovieRenderInspectionEffect.VISIBILITY,
       semantic: null,
       restore: restoreSceneRenderModeOnce((): void => {
         guardRenderModeRetirement(scene, {
@@ -110,6 +114,10 @@ export function applyPoseMode(
 
   return {
     mode: "pose",
+    effects:
+      AutoMovieRenderInspectionEffect.MATERIAL |
+      AutoMovieRenderInspectionEffect.VISIBILITY |
+      AutoMovieRenderInspectionEffect.ADDED,
     semantic: null,
     update: place,
     restore: restoreSceneRenderModeOnce((): void => {

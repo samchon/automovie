@@ -102,6 +102,8 @@ export namespace AutoMovieRenderInspection {
   }
   /** Controls for updating the shade and restoring the scene. */
   export interface IApplyShadeResult {
+    /** What the shade changed, as bits of `AutoMovieRenderInspectionEffect`. */
+    effects: number;
     /** Bring the shade up to date before drawing. */
     update: () => void;
     /** Restore the scene's original materials. */

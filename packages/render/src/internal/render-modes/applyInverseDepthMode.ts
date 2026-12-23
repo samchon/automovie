@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { AutoMovieRenderInspectionEffect } from "../../scene/inspection/AutoMovieRenderInspectionEffect";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { makeInverseDepthMaterial } from "./makeInverseDepthMaterial";
@@ -35,6 +36,7 @@ export function applyInverseDepthMode(
   scene.background = new THREE.Color(0x000000);
   return {
     mode: "depth",
+    effects: AutoMovieRenderInspectionEffect.MATERIAL,
     semantic: null,
     restore: restoreSceneRenderModeOnce((): void => {
       guardRenderModeRetirement(scene, {

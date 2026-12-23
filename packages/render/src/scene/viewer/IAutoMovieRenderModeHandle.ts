@@ -24,6 +24,12 @@ export interface IAutoMovieRenderModeHandle {
   mode: AutoMovieGuidePass;
 
   /**
+   * What the override changed in the scene, as bits of
+   * `AutoMovieRenderInspectionEffect`. Zero is the scene as built.
+   */
+  effects: number;
+
+  /**
    * What the `mask` pass segmented, or `null` for every other pass and for a
    * mask pass of a scene without a palette.
    *
