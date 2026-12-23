@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
-import { PHYSICAL_SINGULAR_BUDGET } from "../physical-singular-budget/PHYSICAL_SINGULAR_BUDGET";
+import { physicalSingularBudget } from "../physical-singular-budget/physicalSingularBudget";
 
 const decomposeSingularMatrix = AutoMovieGeometryMath.decomposeSingularMatrix;
 
@@ -24,7 +24,6 @@ export function solvePhysicalTargetStep(
   if (
     !input.errors.length ||
     input.columns.length !== input.coordinates.length ||
-    input.columns.length > 64 ||
     input.damping <= 0 ||
     input.columns.some(
       (column: readonly number[]): boolean =>
@@ -39,7 +38,7 @@ export function solvePhysicalTargetStep(
   )
     return refusePhysicalSimulation({
       kind: "target", path: "$input", value: input,
-      expected: "nonempty residuals, at most 64 columns, matching coordinate and row counts, positive damping, and coordinates within ordered bounds",
+      expected: "nonempty residuals, matching coordinate and row counts, positive damping, and coordinates within ordered bounds",
       reason: "The bounded physical target step cannot be solved from these rows and coordinates.",
       fix: "Compare the residual and coordinate dimensions, damping and limits with the requested solve.",
     });
@@ -68,7 +67,10 @@ export function solvePhysicalTargetStep(
       free.map((index: number): number => input.columns[index]![row]!),
     );
     const decomposition: IAutoMovieSingularDecomposition =
-      decomposeSingularMatrix(design, PHYSICAL_SINGULAR_BUDGET);
+      decomposeSingularMatrix(
+        design,
+        physicalSingularBudget(design.length, free.length),
+      );
     for (let column: number = 0; column < free.length; column++) {
       const singular: number = decomposition.singularValues[column]!;
       const projection: number = decomposition.leftColumns[column]!.reduce(

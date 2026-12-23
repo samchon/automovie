@@ -75,6 +75,22 @@ test("invalid topology, budgets and incomplete goals fail before any measurement
   for (const read of [unknown, cycle]) assert.ok(!read({ ...moment, measure }).success);
 });
 
+test("a chain of a hundred hinges with two thousand rows is fitted like a short one", (): void => {
+  const count = 100;
+  const name = (index: number): string => (index === 0 ? "base" : `link${index}`);
+  const segments = Array.from({ length: count + 1 }, (_, index) => ({ ...forest.segments[0]!, bone: name(index) }));
+  const joints = Array.from({ length: count }, (_, index) => ({ ...hinge, id: `hinge${index}`, parent: name(index), child: name(index + 1) }));
+  const targets = Object.fromEntries(segments.map(({ bone }) => [bone, origin]));
+  // Every link turns about the shared origin by its share of one half radian.
+  const measure = (poses: Readonly<Record<string, typeof origin>>): number[] => {
+    const turned = 2 * Math.atan2(poses[name(count)]!.rotation.z, poses[name(count)]!.rotation.w);
+    return Array.from({ length: 2_000 }, () => (turned - 0.5) / 2_000);
+  };
+  const solve = prepareSolvePhysicalTargetForest({ segments, joints, bones: segments.slice(1).map(({ bone }) => bone) });
+  const result = solve({ ...moment, targets, measure, linearize: undefined, iterations: 100, tolerance: 1e-6 });
+  assert.ok(result.success && result.value.residual <= 1e-6);
+});
+
 test("overflowing row norms and probe slopes never replace the last accepted motor goals", (): void => {
   const solve = prepareSolvePhysicalTargetForest(forest);
   const initial = solve({ ...moment, measure: () => [Number.MAX_VALUE, Number.MAX_VALUE] });

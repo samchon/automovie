@@ -12,8 +12,8 @@ export namespace IAutoMovieSolvePhysicalTargetStep {
    * Finite residual Jacobian and box-constrained coordinates for one damped
    * linear search direction.
    *
-   * Each column has errors.length rows and corresponds to one coordinate; at
-   * most 64 columns are allowed. Damping is positive in the Jacobian's
+   * Each column has errors.length rows and corresponds to one coordinate, in any
+   * number. Damping is positive in the Jacobian's
    * singular-value units. solvePhysicalTargetStep borrows arrays and returns a
    * new coordinate-delta vector; the nonlinear caller owns applying it,
    * clamping candidate coordinates and backtracking against actual residuals.
@@ -24,9 +24,7 @@ export namespace IAutoMovieSolvePhysicalTargetStep {
   export interface IInput {
     /**
      * Residual-derivative columns, one per coordinate and one entry per error
-     * row, with at most 64 columns.
-     *
-     * @maxItems 64
+     * row.
      */
     columns: readonly (readonly number[])[];
 
