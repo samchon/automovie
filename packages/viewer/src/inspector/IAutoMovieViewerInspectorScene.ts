@@ -391,11 +391,15 @@ export namespace IAutoMovieViewerInspectorScene {
      * the first view of `views`, then through the next.
      *
      * An empty list clears the picks on playback or when no point is requested.
+     * `pixels` holds, for each hit of each pick, the metres that one pixel of
+     * the picture spans at the hit, which no place under the point is known
+     * better than.
      */
     picks?(
       picks: readonly IAutoMovieInspectionPick[],
       seconds: number,
       views: readonly string[],
+      pixels: readonly (readonly number[])[],
     ): void;
 
     /**

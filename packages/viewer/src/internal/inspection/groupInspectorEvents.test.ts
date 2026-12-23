@@ -30,6 +30,10 @@ describe("groupInspectorEvents", (): void => {
       { seconds: 4.0000004, labels: ["left-fore at 4 s"] },
     ]);
     assert.deepEqual(groupInspectorEvents([], 0.1), []);
+    assert.deepEqual(
+      groupInspectorEvents([{ ...hoof, seconds: 10 / 24 }], 0.1)[0]?.labels,
+      ["left-fore at 0.416667 s"],
+    );
   });
 
   test("shares a tick between events closer than its width to the first of them", (): void => {

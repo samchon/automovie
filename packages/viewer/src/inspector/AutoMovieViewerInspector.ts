@@ -128,7 +128,8 @@ export namespace AutoMovieViewerInspector {
    * One thing the inspector does on a key or a button.
    *
    * Its own commands are `playback.toggle`, `playback.back`, `playback.on`,
-   * `playback.start`, `playback.end`, `frame.back` and `frame.on`.
+   * `playback.start`, `playback.end`, `frame.back`, `frame.on` and
+   * `view.frame`.
    */
   export interface ICommand {
     /** Names the command; a host's command with an own id replaces it. */

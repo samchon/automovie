@@ -38,6 +38,15 @@ describe("createInspectorReport", (): void => {
     assert.equal(store.read(pressure), 0);
   });
 
+  test("keeps the picks with their views and what a pixel spans at each hit", (): void => {
+    const { store, report } = mount();
+    const pick = { point: { u: 0.5, v: 0.5 }, hits: [], skipped: [] };
+    report.picks!([pick], 1, ["film"], [[0.01]]);
+    assert.deepEqual(store.read(INSPECTOR_REPORTS.picks), [pick]);
+    assert.deepEqual(store.read(INSPECTOR_REPORTS.pickedViews), ["film"]);
+    assert.deepEqual(store.read(INSPECTOR_REPORTS.pickedPixels), [[0.01]]);
+  });
+
   test("keeps no empty trail and says when the sound is off", (): void => {
     const { store, report, silenced } = mount();
     report.motionTrails!([], 1);

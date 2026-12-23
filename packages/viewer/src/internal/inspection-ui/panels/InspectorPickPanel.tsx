@@ -26,11 +26,16 @@ export function InspectorPickPanel(
     reports,
     INSPECTOR_REPORTS.pickedViews,
   );
+  const pixels: readonly (readonly number[])[] = useInspectorReport(
+    reports,
+    INSPECTOR_REPORTS.pickedPixels,
+  );
   const count: number = request.inspection.pick.length;
   function list(order: number): JSX.Element {
     const entries: IInspectorPickEntry[] = describeInspectorPicks(
       request.inspection.pick,
       picks.slice(order * count, (order + 1) * count),
+      pixels.slice(order * count, (order + 1) * count),
     );
     return (
       <ol className="am-ordered">

@@ -66,6 +66,9 @@ export namespace IAutoMovieViewerInspectorReports {
     /** The texts of the views the points were picked through. */
     readonly pickedViews: IKind<readonly string[]>;
 
+    /** Metres one pixel of the picture spans at each hit of each of `picks`. */
+    readonly pickedPixels: IKind<readonly (readonly number[])[]>;
+
     /** The size the picture is drawn with, or null before the first. */
     readonly drawing: IKind<AutoMovieViewerDisplay.IDrawingSize | null>;
 

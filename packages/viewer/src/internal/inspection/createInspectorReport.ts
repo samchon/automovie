@@ -33,8 +33,9 @@ export function createInspectorReport(
       ),
     sampling: (active): void =>
       store.publish(INSPECTOR_REPORTS.sampling, active),
-    picks: (picks, _seconds, views): void => {
+    picks: (picks, _seconds, views, pixels): void => {
       store.publish(INSPECTOR_REPORTS.pickedViews, views);
+      store.publish(INSPECTOR_REPORTS.pickedPixels, pixels);
       store.publish(INSPECTOR_REPORTS.picks, picks);
     },
     pictures: (state): void =>

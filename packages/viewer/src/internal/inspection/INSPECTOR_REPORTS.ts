@@ -16,6 +16,7 @@ export const INSPECTOR_REPORTS: IAutoMovieViewerInspectorReports.IOwn = {
   },
   picks: { id: "automovie.picks", initial: [] },
   pickedViews: { id: "automovie.pickedViews", initial: [] },
+  pickedPixels: { id: "automovie.pickedPixels", initial: [] },
   drawing: { id: "automovie.drawing", initial: null },
   precision: { id: "automovie.precision", initial: null },
   alone: { id: "automovie.alone", initial: null },

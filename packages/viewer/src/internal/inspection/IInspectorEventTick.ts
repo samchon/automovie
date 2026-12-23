@@ -3,6 +3,6 @@ export interface IInspectorEventTick {
   /** The first event's second, where the tick stands and what it seeks to. */
   seconds: number;
 
-  /** Each event's label, where it was declared and its exact second, in order. */
+  /** Each event's label, where it was declared and its second, in order. */
   labels: string[];
 }

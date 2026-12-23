@@ -681,7 +681,11 @@ describe("scene mount picks", () => {
   test("describes each pick at its picture fractions and leaves an unreported pick unanswered", async (): Promise<void> => {
     const { report, request, mounted } = await mountPicks();
     try {
-      const { picks } = report.picked[0]!;
+      const { picks, pixels } = report.picked[0]!;
+      // One of 360 pixels spans 16 mm at 8 m, so a place has two decimals.
+      const pixel: number = (2 * 8 * Math.tan(Math.PI / 9)) / 360;
+      assert.deepEqual(pixels.map((spans) => spans.length), [1, 0, 1]);
+      for (const span of pixels.flat()) assert.ok(nclose(span, pixel, 1e-9));
       const hits = (path: string, at: number) => [{
         path,
         rows: [
@@ -689,21 +693,21 @@ describe("scene mount picks", () => {
           "material type MeshBasicMaterial",
           "opaque",
           "depth 8 m",
-          `at (${Number(at.toFixed(3))} m, 0 m, 0 m)`,
+          `at (${Number(at.toFixed(2))} m, 0 m, 0 m)`,
         ],
       }];
-      assert.deepEqual(describeInspectorPicks(request.inspection.pick, picks), [
+      assert.deepEqual(describeInspectorPicks(request.inspection.pick, picks, pixels), [
         {
-          label: "1", left: "30%", top: "50%", point: "u 0.3, v 0.5",
+          label: "1", point: "u 0.3, v 0.5",
           hits: hits("hero", x), skipped: [], failures: [],
         },
-        { label: "2", left: "50%", top: "50%", point: "u 0.5, v 0.5", hits: [], skipped: [], failures: [] },
+        { label: "2", point: "u 0.5, v 0.5", hits: [], skipped: [], failures: [] },
         {
-          label: "3", left: "70%", top: "50%", point: "u 0.7, v 0.5",
+          label: "3", point: "u 0.7, v 0.5",
           hits: hits("prop", -x), skipped: [], failures: [],
         },
       ]);
-      assert.deepEqual(describeInspectorPicks(request.inspection.pick, []).map((entry) => entry.hits), [null, null, null]);
+      assert.deepEqual(describeInspectorPicks(request.inspection.pick, [], []).map((entry) => entry.hits), [null, null, null]);
     } finally {
       mounted.dispose();
     }
@@ -1088,9 +1092,14 @@ class PickReport extends InspectorMountRecording.Report {
   /** Every picks report, in order. */
   public readonly picked: IPicked[] = [];
 
-  /** Keep the picks and their second. */
-  public picks(picks: readonly IAutoMovieInspectionPick[], seconds: number): void {
-    this.picked.push({ picks, seconds });
+  /** Keep the picks, their second and what a pixel spans at their hits. */
+  public picks(
+    picks: readonly IAutoMovieInspectionPick[],
+    seconds: number,
+    _views: readonly string[],
+    pixels: readonly (readonly number[])[],
+  ): void {
+    this.picked.push({ picks, seconds, pixels });
   }
 }
 
@@ -1953,6 +1962,7 @@ function redCubes(root: THREE.Object3D): IRedCube[] {
 interface IPicked {
   picks: readonly IAutoMovieInspectionPick[];
   seconds: number;
+  pixels: readonly (readonly number[])[];
 }
 
 async function mountRecorded(request: IAutoMovieCapturePlanRequest): Promise<{

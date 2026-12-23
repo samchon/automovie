@@ -7,6 +7,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionPick,
+  IAutoMovieInspectionPickHit,
   IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionTrail,
   IAutoMovieMark,
@@ -63,6 +64,7 @@ import { inspectInspectorRequest } from "./inspectInspectorRequest";
 import { installInspectorRequest } from "./installInspectorRequest";
 import { isInspectorTransitionByShot } from "./isInspectorTransitionByShot";
 import { joinInspectorLegends } from "./joinInspectorLegends";
+import { measureInspectorPixel } from "./measureInspectorPixel";
 import { messageOfInspectorError } from "./messageOfInspectorError";
 import { mixInspectorSound } from "./mixInspectorSound";
 import { nameInspectorPictures } from "./nameInspectorPictures";
@@ -699,7 +701,7 @@ export function mountInspectorScene(
         tellPictures(now);
         tellPrecision(now, "delivery");
         tellAlone(null);
-        if (reportedPicks) report.picks?.([], snapshot.seconds, []);
+        if (reportedPicks) report.picks?.([], snapshot.seconds, [], []);
         reportedPicks = false;
         clearTrails(snapshot.seconds);
         // A gap shows no shot whose values could be told.
@@ -809,14 +811,12 @@ export function mountInspectorScene(
               viewCamera(now, snapshot.seconds, cell, "shown"),
             );
           });
+      const cameras: readonly THREE.Camera[] = [...viewed.values()].map(
+        ({ camera }: IViewed): THREE.Camera => camera,
+      );
       const picks: IAutoMovieInspectionPick[] | null = fine
         ? null
-        : pickPoints(
-            now,
-            snapshot,
-            [...viewed.values()].map(({ camera }: IViewed) => camera),
-            trailMarks,
-          );
+        : pickPoints(now, snapshot, cameras, trailMarks);
       const legends: (readonly IAutoMovieInspectionLegendEntry[])[] = [];
       for (const pass of new Set(cells.map((cell) => cell.pass)))
         for (const cell of cells)
@@ -914,7 +914,21 @@ export function mountInspectorScene(
       reportInspectorLabels({ now, report, playing: snapshot.playing });
       if (picks !== null) {
         reportedPicks = picks.length !== 0;
-        report.picks?.(picks, snapshot.seconds, [...viewed.keys()]);
+        const points: number = picks.length / cameras.length;
+        report.picks?.(
+          picks,
+          snapshot.seconds,
+          [...viewed.keys()],
+          picks.map(({ hits }: IAutoMovieInspectionPick, order: number) =>
+            hits.map(({ point }: IAutoMovieInspectionPickHit): number =>
+              measureInspectorPixel(
+                cameras[Math.floor(order / points)]!,
+                point,
+                now.drawing!.device.height,
+              ),
+            ),
+          ),
+        );
       }
       if (paintedTrails !== undefined && paintedTrails.length !== 0) {
         reportedTrails = true;

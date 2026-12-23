@@ -6,7 +6,8 @@ import { playAudioCues } from "./playAudioCues";
  * Mix one pass of a repeated interval at the playback rate.
  *
  * The buffer holds every whole sample of the pass; the caller repeats it at the
- * pass's exact length, so passes do not drift by the rounding.
+ * pass's exact length, so passes do not drift by the rounding. It has the two
+ * channels that every cue's stereo panner gives.
  */
 export async function renderAudioLoop(
   props: IRenderAudioLoopProps,

@@ -7,7 +7,9 @@ import type { JSX } from "react";
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorReports } from "../../../inspector/IAutoMovieViewerInspectorReports";
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
+import { describeInspectorTime } from "../../inspection/describeInspectorTime";
 import { describeTrailChannel } from "../../inspection/describeTrailChannel";
+import { formatInspectorSecond } from "../../inspection/formatInspectorSecond";
 import { formatQuantity } from "../../inspection/formatQuantity";
 import { useInspectorReport } from "../useInspectorReport";
 
@@ -18,8 +20,9 @@ import { useInspectorReport } from "../useInspectorReport";
 export function InspectorMotionTrailPanel(
   props: IInspectorMotionTrailPanelProps,
 ): JSX.Element | null {
+  const { reports, fps }: typeof props.context = props.context;
   const drawn: IAutoMovieViewerInspectorReports.ITrails | null =
-    useInspectorReport(props.context.reports, INSPECTOR_REPORTS.trails);
+    useInspectorReport(reports, INSPECTOR_REPORTS.trails);
   const rows: JSX.Element[] = [];
   for (const trail of drawn?.trails ?? []) {
     const at: number = trail.times.indexOf(drawn!.seconds);
@@ -35,11 +38,10 @@ export function InspectorMotionTrailPanel(
       <li key={trail.path}>
         <strong>{trail.path || "Scene root"}</strong>
         <div>
-          Film {time.filmTime} s
-          {time.outputFrame === undefined ? "" : `, frame ${time.outputFrame}`}
+          Film {describeInspectorTime(time, fps)}
           {time.shot === undefined
             ? ""
-            : ` · ${time.shot.path} at ${time.shot.time} s`}
+            : ` · ${time.shot.path} at ${formatInspectorSecond(time.shot.time, fps)} s`}
           {entry === null ? "" : `, entry ${entry}`}
         </div>
         <div>
@@ -48,9 +50,7 @@ export function InspectorMotionTrailPanel(
         </div>
         <div>
           Delivery projection {projection.status}
-          {projection.status === "in-frame" ||
-          projection.status === "outside" ||
-          projection.status === "depth-clipped"
+          {"ndc" in projection
             ? ` · NDC ${vector(projection.ndc, "")}`
             : ""}
         </div>
