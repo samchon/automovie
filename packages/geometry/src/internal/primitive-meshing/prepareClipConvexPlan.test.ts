@@ -27,6 +27,18 @@ describe("prepareClipConvexPlan", (): void => {
     assert.ok(clipped.every((point: IAutoMovieVector3): boolean => point.x >= 0.5 && point.x <= 1 && point.z >= 0.5 && point.z <= 1 && point.y === 0));
   });
 
+  test("cuts alike at any size", (): void => {
+    for (const size of [2 ** -30, 2 ** 20]) {
+      const at = (points: IAutoMovieVector3[]): IAutoMovieVector3[] =>
+        points.map(({ x, z }: IAutoMovieVector3): IAutoMovieVector3 => p(x * size, z * size));
+      const subject: IAutoMovieVector3[] = [p(0.5, 0.5), p(1.5, 0.5), p(1.5, 1.5), p(0.5, 1.5)];
+      assert.deepEqual(
+        plan(prepareClipConvexPlan(at(UNIT))(at(subject))),
+        plan(at(prepareClipConvexPlan(UNIT)(subject))),
+      );
+    }
+  });
+
   test("keeps a subject edge lying on the clip edge and drops a disjoint subject", (): void => {
     const touching: IAutoMovieVector3[] = [p(1, 0), p(2, 0), p(2, 1), p(1, 1)];
     assert.equal(area2(prepareClipConvexPlan(UNIT)(touching)), 0);

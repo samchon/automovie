@@ -4,7 +4,6 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { MIN_RAMP_AXIS } from "./MIN_RAMP_AXIS";
 import { validateSurfaceHeightRule } from "./validateSurfaceHeightRule";
 
 /**
@@ -13,8 +12,8 @@ import { validateSurfaceHeightRule } from "./validateSurfaceHeightRule";
  *
  * Height-rule and anchor owners retain their own scalar requirements.
  *
- * Squared XZ ramp distance below1e-9 is a fixed degeneracy policy, not a1nm
- * linear threshold.
+ * A ramp needs a direction, so its second anchor must stand anywhere but
+ * straight above or below the first.
  *
  * Missing/conflicting ground and exact field paths are documented.
  *
@@ -54,9 +53,7 @@ export function validateSurfaceGround(
     return;
   }
   if (rampTo !== null) {
-    const ax: number = rampTo.x - surface.anchor.x;
-    const az: number = rampTo.z - surface.anchor.z;
-    if (ax * ax + az * az < MIN_RAMP_AXIS)
+    if (rampTo.x === surface.anchor.x && rampTo.z === surface.anchor.z)
       collector.push(
         "range",
         `${path}.rampTo`,

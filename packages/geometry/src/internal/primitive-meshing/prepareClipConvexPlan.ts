@@ -1,21 +1,29 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { clipPlanarPolygonEdge } from "../planar-region/clipPlanarPolygonEdge";
-import { CLIP_EPSILON } from "./CLIP_EPSILON";
+import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
 
-/*
+/**
  * Sutherland-Hodgman clip of a plan polygon against a counter-clockwise convex
- * polygon.
+ * polygon. A corner that only rounding puts beyond an edge lies on it.
  */
 export function prepareClipConvexPlan(
   clip: readonly IAutoMovieVector3[],
 ): (subject: IAutoMovieVector3[]) => IAutoMovieVector3[] {
-  const distances = clip.map((from, edge) => {
+  let reach: number = 0;
+  for (const { x, z } of clip)
+    reach = Math.max(reach, Math.abs(x), Math.abs(z));
+  const rounding: number = nestedCoordinateRounding(reach);
+  const edges = clip.map((from, edge) => {
     const to: IAutoMovieVector3 = clip[(edge + 1) % clip.length]!;
     const dx: number = to.x - from.x;
     const dz: number = to.z - from.z;
-    return (point: IAutoMovieVector3): number =>
-      dx * (point.z - from.z) - dz * (point.x - from.x);
+    return {
+      // The offset from the edge's line times the edge's length.
+      distance: (point: IAutoMovieVector3): number =>
+        dx * (point.z - from.z) - dz * (point.x - from.x),
+      slack: rounding * Math.hypot(dx, dz),
+    };
   });
   function intersection(
     previous: IAutoMovieVector3,
@@ -33,12 +41,12 @@ export function prepareClipConvexPlan(
   }
   return (subject): IAutoMovieVector3[] => {
     let output: IAutoMovieVector3[] = subject;
-    for (const distance of distances) {
+    for (const { distance, slack } of edges) {
       if (output.length === 0) break;
       output = clipPlanarPolygonEdge(
         output,
         distance,
-        -CLIP_EPSILON,
+        -slack,
         intersection,
       );
     }
