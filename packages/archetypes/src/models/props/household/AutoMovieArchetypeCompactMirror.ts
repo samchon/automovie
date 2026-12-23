@@ -88,14 +88,14 @@ export namespace AutoMovieArchetypeCompactMirror {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     COMPACT_MIRROR_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { clamshellCompact: {}, handMirror: {} };
 
-  /** One authored layout of each kind; no product was measured for it. */
+  /** One layout of each kind, sourced as {@link REFERENCE} states. */
   export interface IReference {
-    /** One authored layout of the compact. */
+    /** One layout of the compact. */
     readonly clamshellCompact: Readonly<Record<CompactDimension, number>>;
 
     /** One authored layout of the hand mirror. */
@@ -103,8 +103,9 @@ export namespace AutoMovieArchetypeCompactMirror {
   }
 
   /**
-   * One authored layout for each kind, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout for each kind, for display and for callers without a measured
+   * specimen. The compact's diameter and thickness are a maker's; every other
+   * figure is authored. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = COMPACT_MIRROR_REFERENCE;
 

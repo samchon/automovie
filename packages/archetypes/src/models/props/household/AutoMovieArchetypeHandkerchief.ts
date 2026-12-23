@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeHandkerchief {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     HANDKERCHIEF_UNITS;
 
-  /** No dimension has a measured range; every value is authored. */
+  /** No dimension has a measured range; the author states every value. */
   export const BANDS: Readonly<Record<never, IAutoMovieModelBand>> = {};
 
   /** What the author states of the cloth. */
@@ -81,14 +81,20 @@ export namespace AutoMovieArchetypeHandkerchief {
   }
 
   /**
-   * One authored cotton square for display and for callers without a measured
-   * one. Pass it, or your own, to {@link create}.
+   * One cotton square for display and for callers without a measured one. Pass
+   * it, or your own, to {@link create}. The thickness is an authored choice.
+   *
+   * @reference Indian Standard IS 1939-1975, Specification for Handloom Cotton
+   *   Handkerchiefs, https://law.resource.org/pub/in/bis/S12/is.1939.1975.pdf:
+   *   38 x 38 cm, the smallest size of Table 2. The mass is that of variety 1 in
+   *   Table 1, 1,700 threads of 30 g per kilometre in a metre each way,
+   *   uncrimped.
    */
   export const REFERENCE: Readonly<ICloth & Pick<IParams, "state">> = {
     state: "folded",
-    sideLength: 0.34,
+    sideLength: 0.38,
     thickness: 0.0004,
-    arealMass: 0.11,
+    arealMass: 0.102,
   };
 
   /** Source location, optional scene ID, state and cloth. */

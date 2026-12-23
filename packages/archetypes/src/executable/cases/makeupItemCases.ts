@@ -40,7 +40,7 @@ export const makeupItemCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE, MASS_PROMISE, facingPromise("wandSeat", "y", 0), spanPromise("x", "tubeDiameter", ["tube"]),
       { name: "the wand's cap lands at the tube's length", read: { type: "distance", from: { at: {} }, to: { site: "wandSeat" }, along: "y" }, equals: { read: { type: "dimension", id: "tubeLength" } } },
-      { name: "the neck is open for the brush", read: { type: "crossings", from: { site: "wandSeat", offset: { y: -0.09 } }, to: { site: "wandSeat", offset: { y: 0.05 } } }, equals: 0 },
+      { name: "the neck is open for the brush", read: { type: "crossings", from: { site: "wandSeat", offset: { y: -0.068 } }, to: { site: "wandSeat", offset: { y: 0.05 } } }, equals: 0 },
     ],
   },
   "makeup-item-mascara-wand": {

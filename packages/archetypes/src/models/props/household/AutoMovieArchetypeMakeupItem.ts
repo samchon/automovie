@@ -147,7 +147,7 @@ export namespace AutoMovieArchetypeMakeupItem {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     MAKEUP_ITEM_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = {
@@ -157,15 +157,15 @@ export namespace AutoMovieArchetypeMakeupItem {
     mascaraWand: {},
   };
 
-  /** One authored layout of each kind; no product was measured for it. */
+  /** One layout of each kind, sourced as {@link REFERENCE} states. */
   export interface IReference {
-    /** One authored compact. */
+    /** One compact. */
     readonly compactMirror: Readonly<Record<CompactDimension, number>>;
 
-    /** One authored brush. */
+    /** One brush. */
     readonly makeupBrush: Readonly<Record<BrushDimension, number>>;
 
-    /** One authored mascara tube. */
+    /** One mascara tube. */
     readonly mascaraTube: Readonly<Record<MascaraTubeDimension, number>>;
 
     /** The wand of that tube. */
@@ -173,8 +173,10 @@ export namespace AutoMovieArchetypeMakeupItem {
   }
 
   /**
-   * One authored layout for each kind, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout for each kind, for display and for callers without a measured
+   * specimen. The compact's diameter and thickness, the brush's whole length and
+   * mass and the mascara's diameter and whole length are makers'; every other
+   * figure is authored. Pass it, or your own, to {@link create}.
    */
   export const REFERENCE: IReference = MAKEUP_ITEM_REFERENCE;
 

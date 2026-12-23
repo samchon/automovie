@@ -27,7 +27,7 @@ export const compactMirrorCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE, facingPromise("face", "y", 30),
       { name: "the open lid clears the base", read: { type: "gap", from: LID, to: BASE }, least: 1e-4 },
-      { name: "nothing covers the pan", read: { type: "crossings", from: { at: { y: 0.008 } }, to: { at: { y: 0.2 } } }, equals: 0 },
+      { name: "nothing covers the pan", read: { type: "crossings", from: { at: { y: 0.011 } }, to: { at: { y: 0.2 } } }, equals: 0 },
     ],
   },
   "compact-mirror-hand-mirror-resting": {

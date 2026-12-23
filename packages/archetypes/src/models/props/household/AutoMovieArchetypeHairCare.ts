@@ -103,19 +103,19 @@ export namespace AutoMovieArchetypeHairCare {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     HAIR_CARE_UNITS;
 
-  /** No kind has a measured range; every value is authored. */
+  /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { hairbrush: {}, hairdryer: {} };
 
-  /** One authored layout of each brush head and of the dryer. */
+  /** One layout of each brush head and of the dryer. */
   export interface IReference {
-    /** One authored paddle brush, which stands for the kind. */
+    /** One paddle brush, which stands for the kind. */
     readonly hairbrush: Readonly<Record<PaddleDimension, number>> & {
       readonly head: "paddle";
     };
 
-    /** One authored round brush. */
+    /** One round brush. */
     readonly round: Readonly<Record<RoundBrushDimension, number>> & {
       readonly head: "round";
     };
@@ -125,8 +125,10 @@ export namespace AutoMovieArchetypeHairCare {
   }
 
   /**
-   * One authored layout for each, for display and for callers without a
-   * measured specimen. Pass it, or your own, to {@link create}.
+   * One layout for each, for display and for callers without a measured
+   * specimen. The paddle brush's length, head and width and the round brush's
+   * barrel are makers'; every other figure is authored. Pass it, or your own, to
+   * {@link create}.
    */
   export const REFERENCE: IReference = HAIR_CARE_REFERENCE;
 
