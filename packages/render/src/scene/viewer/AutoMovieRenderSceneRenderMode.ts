@@ -1,4 +1,7 @@
-import type { AutoMovieGuidePass } from "@automovie/interface";
+import type {
+  AutoMovieGuidePass,
+  IAutoMovieDepthRange,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IGuardRenderModeRetirementAttempt } from "../../internal/render-modes/IGuardRenderModeRetirementAttempt";
@@ -15,10 +18,11 @@ export namespace AutoMovieRenderSceneRenderMode {
   /** Direct-embedder overrides of a guide pass's defaults. */
   export interface IApplyOptions {
     /**
-     * Camera-space depth range of the depth pass, metres; defaults to
+     * Camera-space depth range of the depth pass: both ends and the law, or
+     * the far end in metres of a linear range from the camera; defaults to
      * `AutoMovieRenderDepthNormalizationRange`.
      */
-    depthRange?: number;
+    depthRange?: number | IAutoMovieDepthRange;
     /**
      * Model-space normal extrusion of the outline pass; defaults to
      * `AutoMovieRenderEdgeWidth`.

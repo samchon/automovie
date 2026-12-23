@@ -1,5 +1,5 @@
 import type {
-  AutoMovieInspectionDepthPreset,
+  AutoMovieInspectionDepth,
   AutoMovieInspectionPosePreset,
 } from "@automovie/interface";
 
@@ -13,8 +13,11 @@ import type { AutoMovieRenderSceneRenderMode } from "../../scene/viewer/AutoMovi
  */
 export interface IApplyRenderModeOptions
   extends AutoMovieRenderSceneRenderMode.IApplyOptions {
-  /** The depth pass's normalization; `linear` when absent. */
-  depthPreset?: AutoMovieInspectionDepthPreset;
+  /**
+   * The depth pass's normalization; `depthRange`, or `linear` without one,
+   * when absent.
+   */
+  depth?: AutoMovieInspectionDepth;
 
   /** What the pose pass draws; `bone-segments` when absent. */
   posePreset?: AutoMovieInspectionPosePreset;

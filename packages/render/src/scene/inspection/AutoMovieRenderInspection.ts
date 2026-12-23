@@ -1,5 +1,5 @@
 import type {
-  AutoMovieInspectionDepthPreset,
+  AutoMovieInspectionDepth,
   AutoMovieInspectionPosePreset,
   AutoMovieInspectionShade,
   IAutoMovieInspectionDiagnostics,
@@ -94,7 +94,7 @@ export namespace AutoMovieRenderInspection {
     /** Inspection shade to apply. */
     shade: AutoMovieInspectionShade;
     /** The depth pass's normalization when `shade` is `depth`. */
-    depth?: AutoMovieInspectionDepthPreset;
+    depth?: AutoMovieInspectionDepth;
     /** What the pose pass draws when `shade` is `pose`. */
     pose?: AutoMovieInspectionPosePreset;
   }
@@ -129,7 +129,7 @@ export namespace AutoMovieRenderInspection {
     /** The shade in force. */
     shade: AutoMovieInspectionShade;
     /** The depth pass's normalization when `shade` is `depth`. */
-    depth: AutoMovieInspectionDepthPreset;
+    depth: AutoMovieInspectionDepth;
     /** What the pose pass draws when `shade` is `pose`. */
     pose: AutoMovieInspectionPosePreset;
     /** The output raster width in pixels. */

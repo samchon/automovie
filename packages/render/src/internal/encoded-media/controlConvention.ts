@@ -1,13 +1,13 @@
 import type {
   AutoMovieGuidePass,
-  AutoMovieInspectionDepthPreset,
   AutoMovieInspectionPosePreset,
   IAutoMovieControlRecord,
   IAutoMovieSemanticMask,
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 
-import { DEPTH_NORMALIZATION_RANGE } from "../render-modes/DEPTH_NORMALIZATION_RANGE";
+import type { IControlDepth } from "../delivery-verification/IControlDepth";
+import { DEFAULT_DEPTH_RANGE } from "../render-modes/DEFAULT_DEPTH_RANGE";
 import { EDGE_WIDTH } from "../render-modes/EDGE_WIDTH";
 
 /**
@@ -15,8 +15,8 @@ import { EDGE_WIDTH } from "../render-modes/EDGE_WIDTH";
  * draws it.
  *
  * The draw page applies every pass through `applyRenderMode` with its
- * defaults unless the run selects a preset: `depth` normalizes over
- * `DEPTH_NORMALIZATION_RANGE` as `linear`, or per frame over the frame's own
+ * defaults unless the run selects a preset: `depth` normalizes over the run's
+ * metric ranges as `linear` or `inverse`, or per frame over the frame's own
  * inverse-depth minimum/maximum as `relative-inverse`; `pose` draws COCO-18
  * keypoints with hands as `coco18` or `coco-wholebody`, or bone segments as
  * `bone-segments`.
@@ -36,7 +36,7 @@ export function controlConvention(
   pass: Exclude<AutoMovieGuidePass, "beauty">,
   semanticMask: IAutoMovieSemanticMask | null,
   presets?: {
-    depth?: AutoMovieInspectionDepthPreset;
+    depth?: "relative" | IControlDepth;
     pose?: AutoMovieInspectionPosePreset;
     landmarks?: readonly IAutoMovieWholeBodyLandmark[];
   },
@@ -47,8 +47,16 @@ export function controlConvention(
         ? { pass, kind: "relative-inverse", near: "bright" }
         : {
             pass,
-            kind: "linear",
-            rangeMetres: DEPTH_NORMALIZATION_RANGE,
+            kind: presets?.depth?.law ?? DEFAULT_DEPTH_RANGE.law,
+            ranges: [
+              ...(presets?.depth?.ranges ?? [
+                {
+                  frame: 0,
+                  nearMetres: DEFAULT_DEPTH_RANGE.near,
+                  farMetres: DEFAULT_DEPTH_RANGE.far,
+                },
+              ]),
+            ],
           };
     case "mask":
       return semanticMask === null

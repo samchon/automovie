@@ -1,5 +1,5 @@
 import type {
-  AutoMovieInspectionDepthPreset,
+  AutoMovieInspectionDepth,
   AutoMovieInspectionPosePreset,
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
@@ -14,11 +14,15 @@ import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivit
 
 /** Inputs for drawing and encoding one subject's video. */
 export interface IAutoMovieRenderDrawnVideoProps {
-  /** The opened draw session. */
+  /**
+   * The opened draw session. One without `depth` cannot measure a shot's
+   * depth, so its depth channel keeps the range of a single picture.
+   */
   session: Pick<
     AutoMovieRenderDrawSession,
     "subject" | "frame" | "speak" | "flow"
-  >;
+  > &
+    Partial<Pick<AutoMovieRenderDrawSession, "depth">>;
   /** Encoding controls; the frame format comes from the subject. */
   spec: Omit<IAutoMovieRenderSpec, "frameFormat">;
   /** Folder for frame files. */
@@ -75,10 +79,14 @@ export namespace IAutoMovieRenderDrawnVideoProps {
      */
     frameDir: string;
     /**
-     * The depth pass's normalization; `linear` when absent. Written to the
-     * channel's convention record.
+     * The depth pass's normalization; `linear` when absent. `linear` and
+     * `inverse` measure the nearest and the farthest visible surface over all
+     * frames of each shot before the first is drawn, so a surface at one
+     * distance keeps its grey through the shot. A stated range holds for the
+     * whole film. `relative` stretches every frame alone. Written to the
+     * channel's convention record with the ranges in metres.
      */
-    depth?: AutoMovieInspectionDepthPreset;
+    depth?: AutoMovieInspectionDepth | "inverse";
     /**
      * What the pose pass draws; `coco18` when absent. Written to the
      * channel's convention record.

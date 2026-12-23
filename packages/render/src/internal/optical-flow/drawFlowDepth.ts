@@ -27,7 +27,7 @@ export function drawFlowDepth(
 ): Float32Array {
   if (renderer.getContext().getExtension("EXT_color_buffer_float") === null)
     throw new Error(
-      "Forward flow needs EXT_color_buffer_float, which this WebGL2 context does not offer.",
+      "Reading depth back needs EXT_color_buffer_float, which this WebGL2 context does not offer.",
     );
   if (
     holder.target === undefined ||
@@ -51,7 +51,7 @@ export function drawFlowDepth(
   const mode: ReturnType<typeof applyRenderMode> = applyRenderMode(
     scene,
     "depth",
-    { depthPreset: "relative" },
+    { depth: "relative" },
   );
   const restoreFramebuffer: () => void = captureFramebufferRestore(renderer);
   const autoClear: boolean = renderer.autoClear;

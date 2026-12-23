@@ -50,7 +50,8 @@ describe("vertex deformations", (): void => {
       handle.restore();
     }
     for (const make of [
-      (): THREE.ShaderMaterial => makeNormalizedDepthMaterial(10),
+      (): THREE.ShaderMaterial =>
+        makeNormalizedDepthMaterial({ law: "linear", near: 0, far: 10 }),
       makeInverseDepthMaterial,
       (): THREE.ShaderMaterial => makeEdgeShellMaterial(0.01),
     ])
@@ -118,7 +119,11 @@ describe("vertex deformations", (): void => {
   });
 
   test("place a cutout's texture coordinates in a control picture's own program", (): void => {
-    const target: THREE.ShaderMaterial = makeNormalizedDepthMaterial(10);
+    const target: THREE.ShaderMaterial = makeNormalizedDepthMaterial({
+      law: "inverse",
+      near: 1,
+      far: 10,
+    });
     applyGuideCoverage(
       new THREE.MeshStandardMaterial({ alphaTest: 0.5, map: new THREE.Texture() }),
       target,

@@ -5,6 +5,7 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import type { IDrawBeauty } from "../film-compositing/IDrawBeauty";
+import type { IFlowDepthTarget } from "../optical-flow/IFlowDepthTarget";
 import type { IDrawDownsampler } from "./IDrawDownsampler";
 import type { IDrawFlow } from "./IDrawFlow";
 import type { IDrawPlacement } from "./IDrawPlacement";
@@ -81,4 +82,7 @@ export interface ILoaded {
 
   /** Lazy forward-flow state. */
   flow?: IDrawFlow;
+
+  /** Lazy target the visible depth of a second is measured in. */
+  depth?: IFlowDepthTarget;
 }

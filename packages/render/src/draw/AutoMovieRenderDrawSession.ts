@@ -6,6 +6,8 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawDepthCall,
+  IAutoMovieDrawDepthResult,
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnPicture,
@@ -13,6 +15,7 @@ import type {
 
 import type { IDrawSession } from "../internal/draw-session/IDrawSession";
 import { closeDrawSession } from "../internal/draw-session/closeDrawSession";
+import { depthDrawSession } from "../internal/draw-session/depthDrawSession";
 import { drawSessionCall } from "../internal/draw-session/drawSessionCall";
 import { drawSessionCell } from "../internal/draw-session/drawSessionCell";
 import { drawSessionFrame } from "../internal/draw-session/drawSessionFrame";
@@ -185,6 +188,19 @@ export class AutoMovieRenderDrawSession {
    */
   public flow(call: IAutoMovieDrawFlowCall, what: string): Promise<Float32Array> {
     return flowDrawSession(this.session_, call, what);
+  }
+
+  /**
+   * Measure the nearest and the farthest surface the film picture at
+   * `call.seconds` shows through the subject's own camera at the call's
+   * raster, with the shot it shows. A film's depth channel joins them into one
+   * range for each shot. It rejects naming `what`.
+   */
+  public depth(
+    call: IAutoMovieDrawDepthCall,
+    what: string,
+  ): Promise<IAutoMovieDrawDepthResult> {
+    return depthDrawSession(this.session_, call, what);
   }
 
   /** Close the page. */

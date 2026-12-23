@@ -25,11 +25,13 @@ import type {
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { frameName } from "../capture-guides/frameName";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
+import type { IControlDepth } from "../delivery-verification/IControlDepth";
 import type { IFlowChannelWriter } from "../delivery-verification/IFlowChannelWriter";
 import { bindTrackSeeds } from "../delivery-verification/bindTrackSeeds";
 import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
 import { finishControlChannels } from "../delivery-verification/finishControlChannels";
 import { finishFlowChannel } from "../delivery-verification/finishFlowChannel";
+import { readControlDepth } from "../delivery-verification/readControlDepth";
 import { recordControlCamera } from "../delivery-verification/recordControlCamera";
 import { recordControlLandmarks } from "../delivery-verification/recordControlLandmarks";
 import { recordControlTracks } from "../delivery-verification/recordControlTracks";
@@ -49,6 +51,7 @@ import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
 import type { ISpeech } from "./ISpeech";
 import { findFrozenFrames } from "./findFrozenFrames";
+import { measureControlDepth } from "./measureControlDepth";
 import { planVideoAlphaPipeWrap } from "./planVideoAlphaPipeWrap";
 import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
 import { planVideoEncoding } from "./planVideoEncoding";
@@ -254,6 +257,24 @@ export async function renderDrawnVideo(
     : schedule.frames.map((frame) => frame.productionSecond);
   const cut: IAutoMovieDrawnVideoResult["cut"] = schedule?.deliveredCut;
 
+  // A depth channel's ranges are known before its first frame, because one
+  // range holds for a whole shot.
+  let depth: "relative" | IControlDepth | undefined;
+  if (passes.includes("depth"))
+    try {
+      depth = await measureControlDepth(
+        props.session,
+        props.controls?.depth,
+        times,
+      );
+    } catch (cause: unknown) {
+      return {
+        success: false,
+        value: null,
+        errors: [videoBackendFailure("draw", "$input.controls.depth", cause)],
+      };
+    }
+
   // Control channels are admitted before any frame is drawn.
   const channels: IControlChannelWriter | undefined =
     props.controls === undefined || passes.length === 0
@@ -262,9 +283,7 @@ export async function renderDrawnVideo(
           passes,
           frameDir: props.controls.frameDir,
           write: props.write,
-          ...(props.controls.depth === undefined
-            ? {}
-            : { depth: props.controls.depth }),
+          ...(depth === undefined ? {} : { depth }),
           ...(props.controls.pose === undefined
             ? {}
             : { pose: props.controls.pose }),
@@ -394,9 +413,9 @@ export async function renderDrawnVideo(
           props.controls === undefined
             ? undefined
             : {
-                ...(props.controls.depth === undefined
+                ...(depth === undefined
                   ? {}
-                  : { depth: props.controls.depth }),
+                  : { depth: readControlDepth(depth, index) }),
                 ...(props.controls.pose === undefined
                   ? {}
                   : { pose: props.controls.pose }),

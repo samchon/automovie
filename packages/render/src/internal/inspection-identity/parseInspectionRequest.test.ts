@@ -59,6 +59,19 @@ describe("parseInspectionRequest", (): void => {
     assert.deepEqual(formatInspectionRequest(read([])), []);
   });
 
+  test("reads a depth range in metres, writes it back and refuses one no law draws", (): void => {
+    for (const [text, range] of [
+      ["linear:0,0.35", { law: "linear", near: 0, far: 0.35 }],
+      ["inverse:0.2,5000", { law: "inverse", near: 0.2, far: 5000 }],
+    ] as const) {
+      const request: IAutoMovieInspectionRequest = read([["depth", text]]);
+      assert.deepEqual(request.depth, range);
+      assert.deepEqual(formatInspectionRequest(request), [["depth", text]]);
+    }
+    for (const text of ["inverse:0,5", "linear:5,1", "linear:a,1"])
+      assert.throws((): unknown => read([["depth", text]]), /depth range needs/u, text);
+  });
+
   test("reads a grid and a corner underlay with their defaults and options", (): void => {
     // The table's defaults: a 1 m step on the floor at 0, and half opacity.
     const plain: IAutoMovieInspectionRequest = read([
@@ -131,7 +144,7 @@ describe("parseInspectionRequest", (): void => {
   test("names the key, the text and what is accepted for an unknown shade or switch", (): void => {
     assert.throws((): unknown => read([["shade", "glass"]]), /Inspection shade "glass" is not one of .*\bclay\b/u);
     assert.throws((): unknown => read([["xray", "maybe"]]), /xray/u);
-    assert.throws((): unknown => read([["depth", "metric"]]), /Inspection depth preset "metric" is not one of .*\brelative\b/u);
+    assert.throws((): unknown => read([["depth", "metric"]]), /Inspection depth "metric" is neither one of .*\brelative\b/u);
     assert.throws((): unknown => read([["pose", "openpose"]]), /Inspection pose preset "openpose" is not one of .*\bcoco18\b/u);
   });
 });

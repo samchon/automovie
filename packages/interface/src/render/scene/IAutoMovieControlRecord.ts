@@ -1,5 +1,6 @@
 import type { AutoMovieGuidePass } from "../../cinematics/AutoMovieGuidePass";
 import type { IAutoMovieControlRecordCamera } from "../camera/IAutoMovieControlRecordCamera";
+import type { IAutoMovieControlRecordDepthInverse } from "../camera/IAutoMovieControlRecordDepthInverse";
 import type { IAutoMovieControlRecordDepthLinear } from "../camera/IAutoMovieControlRecordDepthLinear";
 import type { IAutoMovieControlRecordDepthRelativeInverse } from "../camera/IAutoMovieControlRecordDepthRelativeInverse";
 import type { IAutoMovieControlRecordNormalCamera } from "../camera/IAutoMovieControlRecordNormalCamera";
@@ -144,6 +145,7 @@ export namespace IAutoMovieControlRecord {
    */
   export type IConvention =
     | IAutoMovieControlRecordDepthLinear
+    | IAutoMovieControlRecordDepthInverse
     | IAutoMovieControlRecordDepthRelativeInverse
     | IAutoMovieControlRecordMaskSemantic
     | IAutoMovieControlRecordMaskPositional

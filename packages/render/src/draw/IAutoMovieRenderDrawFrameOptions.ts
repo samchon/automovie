@@ -1,5 +1,5 @@
 import type {
-  AutoMovieInspectionDepthPreset,
+  AutoMovieInspectionDepth,
   AutoMovieInspectionPosePreset,
   IAutoMovieInspectionPickPoint,
   IAutoMovieDrawnSurfacePoint,
@@ -9,7 +9,7 @@ import type {
 /** How one delivered frame's guide passes are drawn and what it is asked. */
 export interface IAutoMovieRenderDrawFrameOptions {
   /** The depth pass's normalization; `linear` when absent. */
-  depth?: AutoMovieInspectionDepthPreset;
+  depth?: AutoMovieInspectionDepth;
 
   /** What the pose pass draws; `coco18` when absent. */
   pose?: AutoMovieInspectionPosePreset;

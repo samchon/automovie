@@ -1,6 +1,8 @@
 import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawDepthCall,
+  IAutoMovieDrawDepthResult,
   IAutoMovieDrawDescription,
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawFlowResult,
@@ -52,4 +54,10 @@ export interface IAutoMovieRenderDrawFunction {
     call: IAutoMovieDrawFlowCall,
     endpoint?: string,
   ): Promise<IAutoMovieDrawFlowResult>;
+
+  /**
+   * Measure the nearest and the farthest surface the film picture at
+   * `call.seconds` shows, in turn with the draw calls.
+   */
+  depth?(call: IAutoMovieDrawDepthCall): Promise<IAutoMovieDrawDepthResult>;
 }

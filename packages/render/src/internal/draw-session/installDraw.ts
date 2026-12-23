@@ -1,6 +1,8 @@
 import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawDepthCall,
+  IAutoMovieDrawDepthResult,
   IAutoMovieDrawDescription,
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawFlowResult,
@@ -35,6 +37,7 @@ import { describeDrawScene } from "./describeDrawScene";
 import { disposeDrawDownsampler } from "./disposeDrawDownsampler";
 import { drawCall } from "./drawCall";
 import { drawCallToEndpoint } from "./drawCallToEndpoint";
+import { measureDrawDepth } from "./measureDrawDepth";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { selectDrawSubject } from "./selectDrawSubject";
 import { sendDrawFlow } from "./sendDrawFlow";
@@ -231,6 +234,10 @@ export function installDraw<Props = unknown>(
       endpoint?: string,
     ): Promise<IAutoMovieDrawFlowResult> =>
       sendDrawFlow(await load(), call, endpoint),
+    depth: async (
+      call: IAutoMovieDrawDepthCall,
+    ): Promise<IAutoMovieDrawDepthResult> =>
+      measureDrawDepth(await load(), call),
   };
   target[DRAW_GLOBALS.draw] = draw;
 
@@ -258,6 +265,9 @@ export function installDraw<Props = unknown>(
             },
             (): void => {
               loaded.flow?.target?.dispose();
+            },
+            (): void => {
+              loaded.depth?.target?.dispose();
             },
             // The renderer owns the scene's transmission targets.
             (): void => loaded.renderer.dispose(),

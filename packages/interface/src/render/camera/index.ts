@@ -1,7 +1,11 @@
+export type * from "./AutoMovieInspectionDepth";
 export type * from "./AutoMovieInspectionDepthPreset";
 export type * from "./IAutoMovieControlRecordCamera";
+export type * from "./IAutoMovieControlRecordDepthInverse";
 export type * from "./IAutoMovieControlRecordDepthLinear";
+export type * from "./IAutoMovieControlRecordDepthRange";
 export type * from "./IAutoMovieControlRecordDepthRelativeInverse";
 export type * from "./IAutoMovieControlRecordNormalCamera";
+export type * from "./IAutoMovieDepthRange";
 export type * from "./IAutoMovieInspectionCamera";
 export type * from "./IAutoMoviePinholeCamera";

@@ -614,6 +614,60 @@ describe("renderDrawnVideo", (): void => {
     assert.equal(silent.files.size, 0);
   });
 
+  test("draws a whole shot's depth over one range measured before its first frame", async (): Promise<void> => {
+    const asked: unknown[] = [];
+    async function render(
+      depth: "linear" | "inverse" | "relative" | { law: "linear"; near: number; far: number } | undefined,
+      measures: boolean,
+    ): Promise<unknown> {
+      asked.length = 0;
+      const { props }: IHost = host(SUBJECT, {
+        controls: { passes: ["depth"], frameDir: "controls", ...(depth === undefined ? {} : { depth }) },
+      });
+      const result: IAutoMovieDrawnVideoResult = requireVideoValue(
+        await renderDrawnVideo({
+          ...props,
+          session: {
+            ...props.session,
+            ...(measures
+              ? {
+                  // A thing 2 m away recedes to 3 m within the one shot.
+                  depth: async ({ seconds }: { seconds: number }) => {
+                    asked.push(seconds);
+                    return { shot: null, extent: { near: 2, far: 2 + seconds * 4 } };
+                  },
+                }
+              : {}),
+            frame: async (seconds, passes, _diagnostics, _background, _pass, options): Promise<IAutoMovieDrawnPass[]> => {
+              asked.push(options?.depth);
+              return passes.map((pass): IAutoMovieDrawnPass => ({
+                pass: pass as IAutoMovieDrawnPass["pass"],
+                picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(16) },
+                ...(pass === "beauty" ? { filmCameras: straightAhead(seconds) } : {}),
+              }));
+            },
+          },
+        }),
+      );
+      return result.controls?.[0]?.convention;
+    }
+    for (const law of ["linear", "inverse"] as const) {
+      assert.deepEqual(await render(law === "linear" ? undefined : law, true), {
+        pass: "depth", kind: law, ranges: [{ frame: 0, nearMetres: 2, farMetres: 3 }],
+      });
+      assert.deepEqual(asked, [0, 0.25, { law, near: 2, far: 3 }, { law, near: 2, far: 3 }]);
+    }
+    assert.deepEqual(await render({ law: "linear", near: 1, far: 9 }, true), {
+      pass: "depth", kind: "linear", ranges: [{ frame: 0, nearMetres: 1, farMetres: 9 }],
+    });
+    assert.deepEqual(asked, [{ law: "linear", near: 1, far: 9 }, { law: "linear", near: 1, far: 9 }]);
+    assert.deepEqual(await render("relative", true), { pass: "depth", kind: "relative-inverse", near: "bright" });
+    assert.deepEqual(asked, ["relative", "relative"]);
+    assert.deepEqual(await render(undefined, false), {
+      pass: "depth", kind: "linear", ranges: [{ frame: 0, nearMetres: 0, farMetres: 20 }],
+    });
+  });
+
   test("records each track beside the channels and ends it at the cut", async (): Promise<void> => {
     const surface: IAutoMovieDrawnSurfacePoint = {
       path: "ball", topology: "sha256:ball", corner: 6, barycentric: [0.5, 0.25, 0.25],

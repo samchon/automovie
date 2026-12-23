@@ -1,5 +1,5 @@
 import type { IAutoMovieSectionPlane } from "../../index";
-import type { AutoMovieInspectionDepthPreset } from "../camera/AutoMovieInspectionDepthPreset";
+import type { AutoMovieInspectionDepth } from "../camera/AutoMovieInspectionDepth";
 import type { AutoMovieInspectionPosePreset } from "./AutoMovieInspectionPosePreset";
 import type { AutoMovieInspectionShade } from "./AutoMovieInspectionShade";
 import type { IAutoMovieInspectionColorAssignment } from "./IAutoMovieInspectionColorAssignment";
@@ -34,12 +34,13 @@ export interface IAutoMovieInspectionRequest {
   shade: AutoMovieInspectionShade;
 
   /**
-   * How the `depth` shade normalizes camera-space distance. `linear` keeps a
-   * fixed metric range; `relative` stretches inverse depth to each frame's own
-   * minimum and maximum, near bright, as control adapters' depth annotators
-   * normalize. Read only when `shade` is `depth`.
+   * How the `depth` shade normalizes camera-space distance. `linear` keeps the
+   * range of a room; a stated range in metres fits a scene of any size;
+   * `relative` stretches inverse depth to each frame's own minimum and
+   * maximum, near bright, as control adapters' depth annotators normalize.
+   * Read only when `shade` is `depth`.
    */
-  depth: AutoMovieInspectionDepthPreset;
+  depth: AutoMovieInspectionDepth;
 
   /**
    * What the `pose` shade draws of a rig. `coco18` draws the OpenPose COCO-18

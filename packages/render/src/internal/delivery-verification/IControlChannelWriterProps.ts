@@ -1,9 +1,10 @@
 import type {
   AutoMovieGuidePass,
-  AutoMovieInspectionDepthPreset,
   AutoMovieInspectionPosePreset,
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
+
+import type { IControlDepth } from "./IControlDepth";
 
 /** The `props` argument of `createControlChannelWriter`. */
 export interface IControlChannelWriterProps {
@@ -23,9 +24,10 @@ export interface IControlChannelWriterProps {
   write: (path: string, data: Uint8Array) => Promise<void>;
 
   /**
-   * The depth pass's normalization the channels were drawn with.
+   * The depth pass's normalization the channels are drawn with; the `linear`
+   * preset when absent.
    */
-  depth?: AutoMovieInspectionDepthPreset;
+  depth?: "relative" | IControlDepth;
 
   /**
    * What the pose pass drew.

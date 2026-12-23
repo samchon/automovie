@@ -1,6 +1,5 @@
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
-import { DEPTH_PRESETS } from "./DEPTH_PRESETS";
 import { INSPECTION_REACH } from "./INSPECTION_REACH";
 import { POSE_PRESETS } from "./POSE_PRESETS";
 import { SHADES } from "./SHADES";
@@ -8,9 +7,9 @@ import { STROKE } from "./STROKE";
 import { TICKS } from "./TICKS";
 import { colors } from "./colors";
 import { flag } from "./flag";
-import { isDepthPreset } from "./isDepthPreset";
 import { isPosePreset } from "./isPosePreset";
 import { isShade } from "./isShade";
+import { parseInspectionDepth } from "./parseInspectionDepth";
 import { parseInspectionRequestGrid } from "./parseInspectionRequestGrid";
 import { parseInspectionRequestSection } from "./parseInspectionRequestSection";
 import { parseInspectionRequestUnderlay } from "./parseInspectionRequestUnderlay";
@@ -31,7 +30,7 @@ import { readPositiveInspectionNumber } from "./readPositiveInspectionNumber";
  * | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
  * | `parts`, `hide` | Path patterns separated by commas                                                                                                                                                                                                                                                       | No pattern         |
  * | `shade`         | `beauty`, `depth`, `mask`, `normal`, `outline`, `pose`, `albedo`, `clay` or `faces`                                                                                                                                                                                                     | `beauty`           |
- * | `depth`         | `linear` or `relative`, the normalization of the `depth` shade                                                                                                                                                                                                                          | `linear`           |
+ * | `depth`         | `linear`, `relative`, or a range in metres as `linear:near,far` or `inverse:near,far`, the normalization of the `depth` shade                                                                                                                                                                                                                          | `linear`           |
  * | `pose`          | `coco18`, `coco-wholebody` or `bone-segments`, what the `pose` shade draws                                                                                                                                                                                                              | `coco18`           |
  * | `surface`       | A switch                                                                                                                                                                                                                                                                                | On                 |
  * | `marks`         | Kind patterns separated by commas, such as `curve/section,defect`                                                                                                                                                                                                                       | No mark            |
@@ -70,11 +69,6 @@ export function parseInspectionRequest(
     throw new Error(
       `Inspection shade "${shade}" is not one of ${Object.keys(SHADES).join(", ")}`,
     );
-  const depthText: string = read("depth") ?? "linear";
-  if (!isDepthPreset(depthText))
-    throw new Error(
-      `Inspection depth preset "${depthText}" is not one of ${Object.keys(DEPTH_PRESETS).join(", ")}`,
-    );
   const poseText: string = read("pose") ?? "coco18";
   if (!isPosePreset(poseText))
     throw new Error(
@@ -84,7 +78,7 @@ export function parseInspectionRequest(
     parts: patterns(read("parts")),
     hide: patterns(read("hide")),
     shade,
-    depth: depthText,
+    depth: parseInspectionDepth(read("depth") ?? "linear"),
     pose: poseText,
     surface: flag("surface", read("surface"), true),
     marks: patterns(read("marks")),

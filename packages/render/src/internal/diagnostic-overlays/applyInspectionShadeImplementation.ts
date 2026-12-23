@@ -1,5 +1,5 @@
 import type {
-  AutoMovieInspectionDepthPreset,
+  AutoMovieInspectionDepth,
   AutoMovieInspectionPosePreset,
   AutoMovieInspectionShade,
 } from "@automovie/interface";
@@ -32,7 +32,7 @@ import { VERTEX } from "./VERTEX";
 export function applyInspectionShadeImplementation(
   scene: THREE.Scene,
   shade: AutoMovieInspectionShade,
-  depthPreset?: AutoMovieInspectionDepthPreset,
+  depth?: AutoMovieInspectionDepth,
   posePreset?: AutoMovieInspectionPosePreset,
 ): IApplyInspectionShadeImplementationResult {
   const pass: IAutoMovieRenderModeHandle =
@@ -72,7 +72,7 @@ export function applyInspectionShadeImplementation(
               }),
           )
         : applyRenderMode(scene, shade, {
-            depthPreset,
+            depth,
             posePreset,
           });
   return {

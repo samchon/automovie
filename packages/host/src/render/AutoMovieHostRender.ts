@@ -8,6 +8,8 @@ import type {
   IAutoMovieDeliveryDecodeError,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
+  IAutoMovieDrawDepthCall,
+  IAutoMovieDrawDepthResult,
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawnPass,
   IAutoMovieDrawnVideoResult,
@@ -322,6 +324,20 @@ export namespace AutoMovieHostRender {
      *   `1e10` in both where unknown.
      */
     flow(call: IAutoMovieDrawFlowCall, what: string): Promise<Float32Array>;
+
+    /**
+     * Measure the nearest and the farthest surface the film picture at
+     * `call.seconds` shows, from which a depth channel takes one range for
+     * each shot. Without it the channel keeps the range of a single picture.
+     *
+     * @param call The second and the raster.
+     * @param what What a refusal names.
+     * @returns The two distances in metres and the shot shown.
+     */
+    depth?(
+      call: IAutoMovieDrawDepthCall,
+      what: string,
+    ): Promise<IAutoMovieDrawDepthResult>;
   }
 
   /** The render package's operations a render reads from its draw host. */

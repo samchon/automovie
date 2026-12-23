@@ -1,3 +1,4 @@
+import type { IAutoMovieDepthRange } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
@@ -14,15 +15,14 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
  * A clipping plane assigned to a pass material cuts the pass, so a section of
  * the scene is a section of its depth.
  *
- * A finite positive range in metres is a caller premise. Restoring the returned
- * handle restores borrowed materials/background and retires pass materials.
+ * A range its law cannot draw throws. Restoring the returned handle restores borrowed materials/background and retires pass materials.
  * Active or failed scene retirement refuses before background mutation; failed
  * restoration retains its owned callback and original cause through that
  * scene.
  */
 export function applyDepthMode(
   scene: THREE.Scene,
-  range: number,
+  range: IAutoMovieDepthRange,
 ): IAutoMovieRenderModeHandle {
   guardRenderModeRetirement(scene);
   const background:

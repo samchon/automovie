@@ -10,7 +10,7 @@ import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 import { applyGraphicsMode } from "../surface-graphics/applyGraphicsMode";
 import { hideSurfaceGraphic } from "../surface-graphics/hideSurfaceGraphic";
 import type { IHiddenSceneHelpers } from "./IHiddenSceneHelpers";
-import { DEPTH_NORMALIZATION_RANGE } from "./DEPTH_NORMALIZATION_RANGE";
+import { DEFAULT_DEPTH_RANGE } from "./DEFAULT_DEPTH_RANGE";
 import { EDGE_WIDTH } from "./EDGE_WIDTH";
 import type { IApplyRenderModeOptions } from "./IApplyRenderModeOptions";
 import { applyDepthMode } from "./applyDepthMode";
@@ -36,10 +36,10 @@ import { suspendFog } from "./suspendFog";
  * the scene's animation does not move:
  *
  * - `beauty`: no override (the ordinary shaded render).
- * - `depth`: meshes use clamp(1-viewZ/range,0,1) with camera-space depth and a
- *   shared AutoMovieRenderDepthNormalizationRange, independent of near/far
- *   normalization. Camera changes can change a world point's viewZ; black is
- *   the far-range/background convention. With the `relative` preset meshes
+ * - `depth`: meshes draw camera-space depth over a stated `IAutoMovieDepthRange`,
+ *   or from 0 to AutoMovieRenderDepthNormalizationRange without one,
+ *   independent of the camera's near and far planes. Camera changes can change
+ *   a world point's viewZ; black is the far end and the background. With the `relative` preset meshes
  *   write the reciprocal of viewZ instead, which only the inspection hosts'
  *   per-frame normalization turns into a picture.
  * - `mask`: the segmentation pass. A scene handed its palette by
@@ -85,11 +85,9 @@ import { suspendFog } from "./suspendFog";
  * its complete owner callback and cause; nested owned cleanup still runs
  * independently beneath the active boundary.
  *
- * Direct embedders can override depthRange and edgeWidth. The bundled __afPass
- * capture path uses the defaults, keeping the camera-space depth normalization
- * consistent while preserving differences caused by camera pose. Depth beyond
- * the default range clamps to black; changing that range requires a direct
- * call.
+ * Direct embedders can override depthRange and edgeWidth. An inspection states
+ * its range as its depth, and a drawn film measures one for each shot. Depth
+ * beyond the range clamps to black.
  */
 export function applyRenderMode(
   scene: THREE.Scene,
@@ -112,11 +110,15 @@ export function applyRenderMode(
       switch (mode) {
         case "depth":
           return (): IAutoMovieRenderModeHandle =>
-            options?.depthPreset === "relative"
+            options?.depth === "relative"
               ? applyInverseDepthMode(scene)
               : applyDepthMode(
                   scene,
-                  options?.depthRange ?? DEPTH_NORMALIZATION_RANGE,
+                  typeof options?.depth === "object"
+                    ? options.depth
+                    : typeof options?.depthRange === "number"
+                      ? { law: "linear", near: 0, far: options.depthRange }
+                      : (options?.depthRange ?? DEFAULT_DEPTH_RANGE),
                 );
         case "normal":
           return (): IAutoMovieRenderModeHandle =>
