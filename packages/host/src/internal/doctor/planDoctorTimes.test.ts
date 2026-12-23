@@ -12,8 +12,8 @@ test("takes the first and last frame and the first frame that shows each moment"
   assert.deepEqual(
     planDoctorTimes(
       {
-        actionEvents: [
-          { seconds: 6.1, performer: "crane", action: "swing", name: "stop" },
+        events: [
+          { id: "swing/stop", seconds: 6.1, source: "crane", label: "stop" },
         ],
         instants: [
           { seconds: 6.2, label: "same frame" },

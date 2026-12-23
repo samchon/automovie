@@ -69,9 +69,9 @@ export function InspectorTimePanel(
         playhead={playhead}
         fps={fps}
         ticks={
-          facts === null || facts.actionEvents.length === 0 ? null : (
+          facts === null || facts.events.length === 0 ? null : (
             <InspectorEventTicks
-              events={facts.actionEvents}
+              events={facts.events}
               durationSeconds={durationSeconds}
               fps={facts.fps}
               playhead={playhead}

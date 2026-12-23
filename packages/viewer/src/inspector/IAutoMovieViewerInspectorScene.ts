@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieActionEvent,
+
   IAutoMovieCaptureAdmissionError,
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionDiagnostics,
@@ -11,6 +11,7 @@ import type {
 import type {
   AutoMovieRenderPicture,
   IAutoMovieRenderApplyInspectionProps,
+  IAutoMovieRenderDrawScene,
 } from "@automovie/render";
 
 import type { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
@@ -176,8 +177,8 @@ export namespace IAutoMovieViewerInspectorScene {
     /** Every view to choose from, each with its kind. */
     viewOptions: readonly IViewOption[];
 
-    /** The performers' action events on the subject's clock, in order. */
-    actionEvents: readonly IAutoMovieActionEvent[];
+    /** The subject's events of every kind on its clock, by second and then id. */
+    events: readonly IAutoMovieRenderDrawScene.IEvent[];
 
     /** Width in pixels of a still of the subject. */
     width: number;

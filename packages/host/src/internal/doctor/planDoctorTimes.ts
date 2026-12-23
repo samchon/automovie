@@ -7,7 +7,7 @@ import type { IDoctorTimes } from "./IDoctorTimes";
  * Choose the frames of a scene that its own declarations make worth inspecting.
  *
  * These are the first and the last frame and, for every moment that the scene
- * names (an action's event, a played cue, a named instant, the beginning and
+ * names (an event, a played cue, a named instant, the beginning and
  * the end of a shot), the first frame that shows it. When there are more than
  * `limit`, the frames are taken evenly from them, always with the first and the
  * last one.
@@ -19,7 +19,7 @@ import type { IDoctorTimes } from "./IDoctorTimes";
 export function planDoctorTimes(
   scene: Pick<
     IAutoMovieRenderDrawScene,
-    "actionEvents" | "playedCues" | "instants" | "cut"
+    "events" | "playedCues" | "instants" | "cut"
   >,
   frames: readonly number[],
   limit: number = DOCTOR_FRAME_LIMIT,
@@ -27,7 +27,7 @@ export function planDoctorTimes(
   if (frames.length === 0) return { seconds: [0], omitted: 0 };
   const last: number = frames.length - 1;
   const moments: number[] = [
-    ...(scene.actionEvents ?? []).map(({ seconds }): number => seconds),
+    ...(scene.events ?? []).map(({ seconds }): number => seconds),
     ...(scene.playedCues ?? []).map(({ globalTime }): number => globalTime),
     ...(scene.instants ?? []).map(({ seconds }): number => seconds),
     ...(scene.cut?.entries ?? []).flatMap(({ start, played }): number[] => [

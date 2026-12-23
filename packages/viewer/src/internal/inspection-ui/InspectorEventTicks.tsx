@@ -1,4 +1,4 @@
-import type { IAutoMovieActionEvent } from "@automovie/interface";
+import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 import {
   memo,
   useEffect,
@@ -18,7 +18,7 @@ import { readInspectorEventTime } from "../inspection/readInspectorEventTime";
 import { styleInspectorValues } from "./styleInspectorValues";
 
 /**
- * The action events under the time slider, one button at each event's second.
+ * The subject's events under the time slider, one button at each event's second.
  *
  * A button pauses, seeks to the frame nearest to its event and dispatches the second as the slider does. Events closer than a button is wide share one, which lists them all. The strip is as long as the way of the thumb's centre, so a tick stands where the thumb goes at its second. It never reads the playhead's second, and it is memoized, so playing frames and the play button leave it as it is.
  */
@@ -51,7 +51,7 @@ export const InspectorEventTicks: NamedExoticComponent<IInspectorEventTicksProps
         ref={strip}
         className="am-ticks"
         role="group"
-        aria-label="Action events"
+        aria-label="Events"
       >
         <span ref={size} className="am-tick-size" />
         {ticks.map(
@@ -87,9 +87,9 @@ export const InspectorEventTicks: NamedExoticComponent<IInspectorEventTicksProps
 
 interface IInspectorEventTicksProps {
   /**
-   * The events shown, in film order.
+   * The events shown, by second.
    */
-  events: readonly IAutoMovieActionEvent[];
+  events: readonly IAutoMovieRenderDrawScene.IEvent[];
 
   /**
    * The subject's duration in seconds, the slider's length.

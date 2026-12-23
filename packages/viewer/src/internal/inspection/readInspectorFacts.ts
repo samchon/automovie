@@ -1,4 +1,4 @@
-import type { IAutoMovieActionEvent } from "@automovie/interface";
+
 import {
   AutoMovieRenderInspectionPath,
   AutoMovieRenderSubjectViewpoint,
@@ -9,13 +9,14 @@ import {
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import { createInspectorPathColors } from "./createInspectorPathColors";
+import { listInspectorEvents } from "./listInspectorEvents";
 
 /**
  * What the inspector learns from a subject placed at its first second: the
  * paths of its scene and of the marks it supplies there with their own colours,
  * those marks, the kinds
  * it declares, its own views and the viewer's named viewpoints, its raster and
- * clock, and the action events on that clock in order.
+ * clock, and its events on that clock in order.
  *
  * Paths are listed before any inspection adds its own objects to the scene, so
  * the caller reads the facts before applying one.
@@ -50,15 +51,7 @@ export function readInspectorFacts(
       ),
       { kind: "fixed" },
     ],
-    actionEvents: (instance.actionEvents ?? [])
-      .filter(
-        ({ seconds }: IAutoMovieActionEvent): boolean =>
-          seconds >= 0 && seconds <= instance.durationSeconds,
-      )
-      .sort(
-        (a: IAutoMovieActionEvent, b: IAutoMovieActionEvent): number =>
-          a.seconds - b.seconds,
-      ),
+    events: listInspectorEvents(instance.events ?? [], instance.durationSeconds),
     width: instance.width,
     height: instance.height,
     durationSeconds: instance.durationSeconds,
@@ -82,7 +75,7 @@ interface IReadInspectorFactsProps {
     | "marks"
     | "markKinds"
     | "views"
-    | "actionEvents"
+    | "events"
     | "width"
     | "height"
     | "durationSeconds"
