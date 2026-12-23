@@ -1,13 +1,12 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { F_AVERAGE_PARAMETERS } from "../../F_AVERAGE_PARAMETERS";
-import { HUMAN_DRESSED_LASH_PAIR } from "../underwear/HUMAN_DRESSED_LASH_PAIR";
 import { HUMAN_DRESSED_PIGMENTATION } from "../underwear/HUMAN_DRESSED_PIGMENTATION";
 
 /**
- * The average woman with an authored finish, for the `f-finished` capture
- * subject. She wears the baked skin and eyes, the hair, the brows and the
- * lashes that `f-average` lacks, in every pose.
+ * An authored finish for a capture subject: the baked skin and eyes, the hair,
+ * the brows and the lashes that the bare subject lacks, in every pose. The body
+ * is the subject's own.
  * ESTIMATE: every appearance value. None describes a real person.
  */
 export const F_FINISHED_PARAMETERS: IAutoMovieHumanParameters = {
@@ -20,7 +19,12 @@ export const F_FINISHED_PARAMETERS: IAutoMovieHumanParameters = {
     skin: { oiliness: 0.4, wrinkles: 0 },
     hair: { style: "bob", color: "brown", length: 200, curl: "I", hairline: "round" },
     browPair: { left: { color: "brown" }, right: { color: "brown" } },
-    lashPair: HUMAN_DRESSED_LASH_PAIR,
+    // The upper lash of the source of `HUMAN_LASH_LAW`, one shade darker than
+    // the hair.
+    lashPair: {
+      left: { color: "darkBrown", length: 8.15 },
+      right: { color: "darkBrown", length: 8.15 },
+    },
     underwear: { bottom: "briefs", top: "bra", color: "#808080" },
   },
 };
