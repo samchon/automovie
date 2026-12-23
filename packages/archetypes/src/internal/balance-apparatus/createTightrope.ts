@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArch
 import { TIGHTROPE_UNITS } from "./TIGHTROPE_UNITS";
 import { declareTightrope } from "./declareTightrope";
 
-/** Declare a tightrope or slackline between two posts. */
+/** Declare a tightrope or slackline between two posts; its wire does not sag. */
 export function createTightrope(
   params: AutoMovieArchetypeTightrope.IParams,
   seed?: number,

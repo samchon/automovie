@@ -7,7 +7,6 @@ import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equip
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
@@ -49,16 +48,6 @@ export function declareStethoscope(
     y: radius,
     z: difference(stemLength, chestDiameter),
   };
-  const outward = (side: 1 | -1, spread: number, tubes: number) =>
-    sum(
-      scaled(spread * side, earSpread),
-      scaled(tubes * side, tubeDiameter),
-    );
-  const springAt = (side: 1 | -1) => ({
-    x: outward(side, 0.31, 0.3),
-    y: radius,
-    z: scaled(-0.275, armLength),
-  });
   return {
     type: "model",
     location: params.location,
@@ -103,6 +92,9 @@ export function declareStethoscope(
         METAL,
         false,
       ),
+      // @todo A rubber tube bends round the nape and hangs. The compiler has no
+      // rod that bends under its weight and its supports; one replaces this
+      // straight, stiff rod.
       rodPart("stem", radius, { y: radius }, stemEnd, RUBBER, true),
       bevelledBlock(
         "yoke",
@@ -151,14 +143,16 @@ export function declareStethoscope(
           },
         ];
       }),
-      rodPart(
-        "headSpring",
-        scaled(0.2, tubeDiameter),
-        springAt(-1),
-        springAt(1),
-        METAL,
-        false,
-      ),
+      {
+        id: "headSpring",
+        shape: {
+          type: "strut",
+          radius: scaled(0.2, tubeDiameter),
+          from: { part: "rightArm", align: { y: "center" } },
+          to: { part: "leftArm", align: { y: "center" } },
+        },
+        color: METAL,
+      },
     ],
     connections: [
       placeAt("diaphragm", { z: stemLength }),
@@ -209,7 +203,7 @@ export function declareStethoscope(
         },
       })),
       {
-        // The middle of the tube lies across the nape.
+        // The middle of the tube, which goes across the nape.
         id: "neckDrape",
         kind: "bar",
         symmetry: "round",

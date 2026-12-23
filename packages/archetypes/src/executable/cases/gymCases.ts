@@ -638,6 +638,14 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "gym-tightrope-low-and-long": {
+    create: () => AutoMovieArchetypeTightrope.create({ location: { file: "src/executable/cases/gymCases.ts", line: 642, column: 19 }, ...GYM_INPUTS.tightrope, height: 0.4, span: 12, overhang: 0.2 }, 1),
+    promises: [
+      FLOOR,
+      spans("x", "span", ["wire"]),
+      atHeight("bar", dimension("height")),
+    ],
+  },
   "gym-tightrope": {
     create: () => AutoMovieArchetypeTightrope.create({ location: { file: "src/executable/cases/gymCases.ts", line: 642, column: 19 },  ...GYM_INPUTS.tightrope }, 1),
     promises: [

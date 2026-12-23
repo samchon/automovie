@@ -46,6 +46,16 @@ const BARREL_RADIUS = Y.barrelDiameter / 2;
 const NEEDLE_TIP = BARREL_FRONT + 1.3 * BARREL_RADIUS + Y.needleLength;
 const CAP_START = BARREL_FRONT + 0.4 * BARREL_RADIUS;
 
+/** A second item of each kind, whose sizes differ each by its own share. */
+const OTHER = {
+  stethoscope: { chestDiameter: 0.035, chestThickness: 0.022, tubeDiameter: 0.009, stemLength: 0.6, armLength: 0.22, earSpread: 0.12, earDiameter: 0.012 },
+  syringe: { barrelLength: 0.06, barrelDiameter: 0.0085, flangeDiameter: 0.02, needleLength: 0.013, needleDiameter: 0.0004, stroke: 0.045 },
+  needleCap: { barrelDiameter: 0.0085, needleLength: 0.013, capLength: 0.02 },
+  medicalThermometer: { length: 0.13, width: 0.02, thickness: 0.012, probeLength: 0.02, probeDiameter: 0.004, buttonSize: 0.009, travel: 0.001 },
+  bandageRoll: { diameter: 0.045, coreDiameter: 0.01, width: 0.05, tailLength: 0.05, tailThickness: 0.0008 },
+  stretcher: { length: 2, width: 0.58, poleDiameter: 0.032, handleLength: 0.15, thickness: 0.005, footHeight: 0.1 },
+} as const satisfies Readonly<Record<Kind, Changes>>;
+
 const POLE_HEIGHT = C.footHeight + C.poleDiameter / 2;
 /** Middle of a grip from the stretcher's middle. */
 const GRIP = C.length / 2 + 0.55 * C.handleLength;
@@ -222,6 +232,68 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "gap", from: ["leftHeadHandleGrip"], to: ["canvas"] },
         least: 0.02,
       },
+    ],
+  },
+  "clinicalMedical-stethoscope-other": {
+    create: () => equipment("stethoscope", OTHER.stethoscope),
+    promises: [
+      RESTING_PROMISE,
+      ...placedAt("chestpiece", { x: 0, y: 0, z: OTHER.stethoscope.stemLength }),
+      partReaches("chest", "y", "max", OTHER.stethoscope.chestThickness),
+    ],
+  },
+  "clinicalMedical-syringe-other": {
+    create: () => equipment("syringe", OTHER.syringe),
+    state: travelEndState("plunger"),
+    promises: [
+      RESTING_PROMISE,
+      ...padPromises("plungerPad", "thumbRest", "x", "min"),
+      partReaches(
+        "seal",
+        "x",
+        "max",
+        OTHER.syringe.barrelLength / 2 - OTHER.syringe.stroke,
+      ),
+    ],
+  },
+  "clinicalMedical-needle-cap-other": {
+    create: () => equipment("needleCap", OTHER.needleCap),
+    promises: [
+      RESTING_PROMISE,
+      ...placedAt("seat", { x: -OTHER.needleCap.capLength / 2 }),
+    ],
+  },
+  "clinicalMedical-thermometer-other": {
+    create: () => equipment("medicalThermometer", OTHER.medicalThermometer),
+    state: travelEndState("button"),
+    promises: [
+      RESTING_PROMISE,
+      ...placedAt("probeTip", {
+        x: OTHER.medicalThermometer.length / 2 + OTHER.medicalThermometer.probeLength,
+      }),
+      ...padPromises("buttonPad", "key", "y", "max"),
+      siteOnTop("display", "screen"),
+      liesOn("key", "body"),
+    ],
+  },
+  "clinicalMedical-bandage-other": {
+    create: () => equipment("bandageRoll", OTHER.bandageRoll),
+    promises: [
+      RESTING_PROMISE,
+      liesOn("roll", "tail"),
+      partReaches("roll", "x", "max", OTHER.bandageRoll.width / 2),
+    ],
+  },
+  "clinicalMedical-stretcher-other": {
+    create: () => equipment("stretcher", OTHER.stretcher),
+    promises: [
+      RESTING_PROMISE,
+      ...placedAt("bedSurface", {
+        x: 0,
+        y: OTHER.stretcher.footHeight + OTHER.stretcher.poleDiameter + OTHER.stretcher.thickness,
+        z: 0,
+      }),
+      liesOn("canvas", "leftPole"),
     ],
   },
   "clinicalMedical-short-tube": refusal(

@@ -43,6 +43,8 @@ export const beverageSingleUseCases: Readonly<Record<string, IArchetypeCase>> = 
     promises: [
       travelPromise("pullTab"), travelPromise("mouthFlap"),
       { name: "the drink runs out through the opening", read: { type: "crossings", from: { at: { y: 0.06, z: 0.015 } }, to: { at: { y: 0.13, z: 0.015 } } }, equals: 0 },
+      { name: "the flap hangs straight down from the opening's edge", read: { type: "travel", joint: "mouthFlap" }, equals: 90, within: 1e-9 },
+      { name: "the rivet still holds its plate on the lid", read: { type: "distance", from: { parts: ["lid"], align: { y: "max" } }, to: { parts: ["rivetPlate"], align: { y: "min" } }, along: "y" }, equals: 0, within: 1e-9 },
       { name: "the tab's finger end stands off the lid", read: { type: "distance", from: { parts: ["lid"], align: { y: "max" } }, to: { site: "tabEdge" }, along: "y" }, least: 0.01 },
     ],
   },

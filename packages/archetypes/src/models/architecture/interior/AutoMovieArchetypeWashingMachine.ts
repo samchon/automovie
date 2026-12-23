@@ -5,10 +5,10 @@ import { createWashingMachineArchetype } from "../../../internal/cabinet-and-app
 /** Public operations for Auto Movie Archetype Washing Machine. */
 export namespace AutoMovieArchetypeWashingMachine {
   /**
-   * A front-loading washing machine with a hinged round door, a physically
-   * hollow drum and a worktop. The door opens 160 degrees and carries its
-   * handle; the drum keeps its opening, the waypoint inside it and the seat a
-   * load rests on fixed in the body.
+   * A front-loading washing machine with a hinged round door, a hollow drum and a
+   * worktop. The door opens 160 degrees and carries its handle, and the drum
+   * turns in the tub without end. The opening, the waypoint inside it and the
+   * seat a load rests on stay fixed in the body.
    *
    * The construction retains the washer's round door pieces, left hinge and
    * horizontal worktop. The fixture is centred on X, with its back at Z = 0 and
@@ -41,6 +41,9 @@ export namespace AutoMovieArchetypeWashingMachine {
    *   one hand pulls in a power grip round its 20 mm; any turn about it is the
    *   same grasp. Its frame has `+X` up the bar and `+Y` along `+Z`, and rides
    *   the door.
+   * - `drum`: the drum's turn about the opening's axis, a crank without a stop
+   *   whose `+Y` points out along `+Z`; it carries the drum's eight-sided
+   *   shell, a flat of which lies underneath at 0 and at each eighth turn.
    * - `drumAperture`: the loading porthole in the body's front plane behind the
    *   door, an aperture about 0.29 m wide and tall centred on the door's axis,
    *   its `+Y` pointing out along `+Z`.
@@ -56,6 +59,7 @@ export namespace AutoMovieArchetypeWashingMachine {
   export type Affordance =
     | "door"
     | "doorHandle"
+    | "drum"
     | "drumAperture"
     | "loadOpening"
     | "drumEntry"

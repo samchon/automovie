@@ -515,6 +515,9 @@ export function createEspressoMachine(
         rides: null,
       },
       {
+        // @todo The tamper lies loose on the machine and a hand takes it away.
+        // The compiler has no part that leaves its model; one replaces this
+        // slider, which only lifts the tamper off.
         id: "tamperLift",
         kind: "slider",
         at: {

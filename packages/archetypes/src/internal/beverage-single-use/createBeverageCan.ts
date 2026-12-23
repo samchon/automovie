@@ -28,9 +28,16 @@ const MOUTH = { centre: 0.52, across: 0.42, along: 0.34 } as const;
 const MOUTH_EDGE: number = MOUTH.centre - MOUTH.along;
 
 /**
- * A sealed, hollow drink can with a recessed lid. Lifting the pull tab by its
- * finger end tips its nose over the edge of the opening and folds the opening's
- * flap down into the can.
+ * How far the tab lifts, authored, degrees, and the flap's turn for it. Lifted
+ * whole, the tab's nose stands against the flap folded straight down.
+ */
+const TAB = { lift: 60, fold: 1.5 } as const;
+
+/**
+ * A sealed, hollow drink can with a recessed lid. Its tab bends at the opening's
+ * edge off a small plate that the rivet holds to the lid. Lifting the tab by its
+ * finger end tips its nose over that edge, and the opening's flap folds down
+ * into the can.
  */
 export function createBeverageCan(
   params: AutoMovieArchetypeBeverageSingleUse.ICanParams,
@@ -128,6 +135,20 @@ export function createBeverageCan(
         height: scaled(1.5, tabThickness),
       },
       color: "#cfd2d6",
+      surface: "aluminium",
+    },
+    {
+      id: "rivetPlate",
+      shape: {
+        type: "tube",
+        segments: 16,
+        stations: [0, scaled(0.5, tabThickness)].map((y) => ({
+          y,
+          outer: scaled(0.16, tabWidth),
+          inner: scaled(0.12, tabWidth),
+        })),
+      },
+      color: "#d4d7db",
       surface: "aluminium",
     },
     {
@@ -244,6 +265,10 @@ export function createBeverageCan(
         child: { part: "rivet", align: { y: "min" } },
       },
       {
+        parent: { part: null, offset: { y: body } },
+        child: { part: "rivetPlate", align: { y: "min" } },
+      },
+      {
         parent: { part: null, offset: { y: body }, turn: { x: -90 } },
         child: { part: "pullTab", align: { z: "min" } },
       },
@@ -257,7 +282,7 @@ export function createBeverageCan(
           offset: { y: sum(body, tabThickness), z: mouthEdge },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        travel: 35,
+        travel: TAB.lift,
         carries: ["pullTab"],
         rides: null,
       },
@@ -269,7 +294,10 @@ export function createBeverageCan(
           offset: { y: body, z: mouthEdge },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        follows: { type: "ratio", id: "pullTab", ratio: 2 },
+        // @todo The nose pushes the real flap. The compiler has no follower that
+        // the contact of another part turns; that coupling replaces this ratio,
+        // which meets the nose only at the end of the tab's lift.
+        follows: { type: "ratio", id: "pullTab", ratio: TAB.fold },
         carries: ["mouthFlap"],
         rides: null,
       },

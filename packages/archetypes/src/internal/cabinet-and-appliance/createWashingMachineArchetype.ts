@@ -24,12 +24,21 @@ const SWING: number = 160;
 /** Depth of the rubber lip round the opening, metres: an authored shape. */
 const LIP: number = 0.03;
 
+/**
+ * The drum's authored sheet and the gap it turns in, at its rim, behind it and
+ * behind the lip, and its shaft's radius, metres. A real sheet is thinner.
+ */
+const DRUM = { sheet: 0.003, gap: 0.006, shaft: 0.02 } as const;
+
+/** Straight sides of the tub's round wall. */
+const TUB: number = 48;
+
 /** The door handle's length, radius and place from the door's edge, metres. */
 const HANDLE = { length: 0.1, radius: 0.01, inset: 0.04 } as const;
 
 /**
- * A front-loading washing machine with a hinged round door, a physically hollow
- * drum and a worktop.
+ * A front-loading washing machine with a hinged round door, a hollow drum that
+ * turns in its tub and a worktop.
  */
 export function createWashingMachineArchetype(
   params: AutoMovieArchetypeWashingMachine.IParams,
@@ -55,8 +64,10 @@ export function createWashingMachineArchetype(
   const back = {
     operator: "-",
     left: { operator: "-", left: depth, right: door + LIP },
-    right: drumDepth,
+    right: { operator: "+", left: drumDepth, right: DRUM.sheet + 2 * DRUM.gap },
   } as const;
+  const shell = { operator: "+", left: drumRadius, right: DRUM.sheet } as const;
+  const tub = { operator: "+", left: shell, right: DRUM.gap } as const;
   const hole = { operator: "-", left: { operator: "-", left: half("height", 1), right: radius }, right: PANEL } as const;
   const seat = { operator: "-", left: hole, right: { dimension: "drumFlat" } } as const;
   const grip = HANDLE.length / 2;
@@ -74,6 +85,18 @@ export function createWashingMachineArchetype(
     { x: right, y: half("height", 1) },
     { x: left, y: half("height", 1) },
   ];
+  // A flat lies underneath at rest, which carries a folded bundle.
+  const octagon = (
+    corner: typeof drumRadius | typeof shell,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, AutoMovieArchetypeAppliance.Dimension>[] => [
+    {
+      center: { x: 0, y: 0 },
+      radii: { x: corner, y: corner },
+      from: 180 / WASHER_OPENINGS.drum.sides,
+      to: 360 + 180 / WASHER_OPENINGS.drum.sides,
+      segments: WASHER_OPENINGS.drum.sides,
+    },
+  ];
   const rear = half("depth", -1);
   const forward = half("depth", 1);
   return {
@@ -89,7 +112,7 @@ export function createWashingMachineArchetype(
         color: white,
       },
       {
-        id: "drum",
+        id: "tub",
         shape: {
           type: "extrusion",
           outer: front,
@@ -97,15 +120,51 @@ export function createWashingMachineArchetype(
             [
               {
                 center: { x: 0, y: hole },
-                radii: { x: drumRadius, y: drumRadius },
-                // A flat lies underneath, which carries a folded bundle.
-                from: 180 / WASHER_OPENINGS.drum.sides,
-                to: 360 + 180 / WASHER_OPENINGS.drum.sides,
-                segments: WASHER_OPENINGS.drum.sides,
+                radii: { x: tub, y: tub },
+                from: 0,
+                to: 360,
+                segments: TUB,
               },
             ],
           ],
+          depth: {
+            operator: "+",
+            left: drumDepth,
+            right: DRUM.sheet + 2 * DRUM.gap,
+          },
+        },
+        color: white,
+      },
+      {
+        id: "drum",
+        shape: {
+          type: "extrusion",
+          outer: octagon(shell),
+          holes: [octagon(drumRadius)],
           depth: drumDepth,
+        },
+        color: metal,
+      },
+      {
+        id: "drum-back",
+        shape: {
+          type: "extrusion",
+          outer: octagon(shell),
+          depth: DRUM.sheet,
+        },
+        color: metal,
+      },
+      {
+        id: "drum-shaft",
+        shape: {
+          type: "strut",
+          radius: DRUM.shaft,
+          from: { part: "drum-back", align: { z: "min" } },
+          to: {
+            part: "drum-back",
+            align: { z: "min" },
+            offset: { z: -DRUM.gap },
+          },
         },
         color: metal,
       },
@@ -182,11 +241,19 @@ export function createWashingMachineArchetype(
       },
       {
         parent: { part: "body-back", align: { z: "max" } },
-        child: { part: "drum", align: { z: "min" } },
+        child: { part: "tub", align: { z: "min" } },
       },
       {
-        parent: { part: "drum", align: { z: "max" } },
+        parent: { part: "tub", align: { z: "max" } },
         child: { part: "lip", align: { z: "min" } },
+      },
+      {
+        parent: { ...entry, offset: { y: hole, z: -DRUM.gap } },
+        child: { part: "drum", align: { z: "max" } },
+      },
+      {
+        parent: { part: "drum", align: { z: "min" } },
+        child: { part: "drum-back", align: { z: "max" } },
       },
     ],
     joints: [
@@ -202,6 +269,18 @@ export function createWashingMachineArchetype(
         },
         carries: ["door-ring", "door-handle"],
         travel: SWING,
+      },
+      {
+        // The motor turns it either way without end.
+        id: "drum",
+        kind: "crank",
+        at: {
+          ...entry,
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        radius: drumRadius,
+        carries: ["drum", "drum-back", "drum-shaft"],
+        rides: null,
       },
     ],
     sites: [
@@ -238,8 +317,9 @@ export function createWashingMachineArchetype(
       {
         id: "drumSeat",
         kind: "socket",
-        // On the drum's floor, below the opening's centre.
-        at: { ...entry, offset: { y: seat } },
+        // On the drum's floor, below the opening's centre. It stays there while
+        // the drum turns.
+        at: { ...entry, offset: { y: seat, z: -DRUM.gap } },
       },
       {
         id: "top",

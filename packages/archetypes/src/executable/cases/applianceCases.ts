@@ -238,6 +238,43 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "appliance-washing-machine-drum-turned": {
+    create: () => AutoMovieArchetypeWashingMachine.create({ location }, 6),
+    state: { drum: 382.5 },
+    promises: [
+      {
+        name: "on its corner the turning drum stays off the tub",
+        read: { type: "gap", from: ["drum", "drum-back"], to: ["tub"] },
+        least: 0.004,
+      },
+      {
+        name: "the turning drum stays off the lip",
+        read: {
+          type: "distance",
+          from: { parts: ["drum"], align: { z: "max" } },
+          to: { parts: ["lip"], align: { z: "min" } },
+          along: "z",
+        },
+        least: 0.005,
+      },
+    ],
+  },
+  "appliance-washing-machine-drum": {
+    create: () => AutoMovieArchetypeWashingMachine.create({ location }, 6),
+    promises: [
+      {
+        name: "a load's seat lies a sheet above the drum's underside",
+        read: {
+          type: "distance",
+          from: { parts: ["drum"], align: { y: "min" } },
+          to: { site: "drumSeat" },
+          along: "y",
+        },
+        least: 0.002,
+        most: 0.003,
+      },
+    ],
+  },
   "appliance-washing-machine-door-square": {
     create: () => AutoMovieArchetypeWashingMachine.create({ location }, 6),
     state: { door: 90 },

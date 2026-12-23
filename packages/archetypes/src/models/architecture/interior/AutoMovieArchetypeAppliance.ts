@@ -78,6 +78,7 @@ export namespace AutoMovieArchetypeAppliance {
     | "doorHandle"
     | "drumAperture"
     | "loadOpening"
+    | "drum"
     | "drumEntry"
     | "drumSeat";
 
