@@ -203,6 +203,7 @@ export namespace MotionInventory {
     },
     AutoMovieMotionHumanAffordance: {
       operate: "operate",
+      followHandle: "followHandle",
       openDoor: "openDoor",
     },
     AutoMovieMotionHumanApparatus: {

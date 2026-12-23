@@ -1,3 +1,4 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateInsert,
@@ -29,6 +30,25 @@ export function affordanceFeatures(stage: IAffordanceStage = {}): readonly IMoti
   ];
 }
 
+/**
+ * How far the hand has gone in a straight line when the part has moved through its
+ * amount, metres. A stage states its amounts as numbers and its places in the world.
+ */
+function carriedBy({ mechanism, target }: AutoMovieMotionHumanAffordance.IDrive): number {
+  const amount = (value: unknown): number => {
+    if (typeof value !== "number") throw new Error("A staged part moves by a stated number");
+    return Math.abs(value);
+  };
+  if (mechanism.type === "press" || mechanism.type === "slide") return amount(mechanism.travel);
+  // A knob turns in place.
+  if (mechanism.type !== "swing") return 0;
+  if (mechanism.hinge?.type !== "world" || target.type !== "world")
+    throw new Error("A staged door and its hinge stand in the world");
+  const [hand, hinge] = [target.transform.position, mechanism.hinge.transform.position];
+  // The chord of the arc about an upright hinge.
+  return 2 * Math.hypot(hand.x - hinge.x, hand.z - hinge.z) * Math.sin(amount(mechanism.angle) * Math.PI / 360);
+}
+
 /** One hand operates one mechanism of the staged marks. */
 function operate(
   label: string,
@@ -58,6 +78,10 @@ function operate(
         b: { type: "world", point: mechanism.at.at },
         during: { type: "at", instants: ["ready"] },
       },
+      {
+        type: "travel", point: hand, from: "strokeStart", to: "strokeEnd",
+        minimum: carriedBy(drive) - MOVED, maximum: carriedBy(drive) + MOVED,
+      },
     ],
   };
 }
@@ -69,6 +93,9 @@ type IStaged = Exclude<
 >;
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
+
+/** Metres a hand may be off the place its part has been moved to. */
+const MOVED: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
 
 /** Where each part stands, in world metres, within the ADA hardware band. */
 const BUTTON: IStaged = {

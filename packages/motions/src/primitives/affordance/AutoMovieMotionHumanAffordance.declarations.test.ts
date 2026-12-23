@@ -71,6 +71,34 @@ test("an inserted tip either comes back in custody or is placed at depth", () =>
   }
 });
 
+test("a tip goes in and out as often as it is told, and a seated one comes along the axis from the stated distance", () => {
+  const insertion = {
+    type: "insert", prop: "file", tip: "tip", depth: 0.04, side: "right",
+    socket: { type: "site", entity: "block", site: "socket" },
+  } as const;
+  for (const strokes of [undefined, 1, 4]) {
+    const filed = AutoMovieMotionHumanAffordance.operate({
+      ...insertion, outcome: { type: "withdraw", ...(strokes === undefined ? {} : { strokes }) },
+    });
+    const [reach] = filed.binding?.groups?.operation ?? [];
+    assert.ok(reach?.type === "reachArm");
+    const stroke = reach.props.stages[1];
+    assert.ok(stroke?.type === "stroke");
+    assert.equal(stroke.count, strokes ?? 1);
+    const length = filed.binding?.timing?.phases[1]?.length;
+    assert.ok(typeof length === "object" && length.type === "operation" && length.operation.type === "of");
+    assert.equal(length.operation.props.count, strokes ?? 1);
+  }
+  for (const setback of [undefined, 0.03]) {
+    const seated = AutoMovieMotionHumanAffordance.operate({
+      ...insertion, outcome: { type: "seat", retreat: 0.06, ...(setback === undefined ? {} : { setback }) },
+    });
+    const [place] = seated.binding?.groups?.operation ?? [];
+    assert.ok(place?.type === "custodyPlace");
+    assert.deepEqual([place.props.setback, place.props.retreat], [setback ?? 0, 0.06]);
+  }
+});
+
 test("affordance declarations honor explicit reach pace, gripClosed, stroke and relax timings", () => {
   const pace = { amount: 0.5, seconds: 1 };
   const driven = AutoMovieMotionHumanAffordance.operate({
