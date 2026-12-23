@@ -60,7 +60,7 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("chestContact", { x: 0, z: -FRONT }),
       ...placedAt("bridge", {
         x: 0,
-        y: C.endpinLength + 0.4 * C.bodyLength,
+        y: C.endpinLength + C.bodyLength - C.bodyStop,
         z: FRONT + C.bridgeHeight - 0.08 * C.stringSpacing,
       }),
       partReaches("belly", "x", "max", C.lowerBout / 2, 0.002),

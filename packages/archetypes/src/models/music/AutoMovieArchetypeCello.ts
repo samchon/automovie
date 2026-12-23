@@ -55,7 +55,8 @@ export namespace AutoMovieArchetypeCello {
     | "tip";
 
   /**
-   * Sizes in metres and the mass in kilograms. `projection` is the height over
+   * Sizes in metres and the mass in kilograms. `bodyStop` is the distance from
+   * the body's upper end down to the bridge. `projection` is the height over
    * the belly at which the fingerboard's line meets the bridge. The strings run
    * clear of the board as long as it is below `bridgeHeight`, by how much the
    * author decides.
@@ -66,6 +67,7 @@ export namespace AutoMovieArchetypeCello {
     | "waist"
     | "upperBout"
     | "bodyDepth"
+    | "bodyStop"
     | "neckLength"
     | "neckWidth"
     | "endpinLength"
@@ -109,6 +111,7 @@ export namespace AutoMovieArchetypeCello {
       waist: 0.23,
       upperBout: 0.34,
       bodyDepth: 0.12,
+      bodyStop: 0.4,
       neckLength: 0.29,
       neckWidth: 0.045,
       endpinLength: 0.3,

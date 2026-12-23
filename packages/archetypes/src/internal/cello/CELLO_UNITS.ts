@@ -11,6 +11,7 @@ export const CELLO_UNITS: Readonly<
   waist: "m",
   upperBout: "m",
   bodyDepth: "m",
+  bodyStop: "m",
   neckLength: "m",
   neckWidth: "m",
   endpinLength: "m",

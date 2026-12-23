@@ -26,9 +26,6 @@ const EBONY = "#17110d";
 const STEEL = "#b9bcc2";
 const STRING = "#d8dbe0";
 
-/** Where the bridge stands up the body, as an authored share of its length. */
-const BRIDGE: number = 0.4;
-
 /** Turns a round part's own `+Y` to the model's `-X`, so it lies across. */
 const ACROSS = { z: 90 } as const;
 
@@ -55,6 +52,7 @@ export function declareCelloBody(
   const waist = quantity<Dimension>("waist");
   const upperBout = quantity<Dimension>("upperBout");
   const bodyDepth = quantity<Dimension>("bodyDepth");
+  const bodyStop = quantity<Dimension>("bodyStop");
   const neckLength = quantity<Dimension>("neckLength");
   const neckWidth = quantity<Dimension>("neckWidth");
   const endpinLength = quantity<Dimension>("endpinLength");
@@ -74,7 +72,7 @@ export function declareCelloBody(
   /** A height off the belly, in bridge heights. */
   const off = (value: number) => sum(front, scaled(value, bridgeHeight));
   const plate = scaled(0.05, bodyDepth);
-  const bridgeY = up(BRIDGE);
+  const bridgeY = difference(up(1), bodyStop);
   const stringRadius = scaled(0.08, stringSpacing);
   const boardThickness = scaled(0.2, neckWidth);
   const boardLength = quantity<Dimension>("boardLength");
@@ -87,7 +85,7 @@ export function declareCelloBody(
       sum<Dimension>(front, quantity<Dimension>("projection")),
       nutFoot,
     ),
-    right: sum<Dimension>(share(1 - BRIDGE), neckLength),
+    right: sum<Dimension>(bodyStop, neckLength),
   } as const;
   /** The board's face this far below the nut. */
   const face = (below: ReturnType<typeof share>) =>
@@ -129,7 +127,7 @@ export function declareCelloBody(
       scaled(0.04, waist),
       share(0.17),
       scaled(0.018, waist),
-      { x: scaled(0.32 * side, waist), y: share(BRIDGE) },
+      { x: scaled(0.32 * side, waist), y: difference(bodyLength, bodyStop) },
     );
   const pegAt = (value: number, x: ReturnType<typeof share>) => ({
     x,

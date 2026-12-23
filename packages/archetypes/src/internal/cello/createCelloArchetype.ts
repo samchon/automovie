@@ -15,6 +15,7 @@ const KINDS = {
     "waist",
     "upperBout",
     "bodyDepth",
+    "bodyStop",
     "neckLength",
     "neckWidth",
     "endpinLength",
