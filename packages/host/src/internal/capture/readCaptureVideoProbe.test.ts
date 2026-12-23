@@ -24,6 +24,21 @@ describe("readCaptureVideoProbe", () => {
     assert.ok(Math.abs(probe.fps - 24000 / 1001) <= 1e-12);
   });
 
+  test("reads a raster of any size beside a codec tag", () => {
+    for (const [width, height] of [
+      [8, 8],
+      [131072, 4],
+    ]) {
+      const probe: AutoMovieHostCapture.IVideoProbe = readCaptureVideoProbe(
+        input.replace(
+          "Video: h264, yuv420p, 32x32,",
+          `Video: h264 (avc1 / 0x31637661), yuv420p, ${width}x${height} [SAR 1:1 DAR 1:1],`,
+        ),
+      );
+      assert.deepEqual([probe.width, probe.height], [width, height]);
+    }
+  });
+
   test("falls back to the banner for an absent filter rate and then to tbr", () => {
     for (const log of [
       input,

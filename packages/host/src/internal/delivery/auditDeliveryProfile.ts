@@ -158,6 +158,10 @@ interface IAuditDeliveryProfileInput {
 
 /**
  * The documented refusal form of both profile asserters.
+ *
+ * @todo `assertVideoProfile` and `assertAacProfile` of `render` only throw a
+ *   sentence. Once they return their findings as `media`, `field`, `expected`
+ *   and `observed`, the list is taken as it is and this expression goes.
  */
 const REFUSAL: RegExp =
   /^unsupported-(video|audio)-profile\.([^:]+): expected ([\s\S]*), observed ([\s\S]*)\.$/u;

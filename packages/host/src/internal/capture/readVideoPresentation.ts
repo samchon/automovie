@@ -1,6 +1,12 @@
 import type { IAutoMovieCaptureVideoSource } from "@automovie/interface";
 
-/** Read source ticks from the showinfo filter after the selection, in PNG order. */
+/**
+ * Read source ticks from the showinfo filter after the selection, in PNG order.
+ *
+ * @todo The arguments with this filter come from `runVideo` in `render`. Once
+ *   it also asks for a `framecrc` output, whose columns FFmpeg documents, the
+ *   time base and ticks are read there and this log reader goes.
+ */
 export function readVideoPresentation(
   log: string,
   streamIndex: number,

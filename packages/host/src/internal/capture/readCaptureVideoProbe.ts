@@ -1,6 +1,9 @@
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 
-/** Extract the first encoded video stream from an FFmpeg probe. */
+/**
+ * Extract the first encoded video stream from an FFmpeg probe, for a container
+ * whose headers the host does not read itself.
+ */
 export function readCaptureVideoProbe(
   log: string,
 ): AutoMovieHostCapture.IVideoProbe {
@@ -18,7 +21,7 @@ export function readCaptureVideoProbe(
     throw new Error("FFmpeg reported no video stream in the file");
   const streamIndex: number = Number(/^\s*Stream #0:(\d+)/u.exec(stream)?.[1]);
   const size: RegExpMatchArray | null = stream.match(
-    /[ ,](\d{2,5})x(\d{2,5})[ ,[]/u,
+    /[ ,](\d+)x(\d+)[ ,[]/u,
   );
   const exact: RegExpMatchArray | null =
     /^\[Parsed_showinfo_\d+ @ [^\r\n]+?\] config in time_base:\s*\d+\/\d+,\s*frame_rate:\s*(\d+)\/(\d+)(?=\s|$)/mu.exec(

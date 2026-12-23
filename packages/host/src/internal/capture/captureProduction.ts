@@ -30,7 +30,7 @@ import { assertDeclaredCaptureRecord } from "./assertDeclaredCaptureRecord";
 import { beginCaptureStage } from "./beginCaptureStage";
 import { captureRecordPath } from "./captureRecordPath";
 import { digestCaptureSource } from "./digestCaptureSource";
-import { readCaptureVideoProbe } from "./readCaptureVideoProbe";
+import { probeCaptureVideo } from "./probeCaptureVideo";
 import { readVideoPresentation } from "./readVideoPresentation";
 import { resolveCaptureFolder } from "./resolveCaptureFolder";
 import { sealWorldRoot } from "./sealWorldRoot";
@@ -128,23 +128,9 @@ export async function captureProduction(
         loadProductionDependency<string | null>(root, id),
     });
     const fileSha256: string = await hashFile(file);
-    const probe: AutoMovieHostCapture.IVideoProbe = readCaptureVideoProbe(
-      await runFfmpeg(ffmpeg, [
-        "-hide_banner",
-        "-threads",
-        "1",
-        "-i",
-        file,
-        "-map",
-        "0:v:0",
-        "-vf",
-        "showinfo=checksum=0",
-        "-frames:v",
-        "1",
-        "-f",
-        "null",
-        "-",
-      ]),
+    const probe: AutoMovieHostCapture.IVideoProbe = await probeCaptureVideo(
+      ffmpeg,
+      file,
     );
     result = await render.AutoMovieRenderCapture.runVideo({
       file,

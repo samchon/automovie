@@ -1,15 +1,16 @@
-import { readErrorCode } from "../file/readErrorCode";
+import { locateProductionPackage } from "../production/imports/locateProductionPackage";
 
-/** Load the optional writer only for export. Preserve nested module failures. */
+/**
+ * Load the optional writer only for export. A fault inside the installed
+ * package is passed on as it is.
+ */
 export async function loadExportWriter(): Promise<typeof import("@automovie/exchange")> {
-  try {
-    return await import("@automovie/exchange");
-  } catch (cause) {
-    const code: unknown = readErrorCode(cause);
-    if ((code === "MODULE_NOT_FOUND" ||
-      code === "ERR_MODULE_NOT_FOUND") && cause instanceof Error
-      && /^Cannot find (?:package|module) ['"]@automovie\/exchange['"]/u.test(cause.message))
-      throw new Error("Install @automovie/exchange in the production alongside @automovie/host to export.", { cause });
-    throw cause;
-  }
+  if (
+    locateProductionPackage(__dirname, "@automovie/exchange", "process") ===
+    null
+  )
+    throw new Error(
+      "Install @automovie/exchange in the production alongside @automovie/host to export.",
+    );
+  return import("@automovie/exchange");
 }

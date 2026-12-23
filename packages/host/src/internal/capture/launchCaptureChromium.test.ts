@@ -48,24 +48,22 @@ describe("launchCaptureChromium", () => {
     }
   });
 
-  test("explains a missing executable separately from other launch errors", async () => {
-    const cases: readonly [Error, RegExp, boolean][] = [
+  test("tells how to install a browser whatever the launch error says, unless one was named", async () => {
+    const cause: Error = new Error("any text of the driver");
+    for (const [env, message] of [
       [
-        new Error("browserType.launch: Executable doesn't exist at C:/chrome"),
-        /npx playwright-core install chromium-headless-shell.*CHROME_PATH/u,
-        true,
+        {},
+        /did not start for the swiftshader backend\..*npx playwright-core install chromium-headless-shell.*CHROME_PATH/u,
       ],
       [
-        new Error("Target page, context or browser has been closed"),
-        /did not start for the swiftshader backend/u,
-        false,
+        { CHROME_PATH: process.execPath },
+        /^Chromium did not start for the swiftshader backend from (?!.*playwright-core install)/u,
       ],
-    ];
-    for (const [cause, message, installationHint] of cases)
+    ] as const)
       await assert.rejects(
         launchCaptureChromium({
           backend: "software",
-          env: {},
+          env,
           chromium: {
             launch: async (): Promise<never> => {
               throw cause;
@@ -75,9 +73,20 @@ describe("launchCaptureChromium", () => {
         (error: unknown): boolean =>
           error instanceof Error &&
           error.cause === cause &&
-          message.test(error.message) &&
-          error.message.includes("playwright-core install") ===
-            installationHint,
+          message.test(error.message),
       );
+  });
+
+  test("refuses a named executable that is no file before it launches", async () => {
+    await assert.rejects(
+      launchCaptureChromium({
+        backend: "software",
+        env: { CHROME_PATH: `${process.execPath}.absent` },
+        chromium: {
+          launch: (): never => assert.fail("nothing should be launched"),
+        },
+      }),
+      /^Error: CHROME_PATH names no file: .*\.absent\./u,
+    );
   });
 });
