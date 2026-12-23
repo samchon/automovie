@@ -4,12 +4,12 @@ import type {
   IAutoMoviePlanAlphaWrapProps,
   IAutoMoviePlanVideoEncodingProps,
   IAutoMovieProductionFrameRate,
-  IAutoMovieRenderAdapters,
-  IAutoMovieRenderAndSeeRequest,
-  IAutoMovieRenderAndSeeResult,
-  IAutoMovieRenderResult,
   IAutoMovieRenderSpec,
   IAutoMovieResult,
+  IAutoMovieSequenceRenderAdapters,
+  IAutoMovieSequenceRenderAndSeeRequest,
+  IAutoMovieSequenceRenderAndSeeResult,
+  IAutoMovieSequenceRenderResult,
   IAutoMovieVideoEncodingError,
   IAutoMovieVideoEncodingPlan,
 } from "@automovie/interface";
@@ -33,21 +33,21 @@ export namespace AutoMovieRenderVideo {
    * what was captured without guessing paths or sample times.
    */
   export function renderAndSee(
-    request: IAutoMovieRenderAndSeeRequest,
+    request: IAutoMovieSequenceRenderAndSeeRequest.IClip,
   ): Promise<
     IAutoMovieResult<
-      IAutoMovieRenderAndSeeResult,
+      IAutoMovieSequenceRenderAndSeeResult,
       IAutoMovieVideoEncodingError,
-      IAutoMovieRenderResult.ICapture | null
+      IAutoMovieSequenceRenderResult.ICapture | null
     >
   > {
     return renderAndSeeInternal(request);
   }
 
   /**
-   * Render a clip of `durationSeconds` into a video, deterministically: compute
-   * the frame schedule, capture each frame through the host adapter at its
-   * exact `t = i / fps`, then encode the sequence with the pinned ffmpeg args.
+   * Render a clip of `durationSeconds` into a video, deterministically: plan it
+   * as a sequence with one shot, capture each frame through the host adapter at
+   * its exact `t = i / fps`, then encode the frames with the pinned ffmpeg args.
    *
    * The schedule and effect order are deterministic; pixel and encoder output
    * depend on the supplied host. The host also owns file and task cleanup when
@@ -58,12 +58,12 @@ export namespace AutoMovieRenderVideo {
     durationSeconds: number,
     dir: string,
     outputPath: string,
-    adapters: IAutoMovieRenderAdapters,
+    adapters: IAutoMovieSequenceRenderAdapters,
   ): Promise<
     IAutoMovieResult<
-      IAutoMovieRenderResult,
+      IAutoMovieSequenceRenderResult,
       IAutoMovieVideoEncodingError,
-      IAutoMovieRenderResult.ICapture | null
+      IAutoMovieSequenceRenderResult.ICapture | null
     >
   > {
     return renderInternal(spec, durationSeconds, dir, outputPath, adapters);

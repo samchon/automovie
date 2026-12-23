@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieSequenceRenderFrame, IAutoMovieSequenceRenderPlan } from "@automovie/interface";
 
+import { requireVideoValue } from "../test/requireVideoValue";
 import { renderChunkedSequence } from "./renderChunkedSequence";
 
 describe("renderChunkedSequence", (): void => {
@@ -35,7 +36,7 @@ describe("renderChunkedSequence", (): void => {
 
   test("captures each planned sample in order, then encodes the planned arguments once", async (): Promise<void> => {
     const events: unknown[] = [];
-    const result = await renderChunkedSequence(PLAN, {
+    const result = requireVideoValue(await renderChunkedSequence(PLAN, {
       captureFrame: async (frame: IAutoMovieSequenceRenderFrame, manifest: IAutoMovieSequenceRenderPlan): Promise<string> => {
         events.push(["capture", frame === PLAN.frames[frame.index], manifest === PLAN]);
         await Promise.resolve();
@@ -46,7 +47,7 @@ describe("renderChunkedSequence", (): void => {
         events.push(["encode", args === PLAN.ffmpegArgs, output]);
         return "actual.mp4";
       },
-    });
+    }));
     assert.deepEqual(events, [
       ["capture", true, true],
       ["captured", 0],
@@ -59,5 +60,14 @@ describe("renderChunkedSequence", (): void => {
     assert.equal(result.frames[0]?.blend, FRAME.blend);
     assert.equal(result.frames[0]?.shot, "incoming");
     assert.equal(FRAME.path, "plan/frame_00000.png");
+  });
+
+  test("names a refused encode and keeps the captured frames", async (): Promise<void> => {
+    const result = await renderChunkedSequence(PLAN, {
+      captureFrame: async (frame: IAutoMovieSequenceRenderFrame): Promise<string> => frame.path,
+      encode: async (): Promise<string> => { throw new Error("no encoder"); },
+    });
+    assert.equal(result.success, false);
+    assert.deepEqual([result.errors[0]?.kind, result.errors[0]?.reason, result.value?.times], ["encode", "no encoder", [0, 0.25]]);
   });
 });

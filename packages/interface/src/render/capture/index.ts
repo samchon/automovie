@@ -43,7 +43,6 @@ export type * from "./IAutoMovieCaptureSubject";
 export type * from "./IAutoMovieCaptureTime";
 export type * from "./IAutoMovieCaptureVideoSource";
 export type * from "./IAutoMovieCaptureWindow";
-export type * from "./IAutoMovieCapturedFrame";
 export type * from "./IAutoMovieDecodedFrame";
 export type * from "./IAutoMovieDialogueLipSync";
 export type * from "./IAutoMovieDialogueLipSyncUnmeasured";

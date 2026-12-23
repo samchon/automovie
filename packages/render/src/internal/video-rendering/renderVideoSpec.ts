@@ -1,22 +1,19 @@
 import type {
-  IAutoMovieFilmFrameClock,
-  IAutoMovieRenderAdapters,
-  IAutoMovieRenderResult,
   IAutoMovieRenderSpec,
   IAutoMovieResult,
+  IAutoMovieSequenceRenderAdapters,
+  IAutoMovieSequenceRenderPlan,
+  IAutoMovieSequenceRenderResult,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import { statelessFilm } from "../compiler-services/statelessFilm";
-import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
-import { framePattern } from "../encoded-media/framePattern";
-import { refuseVideoEncoding } from "./refuseVideoEncoding";
-import { videoBackendFailure } from "./videoBackendFailure";
+import { planClip } from "../chunked-sequence/planClip";
+import { renderChunkedSequence } from "../chunked-sequence/renderChunkedSequence";
 
 /**
- * Render a clip of `durationSeconds` into a video, deterministically: compute
- * the frame schedule, capture each frame through the host adapter at its
- * exact `t = i / fps`, then encode the sequence with the pinned ffmpeg args.
+ * Render a clip of `durationSeconds` into a video, deterministically: plan it as
+ * a sequence with one shot, capture each frame through the host adapter at its
+ * exact `t = i / fps`, then encode the frames with the pinned ffmpeg args.
  * On this encoded grid the last frame precedes the exact end, so a shortened
  * last interval has a frame of its own.
  *
@@ -29,67 +26,9 @@ export async function renderVideoSpec(
   durationSeconds: number,
   dir: string,
   outputPath: string,
-  adapters: IAutoMovieRenderAdapters,
-): Promise<IAutoMovieResult<IAutoMovieRenderResult, IAutoMovieVideoEncodingError, IAutoMovieRenderResult.ICapture | null>> {
-  const fps: number = spec.frameFormat.fps;
-  const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
-  const rate = clock.rate(fps).value;
-  const count: number | null = !rate || durationSeconds <= 0
-    ? 0 : clock.frameCount(durationSeconds, rate, "ceiling").value;
-  if (!rate || count === null || count === 0)
-    return refuseVideoEncoding(
-      "clock", "$input.durationSeconds", { durationSeconds, fps, count },
-      "A positive duration whose frame count is a safe integer.",
-      count === null
-        ? "The encoded frame count must be a safe integer"
-        :
-      `renderVideo requires at least one frame; fps ${spec.frameFormat.fps} and duration ${durationSeconds} produced zero frames`,
-      "Adjust the frame rate or clip duration.",
-    );
-  const inputPattern: string = `${dir}/${framePattern()}`;
-  const args: string[] = ffmpegArgs(spec, inputPattern, outputPath);
-  const capture: IAutoMovieRenderResult.ICapture = {
-    frameCount: 0,
-    times: [],
-    frames: [],
-    frameDir: dir,
-    inputPattern,
-    ffmpegArgs: args,
-  };
-  for (let index: number = 0; index < count; ++index) {
-    const timeSeconds = clock.seconds(index, rate).value;
-    if (timeSeconds === null)
-      return refuseVideoEncoding("clock", "$input.frame", index,
-        "A representable encoded frame", "Cannot address this frame on the video grid.",
-        "Use a shorter duration or a supported frame rate.");
-    try {
-      const path: string = await adapters.captureFrame(timeSeconds, index, dir);
-      capture.frames.push({ index, timeSeconds, path });
-      capture.times.push(timeSeconds);
-      ++capture.frameCount;
-    } catch (cause: unknown) {
-      return {
-        success: false,
-        value: capture.frameCount === 0 ? null : capture,
-        errors: [
-          videoBackendFailure(
-            "draw",
-            "$input.adapters.captureFrame",
-            cause,
-            timeSeconds,
-          ),
-        ],
-      };
-    }
-  }
-  try {
-    const output: string = await adapters.encode(args, outputPath);
-    return { success: true, value: { ...capture, output } };
-  } catch (cause: unknown) {
-    return {
-      success: false,
-      value: capture,
-      errors: [videoBackendFailure("encode", "$input.adapters.encode", cause)],
-    };
-  }
+  adapters: IAutoMovieSequenceRenderAdapters,
+): Promise<IAutoMovieResult<IAutoMovieSequenceRenderResult, IAutoMovieVideoEncodingError, IAutoMovieSequenceRenderResult.ICapture | null>> {
+  const plan: IAutoMovieResult<IAutoMovieSequenceRenderPlan, IAutoMovieVideoEncodingError, null> =
+    planClip({ spec, durationSeconds, frameDir: dir, outputPath });
+  return plan.success ? renderChunkedSequence(plan.value, adapters) : plan;
 }
