@@ -110,6 +110,9 @@ export function preparePlacement(
     const left: IAutoMovieResolvedCamera | null = source && read(source, regions, place);
     const right: IAutoMovieResolvedCamera | null = left && destination && read(destination, regions, place);
     if (!left || !right) return null;
+    // @todo `IAutoMovieShotMove` joins one or two regions at constant speed.
+    // Once a shot carries a track of placements with an easing for each key,
+    // the ends are read for any placement and the easing shapes this fraction.
     const fraction: number = (sample.filmSecond - origin - start) / duration;
     if (fraction <= 0 || fraction >= 1) return null;
     const position: IAutoMovieVector3 = AutoMovieGeometryVector3.prepareLerp(left.position, right.position)(fraction);

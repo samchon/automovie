@@ -28,7 +28,13 @@ import { prepareSoundSampleClock } from "./prepareSoundSampleClock";
 import { productionSoundFinding } from "./productionSoundFinding";
 import { standInCue } from "./standInCue";
 
-/** Edge fade of a line of speech in samples: 5 ms at 48 kHz. */
+/**
+ * Edge fade of a line of speech in samples: 5 ms at 48 kHz.
+ *
+ * @todo A line declares neither its fade nor its place in the picture. Once it
+ * does, the fade replaces this value and speech is panned and heard from its
+ * speaker like every other source.
+ */
 const SPEECH_EDGE_SAMPLES: number = 240;
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;

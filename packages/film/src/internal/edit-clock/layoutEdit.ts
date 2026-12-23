@@ -147,6 +147,9 @@ export function layoutEdit(
         handle.inOffset + handle.outOffset < Infinity &&
         subtractTime(active, addTime(exactSeconds(handle.inOffset), exactSeconds(handle.outOffset))).n <= 0n)
         fault(i, "transition", handle, "The blend consumes a whole active play.", "Shorten the transition.");
+    // @todo An edit has one row of plays and `IAutoMovieCompilerFilm.IFrame` two
+    // weights. Once both hold a list of layers, any number of pictures may be
+    // active and this refusal goes.
     if (previous && transition && previous.outOffset >= 0 && transition.inOffset >= 0 &&
         // Detect overflow of consecutive blend overlap sum.
         (previous.outOffset + transition.inOffset === Infinity ||

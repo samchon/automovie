@@ -65,6 +65,8 @@ export function lowerFilmSoundEvents(
   function modelSize(model: IAutoMovieModel): number | null {
     const known: number | null | undefined = modelSizes.get(model);
     if (known !== undefined) return known;
+    // @todo The geometry package gives no rest bounds of a model. Once it does,
+    // they are read here and the folder `model-rest-geometry` goes.
     const extent: IAutoMovieComputeModelRestExtent.IResult =
       modelRestExtent(model);
     const size: number | null =

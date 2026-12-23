@@ -51,6 +51,8 @@ export function prepareFlames(
         (subjects.find((subject): boolean => placementMatches(placement, subject.placement))?.root ?? placement.frame);
       return {
         id: cue.id, node: cue.node, visible, mesh,
+        // @todo `IAutoMovieFlameCue` declares no wind and no gravity. Once a
+        // scene carries a field of air, the flame rises along its buoyant flow.
         frame: { position: site.translation, rotation: surface.rises && root ?
           AutoMovieGeometryQuaternion.inverse(root.rotation) : site.rotation },
         emission: { color: emission.color, luminance: emission.luminance },

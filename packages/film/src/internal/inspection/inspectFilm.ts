@@ -85,6 +85,9 @@ export function inspectFilm(
   } else if (check.check === "clearance" && check.representation === "proxy") {
     verdict = certifyCamera(request, queries, reader, film(start), film(end), check.terminal === true, evidence);
   } else if (check.check === "exposure") {
+    // @todo Exposure is a property of the finished picture. Once the renderer
+    // gives the clipped share and the mean luminance of each subject, they are
+    // compared with declared limits here and in `inspectSample`.
     verdict = {
       type: "undecided",
       representation: check.representation,

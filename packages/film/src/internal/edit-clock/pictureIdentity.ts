@@ -6,6 +6,13 @@ import { displayTime } from "./displayTime";
 import { scaleTime } from "./scaleTime";
 import { subtractTime } from "./subtractTime";
 
+/**
+ * Name the live and the shown play at one time and weigh its two pictures.
+ *
+ * @todo The frame carries two weights and a transition two kinds. Once an edit
+ * is a list of layers with weight curves, this returns every active layer with
+ * its weight, and a dissolve or fade is a curve that the author's builder wrote.
+ */
 export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: boolean): {
   live: string | null; shown: string | null; weights: readonly [number, number];
   transition: IAutoMovieCompilerFilm.IFrame["transition"];

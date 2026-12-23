@@ -12,6 +12,9 @@ import { environmentClaims } from "./environmentClaims";
  * Every entity-level claim in the subject, excluding instanced slots.
  */
 export function collectClaims(subject: IAutoMovieRenderSubject): IClaim[] {
+  // @todo `IAutoMovieRenderSubject` has one field for each family of things
+  // drawn. Once it is one list of drawables with an owner, a label and bounds,
+  // the loops below become one loop and a new family needs no edit here.
   const claims: IClaim[] = [];
   const owned: Set<string> = new Set<string>();
   for (const environment of subject.environments ?? [])

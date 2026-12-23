@@ -28,6 +28,9 @@ const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
 export function measureInventorySimulation(
   props: IAutoMovieMeasureRenderSimulation.IProps,
 ): IAutoMovieMeasureRenderSimulation.IResult {
+  // @todo `IAutoMovieRenderSubject` has one field for each family of things
+  // drawn. Once each drawable states its triangles, draws and bytes, these
+  // blocks become one sum over the list, grouped by owner.
   const { subject, gaps, add, cite } = props;
   let { triangles, vertices, drawCalls, instanceSlots, simulatedNodes } = props;
   let simulatedBytes: number = 0;

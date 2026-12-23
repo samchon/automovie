@@ -20,6 +20,9 @@ export function resolveFilmLens(
     const { start, end, to } = intent.focusPull;
     if (shotSecond >= end) target = to;
     else if (shotSecond > start) {
+      // @todo `IAutoMovieCameraFocusPull` names one fixed point. Once focus is a
+      // track whose keys are distances or features of an object, both keys are
+      // measured as depths here, blended with their easing, and follow it.
       const u: number = (shotSecond - start) / (end - start);
       target = {
         x: intent.focus.x + (to.x - intent.focus.x) * u,

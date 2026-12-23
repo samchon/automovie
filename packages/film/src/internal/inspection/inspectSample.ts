@@ -47,6 +47,8 @@ export function inspectSample(
     }
     return { ...sample, result: "passed" };
   }
+  // @todo The physics package measures the distance to simplified shapes only.
+  // Once it measures real surfaces, the loop below runs on them as well.
   if (check.representation !== "proxy") return sample;
   const from: IAutoMovieVector3 = view.camera.position;
   const radius: number = check.check === "visibility" ? 0 : shot.clearance.radius;

@@ -22,6 +22,8 @@ export function prepareSingle(
   const origin: IAutoMovieResolvedCamera = {
     position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
+  // @todo `IAutoMovieShotSingle` declares no upright direction. Once it does, a
+  // tilted or falling camera passes it here in place of the world's up.
   const rotation: IAutoMovieQuaternion | null = aimRotation(origin,
     AutoMovieGeometryVector3.scale(bearing, -1), ray, { x: 0, y: 1, z: 0 });
   if (!rotation) return null;

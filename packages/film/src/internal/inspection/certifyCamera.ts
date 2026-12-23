@@ -25,6 +25,9 @@ export function certifyCamera(
   const radius: number = shot.clearance.radius;
   const unknown: IAutoMovieCompilerVerdict = { type: "undecided", representation: "proxy",
     reason: "A required bound, shape or continuous camera law is unavailable." };
+  // @todo The performance reader bounds the speed of whole shapes, not of the
+  // features a camera frames or is attached to. Once it bounds those, the speed
+  // of every placement follows and only the push stays undecided.
   if (shot.clearance.type === "push" || (shot.solve.type !== "hold" && placement.type !== "fixed" && placement.type !== "path"))
     return unknown;
   const origin: number = displayTime(binding.range.start);

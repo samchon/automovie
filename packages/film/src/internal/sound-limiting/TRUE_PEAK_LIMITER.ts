@@ -14,6 +14,9 @@ import type { ITruePeakLimiterSettings } from "./ITruePeakLimiterSettings";
  * period of the lowest speech and music fundamentals, so it does not distort
  * individual waveform cycles. Both lengths are design choices of this limiter,
  * not measured values.
+ *
+ * @todo `IAutoMovieLoudnessIntent` declares no margin, attack or release. Once
+ * it does, these values serve only where it leaves one out.
  */
 export const TRUE_PEAK_LIMITER: Readonly<ITruePeakLimiterSettings> =
   {

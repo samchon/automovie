@@ -9,6 +9,10 @@ const LINES: number = 16;
  * whose surfaces absorb a fifth of the energy: Eyring's equation gives
  * `−ln(1 − 0.2) / ln(10⁶)`. The room itself is unknown here, and a hall with a
  * long reverberation is larger than a bathroom with a short one.
+ *
+ * @todo `IAutoMovieProductionAcousticResponse` carries neither the volume nor
+ * the surfaces of the room, nor a decay for each band. Once it does, the mean
+ * free time is computed from them and each line loses its bands by their own.
  */
 const FREE_TIME: number = -Math.log(0.8) / Math.log(1e6);
 

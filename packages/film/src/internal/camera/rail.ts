@@ -25,6 +25,9 @@ export function rail(input: IAutoMovieCompilerQueryContext.IData<IAutoMovieShotP
     }
     const first: typeof keys[number] = keys[lo]!;
     const last: typeof keys[number] = keys[hi]!;
+    // @todo `IAutoMovieShotPath.IKey` has no easing, and its contract refuses
+    // every time outside the keys. Once a track declares both, its easing
+    // shapes the travel here and the first and last key hold outside.
     const distance: number = second === last.seconds ? last.distance :
       first.distance + (last.distance - first.distance) * ((second - first.seconds) / (last.seconds - first.seconds));
     const frame: IAutoMovieRigidTransform = path.at(distance);
