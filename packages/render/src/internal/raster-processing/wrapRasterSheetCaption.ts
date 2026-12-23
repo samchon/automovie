@@ -1,3 +1,5 @@
+import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
+import { measureRasterLabel } from "./measureRasterLabel";
 import { readRasterSheetScale } from "./readRasterSheetScale";
 
 /**
@@ -16,7 +18,10 @@ export function wrapRasterSheetCaption(
   const scale: number = readRasterSheetScale(cellHeight);
   const room: number = Math.max(
     1,
-    Math.floor((cellWidth - 3 * scale) / (4 * scale)),
+    Math.floor(
+      (cellWidth - measureRasterLabel(0).columns * scale) /
+        ((RASTER_LABEL_FONT.glyphWidth + RASTER_LABEL_FONT.spacing) * scale),
+    ),
   );
   const lines: string[] = [];
   let line: string = "";

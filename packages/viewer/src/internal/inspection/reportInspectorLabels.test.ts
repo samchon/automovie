@@ -92,7 +92,7 @@ describe("reportInspectorLabels", (): void => {
     run(state, true);
     run(state, true);
     assert.deepEqual(state.labels, [
-      { labels: [], lineHeight: 0, dropped: 0, droppedLabels: [] },
+      { labels: [], dropped: 0, droppedLabels: [] },
     ]);
     assert.deepEqual(state.legends, []);
     assert.equal(state.now.labelled, false);

@@ -23,6 +23,27 @@ export namespace AutoMovieRenderPicture {
     width: number;
     /** Number of rows in the paint box. */
     height: number;
+
+    /**
+     * The part of the box the text itself fills, inside the padding: from the
+     * first glyph's left edge to the last one's right edge, one glyph high.
+     */
+    glyphs: IGlyphArea;
+  }
+
+  /** The rectangle one line of glyphs fills, in pixels of the picture. */
+  export interface IGlyphArea {
+    /** Leftmost glyph column. */
+    left: number;
+
+    /** Topmost glyph row. */
+    top: number;
+
+    /** Number of columns the text takes. */
+    width: number;
+
+    /** Number of rows of a glyph. */
+    height: number;
   }
 
   /** Compare two equal-sized pictures and return a marked difference image. */

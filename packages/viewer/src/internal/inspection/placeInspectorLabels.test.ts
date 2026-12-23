@@ -75,11 +75,21 @@ describe("placeInspectorLabels", (): void => {
           left: box.left / 2,
           top: box.top / 2,
           width: box.width / 2,
+          height: box.height / 2,
+          glyphs: {
+            left: box.glyphs.left / 2,
+            top: box.glyphs.top / 2,
+            width: box.glyphs.width / 2,
+            height: box.glyphs.height / 2,
+          },
         };
       }),
     );
-    // Nine font pixels at scale 2 are 18 raster pixels, 9 CSS pixels.
-    assert.equal(placed.lineHeight, 9);
+    // Nine font rows at scale 2 are 18 raster rows, 9 CSS pixels.
+    assert.deepEqual(
+      placed.labels.map(({ height }: IAutoMovieViewerInspectorScene.ILabel): number => height),
+      [9, 9],
+    );
     assert.equal(placed.dropped, 1);
     assert.deepEqual(placed.droppedLabels, [hidden]);
   });
@@ -92,7 +102,28 @@ describe("placeInspectorLabels", (): void => {
       new THREE.PerspectiveCamera(),
     );
     assert.equal(calls[0]?.[3], 1);
-    assert.equal(placed.lineHeight, 18);
+    assert.equal(placed.labels[0]?.height, 18);
+  });
+
+  test("covers the capture's rectangle at every scale, also at the lower edge", (): void => {
+    const low: IAutoMovieInspectionLabel = { path: "low", text: "low", x: 639, y: 359 };
+    for (const scale of [1, 2, 3]) {
+      const shown: { width: number; height: number } = { width: 640 / scale, height: 360 / scale };
+      const [label]: IAutoMovieViewerInspectorScene.ILabel[] = placeInspectorLabels({
+        inspection: {
+          labels: (): IAutoMovieInspectionLabelPlacement => ({ labels: [low], dropped: [] }),
+        },
+        camera: new THREE.PerspectiveCamera(),
+        raster,
+        shown: { ...shown, pixelRatio: 1 },
+      }).labels;
+      const box: AutoMovieRenderPicture.ILabelBox = AutoMovieRenderPicture.labelBox(raster, "low", scale, low);
+      assert.ok(label !== undefined);
+      for (const side of ["left", "top", "width", "height"] as const)
+        assert.ok(Math.abs(label[side] - box[side] / scale) < 1e-9, `${side} at scale ${scale}`);
+      assert.ok(label.top + label.height <= shown.height + 1e-9);
+      assert.ok(label.left + label.width <= shown.width + 1e-9);
+    }
   });
 
   test("places nothing on a canvas with no area", (): void => {
@@ -103,7 +134,6 @@ describe("placeInspectorLabels", (): void => {
       const calls: [THREE.Camera, number, number, number][] = [];
       assert.deepEqual(place(shown, calls, new THREE.PerspectiveCamera()), {
         labels: [],
-        lineHeight: 0,
         dropped: 0,
         droppedLabels: [],
       });

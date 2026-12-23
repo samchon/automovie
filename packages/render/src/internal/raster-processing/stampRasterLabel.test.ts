@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
+import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import { stampRasterLabel } from "./stampRasterLabel";
 
 /** A transparent raster. */
@@ -61,6 +62,29 @@ describe("stampRasterLabel", (): void => {
       "......##..............",
       "......##..............",
     ]);
+  });
+
+  test("follows the padding and the glyph size of another font", (): void => {
+    const padded: IAutoMovieRasterImage = blank(9, 11);
+    stampRasterLabel(padded, "1", 1, { x: 0, y: 0 }, { ...RASTER_LABEL_FONT, padding: 3 });
+    assert.deepEqual(rows(padded).slice(2, 9), [
+      ".........",
+      "....#....",
+      "...##....",
+      "....#....",
+      "....#....",
+      "...###...",
+      ".........",
+    ]);
+    const wide: IAutoMovieRasterImage = blank(10, 4);
+    stampRasterLabel(wide, "xx", 1, { x: 0, y: 0 }, {
+      glyphWidth: 4,
+      glyphHeight: 2,
+      spacing: 0,
+      padding: 1,
+      glyphs: { x: [0b1001, 0b0110] },
+    });
+    assert.deepEqual(rows(wide), ["..........", ".#..##..#.", "..##..##..", ".........."]);
   });
 
   test("leaves a character without a glyph blank", (): void => {

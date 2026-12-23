@@ -30,7 +30,7 @@ export function reportInspectorLabels(
     );
     now.labelled = true;
   } else if (now.labelled) {
-    report.labels({ labels: [], lineHeight: 0, dropped: 0, droppedLabels: [] });
+    report.labels({ labels: [], dropped: 0, droppedLabels: [] });
     now.labelled = false;
   }
 }

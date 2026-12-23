@@ -8,7 +8,10 @@ import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionTrail,
 } from "@automovie/interface";
-import type { IAutoMovieRenderApplyInspectionProps } from "@automovie/render";
+import type {
+  AutoMovieRenderPicture,
+  IAutoMovieRenderApplyInspectionProps,
+} from "@automovie/render";
 
 import type { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
 
@@ -196,17 +199,8 @@ export namespace IAutoMovieViewerInspectorScene {
 
   /** The labels of one paused picture, placed for the canvas as laid out. */
   export interface ILabels {
-    /**
-     * Each kept label: its path, its text, and its top-left corner in CSS
-     * pixels from the canvas's top-left.
-     */
+    /** Each kept label with the box it is painted in. */
     labels: ILabel[];
-
-    /**
-     * Height of the stamp's label box in CSS pixels, which the overlap was
-     * decided for.
-     */
-    lineHeight: number;
 
     /**
      * How many asked labels were dropped because they would overlap a kept one,
@@ -234,6 +228,15 @@ export namespace IAutoMovieViewerInspectorScene {
 
     /** Width of the admitted paint box in CSS pixels. */
     width: number;
+
+    /**
+     * Height of the admitted paint box in CSS pixels, which the overlap was
+     * decided for.
+     */
+    height: number;
+
+    /** Where the text itself lies in the box, in CSS pixels of the canvas. */
+    glyphs: AutoMovieRenderPicture.IGlyphArea;
   }
 
   /** Reports from the mounted inspector scene. */

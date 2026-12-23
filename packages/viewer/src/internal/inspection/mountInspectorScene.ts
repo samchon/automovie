@@ -446,7 +446,7 @@ export function mountInspectorScene(
         clearTrails(snapshot.seconds);
         report.legend([]);
         if (now.labelled) {
-          report.labels({ labels: [], lineHeight: 0, dropped: 0, droppedLabels: [] });
+          report.labels({ labels: [], dropped: 0, droppedLabels: [] });
           now.labelled = false;
         }
         if (now.error !== null) {

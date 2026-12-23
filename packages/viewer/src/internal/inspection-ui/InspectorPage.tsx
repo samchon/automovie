@@ -45,6 +45,7 @@ import { UNDRAWN_INSPECTOR_VIEW } from "../inspection/UNDRAWN_INSPECTOR_VIEW";
 import { mountInspectorScene } from "../inspection/mountInspectorScene";
 import { reduceInspectorState } from "../inspection/reduceInspectorState";
 import { InspectorDiagnosticStatus } from "./InspectorDiagnosticStatus";
+import { InspectorLabels } from "./InspectorLabels";
 import { InspectorSoundSwitch } from "./InspectorSoundSwitch";
 import { createInspectorCanvasHost } from "./createInspectorCanvasHost";
 import { PREVIEW_RATES } from "./PREVIEW_RATES";
@@ -326,34 +327,7 @@ export function InspectorPage(
               background: "#222",
             }}
           />
-          {labels.labels.map(
-            (
-              label: IAutoMovieViewerInspectorScene.ILabels["labels"][number],
-            ): JSX.Element => (
-              <span
-                key={label.path}
-                aria-label={label.path || "(root)"}
-                style={{
-                  position: "absolute",
-                  left: label.left,
-                  top: label.top,
-                  width: label.width,
-                  height: labels.lineHeight,
-                  fontSize: labels.lineHeight * (2 / 3),
-                  lineHeight: `${labels.lineHeight}px`,
-                  fontFamily: "monospace",
-                  background: "#000",
-                  color: "#fff",
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  pointerEvents: "none",
-                }}
-              >
-                {label.text}
-              </span>
-            ),
-          )}
+          <InspectorLabels labels={labels.labels} />
           {picked.map(
             (entry: IInspectorPickEntry): JSX.Element => (
               <span
@@ -576,7 +550,6 @@ const DROP_REASONS: Readonly<
 /** No labels, the state before a paused picture places any. */
 const UNLABELLED: IAutoMovieViewerInspectorScene.ILabels = {
   labels: [],
-  lineHeight: 0,
   dropped: 0,
   droppedLabels: [],
 };
