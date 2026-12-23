@@ -1,24 +1,29 @@
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTargetProportional,
-  IAutoMovieMotionHumanGestureStroke,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { sided } from "../../../internal/social-act/sided";
 import { here } from "../../../internal/test/here";
 import type { AutoMovieMotionHumanGesture } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGestureTemplates as Templates } from "../../../templates/expression/expressive/AutoMovieMotionHumanGestureTemplates";
+import {
+  actingBends, actingDuring, actingEvent, actingMeets, actingMoves, actingOrder, actingPast, actingRises,
+} from "./actingCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 type Gesture = Extract<AutoMovieMotionHumanGesture.Props, { kind: string }>;
 
 /**
- * Each kind of the gesture template keeps its four phases in order. A gesture
- * that holds the hand on the face or the palms together keeps that contact
- * through its stroke, and a nod or a head shake keeps its swing inside the range
- * of a conversational one.
+ * Each kind of the gesture template keeps its four phases in order and shows what
+ * gives the gesture its meaning: where the hand is, which way its palm faces, what
+ * it touches, or how far each repetition moves it.
  */
 export function gestureFeatures(): readonly IMotionFeatureCase[] {
   return GESTURES.map(gesture);
@@ -26,121 +31,251 @@ export function gestureFeatures(): readonly IMotionFeatureCase[] {
 
 /** One gesture played from a stand. */
 function gesture(props: Gesture): IMotionFeatureCase {
-  const { kind } = props;
   const location = here();
   return {
-    name: `gesture-${kind}`,
+    name: `gesture-${props.kind}`,
     location,
     performers: [{ subject: "a", body: "m-average" }],
     get composition() {
       return AutoMovieMotionHumanChain.subject("a").play({
-        id: "gesture", location, ...AutoMovieMotionHumanEveryday.gesture(props),
+        id: "act", location, ...AutoMovieMotionHumanEveryday.gesture(props),
       });
     },
-    promises: [
-      {
-        type: "order",
-        instants: ["prepare", "strokeStart", "strokeEnd", "retract"],
-      },
-      ...own(kind),
-    ],
+    promises: [actingOrder("prepare", "strokeStart", "strokeEnd", "retract"), ...own(props)],
   };
 }
 
+const SITE: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
+const STROKE: IMotionFeatureCase.IBetween = actingDuring("strokeStart", "strokeEnd");
+const HELD: IMotionFeatureCase.IBetween = actingDuring("strokeEnd", "retract");
+const SIDES = ["left", "right"] as const;
+
 /** The promises one gesture makes besides its phases. */
-function own(
-  kind: IAutoMovieMotionHumanGestureStroke.Kind,
-): IMotionFeaturePromise[] {
-  const stroke: IMotionFeatureCase.Span = {
-    type: "between",
-    from: "strokeStart",
-    to: "strokeEnd",
-  };
-  switch (kind) {
+function own(props: Gesture): readonly IMotionFeaturePromise[] {
+  switch (props.kind) {
     case "touchFace":
+      return [actingMeets("indexTipRight", props.region, HELD)];
     case "pushGlasses":
+      // The frame ends where it belongs, and every repetition comes up to it from below.
+      return [
+        actingMeets("indexTipRight", "noseBridge", HELD),
+        ...swings("indexTipRight", props.count, DOWN, props.slide, props.slide),
+      ];
     case "scratchHead":
       return [
         {
-          type: "meet",
-          a: { type: "region", region: "indexTipRight" },
-          b: { type: "region", region: TOUCHED[kind] },
-          during: stroke,
+          type: "meet", on: "surface", during: STROKE,
+          a: { type: "region", region: "indexTipRight" }, b: { type: "region", region: "templeRight" },
         },
+        ...swings("indexTipRight", props.count, DOWN, props.slide, props.slide),
       ];
-    case "palmsTogether":
+    case "raiseHand":
+      return [actingPast("palmRight", "above", "crown", HELD, 0.18 - SITE), faces("right", "ahead", HELD)];
+    case "stopPalm":
       return [
-        {
-          type: "meet",
-          a: { type: "socket", socket: "palmLeft" },
-          b: { type: "socket", socket: "palmRight" },
-          during: stroke,
-          flat: true,
-        },
+        actingPast("palmRight", "ahead", "shoulderRight", HELD, 0.15),
+        faces("right", "ahead", HELD), actingPast("middleTipRight", "above", "palmRight", HELD, 0.05),
       ];
-    case "nod":
-    case "shakeHead":
-      // Hadar, Steiner, Grant and Rose 1983, Hum Mov Sci 2:35: the swing of a
-      // conversational nod or shake stays within 20 degrees.
+    case "thumbsDown":
+      return [actingPast("thumbTipRight", "below", "indexTipRight", HELD, 0.04)];
+    case "point":
+      // From the knuckle to the tip the finger runs along the line to the target.
+      return [{
+        type: "past", point: { type: "region", region: "indexTipRight" },
+        of: { type: "joint", bone: "rightIndexProximal" }, along: TO_GOAL, during: HELD, minimum: 0.06,
+      }];
+    case "wave":
       return [
-        {
-          type: "bend",
-          bone: "head",
-          axis: kind === "nod" ? "flexion" : "twist",
-          minimum: -20,
-          maximum: 20,
-          during: stroke,
-        },
+        faces("right", "ahead", STROKE), actingPast("middleTipRight", "above", "palmRight", STROKE, 0.05),
+        ...swings("palmRight", props.count, { x: -1, y: 0, z: 0 }, 0.05),
       ];
     case "beckon":
-    case "bow":
-    case "cheer":
-    case "chinLift":
-    case "clap":
+      return [faces("right", "behind", STROKE), ...swings("palmRight", props.count, { x: 0, y: 0, z: -1 }, 0.05)];
     case "fistPump":
+      return swings("palmRight", props.count, DOWN, 0.05);
+    case "palmsTogether":
+      return [{
+        type: "meet", flat: true, during: HELD,
+        a: { type: "socket", socket: "palmLeft" }, b: { type: "socket", socket: "palmRight" },
+      }];
     case "palmsUp":
-    case "point":
-    case "raiseHand":
-    case "rubHands":
+      return SIDES.map((side) => faces(side, "above", HELD));
     case "shrug":
-    case "slump":
+      return SIDES.flatMap((side) => [
+        faces(side, "above", HELD),
+        {
+          type: "travel", measure: "height", point: { type: "joint", bone: `${side}UpperArm` },
+          from: actingEvent("start"), to: actingEvent("strokeEnd"), minimum: 0.01,
+        } satisfies IMotionFeaturePromise,
+      ]);
+    case "clap":
+      return [
+        {
+          type: "touches", count: props.count, during: STROKE, within: props.apart / 4,
+          a: { type: "region", region: "palmLeft" }, b: { type: "region", region: "palmRight" },
+        },
+        {
+          type: "meet", during: { type: "at", instants: turns(props.count) },
+          a: { type: "region", region: "palmLeft" }, b: { type: "region", region: "palmRight" },
+        },
+      ];
+    case "rubHands":
+      return [
+        {
+          type: "meet", on: "surface", during: STROKE,
+          a: { type: "region", region: "palmLeft" }, b: { type: "region", region: "palmRight" },
+        },
+        ...swings("palmLeft", props.count, { x: 0, y: 0, z: -1 }, 2 * props.slide, 2 * props.slide),
+        ...swings("palmRight", props.count, { x: 0, y: 0, z: 1 }, 2 * props.slide, 2 * props.slide),
+      ];
+    case "cheer":
+      return SIDES.flatMap((side) => [
+        actingPast(sided("palm", side), "above", "crown", STROKE),
+        ...swings(sided("palm", side), props.count, DOWN, 0.05),
+      ]);
+    case "nod":
+      return [
+        turned("flexion", props.swing.head, 0.5 / props.count),
+        actingBends("head", "flexion", "strokeEnd", 0, "strokeStart"),
+      ];
+    case "shakeHead":
+      // To the named side first, and past the middle to the other side before the next one.
+      return [
+        turned("twist", props.swing.head, 0.25 / props.count),
+        {
+          type: "bend", bone: "head", axis: "twist", since: actingEvent("strokeStart"), maximum: -1,
+          during: { type: "at", instants: [through(0.75 / props.count)] },
+        },
+        actingBends("head", "twist", "strokeEnd", 0, "strokeStart"),
+      ];
+    case "chinLift":
+      return [
+        actingBends("head", "flexion", "strokeStart", -props.lift.head),
+        actingRises("chin", "start", "strokeStart", { minimum: 0.005 }),
+      ];
+    case "bow":
+      return [
+        actingPast("crown", "ahead", "seat", HELD, 0.25), actingRises("crown", "start", "strokeEnd", { maximum: -0.05 }),
+      ];
     case "squareShoulders":
-    case "stopPalm":
-    case "thumbsDown":
-    case "wave":
-    default:
-      return [];
+      return SIDES.map((side) => ({
+        type: "travel", point: { type: "joint", bone: `${side}UpperArm` }, along: { x: 0, y: 0, z: -1 },
+        from: actingEvent("start"), to: actingEvent("strokeEnd"), minimum: 0.005,
+      }));
+    case "slump":
+      return [
+        actingBends("chest", "flexion", "strokeEnd", 14), actingBends("head", "flexion", "strokeEnd", 10),
+        actingRises("crown", "start", "strokeEnd", { maximum: -0.01 }),
+      ];
   }
 }
 
-/** The face region each self-touch reaches. */
-const TOUCHED = {
-  touchFace: "forehead",
-  pushGlasses: "noseBridge",
-  scratchHead: "templeRight",
-} as const;
+/** The palm of a hand faces a way: it lies on that side of the back of the hand. */
+function faces(
+  side: AutoMovieHumanSide,
+  way: Parameters<typeof actingPast>[1],
+  during: IMotionFeatureCase.Span,
+): IMotionFeaturePromise {
+  return actingPast(sided("palm", side), way, sided("handBack", side), during, 0.01);
+}
+
+/** A share of the way through the stroke. */
+function through(share: number): IMotionFeatureCase.IShare {
+  return { type: "share", from: actingEvent("strokeStart"), to: actingEvent("strokeEnd"), share };
+}
+
+/** The far end of each repetition. */
+function turns(count: number): readonly IMotionFeatureCase.IShare[] {
+  return Array.from({ length: count }, (_, i) => through((2 * i + 1) / (2 * count)));
+}
+
+/**
+ * Every repetition carries a place to its far end and back to where it began.
+ *
+ * @param along The direction out, a unit vector of the world.
+ * @param least Metres out along it, less the tolerance of a site.
+ * @param size The whole straight way in metres, when the gesture states it.
+ */
+function swings(
+  region: AutoMovieHumanoidRegion,
+  count: number,
+  along: IAutoMovieVector3,
+  least: number,
+  size?: number,
+): readonly IMotionFeaturePromise[] {
+  const point = { type: "region", region } as const;
+  return [
+    ...turns(count).flatMap((turn, i): IMotionFeaturePromise[] => [
+      { type: "travel", point, from: through(i / count), to: turn, along, minimum: size === undefined ? least : 0.5 * least },
+      ...(size === undefined ? [] : [{
+        type: "travel", point, from: through(i / count), to: turn, minimum: size - SITE, maximum: size + SITE,
+      } satisfies IMotionFeaturePromise]),
+    ]),
+    actingMoves(region, "strokeStart", "strokeEnd", { maximum: SITE }),
+  ];
+}
+
+/** The head has turned by these degrees since the stroke began, a share of the way through it. */
+function turned(axis: IMotionFeaturePromise.IBend["axis"], degrees: number, share: number): IMotionFeaturePromise {
+  const slack: number = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT_ANGLE;
+  return {
+    type: "bend", bone: "head", axis, since: actingEvent("strokeStart"),
+    during: { type: "at", instants: [through(share)] }, minimum: degrees - slack, maximum: degrees + slack,
+  };
+}
+
+const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+
+/** Where the pointing hand points, and the way there from about the shoulder. */
+const GOAL: IAutoMovieVector3 = { x: 1.5, y: 2.2, z: 3 };
+const TO_GOAL: IAutoMovieVector3 = { x: 0.48, y: 0.23, z: 0.847 };
 
 /** The seconds the gestures below take to come up, stay and go. */
 const TIMES = { approach: 0.35, hold: 0.35, retract: 0.35 } as const;
 
-/** The gestures that move the hands, the head or the trunk. Their numbers are authored choices. */
+/** Which way a palm faces and its fingers point. */
+const PALM = {
+  ahead: { y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 } },
+  back: { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: 1, z: 0 } },
+  up: { y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } },
+} as const satisfies Record<string, IAutoMovieMotionFrameTargetProportional.IFacing>;
+
+/** Every kind of gesture. Their numbers are authored choices. */
 const GESTURES: readonly Gesture[] = [
-  { ...TIMES, kind: "wave", side: "right", from: crown("right", 1.4, -0.05), to: crown("right", 1.9, -0.05), count: 3, cycle: 0.32 },
+  {
+    ...TIMES, kind: "wave", side: "right", count: 3, cycle: 0.32,
+    from: crown("right", 1.4, -0.05), to: crown("right", 1.9, -0.05),
+  },
   { ...TIMES, kind: "raiseHand", side: "right", at: crown("right", 1, 0.18) },
   {
     ...TIMES, kind: "cheer", count: 1, cycle: 0.35,
     from: { left: crown("left", 1.4, 0.12), right: crown("right", 1.4, 0.12) },
     to: { left: crown("left", 1.4, 0.02), right: crown("right", 1.4, 0.02) },
   },
-  { ...TIMES, kind: "stopPalm", side: "right", at: chest("right", 0.9, 0.08, 1.15) },
+  { ...TIMES, kind: "stopPalm", side: "right", at: chest("right", 0.9, 0.08, 1.15, PALM.ahead) },
+  {
+    // The knuckles point to the middle and the thumb, which stands out of the fist, down.
+    ...TIMES, kind: "thumbsDown", side: "right",
+    at: chest("right", 0.9, 0, 0.9, { y: { x: 1, y: 0, z: 0 }, z: { x: 0, y: 0, z: 1 } }),
+  },
   {
     ...TIMES, kind: "point", side: "right",
-    target: { type: "world", transform: { position: { x: 1.5, y: 2.2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    target: { type: "world", transform: { position: GOAL, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
   },
-  { ...TIMES, kind: "palmsUp", left: chest("left", 1.1, -0.22, 0.9), right: chest("right", 1.1, -0.22, 0.9) },
+  {
+    ...TIMES, kind: "palmsUp",
+    left: chest("left", 1.1, -0.22, 0.9, PALM.up), right: chest("right", 1.1, -0.22, 0.9, PALM.up),
+  },
   {
     ...TIMES, kind: "beckon", side: "right", count: 2, cycle: 0.32,
-    from: chest("right", 0.9, 0.02, 1), to: chest("right", 0.9, 0.06, 0.72),
+    from: chest("right", 0.9, 0.02, 1, PALM.back), to: chest("right", 0.9, 0.06, 0.72, PALM.back),
+  },
+  {
+    ...TIMES, kind: "fistPump", side: "right", count: 2, cycle: 0.4,
+    pump: {
+      place: { out: { shares: { shoulderHalfWidth: 1.2 } }, up: { shares: { stature: 0.72 } }, forward: { shares: { forearm: 0.9 } } },
+      drop: 0.45,
+    },
   },
   { ...TIMES, kind: "clap", site: chest("right", 0, -0.08, 0.85), apart: 0.08, count: 4, cycle: 0.3 },
   { ...TIMES, kind: "rubHands", site: chest("right", 0, -0.08, 0.85), slide: 0.03, count: 2, cycle: 0.3 },
@@ -148,13 +283,13 @@ const GESTURES: readonly Gesture[] = [
     kind: "palmsTogether", approach: 0.4, hold: 0.6, retract: 0.4,
     site: { type: "proportional", of: { type: "site", site: "sternum" }, axes: "heading", z: { metres: 0.16 } },
   },
-  { ...TIMES, kind: "touchFace", side: "right", region: TOUCHED.touchFace },
-  { ...TIMES, kind: "pushGlasses", side: "right", count: 1, cycle: 0.45 },
-  { ...TIMES, kind: "scratchHead", side: "right", count: 2, cycle: 0.45 },
+  { ...TIMES, kind: "touchFace", side: "right", region: "forehead" },
+  { ...TIMES, kind: "pushGlasses", side: "right", count: 1, cycle: 0.45, slide: 0.012 },
+  { ...TIMES, kind: "scratchHead", side: "right", count: 2, cycle: 0.45, slide: 0.03 },
   {
     kind: "shrug", approach: 0.3, hold: 0.35, retract: 0.35,
     angles: { leftShoulder: [0, 12, 0], rightShoulder: [0, 12, 0] },
-    left: chest("left", 1.4, -0.2, 0.85), right: chest("right", 1.4, -0.2, 0.85),
+    left: chest("left", 1.4, -0.2, 0.85, PALM.up), right: chest("right", 1.4, -0.2, 0.85, PALM.up),
   },
   { ...Templates.NODS.affirmative, kind: "nod" },
   { ...Templates.HEAD_SHAKES.plain, kind: "shakeHead", side: "left" },
@@ -168,19 +303,26 @@ const GESTURES: readonly Gesture[] = [
 ];
 
 /** A place ahead of the chest: shoulder half-widths out to a side, metres up and forearms ahead. */
-function chest(side: AutoMovieHumanSide, out: number, up: number, ahead: number): IAutoMovieMotionFrameTargetProportional {
+function chest(
+  side: AutoMovieHumanSide,
+  out: number,
+  up: number,
+  ahead: number,
+  facing?: IAutoMovieMotionFrameTargetProportional.IFacing,
+): IAutoMovieMotionFrameTargetProportional {
   return {
     type: "proportional", of: { type: "link", link: "chest" }, axes: "heading",
     x: { shares: { shoulderHalfWidth: side === "left" ? out : -out } },
     y: { metres: up }, z: { shares: { forearm: ahead } },
+    ...(facing === undefined ? {} : { facing }),
   };
 }
 
-/** A place ahead of the crown: shoulder half-widths out to a side and metres up. */
+/** A palm turned ahead beside the crown: shoulder half-widths out to a side and metres up. */
 function crown(side: AutoMovieHumanSide, out: number, up: number): IAutoMovieMotionFrameTargetProportional {
   return {
     type: "proportional", of: { type: "site", site: "crown" }, axes: "heading",
     x: { shares: { shoulderHalfWidth: side === "left" ? out : -out } },
-    y: { metres: up }, z: { metres: 0.12 },
+    y: { metres: up }, z: { metres: 0.12 }, facing: PALM.ahead,
   };
 }

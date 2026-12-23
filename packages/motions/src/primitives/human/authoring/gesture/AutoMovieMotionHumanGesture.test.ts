@@ -6,6 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { sided } from "../../../../internal/social-act/sided";
 import { here } from "../../../../internal/test/here";
 import { AutoMovieMotionHumanGesture } from "./AutoMovieMotionHumanGesture";
 import { analyticHuman } from "../../../../internal/test/motions/analyticHuman";
@@ -15,6 +16,7 @@ import {
   readPerformance,
 } from "../../../../internal/test/motions/humanPerformance";
 import { movementRig } from "../../../../internal/test/motions/movementRig";
+import { playHumanOperand } from "../../../../internal/test/motions/playHumanOperand";
 import { F_SMALL } from "../../../../internal/test/people/F_SMALL";
 import { M_AVERAGE } from "../../../../internal/test/people/M_AVERAGE";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
@@ -274,6 +276,42 @@ describe("AutoMovieMotionHumanGesture.prepareStroke", () => {
       signatures.add(JSON.stringify(sequences[0]!.props.keys));
     }
     assert.equal(signatures.size, emblems.length, "the emblems have distinct digits");
+  });
+
+  test("emblemPose carries the hand to its place in the shape of the emblem, on both hands", (): void => {
+    for (const side of ["left", "right"] as const) {
+      const place: IAutoMovieMotionFrameTarget = {
+        type: "world",
+        transform: {
+          position: { x: side === "left" ? 0.25 : -0.25, y: 1.3, z: 0.35 },
+          // The palm faces ahead and the fingers point up.
+          rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
+        },
+      };
+      const stroke = AutoMovieMotionHumanGesture.emblemPose({
+        side, at: place, emblem: "victory", hold: 0.4, approach: 0.5, retract: 0.5,
+      });
+      const held = { type: "between", from: "strokeStart", to: "retract" } as const;
+      const region = (name: "indexTip" | "middleTip" | "ringTip" | "palm" | "handBack") =>
+        ({ type: "region", region: sided(name, side) }) as const;
+      assert.deepEqual(playHumanOperand({
+        name: `gesture-emblem-pose-${side}`,
+        location,
+        phases: stroke.clock,
+        declare: () => stroke.operations,
+        promises: [
+          { type: "meet", a: region("palm"), b: { type: "world", point: place.transform.position }, during: held },
+          { type: "past", point: region("palm"), of: region("handBack"), along: { x: 0, y: 0, z: 1 }, during: held, minimum: 0.01 },
+          // The two fingers of the sign stand up and apart; the third is folded.
+          { type: "apart", a: region("indexTip"), b: region("middleTip"), during: held, minimum: 0.03 },
+          { type: "past", point: region("indexTip"), of: region("ringTip"), along: { x: 0, y: 1, z: 0 }, during: held, minimum: 0.04 },
+          {
+            type: "travel", point: { type: "joint", bone: `${side}Hand` }, from: { type: "film", bound: "start" },
+            to: { type: "film", bound: "end" }, maximum: 0.005,
+          },
+        ],
+      }), []);
+    }
   });
 
   test("an emblem shapes both hands of a gesture of two", (): void => {

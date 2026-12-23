@@ -1,7 +1,9 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
+  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieMotionHumanHandShape,
@@ -15,6 +17,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
+import { skinPlace } from "../../../../internal/gesture/skinPlace";
 import { mirrorFacing } from "../../../../internal/play/mirrorFacing";
 import { reachLength } from "../../../../internal/play/reachLength";
 import { AutoMovieMotionHumanHand } from "../hand/AutoMovieMotionHumanHand";
@@ -41,6 +44,17 @@ export namespace AutoMovieMotionHumanGesture {
 
     /** The far end of each repetition. */
     to: IAutoMovieMotionFrameTarget;
+  }
+
+  /** How far the fingertip rubs along the skin of the head. */
+  export interface ISlide {
+    /**
+     * Metres along the skin between the two ends of each repetition. The tip leaves
+     * a round skin by about the square of this over eight of its radii.
+     *
+     * @exclusiveMinimum 0
+     */
+    slide: number;
   }
 
   /** The places of the two hands of a gesture that does not repeat. */
@@ -83,7 +97,7 @@ export namespace AutoMovieMotionHumanGesture {
   export type Props =
     | IAutoMovieMotionHumanGesture.IPoint
     | IAutoMovieMotionHumanGesture.ITouchFace
-    | (IAutoMovieMotionHumanGesture.IOneHandRepeated & { kind: "pushGlasses" | "scratchHead" })
+    | (IAutoMovieMotionHumanGesture.IOneHandRepeated & { kind: "pushGlasses" | "scratchHead" } & ISlide)
     | (IAutoMovieMotionHumanGesture.IOneHand & IAt)
     | (IAutoMovieMotionHumanGesture.IOneHandRepeated & { kind: "wave" | "beckon" } & IBetween)
     | IFistPump
@@ -99,7 +113,7 @@ export namespace AutoMovieMotionHumanGesture {
       })
     | (IAutoMovieMotionHumanGesture.ITwoHandsRepeated & {
         kind: "rubHands";
-        /** Where the palms are pressed together. */
+        /** Where the palms are pressed together: +X to the body's left, +Z the way the fingers point. */
         site: IAutoMovieMotionFrameTarget;
         /** Metres each palm slides to either side of `site` along the fingers. */
         slide: number;
@@ -125,14 +139,16 @@ export namespace AutoMovieMotionHumanGesture {
       case "point":
         return preparePoint(props);
       case "touchFace":
-        return prepareFace(props, props.region, 0);
+        return prepareFace(props, props.region);
       case "pushGlasses":
-        return prepareFace(props, "noseBridge", repeated(props));
+        // The frame rests at the bridge; each repetition starts below it and pushes up to it.
+        return prepareFaceSlide(props, "noseBridge", 0, -props.slide);
       case "scratchHead":
-        return prepareFace(
+        return prepareFaceSlide(
           props,
           props.side === "left" ? "templeLeft" : "templeRight",
-          repeated(props),
+          props.slide / 2,
+          -props.slide / 2,
         );
       case "raiseHand":
       case "stopPalm":
@@ -302,22 +318,20 @@ export namespace AutoMovieMotionHumanGesture {
 
   /** The stages of one hand that strokes between two places and is held at the first. */
   function strokeStages(
-    side: AutoMovieHumanSide,
-    from: IAutoMovieMotionFrameTarget,
-    to: IAutoMovieMotionFrameTarget,
+    from: IAutoMovieMotionHumanEffectorGoal,
+    to: IAutoMovieMotionHumanEffectorGoal,
     count: number,
-    surface: Surface,
   ): IAutoMovieMotionHumanReach.IStage<Instant>[] {
     return [
-      { type: "goal", start: "strokeStart", goal: handGoal(side, from, surface) },
+      { type: "goal", start: "strokeStart", goal: from },
       {
         type: "stroke",
         start: "strokeStart",
         end: "strokeEnd",
         count,
-        stroke: { type: "between", from: handGoal(side, from, surface), to: handGoal(side, to, surface) },
+        stroke: { type: "between", from, to },
       },
-      { type: "goal", start: "strokeEnd", end: "retract", goal: handGoal(side, from, surface) },
+      { type: "goal", start: "strokeEnd", end: "retract", goal: from },
     ];
   }
 
@@ -327,9 +341,11 @@ export namespace AutoMovieMotionHumanGesture {
     count: number,
     surface: Surface,
   ): Operand {
+    const stages = (side: AutoMovieHumanSide): IAutoMovieMotionHumanReach.IStage<Instant>[] =>
+      strokeStages(handGoal(side, from[side], surface), handGoal(side, to[side], surface), count);
     return AutoMovieMotionHumanReach.both<Instant>({
-      left: { side: "left", back: "end", stages: strokeStages("left", from.left, to.left, count, surface) },
-      right: { side: "right", back: "end", stages: strokeStages("right", from.right, to.right, count, surface) },
+      left: { side: "left", back: "end", stages: stages("left") },
+      right: { side: "right", back: "end", stages: stages("right") },
     });
   }
 
@@ -414,11 +430,10 @@ export namespace AutoMovieMotionHumanGesture {
   function prepareFace(
     props: IAutoMovieMotionHumanGesture.IHands & { side: AutoMovieHumanSide },
     region: IAutoMovieMotionHumanGestureStroke.FaceRegion,
-    stroke: 0 | IAutoMovieMotionHumanPhasesPaced,
   ): Stroke {
     const { side, hold, manner } = props;
     return {
-      clock: travelClock(props, travel(side, { type: "site", site: region }, "indexTip"), stroke, hold, manner),
+      clock: travelClock(props, travel(side, { type: "site", site: region }, "indexTip"), 0, hold, manner),
       operations: [
         AutoMovieMotionHumanReach.face<Instant>({
           side,
@@ -426,6 +441,40 @@ export namespace AutoMovieMotionHumanGesture {
           contact: "touch",
           start: "strokeStart",
           end: "retract",
+        }),
+        ...emblems([side], props.shape),
+      ],
+    };
+  }
+
+  /**
+   * The index tip rubs along the skin beside a region: from its upper place to its
+   * lower one and back in each repetition, and rests at the upper one afterwards.
+   * The finger points up the skin.
+   *
+   * @param props The hand, the repetitions and the timing.
+   * @param region The place on the head.
+   * @param upper Metres up the skin from the region to the upper place.
+   * @param lower Metres up the skin from the region to the lower place.
+   */
+  function prepareFaceSlide(
+    props: IAutoMovieMotionHumanGesture.IOneHandRepeated,
+    region: AutoMovieHumanoidRegion,
+    upper: number,
+    lower: number,
+  ): Stroke {
+    const { side, count, hold, manner } = props;
+    const from = skinPlace(region, { up: { metres: upper } });
+    const at = (target: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanEffectorGoal => ({
+      effector: { type: "hand", side, surface: "indexTip" }, target, align: "contact", track: "live",
+    });
+    return {
+      clock: travelClock(props, travel(side, { type: "site", site: region }, "indexTip"), repeated(props), hold, manner),
+      operations: [
+        AutoMovieMotionHumanReach.arm<Instant>({
+          side,
+          back: "end",
+          stages: strokeStages(at(from), at(skinPlace(region, { up: { metres: lower } })), count),
         }),
         ...emblems([side], props.shape),
       ],
@@ -458,7 +507,7 @@ export namespace AutoMovieMotionHumanGesture {
         AutoMovieMotionHumanReach.arm<Instant>({
           side,
           back: "end",
-          stages: strokeStages(side, from, to, count, "palm"),
+          stages: strokeStages(handGoal(side, from, "palm"), handGoal(side, to, "palm"), count),
         }),
         ...emblems([side], props.shape),
       ],
@@ -483,23 +532,27 @@ export namespace AutoMovieMotionHumanGesture {
     };
   }
 
-  /** A palm that faces the other hand across the stated offset from the site. */
+  /**
+   * A palm that faces the other hand, apart from the site and along its fingers.
+   *
+   * @param x Metres along the site's +X, the body's left.
+   * @param z Metres along the site's +Z, the way the fingers point.
+   */
   function facing(
     site: IAutoMovieMotionFrameTarget,
     x: number,
-    y: number,
+    z: number,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionFrameTarget {
-    const at: IAutoMovieMotionFrameTarget = offset(site, x, y);
     // The site's +X is the body's left, so the left palm faces its -X.
-    return { type: "aimed", at, toward: offset(site, x + (side === "left" ? -1 : 1), y), roll: site };
+    return { type: "aimed", at: offset(site, x, z), toward: offset(site, x + (side === "left" ? -1 : 1), z), roll: site };
   }
 
-  function offset(of: IAutoMovieMotionFrameTarget, x: number, y: number): IAutoMovieMotionFrameTarget {
+  function offset(of: IAutoMovieMotionFrameTarget, x: number, z: number): IAutoMovieMotionFrameTarget {
     return {
       type: "offset",
       of,
-      transform: { position: { x, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      transform: { position: { x, y: 0, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     };
   }
 
@@ -682,7 +735,7 @@ export namespace AutoMovieMotionHumanGesture {
       operations: [
         AutoMovieMotionHumanReach.arm<Instant>({
           side,
-          stages: strokeStages(side, top, bottom, count, "fist"),
+          stages: strokeStages(handGoal(side, top, "fist"), handGoal(side, bottom, "fist"), count),
           start: "start",
           back: "end",
         }),
