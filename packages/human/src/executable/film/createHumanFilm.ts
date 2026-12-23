@@ -14,13 +14,12 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { F_AVERAGE_PARAMETERS } from "../F_AVERAGE_PARAMETERS";
 import type { IHumanFilmFigure } from "./IHumanFilmFigure";
 import type { IHumanFilmPreparation } from "./IHumanFilmPreparation";
 import { declareHumanFilm } from "./declareHumanFilm";
 import { drawHumanFilmPolygon } from "./drawHumanFilmPolygon";
 import { drawHumanFilmSkin } from "./drawHumanFilmSkin";
-import { HUMAN_FILM_GARMENT, HUMAN_FILM_WEARER, prepareHumanFilm } from "./prepareHumanFilm";
+import { HUMAN_FILM_GARMENT, HUMAN_FILM_PERSON, HUMAN_FILM_WEARER, prepareHumanFilm } from "./prepareHumanFilm";
 
 /**
  * The film of one clothed person, drawn as the polygon man or in the prepared skin.
@@ -44,7 +43,7 @@ export function createHumanFilm(figure: "polygon" | "skin"): IAutoMovieRenderFil
         phase("figure");
         const drawn: IHumanFilmFigure = figure === "polygon"
           ? drawHumanFilmPolygon(compiler, film.bones, film.contacts)
-          : await drawHumanFilmSkin("f-average", F_AVERAGE_PARAMETERS, film.humanoid, film.performance);
+          : await drawHumanFilmSkin(HUMAN_FILM_PERSON, film.humanoid, film.performance);
         phase("mounted");
         return mount(compiler, film, drawn);
       } catch (error) {

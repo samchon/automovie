@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieMotionSample,
   IAutoMoviePerformanceReader,
@@ -14,6 +13,7 @@ import * as THREE from "three";
 
 import { HUMAN_REFERENCE_SAMPLING } from "../../internal/model/HUMAN_REFERENCE_SAMPLING";
 import { prepareHumanSkinPose } from "../../internal/skin-rig/prepareHumanSkinPose";
+import type { IHumanCapturePerson } from "../capture/IHumanCapturePerson";
 import { bareHumanParameters } from "../capture/bareHumanParameters";
 import { loadHumanCaptureSkin } from "../capture/loadHumanCaptureSkin";
 import type { IHumanAppearanceChoice } from "../capture/hair/IHumanAppearanceChoice";
@@ -25,19 +25,17 @@ import type { IHumanFilmFigure } from "./IHumanFilmFigure";
  * Draw the person in the prepared skin with scalp hair, posed by the same sample as the
  * polygon man.
  *
- * @param revision The shape's name in the archive cache of the capture subjects.
- * @param parameters The person's measurements.
+ * @param person Who is drawn, as the capture subjects name them, whose skin archive is theirs too.
  * @param humanoid The skeleton that the performance turns.
  * @param played The performance, whose skin is solved before it plays.
  */
 export async function drawHumanFilmSkin(
-  revision: string,
-  parameters: IAutoMovieHumanParameters,
+  { shape, parameters, drawn }: IHumanCapturePerson,
   humanoid: IAutoMovieSkeleton,
   played: IAutoMoviePerformanceReader,
 ): Promise<IHumanFilmFigure> {
   const prepared: IAutoMovieHumanPreparedSkin = await loadHumanCaptureSkin(
-    { revision, parameters: bareHumanParameters(parameters), ...HUMAN_REFERENCE_SAMPLING, contact: true },
+    { revision: shape, parameters: bareHumanParameters(parameters), drawn, ...HUMAN_REFERENCE_SAMPLING, contact: true },
     { entry: "src/executable/prepareHumanSkinArchive.ts" },
   );
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(prepared.model);
