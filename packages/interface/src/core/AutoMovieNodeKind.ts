@@ -1,13 +1,9 @@
 /**
- * What a {@link IAutoMovieNode} is. Every node is a transform with an optional
- * payload; the kind tags which payload, if any, it carries.
+ * What an author or an importer calls an {@link IAutoMovieNode}, such as a bone
+ * or a camera. A free label: no reader branches on it, and what a node carries
+ * is its `mesh`, `camera`, `light` and `skin`.
  *
- * `group` is the load-bearing one: a group is just a node with children, so
- * moving or rotating the group moves the whole subtree, its local frame is the
- * pivot, and a limit on its rotation channel is a group-level range of motion.
- * Grouping needs no separate concept; it is the node graph itself.
- *
- * The tag is descriptive: no engine reader branches on it, and nothing checks
- * it against the node's `mesh`, `camera` and `light` id fields.
+ * @todo Waits for the engine's scene lowering to stop writing a kind. The label
+ *   then goes, since a node needs none.
  */
-export type AutoMovieNodeKind = "group" | "bone" | "mesh" | "camera" | "light";
+export type AutoMovieNodeKind = string;

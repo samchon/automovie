@@ -9,8 +9,8 @@ import type { AutoMovieNodeKind } from "./AutoMovieNodeKind";
  * A node is a parent-local TRS transform plus optional payload ids, mirroring
  * glTF's `node.mesh` and `node.camera` so it round-trips. The hierarchy is the
  * `parent` reference: a node has at most one parent, so the graph is a forest,
- * and a group is simply a node with children ({@link AutoMovieNodeKind} `group`)
- * whose TRS moves the subtree and whose local frame is the rotation pivot. A
+ * and a group is simply a node with children whose TRS moves the subtree and
+ * whose local frame is the rotation pivot. A
  * relationship between nodes in different branches, such as a sword following a
  * hand, is an `IAutoMovieDriver` rather than a second parent.
  *
@@ -37,7 +37,7 @@ export interface IAutoMovieNode {
    */
   parent: string | null;
 
-  /** Which payload, if any, this node carries; descriptive only. */
+  /** What the author or importer calls the node; no reader branches on it. */
   kind: AutoMovieNodeKind;
 
   /**
