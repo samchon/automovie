@@ -26,6 +26,12 @@ interface IAdvanceScratch {
  * (`handle_initial_proximity`). The relative coordinates remove the mean
  * motion from the distance, so it enters only the motion bound. Return the
  * given step when the pair stays clear over all of it.
+ *
+ * Difference from the source: two edges that come to their offset are no longer taken for
+ * far, nearly parallel ones whose distance rounded to it. The source then reads the
+ * distance of their end points, and a pair that touches its offset to the last bit runs
+ * through the other one. `classifyGarmentPair` already gives such parallel edges an end
+ * point.
  */
 export function advanceGarmentPair(
   edges: boolean,
@@ -70,7 +76,7 @@ export function advanceGarmentPair(
     // grazing slide. Evaluate the original linear trajectory at total time.
     for (let i: number = 0; i < 9; ++i) pose[i] = startPose[i]! + (time + advance) * motion[i]!;
     type = classifyGarmentPair(edges, pose);
-    square = separate(edges, type, least, pose);
+    square = measureGarmentPair(edges, type, pose);
     distance = Math.sqrt(square);
     free = square - least;
     if (time > 0 && free / (distance + offset) < gap) return time;
@@ -120,29 +126,6 @@ function projectedAdvance(
     }
   }
   return limit;
-}
-
-/**
- * The squared distance of the pair. Far, nearly parallel edges can round to
- * an admitted distance, as the source observes; it then takes the closest
- * end points instead.
- */
-function separate(
-  edges: boolean,
-  type: number,
-  least: number,
-  pose: Float64Array,
-): number {
-  const square: number = measureGarmentPair(edges, type, pose);
-  if (!edges || square - least > 0) return square;
-  let ends: number = measureGarmentPair(true, 0, pose);
-  const c1: number = measureGarmentPair(true, 1, pose);
-  if (c1 < ends) ends = c1;
-  const c3: number = measureGarmentPair(true, 3, pose);
-  if (c3 < ends) ends = c3;
-  const c4: number = measureGarmentPair(true, 4, pose);
-  if (c4 < ends) ends = c4;
-  return ends;
 }
 
 /** Largest relative travel of the two features about their mean motion. */
