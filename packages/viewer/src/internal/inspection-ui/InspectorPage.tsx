@@ -11,6 +11,7 @@ import {
 } from "@automovie/render";
 import {
   useEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -36,6 +37,10 @@ import { createInspectorState } from "../inspection/createInspectorState";
 import { describeInspectorFinding } from "../inspection/describeInspectorFinding";
 import { describeInspectorPicks } from "../inspection/describeInspectorPicks";
 import { describeInspectorTime } from "../inspection/describeInspectorTime";
+import {
+  groupInspectorIncidents,
+  type IInspectorIncidentGroup,
+} from "../inspection/groupInspectorIncidents";
 import { UNDRAWN_INSPECTOR_VIEW } from "../inspection/UNDRAWN_INSPECTOR_VIEW";
 import { mountInspectorScene } from "../inspection/mountInspectorScene";
 import { reduceInspectorState } from "../inspection/reduceInspectorState";
@@ -86,9 +91,19 @@ export function InspectorPage(
   const [diagnostics] = useState<IInspectorDiagnosticFeed>(
     createInspectorDiagnosticFeed,
   );
+  // Every incident in the order reported.
   const [incidents, setIncidents] = useState<
-    IAutoMovieViewerInspectorScene.IIncident[]
+    readonly IAutoMovieViewerInspectorScene.IIncident[]
   >([]);
+  const faults: IInspectorIncidentGroup[] = useMemo(
+    (): IInspectorIncidentGroup[] => groupInspectorIncidents(incidents),
+    [incidents],
+  );
+  const reported: number = faults.reduce(
+    (sum: number, { visits }: IInspectorIncidentGroup): number =>
+      sum + visits.length,
+    0,
+  );
   const [witnesses, setWitnesses] = useState<boolean>(true);
   // The wish outlives the subject; what the sound does belongs to the mount.
   const [audible, setAudible] = useState<boolean>(false);
@@ -127,6 +142,7 @@ export function InspectorPage(
   useEffect((): (() => void) | undefined => {
     if (canvas.current === null || subject === null || name === null)
       return undefined;
+    let fps: number | null = null;
     const mounted: IAutoMovieViewerInspectorScene =
       mountInspectorScene({
         subject,
@@ -136,7 +152,10 @@ export function InspectorPage(
         host: createInspectorCanvasHost(canvas.current),
         readSound,
         report: {
-          ready: setFacts,
+          ready: (next: IAutoMovieViewerInspectorScene.IFacts): void => {
+            fps = next.fps;
+            setFacts(next);
+          },
           legend: setLegend,
           labels: setLabels,
           motionTrails: (trails, seconds): void =>
@@ -157,18 +176,20 @@ export function InspectorPage(
           ): void => {
             setIncidents(
               (
-                list: IAutoMovieViewerInspectorScene.IIncident[],
-              ): IAutoMovieViewerInspectorScene.IIncident[] =>
-                [entry, ...list].slice(0, INCIDENT_LIMIT),
+                list: readonly IAutoMovieViewerInspectorScene.IIncident[],
+              ): readonly IAutoMovieViewerInspectorScene.IIncident[] => [
+                ...list,
+                entry,
+              ],
             );
             if (entry.kind === "first")
               console.error(
-                `AutoMovie ${describeInspectorFinding(entry.observation)}`,
+                `AutoMovie ${describeInspectorFinding(entry.observation, fps)}`,
                 entry.observation,
               );
             else
               console.error(
-                `AutoMovie ${entry.episode.first.finding.paths.join(" / ")} ${entry.basis === "frames" ? "on consecutive frames" : "in painted playback samples, unchecked between them,"} from ${describeInspectorTime(entry.firstSample)} to ${describeInspectorTime(entry.episode.last)}. Worst ${entry.basis === "frames" ? "measured" : "observed"} at ${describeInspectorFinding(entry.episode.worst)}`,
+                `AutoMovie ${entry.episode.first.finding.paths.join(" / ")} ${entry.basis === "frames" ? "on consecutive frames" : "in painted playback samples, unchecked between them,"} from ${describeInspectorTime(entry.firstSample, fps)} to ${describeInspectorTime(entry.episode.last, fps)}. Worst ${entry.basis === "frames" ? "measured" : "observed"} at ${describeInspectorFinding(entry.episode.worst, fps)}`,
                 entry.episode,
               );
           },
@@ -387,7 +408,12 @@ export function InspectorPage(
             </ul>
           </details>
         )}
-        {witnesses ? <InspectorDiagnosticStatus feed={diagnostics} /> : null}
+        {witnesses ? (
+          <InspectorDiagnosticStatus
+            feed={diagnostics}
+            fps={facts?.fps ?? null}
+          />
+        ) : null}
         <InspectorTimePanel
           playhead={playhead}
           commands={commands}
@@ -503,16 +529,13 @@ export function InspectorPage(
         )}
         <Section
           title="Diagnostics"
-          open={incidents.length !== 0}
-          note={
-            incidents.length === 0
-              ? "none reported"
-              : `${incidents.length} reported`
-          }
+          open={reported !== 0}
+          note={reported === 0 ? "none reported" : `${reported} reported`}
         >
           <InspectorDiagnosticsPanel
-            incidents={incidents}
+            groups={faults}
             feed={diagnostics}
+            fps={facts?.fps ?? null}
             paths={facts?.paths ?? []}
             witnesses={witnesses}
             onWitnesses={setWitnesses}
@@ -574,11 +597,6 @@ const PICK_MARKER: number = 16;
  */
 const NARROW: number = 900;
 
-/**
- * Most recent incidents the Diagnostics section keeps; the console keeps every
- * one.
- */
-const INCIDENT_LIMIT: number = 50;
 
 /**
  * One collapsible section of the column: a heading that says what is active,

@@ -6,9 +6,13 @@ import { describeInspectorTime } from "./describeInspectorTime";
 /**
  * Show the strongest current finding and any limits on what this sample could
  * check, or null when it has neither.
+ *
+ * @param packet The findings and coverage of one painted sample.
+ * @param fps The subject's frames per second, or null without a rate.
  */
 export function describeInspectorDiagnostics(
   packet: IAutoMovieInspectionDiagnostics,
+  fps: number | null,
 ): string | null {
   const strongest: IAutoMovieInspectionDiagnostics.IFinding | undefined =
     packet.findings.find(
@@ -27,12 +31,12 @@ export function describeInspectorDiagnostics(
     const status: string =
       strongest.confidence === "candidate" ? "Possible" : "Confirmed";
     messages.push(
-      `${status} — ${describeInspectorFinding({ finding: strongest, time: strongest.witness.time ?? packet.time })}`,
+      `${status} — ${describeInspectorFinding({ finding: strongest, time: strongest.witness.time ?? packet.time }, fps)}`,
     );
   }
   if (unavailable.length !== 0)
     messages.push(
-      `At ${describeInspectorTime(packet.time)}. Inspection incomplete · ${unavailable.join(" · ")}`,
+      `At ${describeInspectorTime(packet.time, fps)}. Inspection incomplete · ${unavailable.join(" · ")}`,
     );
   return messages.length === 0 ? null : messages.join(" · ");
 }

@@ -17,7 +17,7 @@ export function InspectorDiagnosticStatus(
     (): string | null => {
       const packet: IAutoMovieInspectionDiagnostics | null =
         props.feed.getSnapshot();
-      return packet === null ? null : describeInspectorDiagnostics(packet);
+      return packet === null ? null : describeInspectorDiagnostics(packet, props.fps);
     },
   );
   return message === null ? null : (
@@ -30,4 +30,7 @@ export function InspectorDiagnosticStatus(
 interface IInspectorDiagnosticStatusProps {
   /** The mounted scene's newest packet. */
   feed: IInspectorDiagnosticFeed;
+
+  /** The subject's frames per second, or null before a subject is ready. */
+  fps: number | null;
 }

@@ -195,6 +195,12 @@ export namespace IAutoMovieInspectionDiagnostics {
      * timestamp.
      */
     readonly unit: string;
+
+    /**
+     * Smallest step of a numeric value that has a meaning, in the same unit,
+     * when the check knows it. A reader prints no digit below it.
+     */
+    readonly resolution?: number;
   }
 
   /** Producer identity, addressed scope and policy of one coverage obligation. */

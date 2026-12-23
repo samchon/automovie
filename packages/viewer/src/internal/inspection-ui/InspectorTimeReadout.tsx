@@ -10,6 +10,7 @@ import {
 
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "../../inspector/IAutoMovieViewerInspectorAction";
+import { formatInspectorSecond } from "../inspection/formatInspectorSecond";
 import { stopInspectorTime } from "../inspection/stopInspectorTime";
 
 /**
@@ -54,8 +55,8 @@ export function InspectorTimeReadout(
         aria-label="Second"
         aria-valuetext={
           fps === null
-            ? `${seconds.toFixed(2)} seconds`
-            : `${seconds.toFixed(2)} seconds, frame ${position} of ${last}`
+            ? `${formatInspectorSecond(seconds, fps)} seconds`
+            : `${formatInspectorSecond(seconds, fps)} seconds, frame ${position} of ${last}`
         }
         min={0}
         max={last}
@@ -87,7 +88,8 @@ export function InspectorTimeReadout(
         </div>
       )}
       <output style={{ fontVariantNumeric: "tabular-nums" }}>
-        {seconds.toFixed(2)} / {durationSeconds.toFixed(2)} s
+        {formatInspectorSecond(seconds, fps, true)} /{" "}
+        {formatInspectorSecond(durationSeconds, fps, true)} s
       </output>
     </>
   );
