@@ -55,7 +55,6 @@ export async function serveProductionDrawPage(
   const page: AutoMovieHostProductionPage.IWrittenPage =
     writeProductionModulePage({
       root: props.root,
-      configFile,
       module: props.module,
       kind: "draw",
       title: "draw",
@@ -64,7 +63,7 @@ export async function serveProductionDrawPage(
         linked === undefined
           ? writeDrawProgram(specifier)
           : `import ${JSON.stringify(linked.name)};\n`,
-    });
+    }, configFile);
   // Host-owned prepared-skin and bundle reuse: created with the server,
   // released by the returned handle's close or startup failure, never shared
   // beyond this invocation.

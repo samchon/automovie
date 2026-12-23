@@ -23,14 +23,13 @@ export async function serveInspectorPage(
   const page: AutoMovieHostProductionPage.IWrittenPage =
     writeProductionModulePage({
       root: props.root,
-      configFile,
       module: props.module,
       kind: "inspect",
       title: "AutoMovie inspector",
       body: `<div id="root"></div>`,
       script: (specifier: string): string =>
         `import { AutoMovieViewerInspector } from "@automovie/viewer";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieViewerInspector.mountPage({\n  root: document.getElementById("root"),\n  subjects: subjects(${JSON.stringify(props.props ?? null)}),\n  location: window.location,\n  history: window.history,\n  captureCommand: ${JSON.stringify(props.captureCommand)},\n});\n`,
-    });
+    }, configFile);
   let skin: IHumanSkinCachePlugin | undefined;
   let server: IViteCreateServerResult | undefined;
   let closing: Promise<void> | undefined;

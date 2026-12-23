@@ -27,14 +27,13 @@ describe("writeProductionModulePage", () => {
   ): AutoMovieHostProductionPage.IWrittenPage {
     return writeProductionModulePage({
       root,
-      configFile,
       module: path.join("src", "index.ts"),
       kind: "draw",
       title: "draw",
       body: "<main></main>",
       script: (specifier: string): string =>
         `import ${JSON.stringify(specifier)};\n`,
-    });
+    }, configFile);
   }
 
   test("writes this run's page and script into the kind's folder, importing the module relative to it", () => {
@@ -109,7 +108,6 @@ describe("writeProductionModulePage", () => {
         () =>
           writeProductionModulePage({
             root,
-            configFile: false,
             module: "src/index.ts",
             kind: "draw",
             title: "draw",
@@ -117,7 +115,7 @@ describe("writeProductionModulePage", () => {
             script: (): string => {
               throw new Error("script preparation refused");
             },
-          }),
+          }, false),
         { message: "script preparation refused" },
       );
       const folder: string = path.join(
@@ -137,13 +135,12 @@ describe("writeProductionModulePage", () => {
         () =>
           writeProductionModulePage({
             root,
-            configFile: false,
             module: "src/missing.ts",
             kind: "draw",
             title: "draw",
             body: "",
             script: (): string => "",
-          }),
+          }, false),
         {
           message: `The subject module ${path.join(root, "src", "missing.ts")} does not exist`,
         },

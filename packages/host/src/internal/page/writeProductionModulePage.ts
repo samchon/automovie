@@ -12,9 +12,13 @@ import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHost
  * settings (`getConfigHash` in vite 7.3), so a folder per run would pre-bundle
  * the SDK again each time. Each run gets its own HTML and script names under
  * that shared root, including simultaneous runs in one process.
+ *
+ * @param configFile The configuration file the production's Vite loads, or
+ *   `false`.
  */
 export function writeProductionModulePage(
   props: AutoMovieHostProductionPage.IWriteProps,
+  configFile: string | false,
 ): AutoMovieHostProductionPage.IWrittenPage {
   const module: string = path.resolve(props.root, props.module);
   if (!fs.existsSync(module))
@@ -67,7 +71,7 @@ export function writeProductionModulePage(
     folder,
     entry,
     entryScript,
-    configFile: props.configFile,
+    configFile,
     publicDir: fs.existsSync(publicDir) ? publicDir : false,
     remove,
   };
