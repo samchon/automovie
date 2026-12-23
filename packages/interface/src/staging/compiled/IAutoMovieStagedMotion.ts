@@ -16,6 +16,9 @@ import type { IAutoMovieStagedRelation } from "./IAutoMovieStagedRelation";
  *
  * Seconds are those of the staging's clock. Numbers are metres, degrees and
  * the units of channels.
+ *
+ * This form is open to change until the plans that are built on it have been
+ * compared. A reader states what it needs and does not build on a detail.
  */
 export interface IAutoMovieStagedMotion {
   /** The tag. */

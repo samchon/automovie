@@ -4,6 +4,7 @@ import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
+import type { IAutoMovieStagingStiffness } from "../term/IAutoMovieStagingStiffness";
 import type { IAutoMovieTolerance } from "../term/IAutoMovieTolerance";
 import type { IAutoMovieStagingLoad } from "./IAutoMovieStagingLoad";
 import type { IAutoMovieStagingRelationEdge } from "./IAutoMovieStagingRelationEdge";
@@ -72,6 +73,12 @@ export interface IAutoMovieStagingRelation
 
   /** What it carries. Absent, what the mechanics of the bodies ask of it. */
   readonly load?: IAutoMovieStagingLoad;
+
+  /**
+   * How hard it stands against being pushed away. Absent, the strength
+   * and the mass of what bears it decide.
+   */
+  readonly stiffness?: IAutoMovieStagingStiffness;
 
   /**
    * Coefficient of friction. Absent, the one that both sites' materials give.

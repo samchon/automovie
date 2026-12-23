@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingReportCorrection } from "./IAutoMovieStagingReportCorrection";
 import type { IAutoMovieStagingReportLimit } from "./IAutoMovieStagingReportLimit";
 import type { IAutoMovieStagingReportPair } from "./IAutoMovieStagingReportPair";
 import type { IAutoMovieStagingReportRound } from "./IAutoMovieStagingReportRound";
@@ -8,6 +9,9 @@ import type { IAutoMovieStagingReportStatement } from "./IAutoMovieStagingReport
  *
  * It is made from the finished motion, after everything that writes to it, so
  * it speaks of what is played and of nothing else.
+ *
+ * This form is open to change until the plans that are built on it have been
+ * compared. A reader states what it needs and does not build on a detail.
  */
 export interface IAutoMovieStagingReport {
   /** The tag. */
@@ -21,6 +25,12 @@ export interface IAutoMovieStagingReport {
 
   /** One entry for each occurrence of a statement, in the author's order. */
   readonly statements: readonly IAutoMovieStagingReportStatement[];
+
+  /**
+   * Where the played motion left a base, by how much and for what, in order of
+   * body, coordinate and time. A staging without a base has none.
+   */
+  readonly corrections: readonly IAutoMovieStagingReportCorrection[];
 
   /**
    * Limits of the rigs, read again from the finished motion. Only limits that

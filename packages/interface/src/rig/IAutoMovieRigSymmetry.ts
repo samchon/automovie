@@ -29,6 +29,12 @@ export namespace IAutoMovieRigSymmetry {
 
     /** Id of its image. */
     readonly to: string;
+
+    /**
+     * What both ids name: a link, site or loose part, a joint, share or channel,
+     * or an end. Absent, all of these that have both ids.
+     */
+    readonly of?: "frame" | "coordinate" | "end";
   }
 
   /** The value at the image: `factor` times the value plus `offset`. */

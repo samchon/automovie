@@ -1,3 +1,4 @@
+export type * from "./AutoMovieStagingFindingKind";
 export type * from "./IAutoMovieStagingAddress";
 export type * from "./IAutoMovieStagingAnswer";
 export type * from "./IAutoMovieStagingCompilation";
@@ -11,7 +12,9 @@ export type * from "./IAutoMovieStagingOutcomeNearest";
 export type * from "./IAutoMovieStagingOutcomeUndecided";
 export type * from "./IAutoMovieStagingOutcomeUntested";
 export type * from "./IAutoMovieStagingReport";
+export type * from "./IAutoMovieStagingReportCorrection";
 export type * from "./IAutoMovieStagingReportLimit";
 export type * from "./IAutoMovieStagingReportPair";
 export type * from "./IAutoMovieStagingReportRound";
 export type * from "./IAutoMovieStagingReportStatement";
+export type * from "./IAutoMovieStagingResult";

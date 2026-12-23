@@ -10,13 +10,17 @@ import type { IAutoMovieTolerance } from "./term/IAutoMovieTolerance";
  * What happens between some bodies, as data: which bodies there are and what
  * holds, is wanted and acts on them, and when.
  *
- * A staging says what must be true. It never says how it is solved. It holds no
+ * A staging says what must be true and, if the author has one, from which base
+ * movement to depart as little as possible. It never says how it is solved. It holds no
  * function, and no statement has the name of an act, because an act is a list
  * of statements.
  *
  * The clock starts at 0 seconds. The order of statements never changes a
  * result, except that it ranks wishes without a stated rank. Every value is
  * read by the compiler or named in the report as unread.
+ *
+ * This form is open to change until the plans that are built on it have been
+ * compared. A reader states what it needs and does not build on a detail.
  */
 export interface IAutoMovieStaging extends IAutoMovieCompilerNode {
   /** The root's tag. */

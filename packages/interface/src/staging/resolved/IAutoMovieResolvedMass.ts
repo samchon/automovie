@@ -50,5 +50,11 @@ export namespace IAutoMovieResolvedMass {
      * in the world.
      */
     readonly point: Float64Array;
+
+    /**
+     * Six numbers for each of x, y and z of the moment about that point in world
+     * axes, newton metres. `null` when the relation only presses.
+     */
+    readonly moment: Float64Array | null;
   }
 }

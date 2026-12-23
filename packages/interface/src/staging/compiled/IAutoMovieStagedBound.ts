@@ -18,7 +18,10 @@ export interface IAutoMovieStagedBound {
   /** Greatest corner of the volume in the world, metres. */
   readonly most: IAutoMovieVector3;
 
-  /** Speed that no point of its solids exceeds, metres per second. */
+  /**
+   * Speed that no point of its solids and no origin of its links exceeds, metres
+   * per second.
+   */
   readonly speed: number;
 
   /** Turning speed that no link exceeds, degrees per second. */

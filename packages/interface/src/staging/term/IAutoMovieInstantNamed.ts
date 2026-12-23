@@ -17,4 +17,13 @@ export interface IAutoMovieInstantNamed {
    * @multipleOf 1
    */
   readonly pass?: number;
+
+  /**
+   * Passes by which the instant is later than the pass that names it, negative
+   * for earlier. Only inside the cycle that owns it and never with `pass`. A
+   * pass that does not run gives the end of the cycle, or its begin.
+   *
+   * @multipleOf 1
+   */
+  readonly later?: number;
 }

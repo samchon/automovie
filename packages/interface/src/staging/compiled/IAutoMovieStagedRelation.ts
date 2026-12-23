@@ -27,4 +27,10 @@ export interface IAutoMovieStagedRelation {
    * when it was not computed.
    */
   readonly force: number;
+
+  /**
+   * Number of the curve of the moment on `b` about the point of touch, in the
+   * axes of `a`, newton metres, or -1 when it was not computed.
+   */
+  readonly moment: number;
 }

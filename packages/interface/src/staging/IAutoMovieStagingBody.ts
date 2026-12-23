@@ -22,6 +22,13 @@ export interface IAutoMovieStagingBody extends IAutoMovieCompilerNode {
   readonly start?: IAutoMovieStagingBodyStart;
 
   /**
+   * The placement of the environment that this body stands for. Its picture, its
+   * obstacle and its light at rest are then not used. Absent, it is a body of its
+   * own.
+   */
+  readonly replaces?: IAutoMovieStagingBody.IPlacement;
+
+  /**
    * When it exists. Outside this time no reader gets a state of it, and nothing
    * meets it. Absent, it exists from begin to end.
    */
@@ -32,4 +39,18 @@ export interface IAutoMovieStagingBody extends IAutoMovieCompilerNode {
    * Absent or false, the root moves by weight and by what holds it.
    */
   readonly fixed?: boolean;
+}
+
+export namespace IAutoMovieStagingBody {
+  /** A placed model of an environment. */
+  export interface IPlacement {
+    /** Path segments from the environment's root to the placed model. */
+    readonly path: readonly [string, ...string[]];
+
+    /**
+     * Selections in the enclosing repeats, from 0 and from outside to inside.
+     * Empty outside repeats.
+     */
+    readonly iterations: readonly number[];
+  }
 }

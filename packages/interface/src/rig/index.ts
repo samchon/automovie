@@ -6,6 +6,7 @@ export type * from "./IAutoMovieRigBendToward";
 export type * from "./IAutoMovieRigBendTravel";
 export type * from "./IAutoMovieRigCarrier";
 export type * from "./IAutoMovieRigChannel";
+export type * from "./IAutoMovieRigComfort";
 export type * from "./IAutoMovieRigCoordinate";
 export type * from "./IAutoMovieRigCoupling";
 export type * from "./IAutoMovieRigCouplingLatch";

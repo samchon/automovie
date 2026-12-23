@@ -1,3 +1,5 @@
+import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieRig } from "../../rig/IAutoMovieRig";
 import type { IAutoMovieResolvedCoordinate } from "./IAutoMovieResolvedCoordinate";
 import type { IAutoMovieResolvedLink } from "./IAutoMovieResolvedLink";
@@ -25,9 +27,164 @@ export interface IAutoMovieResolvedRig {
   /** The sites in the order of the rig. */
   readonly sites: readonly IAutoMovieResolvedSite[];
 
+  /** The shares in the order of the rig, each as its coordinates. */
+  readonly shares: readonly IAutoMovieResolvedRig.IShare[];
+
+  /** The couplings in the order of the rig. */
+  readonly couplings: readonly IAutoMovieResolvedRig.ICoupling[];
+
+  /** The ends in the order of the rig. */
+  readonly ends: readonly IAutoMovieResolvedRig.IEnd[];
+
+  /** The carriers in the order of the rig. */
+  readonly carriers: readonly IAutoMovieResolvedRig.ICarrier[];
+
+  /** The symmetries in the order of the rig. */
+  readonly symmetries: readonly IAutoMovieResolvedRig.ISymmetry[];
+
   /**
    * Its whole mass, kilograms, or `null` when a link or a loose part does not
    * state its own.
    */
   readonly mass: number | null;
+}
+
+export namespace IAutoMovieResolvedRig {
+  /** A turn or length that several coordinates divide. */
+  export interface IShare {
+    /** Numbers of the coordinates. */
+    readonly coordinates: Int32Array;
+
+    /** The part of each, which sums to 1, or `null` when stiffness decides it. */
+    readonly shares: Float64Array | null;
+  }
+
+  /** A condition that always holds. A share in it is written as its parts. */
+  export type ICoupling = ISum | ITable | ILoop | ILatch;
+
+  /** A weighted sum that stays in a range. */
+  export interface ISum {
+    /** The variant. */
+    readonly type: "sum";
+
+    /** Numbers of the coordinates. */
+    readonly coordinates: Int32Array;
+
+    /** Their factors. */
+    readonly factors: Float64Array;
+
+    /** Least sum. */
+    readonly least: number;
+
+    /** Greatest sum. */
+    readonly most: number;
+  }
+
+  /** A coordinate that follows another one. */
+  export interface ITable {
+    /** The variant. */
+    readonly type: "table";
+
+    /** Number of the free coordinate. */
+    readonly leader: number;
+
+    /** Number of the one that follows. */
+    readonly follower: number;
+
+    /** Value of the leader and of the follower in turn, the leader's rising. */
+    readonly rows: Float64Array;
+  }
+
+  /** Two frames that stay joined. */
+  export interface ILoop {
+    /** The variant. */
+    readonly type: "loop";
+
+    /** One frame. */
+    readonly a: IFixed;
+
+    /** The other frame. */
+    readonly b: IFixed;
+
+    /** What holds between them, as it was declared. */
+    readonly hold: IAutoMovieDirections;
+  }
+
+  /** A coordinate that another one frees. */
+  export interface ILatch {
+    /** The variant. */
+    readonly type: "latch";
+
+    /** Number of the locked coordinate. */
+    readonly locked: number;
+
+    /** Number of the coordinate that frees it. */
+    readonly by: number;
+
+    /** Least value of `by` at which `locked` may move. */
+    readonly least: number;
+
+    /** Greatest value of `by` at which `locked` may move. */
+    readonly most: number;
+  }
+
+  /** A frame that is rigid in a link. */
+  export interface IFixed {
+    /** Number of the link. */
+    readonly link: number;
+
+    /** The frame in the link. */
+    readonly transform: IAutoMovieRigidTransform;
+  }
+
+  /** A chain from a link to a site. */
+  export interface IEnd {
+    /** Number of the link at which it begins. */
+    readonly from: number;
+
+    /** Number of the site at which it ends. */
+    readonly site: number;
+
+    /** Numbers of the links behind `from` up to the site's own. */
+    readonly links: Int32Array;
+
+    /** Numbers of the coordinates that move them. */
+    readonly coordinates: Int32Array;
+
+    /** Number of the link whose joint shows the free turn, or -1 without a rule. */
+    readonly bend: number;
+  }
+
+  /** A link that stands on ends. */
+  export interface ICarrier {
+    /** Number of the link. */
+    readonly link: number;
+
+    /** Numbers of the ends. */
+    readonly ends: Int32Array;
+  }
+
+  /**
+   * A map of the rig onto itself, complete: a part without an image of its own
+   * maps onto itself.
+   */
+  export interface ISymmetry {
+    /** Number of the image of each link. */
+    readonly links: Int32Array;
+
+    /** Number of the image of each site. */
+    readonly sites: Int32Array;
+
+    /** Number of the image of each end. */
+    readonly ends: Int32Array;
+
+    /** Number of the image of each coordinate. */
+    readonly coordinates: Int32Array;
+
+    /** Factor on the value of each coordinate at its image. */
+    readonly factors: Float64Array;
+
+    /** Offset of the value at its image. */
+    readonly offsets: Float64Array;
+  }
 }

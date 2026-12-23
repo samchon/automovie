@@ -6,10 +6,10 @@ import type { IAutoMovieStagingPace } from "../term/IAutoMovieStagingPace";
 import type { IAutoMovieTolerance } from "../term/IAutoMovieTolerance";
 
 /**
- * Values of a body's coordinates at moments.
+ * Values of a body's coordinates that are wanted at moments.
  *
- * A coordinate that no key names is open: relations and goals decide it, and
- * its rest value counts last.
+ * A coordinate that no key names is open: relations and goals decide it,
+ * then a base, and its rest value counts last.
  */
 export interface IAutoMovieStagingKeys
   extends IAutoMovieCompilerNode, IAutoMovieStagingStatement.IWish {

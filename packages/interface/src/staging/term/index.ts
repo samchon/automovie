@@ -35,6 +35,7 @@ export type * from "./IAutoMovieStagingPaceEven";
 export type * from "./IAutoMovieStagingPaceFastest";
 export type * from "./IAutoMovieStagingPaceKeyed";
 export type * from "./IAutoMovieStagingScalar";
+export type * from "./IAutoMovieStagingStiffness";
 export type * from "./IAutoMovieStagingWindow";
 export type * from "./IAutoMovieSurfacePlace";
 export type * from "./IAutoMovieTolerance";

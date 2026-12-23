@@ -13,4 +13,16 @@ export interface IAutoMovieStagedPlacementFree {
 
   /** Number of the curve of the root's attitude. */
   readonly attitude: number;
+
+  /**
+   * Number of the curve that is added to the root's place where it leaves its
+   * base, or -1. Its axes are those of `place`.
+   */
+  readonly placeCorrection: number;
+
+  /**
+   * Number of the curve of the turn that is applied before `attitude`, in the
+   * root's own axes, where the root leaves its base, or -1.
+   */
+  readonly attitudeCorrection: number;
 }

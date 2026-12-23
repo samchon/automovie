@@ -21,6 +21,12 @@ export interface IAutoMovieStagedBody {
   readonly coordinates: Int32Array;
 
   /**
+   * The curve that is added to each coordinate where it leaves its base, by its
+   * number in the rig. -1 adds nothing.
+   */
+  readonly corrections: Int32Array;
+
+  /**
    * What places its root, by interval. The intervals follow each other without
    * a gap over the time in which it exists.
    */

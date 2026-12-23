@@ -22,6 +22,18 @@ export interface IAutoMovieStagedEvent {
   /** Numbers of the bodies that take part. */
   readonly bodies: Int32Array;
 
+  /**
+   * Number of the relation that begins, ends or takes the impact, or -1 when the
+   * event has none.
+   */
+  readonly relation: number;
+
+  /**
+   * Unit normal of the touch in the world, from the first body to the second.
+   * `null` when nothing touches.
+   */
+  readonly normal: IAutoMovieVector3 | null;
+
   /** Where it happened in the world, metres. `null` when it has no place. */
   readonly point: IAutoMovieVector3 | null;
 

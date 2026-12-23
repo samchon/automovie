@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingStiffness } from "../term/IAutoMovieStagingStiffness";
 import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
 import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
@@ -19,6 +20,12 @@ export interface IAutoMovieStagingAimFrame {
 
   /** Its speed relative to `in` and in the axes of `in`. Absent, any. */
   readonly velocity?: IAutoMovieStagingVelocity;
+
+  /**
+   * How hard it stands against being pushed away. Absent, the strength
+   * and the mass of what bears it decide.
+   */
+  readonly stiffness?: IAutoMovieStagingStiffness;
 
   /** Its own tolerance. An absent member is the staging's. */
   readonly tolerance?: Partial<IAutoMovieTolerance>;

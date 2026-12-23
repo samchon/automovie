@@ -1,3 +1,4 @@
+import type { IAutoMovieRigComfort } from "./IAutoMovieRigComfort";
 import type { IAutoMovieRigRange } from "./IAutoMovieRigRange";
 import type { IAutoMovieRigStrength } from "./IAutoMovieRigStrength";
 
@@ -16,6 +17,12 @@ export interface IAutoMovieRigFreedom {
 
   /** The value taken when nothing else asks for one. */
   readonly rest: number;
+
+  /**
+   * How unwelcome its values are to the body. Absent, only the distance from
+   * `rest` counts.
+   */
+  readonly comfort?: IAutoMovieRigComfort;
 
   /**
    * Moment per radian, or force per metre, that draws it back to `rest`. It

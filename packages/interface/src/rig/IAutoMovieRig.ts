@@ -25,6 +25,9 @@ import type { IAutoMovieRigSymmetry } from "./IAutoMovieRigSymmetry";
  * coordinates name them.
  *
  * An absent list states that the rig has none of its members.
+ *
+ * This form is open to change until the plans that are built on it have been
+ * compared. A reader states what it needs and does not build on a detail.
  */
 export interface IAutoMovieRig extends IAutoMovieCompilerNode {
   /** The root's tag. */
