@@ -57,6 +57,10 @@ function siegeRig() {
   };
 }
 
+function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
 /** A trebuchet cocks, releases its beam and launches its stone from the pouch. */
 test("trebuchet winds, releases and launches its stone", (): void => {
   const { trebuchet, stone, mechanics } = siegeRig();
@@ -78,7 +82,44 @@ test("trebuchet winds, releases and launches its stone", (): void => {
   assert.ok(engine.instants.some(({ name }) => name === "launch"));
   const flight: IAutoMovieMotionEntityPlan = playMovementRig(plan.stone, trebuchet, stone);
   assert.ok(flight.instants.some(({ name }) => name === "landing"));
-  assert.ok((plan.stone.end ?? 0) >= 1.2);
+  const pouched = playMovementRig(plan.trebuchet, trebuchet);
+  const time = (body: IAutoMovieMotionEntityPlan, name: string): number =>
+    body.instants.find((instant) => instant.name === name)!.time;
+  const launch: number = time(engine, "launch");
+  // The beam is wound to its cocked angle, waits there and swings up when let go.
+  const arm = (at: number): number => engine.pose(at).travels.arm ?? 0;
+  assert.ok(Math.abs(arm(0)) <= 1e-6 && Math.abs(arm(1) + mechanics.cocked) <= 1e-6 && Math.abs(arm(1.2) + mechanics.cocked) <= 1e-6);
+  assert.ok(launch > 1.2 && Math.abs(arm(launch) - mechanics.release) <= 0.1, `it lets go at ${arm(launch)} degrees`);
+  assert.ok(Math.abs((engine.pose(1.2).travels.pin ?? 0) - 0.3) <= 1e-6, "the pin is not drawn");
+  // The stone rides in the pouch until the launch and then flies on its own.
+  for (const at of [0, 0.5, 1, (1.2 + launch) / 2, launch])
+    assert.ok(distance(flight.pose(at).root.position, pouched.frame("site", "pouch", at)!.position) <= 0.005, `the stone leaves the pouch at ${at} s`);
+  assert.ok(distance(flight.pose(launch + 0.5).root.position, pouched.frame("site", "pouch", launch + 0.5)!.position) > 1);
+  assert.ok(Math.abs(flight.pose(time(flight, "landing")).root.position.y) <= 0.005, "it does not land on the floor");
+});
+
+/** An aimed stone flies through the point it is thrown at. */
+test("trebuchet throws its stone through the authored aim", (): void => {
+  const { trebuchet, stone, mechanics } = siegeRig();
+  const point: IAutoMovieVector3 = { x: 0, y: 3, z: 40 };
+  const plan = AutoMovieMotionSiege.trebuchet({
+    trebuchet: trebuchet.reference,
+    placement: movementRig.ORIGIN,
+    stone: stone.reference,
+    shape: { type: "upright" },
+    armLink: "arm",
+    pouchSite: "pouch",
+    mechanics,
+    releaseTime: 0,
+    end: 12,
+    floor: 0,
+    aim: { point, elevation: 45 },
+  });
+  const flight: IAutoMovieMotionEntityPlan = playMovementRig(plan.stone, trebuchet, stone);
+  const landing: number = flight.instants.find(({ name }) => name === "landing")!.time;
+  const nearest: number = Math.min(...Array.from({ length: 4001 }, (_, i) =>
+    distance(flight.pose(landing * i / 4000).root.position, point)));
+  assert.ok(nearest <= 0.05, `it passes ${nearest} m from its aim`);
 });
 
 /** A wall break replaces the standing wall with pieces falling to the floor. */
@@ -118,7 +159,7 @@ test("wallBreak breaks the wall where the projectile lands", (): void => {
       projectile,
       geometry: { corners, sites },
       end: 3,
-      floor: 0,
+      floor: -1,
     }),
     wall,
     stone,
@@ -126,4 +167,13 @@ test("wallBreak breaks the wall where the projectile lands", (): void => {
   assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const pieces = moved.value.bodies.filter((body) => body.piece !== undefined);
   assert.equal(pieces.length, 2);
+  // The wall breaks when the stone, a metre up, reaches the ground. Its pieces
+  // stand until then and fall to a floor a metre lower.
+  const landing: number = Math.sqrt(2 * (1 - 0.08) / 9.80665);
+  assert.ok(moved.value.bodies.some(({ instants }) =>
+    instants.some(({ name, time }) => name === "fracture" && Math.abs(time - landing) <= 0.01)), "it does not break at the landing");
+  for (const piece of pieces) {
+    assert.ok(Math.abs(piece.start - landing) <= 0.01, `a piece leaves the wall at ${piece.start} s`);
+    assert.ok(Math.abs(piece.pose(3).root.position.y + 1) <= 0.005, `a piece ends at ${piece.pose(3).root.position.y} m`);
+  }
 });
