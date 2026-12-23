@@ -109,6 +109,7 @@ export function admitExport(
       generation,
       dispose,
       catalog,
+      props.names ?? "source",
     );
     transferred = true;
     return { success: true, value };

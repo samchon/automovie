@@ -32,6 +32,7 @@ export function createExportAdmission(
   generation: IAutoMovieExportSource.IGeneration | null,
   release: () => void,
   catalog: IExportCatalog,
+  names: "source" | "none",
 ): IAutoMovieExportAdmission {
   let delivery: IAutoMovieFilmDeliveryPlan | undefined;
   let identities: IDeliveryDocument[] = [];
@@ -85,6 +86,7 @@ export function createExportAdmission(
         interruption,
         (evaluate): void => { capture = evaluate; },
         (plan, documents): void => { delivery = plan; identities = documents; },
+        names,
       );
       clearCatalog();
       if (interrupted()) return failure(errors);

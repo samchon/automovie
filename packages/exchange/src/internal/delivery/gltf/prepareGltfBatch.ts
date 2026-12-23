@@ -37,6 +37,7 @@ export function prepareGltfBatch(
   interruption: () => IAutoMovieExportError | null,
   defer: (evaluate: () => void) => void,
   retain: (plan: IAutoMovieFilmDeliveryPlan, identities: IDeliveryDocument[]) => void,
+  names: "source" | "none",
 ): IGltfBatch<IGltfAsset> {
   const request: IAutoMovieExportRequest = report.request;
   const identities: IDeliveryDocument[] = [];
@@ -46,6 +47,7 @@ export function prepareGltfBatch(
     report.capture!.production!.segments.length > 1;
   const evaluation: IGltfEvaluation = {
     editorial: request.type === "production",
+    names,
     interruption,
     bakes: [],
     defaults: [],

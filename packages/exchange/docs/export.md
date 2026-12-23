@@ -317,7 +317,7 @@ Acquire an immutable lease or transfer detached data synchronously. The opaque r
 
 Supply admitted model and scene records. If a prop is in `generation.props`, its model joins the same ID space as `generation.models`. Declare each model once. Keep placement, camera and light IDs distinct from the playback addresses generated for articulated parts.
 
-For project resources provide the approved media type, positive byte length, redistribution decision and SHA-256 digest. Use PNG or JPEG project textures with straight alpha and UV coordinate `v = 0` at the first file row. Declare the matching media type and set `texture` to `{ row: "first", premultiplied: false }`. Embedded PNGs and project resources must use distinct IDs. Repeated embedded IDs must identify the same data. Protect reports as project data because they contain source identifiers.
+For project resources provide the approved media type, positive byte length, redistribution decision and SHA-256 digest. Use PNG or JPEG project textures with straight alpha and UV coordinate `v = 0` at the first file row. Declare the matching media type and set `texture` to `{ row: "first", premultiplied: false }`. Embedded PNGs and project resources must use distinct IDs. Repeated embedded IDs must identify the same data. Nodes, meshes and materials carry the source's identifiers. Everything below one of several placements is named `<placement>/<id>`, a repeated name gets ` #2`, and Three.js removes `/` and `.` from the names it loads. Pass `names: "none"` beside the request to leave the names out. Protect reports as project data because they contain source identifiers.
 
 ## Read loss decisions
 

@@ -235,6 +235,7 @@ export function prepareGltfMaterial(
     if (errors.length !== before) return null;
     const index: number = asset.materials.length;
     asset.materials.push({
+      name: material === null ? undefined : asset.name("material", material.id),
       extensions: required.length > 0 ? lobes : undefined,
       pbrMetallicRoughness: {
         baseColorFactor: [baseColor.r, baseColor.g, baseColor.b, opacity],

@@ -97,7 +97,7 @@ export function prepareGltfScene(
     asset.roots.push(index);
     asset.cameraNodes.set(camera.id, `/nodes/${index}`);
     asset.nodes.push({
-      name: `c${index}`,
+      name: asset.name("node", camera.id),
       camera: asset.cameras.length,
       matrix,
     });
@@ -201,7 +201,7 @@ export function prepareGltfScene(
     const index: number = asset.nodes.length;
     asset.roots.push(index);
     asset.nodes.push({
-      name: `l${index}`,
+      name: asset.name("node", light.id),
       matrix,
       extensions: { KHR_lights_punctual: { light: asset.lights.length } },
     });

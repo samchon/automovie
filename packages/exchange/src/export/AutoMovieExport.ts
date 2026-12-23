@@ -54,6 +54,15 @@ export namespace AutoMovieExport {
 
     /** Provider scoped to the requested generation. */
     readonly source: IAutoMovieExportSource;
+
+    /**
+     * Whether nodes, meshes and materials carry the identifiers of the source, so that
+     * a person or a program finds a joint by its name. Choose `"none"` for a file whose
+     * reader must not learn them. Clips keep the names that the request gives.
+     *
+     * @default "source"
+     */
+    readonly names?: "source" | "none";
   }
 
   /**

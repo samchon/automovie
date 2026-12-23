@@ -37,6 +37,7 @@ import { AutoMovieExport } from "../../../index";
 import { checkGltfFiles } from "../../../internal/test/export/checkGltfFiles";
 import { createExportModel } from "../../../internal/test/export/createExportModel";
 import type { IGltfAsset } from "./IGltfAsset";
+import { createGltfNames } from "./createGltfNames";
 import { prepareGltfRig } from "./prepareGltfRig";
 
 function transform(x: number, scale: number = 1): IAutoMovieTransform {
@@ -339,7 +340,8 @@ describe("joint hierarchy and inverse binds", (): void => {
     const outcomes: IAutoMovieExportOutcome[] = [];
     const errors: IAutoMovieExportError[] = [];
     prepareGltfRig(
-      { nodes: [{ name: "p0" }], movable: new Map() } as unknown as IGltfAsset, model, 0, ["model", "m"], "m.glb", outcomes, errors,
+      { nodes: [{ name: "m" }], movable: new Map(), name: createGltfNames("source") } as unknown as IGltfAsset,
+      model, 0, ["model", "m"], "m.glb", outcomes, errors, "",
     );
     assert.deepEqual(errors, []);
     assert.deepEqual(

@@ -31,8 +31,9 @@ export function prepareGltfRig(
   file: string,
   outcomes: IAutoMovieExportOutcome[],
   errors: IAutoMovieExportError[],
+  scope: string,
 ): IGltfRig {
-  const rig: IGltfRig = { bones: new Map(), parts: new Map(), roll };
+  const rig: IGltfRig = { scope, bones: new Map(), parts: new Map(), roll };
   const skeleton: IAutoMovieModel["skeleton"] = model.skeleton;
   if (!skeleton) return rig;
   const entries: Map<string, IGltfJointSource> = new Map();
@@ -155,7 +156,7 @@ export function prepareGltfRig(
     (asset.nodes[parent?.index ?? root]!.children ??= []).push(index);
     asset.movable.set(index, ["translation", "rotation"]);
     asset.nodes.push({
-      name: `p${index}`,
+      name: asset.name("node", scope + name),
       translation: [t.x, t.y, t.z],
       rotation: [q.x, q.y, q.z, q.w],
     });

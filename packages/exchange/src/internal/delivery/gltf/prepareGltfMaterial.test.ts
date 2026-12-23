@@ -21,6 +21,7 @@ import type { IGltfSampler } from "./IGltfSampler";
 import type { IGltfSurface } from "./IGltfSurface";
 import type { IGltfTextureInfo } from "./IGltfTextureInfo";
 import type { IGltfAsset } from "./IGltfAsset";
+import { createGltfNames } from "./createGltfNames";
 import { prepareGltfMaterial } from "./prepareGltfMaterial";
 
 interface ISurface {
@@ -34,6 +35,7 @@ function surface(models: IAutoMovieModel[], extensions: string[] = []): ISurface
     buffer: { length: 0, limit: 65536, views: [], streams: [], accessors: [] },
     roots: [], nodes: [], meshes: [], materials: [], images: [], cameras: [], lights: [],
     skins: [], animations: [], textures: [], samplers: [], required: new Set(), movable: new Map(), cameraNodes: new Map(),
+    meshNames: [], name: createGltfNames("source"),
   };
   const errors: IAutoMovieExportError[] = [];
   const table: Map<IAutoMovieModel, IExportAppearance> = new Map();

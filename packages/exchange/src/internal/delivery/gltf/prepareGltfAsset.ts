@@ -33,6 +33,7 @@ import type { IGltfSurface } from "./IGltfSurface";
 import type { IGltfTangents } from "./IGltfTangents";
 import type { IGltfUvMap } from "./IGltfUvMap";
 import { bindGltfSkin } from "./bindGltfSkin";
+import { createGltfNames } from "./createGltfNames";
 import { isClosedGltfVolume } from "./isClosedGltfVolume";
 import { levelGltfTransform } from "./levelGltfTransform";
 import { mapGltfUvs } from "./mapGltfUvs";
@@ -59,6 +60,7 @@ export function prepareGltfAsset(
   const { compose, multiply } = AutoMovieGeometryMatrix4;
   const { modelPartMatrices } = AutoMovieGeometryProductionModelOperations;
   const asset: IGltfAsset = {
+    name: createGltfNames(evaluation.names),
     buffer: {
       length: 0,
       limit: request.limits.outputBytes,
@@ -71,6 +73,7 @@ export function prepareGltfAsset(
     movable: new Map(),
     cameraNodes: new Map(),
     meshes: [],
+    meshNames: [],
     materials: [],
     images: [],
     cameras: [],
@@ -104,7 +107,7 @@ export function prepareGltfAsset(
   const linear: number[] = new Array<number>(9);
   const models: Map<string, IAutoMovieModel> = catalog.models;
   if (request.type === "model")
-    place(models.get(request.model)!, null, null, ["model", request.model]);
+    place(models.get(request.model)!, null, null, ["model", request.model], request.model, "");
   else {
     const scene: IAutoMovieSceneDisplay = catalog.scenes.get(request.scene)!;
     if (request.type === "selection") {
@@ -117,12 +120,13 @@ export function prepareGltfAsset(
           scene.id,
           "placement",
           node.id,
-        ]);
+        ], node.id, request.placements.length > 1 ? `${node.id}/` : "");
       }
     } else {
       prepareGltfScene(asset, request, scene, outcomes, errors, catalog.compiler().film);
       for (const node of scene.nodes)
-        place(models.get(node.model)!, node.transform, null, ["scene", scene.id, "placement", node.id]);
+        place(models.get(node.model)!, node.transform, null, ["scene", scene.id, "placement", node.id],
+          node.id, scene.nodes.length > 1 ? `${node.id}/` : "");
     }
   }
   if (asset.roots.length === 0 && errors.length === initial)
@@ -168,6 +172,8 @@ export function prepareGltfAsset(
     staged: IAutoMovieTransform | null,
     parts: readonly string[] | null,
     path: string[],
+    name: string,
+    scope: string,
   ): void {
     const transform: IAutoMovieTransform | null = level(staged);
     const appearance: IExportAppearance = catalog.appearances.get(model)!;
@@ -195,7 +201,7 @@ export function prepareGltfAsset(
     const root: number = asset.nodes.length;
     asset.roots.push(root);
     asset.nodes.push({
-      name: `p${asset.nodes.length}`,
+      name: asset.name("node", name),
       children,
       matrix: placement,
     });
@@ -210,6 +216,7 @@ export function prepareGltfAsset(
       file,
       outcomes,
       errors,
+      scope,
     );
     if (errors.length !== before) return;
     const selected: Set<string> | null = parts && new Set(parts);
@@ -246,7 +253,10 @@ export function prepareGltfAsset(
       if (!valid(t, matrix))
         return refuse(JSON.stringify(path), "Invalid joint transform.");
       (asset.nodes[parent]!.children ??= []).push(index);
-      asset.nodes.push({ name: `p${index}`, matrix });
+      asset.nodes.push({
+        name: asset.name("node", scope + part.id),
+        matrix,
+      });
       rig.parts.set(part.id, index);
       preserve([...path, "part", part.id], "hierarchy", `/nodes/${index}`, noted(t));
     }
@@ -330,6 +340,7 @@ export function prepareGltfAsset(
           attributes.TANGENT = frame.accessor;
         mesh = asset.meshes.length;
         streams.meshes.set(material, mesh);
+        asset.meshNames.push(asset.name("mesh", part.id));
         asset.meshes.push([
           {
             attributes,
@@ -453,7 +464,14 @@ export function prepareGltfAsset(
         }
         index = asset.nodes.length;
         asset.roots.push(index);
-        asset.nodes.push({ name: `p${index}`, mesh, skin: binding });
+        asset.nodes.push({
+          name: asset.name(
+            "node",
+            scope + part.id + (partJoints.has(part.id) ? ".surface" : ""),
+          ),
+          mesh,
+          skin: binding,
+        });
       } else {
         const joint: number | undefined = rig.parts.get(part.id);
         const parent: number | undefined = joint ??
@@ -468,7 +486,14 @@ export function prepareGltfAsset(
             : compose(t.translation, t.rotation, t.scale);
         index = asset.nodes.length;
         (asset.nodes[parent]!.children ??= []).push(index);
-        asset.nodes.push({ name: `p${index}`, mesh, matrix: local });
+        asset.nodes.push({
+          name: asset.name(
+            "node",
+            scope + part.id + (joint === undefined ? "" : ".surface"),
+          ),
+          mesh,
+          matrix: local,
+        });
       }
       let maximum: number = 0;
       let witness: number = 0;

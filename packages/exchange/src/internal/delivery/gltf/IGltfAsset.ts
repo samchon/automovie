@@ -13,9 +13,13 @@ import type { IGltfNode } from "./IGltfNode";
 import type { IGltfPrimitive } from "./IGltfPrimitive";
 import type { IGltfSampler } from "./IGltfSampler";
 import type { IGltfSkin } from "./IGltfSkin";
+import type { createGltfNames } from "./createGltfNames";
 
 /** Prepared glTF data in destination order with private, pinned source arrays. */
 export interface IGltfAsset {
+  /** Gives a new entry of a table its name. */
+  readonly name: ReturnType<typeof createGltfNames>;
+
   /** Attribute, index and image ranges. */
   readonly buffer: IGltfBuffer;
 
@@ -34,6 +38,9 @@ export interface IGltfAsset {
 
   /** Primitives grouped by mesh. */
   readonly meshes: IGltfPrimitive[][];
+
+  /** Names in mesh order. */
+  readonly meshNames: (string | undefined)[];
 
   /** One skin per bound mesh instance, each referencing its own joint nodes. */
   readonly skins: IGltfSkin[];

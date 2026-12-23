@@ -69,7 +69,10 @@ export function planGltfLayout(
         : undefined,
       meshes: meshes.length === 0
         ? undefined
-        : meshes.map((primitives: IGltfPrimitive[]) => ({ primitives })),
+        : meshes.map((primitives: IGltfPrimitive[], index: number) => ({
+            name: asset.meshNames[index],
+            primitives,
+          })),
       materials: materials.length === 0 ? undefined : materials,
       samplers: asset.samplers.length === 0 ? undefined : asset.samplers,
       textures: asset.textures.length === 0 ? undefined : asset.textures,

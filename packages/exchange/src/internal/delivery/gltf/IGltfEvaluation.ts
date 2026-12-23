@@ -16,6 +16,9 @@ export interface IGltfEvaluation {
   /** An external timeline can own duration beyond the last changing key. */
   readonly editorial: boolean;
   origin?: string;
+
+  /** Whether entries carry the names of the source. */
+  readonly names: "source" | "none";
   readonly influences: {
     readonly study: IAutoMovieFilmDeliveryGeneration.IInfluence;
     readonly evidence: IAutoMovieExportObservation[];

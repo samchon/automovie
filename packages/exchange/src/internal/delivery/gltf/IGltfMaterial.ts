@@ -4,6 +4,8 @@ import type { IGltfTextureInfo } from "./IGltfTextureInfo";
 
 /** glTF core surface and coverage fields. */
 export interface IGltfMaterial {
+  /** Name of the source, absent for the default surface. */
+  readonly name?: string;
   /** Linear metallic-roughness parameters. */
   readonly pbrMetallicRoughness: IGltfPbr;
   /**

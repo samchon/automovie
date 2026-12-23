@@ -13,7 +13,7 @@ export function staticResources(asset: IGltfAsset, document: IDeliveryDocument):
   return resources(document, {
     scenes: [{ nodes: asset.roots.length ? asset.roots : undefined }],
     nodes: asset.nodes, skins: asset.skins, cameras: asset.cameras,
-    meshes: asset.meshes.map((primitives) => ({ primitives })),
+    meshes: asset.meshes.map((primitives, index) => ({ name: asset.meshNames[index], primitives })),
     materials: asset.materials, samplers: asset.samplers, textures: asset.textures,
     extensions: { KHR_lights_punctual: { lights: asset.lights } },
     accessors: asset.buffer.accessors, bufferViews: asset.buffer.views,
