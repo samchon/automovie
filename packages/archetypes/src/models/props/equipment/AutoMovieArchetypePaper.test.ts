@@ -51,6 +51,24 @@ describe("AutoMovieArchetypePaper", (): void => {
       assertArchetypeSurface(AutoMovieArchetypePaper.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypePaper.test.ts", line: 51, column: 30 },  ...STATIONERY_INPUTS.paper, format: "sheet" }, seed), "face", { x: 0, y: 0, z: -1 });
   });
 
+  test("folds a map of an author's own size to and fro in as many layers as stated, its face on the last", (): void => {
+    const map = prepareStationery(AutoMovieArchetypePaper.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypePaper.test.ts", line: 54, column: 35 }, format: "foldedMap", panels: 4, width: 0.09, length: 0.2, thickness: 0.004, mass: 0.05 }), true);
+    assert.ok(Math.abs(archetypeExtent(map.reader, "x").size - 0.09) <= 1e-12);
+    assert.ok(Math.abs(archetypeExtent(map.reader, "z").size - 0.2) <= 1e-12);
+    const creases = ["fold", "fold-2", "fold-3"].map((id) => stationerySite(map.model, id));
+    assert.deepEqual(creases.map(({ parts }) => parts), [["panel"], ["panel-2"], ["panel-3"]]);
+    assert.deepEqual(creases.map(({ rides }) => rides ?? null), [null, "fold", "fold-2"]);
+    creases.forEach(({ frame, travel }, index) => {
+      assert.equal(travel, 180);
+      assert.ok(Math.abs(frame.translation.x - (index % 2 === 0 ? 0.045 : -0.045)) <= 1e-12, `crease ${index} at its own side`);
+      assert.ok(Math.abs(frame.translation.y - 0.001 * (index + 1)) <= 1e-12, `crease ${index} between its layers`);
+    });
+    assert.equal(stationerySite(map.model, "face").rides, "fold-3");
+    assert.equal(stationerySite(map.model, "fold-edge").rides, "fold-3");
+    const open = { fold: [180], "fold-2": [180], "fold-3": [180] };
+    assert.ok(Math.abs(archetypeExtent(map.reader, "x", undefined, open).size - 0.36) <= 1e-9, "four panels in a row");
+  });
+
   test("prints a folded map's face on the panel its fold turns, keeping its place on the panel at any fold", (): void => {
     const map = prepareStationery(AutoMovieArchetypePaper.create({ location: { file: "src/models/props/equipment/AutoMovieArchetypePaper.test.ts", line: 55, column: 35 },  ...STATIONERY_INPUTS.map, format: "foldedMap" }, 1), true);
     const fold = stationerySite(map.model, "fold");

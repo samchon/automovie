@@ -306,6 +306,29 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "household-hardcover-with-its-cover-open": {
+    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 310, column: 19 }, width: 0.17, length: 0.24, thickness: 0.04, leaf: 0.00012, cover: 0.003, mass: 0.9 }),
+    state: { cover: 180 },
+    promises: [
+      ON_FLOOR,
+      {
+        name: "the open cover lies beside the pages",
+        read: { type: "extent", along: "x" },
+        equals: { read: { type: "dimension", id: "width" }, times: 2 },
+        within: 1e-9,
+      },
+      {
+        name: "the pages lie as thick as the book less its front cover",
+        read: { type: "extent", parts: ["backCover", "back", "leaf", "front"], along: "y" },
+        equals: 0.037,
+        within: 1e-9,
+      },
+    ],
+  },
+  "household-book-of-covers-alone-refused": {
+    create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 330, column: 19 }, ...STATIONERY_INPUTS.book, cover: 0.013 }),
+    refused: "Pages lie between the two covers.",
+  },
   "household-book-overopened-refused": {
     create: () => AutoMovieArchetypeBook.create({ location: { file: "src/executable/cases/householdCases.ts", line: 221, column: 19 },  ...STATIONERY_INPUTS.book }),
     state: { hinge: 181 },

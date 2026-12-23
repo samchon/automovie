@@ -4,11 +4,13 @@ import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
 import { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 import { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
 import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
 import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
 import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
+import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
 import { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
 import { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
@@ -16,6 +18,7 @@ import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMov
 import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
+import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { TEXTILE_INPUTS } from "./internal/TEXTILE_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
@@ -135,6 +138,28 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
       },
     ]),
   ),
+  "zipper pouch": {
+    create: (sheet) =>
+      AutoMovieArchetypeZipperPouch.create({
+        location: { file: FILE, line: 138, column: 7 },
+        sheet,
+      }),
+    parts: ["wall--1", "end--1", "wall-1", "end-1"],
+    along: "y",
+    held: ["mouth--1", "mouth-1", "mouth-end--1", "mouth-end-1", "base"],
+  },
+  "paper sheet": {
+    create: (sheet) =>
+      AutoMovieArchetypePaper.create({
+        location: { file: FILE, line: 148, column: 7 },
+        ...STATIONERY_INPUTS.paper,
+        format: "sheet",
+        sheet,
+      }),
+    parts: ["sheet"],
+    along: "z",
+    held: ["grip"],
+  },
   "parade banner": {
     create: (sheet) =>
       AutoMovieArchetypeScenicParadeBanner.create({

@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A book is two solid halves with one turning leaf between them, so a single page turns and the rest of the block stays with its cover. Front and leaf hinge separately on the spine edge, half a turn each.
+Between two covers lie the back pages, one turning leaf and the front pages. The front cover opens off the pages alone or together with them, and the leaf turns by itself, half a turn each about the spine edge. The two halves of the pages are stiff blocks and only one leaf turns, so a book opens at its middle.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Each half takes half of what the leaf leaves of the thickness. All five measurements, the leaf's included, must be given.
+Width, length, thickness, one leaf and the mass must be given; the covers are a paperback's unless the author states them. Each half of the pages takes half of what the leaf and both covers leave, and one row keeps that more than nothing.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests close the halves and the leaf into the stated thickness and turn front and leaf about the spine at -X. A leaf as thick as the book is refused, and a case refuses opening the cover past its hinge.
+Tests stack covers, pages and leaf into the stated thickness and turn front, cover and leaf about the spine at -X. A leaf as thick as the book is refused, and cases refuse opening past the hinge and a book of covers alone. A hardcover opens its cover beside its pages. All that concerns the covers is written and not run.
 
-- satisfied: true
+- satisfied: false

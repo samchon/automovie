@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A sheet is one stiff slab. A folded map is two layers and opens once, half a turn about the crease at +X; its other creases do not exist. The compiler carries the printed face with the turned panel.
+A sheet hangs limp from its pinch where its paper was measured and is a stiff leaf otherwise. A map is a stack of two to ten equal layers folded to and fro, each hinged at the crease it shares with the one below, so it unfolds into one row. A map folded across that row as well is not declared. The printed face lies on the last layer and the compiler carries it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-A layer is half the folded thickness. The sheet's pinch lies an authored 2 cm inside the near edge and the map's on the edge itself.
+A layer is its share of the folded thickness. The sheet's pinch lies an authored 2 cm inside the near edge unless the author states it. A map's folded width and length are the author's, or one maker's where none is stated.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The map keeps its cited footprint and each supplied stack mass over 200 seeds. Tests also keep its face in place on the panel at any fold, and lay a sheet's face with its head toward -Z.
+The map keeps its cited footprint and each supplied stack mass over 200 seeds, keeps its face in place on the panel at any fold, and the sheet's face has its head toward -Z. Further tests fold a map of an author's own size in four layers and unfold it, lay one of five panels flat, move the pinch, hang a sheet from it and refuse a pinch past the head. Those are written and not run.
 
-- satisfied: true
+- satisfied: false

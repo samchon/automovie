@@ -11,6 +11,7 @@ export const STATIONERY_DRAW_UNITS: Readonly<
   thickness: "m",
   mass: "kg",
   leaf: "m",
+  cover: "m",
   pointLength: "m",
   tipDiameter: "m",
   pinch: "m",

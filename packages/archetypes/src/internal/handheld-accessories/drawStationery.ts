@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
+import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_MODELS } from "./STATIONERY_DRAW_MODELS";
 import { STATIONERY_DRAW_UNITS } from "./STATIONERY_DRAW_UNITS";
@@ -7,7 +8,10 @@ import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import type { StationeryDrawKind } from "./StationeryDrawKind";
 import type { StationeryDrawModel } from "./StationeryDrawModel";
 
-/** Keep the Esselte rows whole. Only the map has a measured sampling band. */
+/**
+ * Keep the Esselte rows whole. Only the map has a published footprint, which an
+ * author may state in its place.
+ */
 export function drawStationery(
   kind: StationeryDrawKind,
   fixed: Readonly<Partial<Record<StationeryDrawDimension, number>>>,
@@ -27,6 +31,9 @@ export function drawStationery(
   } as const;
   // An author's own board has no catalogue model.
   const own = kind === "clipboard" && model === undefined && fixed.width !== undefined;
+  const map = statedOrPublished<StationeryDrawDimension>(
+    STATIONERY_DRAW_BANDS.map, STATIONERY_DRAW_UNITS, fixed,
+  );
   return {
     family: "stationery",
     units: STATIONERY_DRAW_UNITS,
@@ -39,10 +46,12 @@ export function drawStationery(
           book: { limits: {
             width, length, thickness, mass,
             leaf: { ...thickness, maximum: "thickness", open: "both", source: "One leaf inside the closed book." },
+            cover: { ...thickness, source: "A cover has a thickness." },
           } },
           paper: { limits: {
             width, thickness, mass,
-            length: { ...length, minimum: 0.02, source: "The pinch lies 20 mm inside the near edge." },
+            length: { ...length, minimum: "pinch", source: "The pinch lies inside the near edge." },
+            pinch: { ...length, source: "The pinch lies inside the near edge." },
           } },
           pen: { limits: {
             thickness, mass,
@@ -61,7 +70,7 @@ export function drawStationery(
               "604037": { figures: STATIONERY_DRAW_MODELS.clipboard!["604037"] },
             },
           } } },
-          map: { bands: STATIONERY_DRAW_BANDS.map, limits: { thickness, mass } },
+          map: { bands: map.bands, limits: { ...map.limits, thickness, mass } },
         },
       },
     },

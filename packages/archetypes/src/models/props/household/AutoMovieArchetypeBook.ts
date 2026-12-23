@@ -7,9 +7,10 @@ export namespace AutoMovieArchetypeBook {
   /**
    * Build a closed book resting on its back at model Y zero.
    *
-   * The spine grip stays at `-X`. The `hinge` carries the front cover's face
-   * and edge, and `page` carries a separate leaf and its edge grip. Both
-   * controls have 180 degrees of authored travel.
+   * The spine grip stays at `-X`. The `hinge` opens the book at its middle and
+   * carries the front pages with their edge and the front cover; `cover` opens
+   * that cover alone, with its face and its own edge; and `page` carries a
+   * separate leaf and its edge grip. Each has 180 degrees of authored travel.
    *
    * @param params The source, variant and physical measurements.
    * @param seed Selects unspecified catalogue values.
@@ -26,10 +27,12 @@ export namespace AutoMovieArchetypeBook {
   }
 
   /**
-   * Fixed spine `grip`, front-cover `hinge` with `face` and `edge`, and
-   * separate leaf `page` with `page-edge`.
+   * Fixed spine `grip`, the front half's `hinge` with `edge`, the front `cover`
+   * with `face` and `cover-edge`, and separate leaf `page` with `page-edge`.
    */
   export type Affordance =
+    | "cover"
+    | "cover-edge"
     | "edge"
     | "face"
     | "grip"
@@ -48,6 +51,9 @@ export namespace AutoMovieArchetypeBook {
   export interface IParams extends Record<Dimension, number> {
     location: IAutoMovieCompilerLocation;
     id?: string;
+
+    /** The thickness of one cover, metres; a paperback's 0.3 mm when absent. */
+    cover?: number;
   }
 
   /**

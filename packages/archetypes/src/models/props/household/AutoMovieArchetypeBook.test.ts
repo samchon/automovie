@@ -17,7 +17,10 @@ describe("AutoMovieArchetypeBook", (): void => {
       const front = archetypeExtent(book.reader, "y", ["front"]);
       assert.ok(Math.abs(y.low) <= 1e-12);
       assert.ok(Math.abs(leaf.low - back.high) <= 1e-12 && Math.abs(front.low - leaf.high) <= 1e-12, "stacked without gap or overlap");
-      assert.ok(Math.abs(front.high - y.high) <= 1e-12);
+      const cover = archetypeExtent(book.reader, "y", ["frontCover"]);
+      assert.ok(Math.abs(front.high - cover.low) <= 1e-12 && Math.abs(cover.high - y.high) <= 1e-12, "the cover on the front pages");
+      const backCover = archetypeExtent(book.reader, "y", ["backCover"]);
+      assert.ok(Math.abs(backCover.low) <= 1e-12 && Math.abs(backCover.high - back.low) <= 1e-12, "the back pages on their cover");
       assert.ok(Math.abs(stationerySite(book.model, "face").frame.translation.y - y.high) <= 1e-12);
     }
   });
@@ -34,7 +37,17 @@ describe("AutoMovieArchetypeBook", (): void => {
     assert.ok(Math.abs(edge.frame.translation.x - x.high) <= 1e-12);
     assert.ok(Math.abs(edge.frame.translation.y - (leaf.low + leaf.high) / 2) <= 1e-12);
     assert.equal(edge.rides, "page");
-    assert.equal(stationerySite(book.model, "face").rides, "hinge");
+    assert.equal(stationerySite(book.model, "edge").rides, "hinge");
+    const cover = stationerySite(book.model, "cover");
+    assert.equal(cover.rides, "hinge");
+    assert.ok(Math.abs(cover.frame.translation.x - x.low) <= 1e-12);
+    assert.equal(stationerySite(book.model, "face").rides, "cover");
+    assert.equal(stationerySite(book.model, "cover-edge").rides, "cover");
+    // The cover opens off the pages, which stay where they lie.
+    const opened = archetypeExtent(book.reader, "x", ["frontCover"], { cover: [180] });
+    assert.ok(Math.abs(opened.high - x.low) <= 1e-9, "the cover beside the book");
+    const pages = archetypeExtent(book.reader, "x", ["front"], { cover: [180] });
+    assert.ok(Math.abs(pages.low - x.low) <= 1e-12, "the pages in place");
   });
 
   test("compiles REFERENCE explicitly while still refusing omitted required dimensions or an oversized leaf", (): void => {
