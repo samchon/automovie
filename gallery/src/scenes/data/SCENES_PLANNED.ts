@@ -22,6 +22,7 @@ import type { IPlaygroundComposition } from "../../playground/structures/IPlaygr
 import type { IScene } from "../structures/IScene";
 import { ROLLING_RESISTANCE } from "./ROLLING_RESISTANCE";
 import { SceneBuild } from "./SceneBuild";
+import { SceneFight } from "./SceneFight";
 import { SCENE_BREAKAWAY } from "./SCENE_BREAKAWAY";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
 import { SCENE_CANNON_CREW } from "./SCENE_CANNON_CREW";
@@ -1402,13 +1403,7 @@ export const SCENES_PLANNED: readonly IScene[] = [
       person("ari", "m1", -1.45, 0, 20, [
         act("walk", { to: to(0, -0.25), face: 0 }),
         // Both hands behind the neck, the elbows before the collarbones.
-        act("clinch", {
-          partner: "bez", approach: 0.35, hold: 1.2, withdraw: 0.35,
-          holds: [
-            { kind: "bear", effector: { type: "hand", side: "left", surface: "palm" }, on: { type: "site", entity: "bez", site: "nape" } },
-            { kind: "bear", effector: { type: "hand", side: "right", surface: "palm" }, on: { type: "site", entity: "bez", site: "nape" } },
-          ],
-        }, { anchor: "gr-tie", sync: { of: "gr-set", event: "end" } }),
+        act("clinch", SceneFight.clinch("bez", 1.2), { anchor: "gr-tie", sync: { of: "gr-set", event: "end" } }),
         act("walk", { to: to(-1.45, 0), face: 20 }),
         act("stand", { hold: 0.4, sway: 0 }),
       ]),

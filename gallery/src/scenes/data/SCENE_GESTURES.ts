@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanGesture } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanGesture,
+} from "@automovie/interface";
 import {
   AutoMovieMotionHumanCoSpeechTemplates as CoSpeech,
   AutoMovieMotionHumanGestureTemplates as Head,
@@ -8,6 +13,7 @@ import {
   type AutoMovieMotionHumanGestureGreeting as Greeting,
   AutoMovieMotionHumanGestureRestless as Restless,
   AutoMovieMotionHumanFace as Face,
+  type AutoMovieMotionHumanReaction as Reaction,
 } from "@automovie/motions";
 
 /** The seconds most of these gestures take to come up, stay and go. */
@@ -15,6 +21,25 @@ const EASY = { approach: 0.35, hold: 0.35, retract: 0.35 } as const;
 
 /** The seconds of a gesture that comes up quicker. */
 const QUICK = { approach: 0.3, hold: 0.35, retract: 0.3 } as const;
+
+function fistTo(side: AutoMovieHumanSide, region: AutoMovieHumanoidRegion): IAutoMovieMotionHumanEffectorGoal {
+  return { effector: { type: "hand", side, surface: "fist" }, target: { type: "site", site: region } };
+}
+
+function palmBefore(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal {
+  return {
+    effector: { type: "hand", side, surface: "palm" },
+    target: {
+      type: "proportional",
+      of: { type: "site", site: "face" },
+      x: { shares: { hand: side === "left" ? 0.5 : -0.5 } },
+      y: { shares: { forearmRadius: 1, hand: 0.5 } },
+      facing: { z: { x: 0, y: 0, z: -1 }, y: { x: 0, y: 1, z: 0 } },
+    },
+    align: "contact",
+    track: "live",
+  };
+}
 
 /**
  * The inputs scenes give the gesture templates. A scene spreads one and changes
@@ -71,6 +96,22 @@ export const SCENE_GESTURES = {
   /** With `checkWatch`, on the left wrist. */
   watch: { ...Face.WATCH_READS.neutral, wears: "left", approach: 0.45, recover: 0.45 },
 
+  /** With `flinch` or `startle`: both fists come to the cheeks. */
+  flinch: {
+    rise: 0.2, recover: 0.4, lean: 15, shift: 0.08, duck: 12,
+    left: fistTo("left", "cheekLeft"), right: fistTo("right", "cheekRight"),
+  },
+
+  /** With `flinch` or `startle`: both palms come up before the face, as a fighter covers. */
+  cover: {
+    rise: 0.2, recover: 0.4, lean: 11.25, shift: 0.03, duck: 15,
+    left: palmBefore("left"), right: palmBefore("right"),
+  },
+
+  /** With `give` or the action it names; the scene states what pushes or strikes. */
+  trunkGives: { rise: 0.12, hold: 0.15, recover: 0.45, lean: 11.25, shift: 0.05 },
+  headGives: { rise: 0.12, hold: 0.15, recover: 0.45, yaw: 45, roll: 8 },
+
   /** With `gesture`; the scene states the target. */
   point: { ...EASY, kind: "point", side: "right" },
 
@@ -103,6 +144,10 @@ export const SCENE_GESTURES = {
   neckRoll: Restless.IStretch;
   shoulderRoll: Restless.IStretch;
   watch: Face.IReadWatch;
+  flinch: Reaction.IStartle;
+  cover: Reaction.IStartle;
+  trunkGives: Omit<Reaction.ITrunk, "target">;
+  headGives: Omit<Reaction.IHead, "target">;
   point: Omit<IAutoMovieMotionHumanGesture.IPoint, "target">;
   touchFace: IAutoMovieMotionHumanGesture.ITouchFace;
 };

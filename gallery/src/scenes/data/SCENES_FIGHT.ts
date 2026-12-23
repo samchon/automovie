@@ -2,8 +2,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
@@ -15,10 +13,13 @@ import { AutoMovieMotionHumanPace, AutoMovieMotionHumanStep } from "@automovie/m
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
+import { SCENE_GESTURES } from "./SCENE_GESTURES";
+import { SceneFight } from "./SceneFight";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 
 const { act, at, counter, object, person, scene, sheathed, to }: typeof SceneBuild =
   SceneBuild;
+const { site }: typeof SceneFight = SceneFight;
 
 const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
 
@@ -27,14 +28,6 @@ const STEP: number = 0.35;
 
 /** Mac returns to his opening mark after recovering his balance. */
 const MAC_MARK: number = 0.52;
-
-/** Region site on another performer, as a live frame target. */
-function site(
-  entity: string,
-  region: AutoMovieHumanoidRegion,
-): IAutoMovieMotionFrameTargetSite {
-  return { type: "site", entity, site: region };
-}
 
 /** Ringeck / Liechtenauer blade guard placements in arm-length shares. */
 const BLADE_GUARDS: Readonly<
@@ -216,22 +209,6 @@ function partnerParry(
     line: { against: { performer, action }, share: 5 / 6 },
     approach: 0.3,
     hold,
-  };
-}
-
-/** Protective cover fist goal in front of the face during a startle. */
-function flinchCover(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal {
-  return {
-    effector: { type: "hand", side, surface: "palm" },
-    target: {
-      type: "proportional",
-      of: { type: "site", site: "face" },
-      x: { shares: { hand: side === "left" ? 0.5 : -0.5 } },
-      y: { shares: { forearmRadius: 1, hand: 0.5 } },
-      facing: { z: { x: 0, y: 0, z: -1 }, y: { x: 0, y: 1, z: 0 } },
-    },
-    align: "contact",
-    track: "live",
   };
 }
 
@@ -526,11 +503,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           "grabbed",
           {
             target: at("joe", "palmLeft"),
-            rise: 0.12,
-            hold: 0.15,
-            recover: 0.45,
-            lean: 11.25,
-            shift: 0.05,
+            ...SCENE_GESTURES.trunkGives,
           },
           { sync: { of: "grab" } },
         ),
@@ -544,11 +517,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
           "slapped",
           {
             target: at("joe", "palmRight"),
-            rise: 0.12,
-            hold: 0.15,
-            recover: 0.45,
-            yaw: 45,
-            roll: 8,
+            ...SCENE_GESTURES.headGives,
           },
           { sync: { of: "slap" } },
         ),
@@ -566,15 +535,7 @@ export const SCENES_FIGHT: readonly IScene[] = [
         act("dodge", { side: "right", length: 0.14, leadSeconds: 0.25, followSeconds: 0.25 }),
       ]),
       person("ned", "f1", 2, 1, 270, [
-        act("startle", {
-          rise: 0.2,
-          recover: 0.4,
-          lean: 11.25,
-          duck: 15,
-          shift: 0.03,
-          left: flinchCover("left"),
-          right: flinchCover("right"),
-        }),
+        act("startle", SCENE_GESTURES.cover),
         act("diveForCover", { kneel: 1.2, stage: 1.2, hold: 1, from: "standing" }),
       ]),
     ],

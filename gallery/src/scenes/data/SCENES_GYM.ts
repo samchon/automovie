@@ -1,24 +1,14 @@
-import { AutoMovieMotionHumanBend } from "@automovie/motions";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetProportional,
-  IAutoMovieMotionHumanPose,
-  IAutoMovieMotionHumanPunch,
-  IAutoMovieMotionHumanReach,
-} from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanGuard,
-  AutoMovieMotionHumanMat,
-  AutoMovieMotionHumanStrike,
-} from "@automovie/motions";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanPose } from "@automovie/interface";
+import type { AutoMovieMotionHumanMat } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
 import { MAT_SHAPES } from "./MAT_SHAPES";
 import { SceneBuild } from "./SceneBuild";
 import { SceneExercise } from "./SceneExercise";
+import { SceneFight } from "./SceneFight";
 
 const { act, object, person, scene }: typeof SceneBuild = SceneBuild;
+const { BOXING, ORTHODOX, hit }: typeof SceneFight = SceneFight;
 
 function overheadSideStretch(side: AutoMovieHumanSide, hold: number): SceneBuild.Action {
   return act("stretch", {
@@ -104,209 +94,6 @@ const MAT_EXIT: AutoMovieMotionHumanMat.IExit = {
   crouch: 0.4,
   stand: 0.5,
 };
-
-const HEAD: IAutoMovieMotionFrameTarget = { type: "link", link: "head" };
-
-function boxingGlove(
-  side: AutoMovieHumanSide,
-  leads: boolean,
-): AutoMovieMotionHumanGuard.IGlove {
-  const ear: IAutoMovieMotionFrameTarget = {
-    type: "site",
-    site: side === "left" ? "earLeft" : "earRight",
-  };
-  const jaw: IAutoMovieMotionFrameTarget = {
-    type: "site",
-    site: side === "left" ? "jawLeft" : "jawRight",
-  };
-  const shoulder: IAutoMovieMotionFrameTarget = {
-    type: "link",
-    link: `${side}UpperArm`,
-  };
-  const outward: 1 | -1 = side === "left" ? 1 : -1;
-  return {
-    fist: {
-      type: "proportional",
-      of: HEAD,
-      axes: "heading",
-      x: {
-        from: ear,
-        shares: { forearmRadius: (leads ? -0.5 : 0.5) * outward },
-      },
-      y: { from: { type: "between", a: ear, b: jaw } },
-      z: { from: jaw, shares: { forearmRadius: 1.5, forearm: 0.25 } },
-    },
-    elbow: {
-      type: "proportional",
-      of: HEAD,
-      axes: "heading",
-      x: { from: shoulder },
-      y: { from: shoulder, shares: { upperArm: -0.8 } },
-      z: { from: shoulder, shares: { upperArm: 0.5 } },
-    },
-  };
-}
-
-const BOXING_GLOVES: Readonly<
-  Record<
-    AutoMovieHumanSide,
-    { lead: AutoMovieMotionHumanGuard.IGlove; rear: AutoMovieMotionHumanGuard.IGlove }
-  >
-> = {
-  left: {
-    lead: boxingGlove("left", true),
-    rear: boxingGlove("right", false),
-  },
-  right: {
-    lead: boxingGlove("right", true),
-    rear: boxingGlove("left", false),
-  },
-};
-
-function guardFoot(
-  lead: AutoMovieHumanSide,
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionFrameTarget {
-  const leads: boolean = side === lead;
-  const toe: number = leads ? 15 : 45;
-  return {
-    type: "proportional",
-    of: { type: "root" },
-    axes: "stance",
-    x: { shares: { hipHalfWidth: side === "left" ? 1 : -1 } },
-    z: { shares: { shoulderHalfWidth: leads ? 0.9 : -0.9 } },
-    yaw: lead === "left" ? -toe : toe,
-  };
-}
-
-const GUARD_TARGETS: Readonly<
-  Record<AutoMovieHumanSide, AutoMovieMotionHumanGuard.IStance>
-> = {
-  left: {
-    lead: guardFoot("left", "left"),
-    rear: guardFoot("left", "right"),
-    turn: -30,
-  },
-  right: {
-    lead: guardFoot("right", "right"),
-    rear: guardFoot("right", "left"),
-    turn: 30,
-  },
-};
-
-function boxingGuard(hold: number): SceneBuild.Action {
-  return act("strikeGuard", {
-    lead: "left",
-    targets: GUARD_TARGETS,
-    gloves: BOXING_GLOVES,
-    depth: { type: "knee", degrees: 15 },
-    tuck: 10,
-    rearSeconds: 0.3,
-    leadSeconds: 0.3,
-    hold,
-  });
-}
-
-function placeByHip(
-  side: AutoMovieHumanSide,
-  ahead: IAutoMovieMotionFrameTargetProportional.IDistance["shares"],
-  up?: IAutoMovieMotionFrameTargetProportional.IDistance["shares"],
-): IAutoMovieMotionFrameTarget {
-  const joint: IAutoMovieMotionFrameTarget = {
-    type: "link",
-    link: `${side}UpperLeg`,
-  };
-  return {
-    type: "proportional",
-    of: {
-      type: "proportional",
-      of: { type: "root" },
-      axes: "heading",
-      x: { from: joint },
-      y: { from: joint },
-      z: { from: joint },
-    },
-    ...(up === undefined ? {} : { y: { shares: up } }),
-    z: { shares: ahead },
-  };
-}
-
-function punchBlow(
-  technique: IAutoMovieMotionHumanPunch.Technique,
-  hand: "lead" | "rear",
-  entity: string,
-  site: string,
-): AutoMovieMotionHumanStrike.IHandBlow {
-  const bend: IAutoMovieMotionHumanReach.IElbow =
-    technique === "hook"
-      ? { type: "forearmLevel" }
-      : technique === "uppercut"
-        ? AutoMovieMotionHumanBend.arm(hand === "lead" ? "left" : "right", "hips", 0, 0)
-        : { type: "strain" };
-  const through =
-    technique === "hook"
-      ? { x: hand === "lead" ? -1 : 1, y: -0.25, z: 0 }
-      : technique === "uppercut"
-        ? { x: 0, y: -0.4, z: 0.9 }
-        : { x: 0, y: -1, z: 0 };
-  return {
-    target: { type: "site", entity, site },
-    outcome: { type: "stop" },
-    lead: "left",
-    gloves: BOXING_GLOVES,
-    bend,
-    speed: 5.5,
-    through,
-    windup: { bend },
-    preparation: 0.06,
-    delivery: 0.25,
-    followSeconds: 0.04,
-    recovery: 0.35,
-    follow: 0.04,
-    body: { type: "entered", props: {} },
-    tracking: "corrected",
-    recourse: ["step"],
-    telegraph: technique === "straight" && hand === "lead" ? 0.4 : 0.6,
-  };
-}
-
-function kickBlow(
-  technique: "round" | "push",
-  leg: "lead" | "rear",
-  entity: string,
-  site: string,
-): AutoMovieMotionHumanStrike.IBlow {
-  const round: boolean = technique === "round";
-  const side: AutoMovieHumanSide = leg === "lead" ? "left" : "right";
-  const knee: IAutoMovieMotionFrameTarget = placeByHip(side, { thigh: 1 });
-  return {
-    target: { type: "site", entity, site },
-    outcome: { type: "stop" },
-    lead: "left",
-    speed: round ? 10 : 8,
-    through: { x: 0, y: -1, z: 0 },
-    ...(round
-      ? {}
-      : {
-          impact: 0.8,
-          bend: {
-            type: "pole",
-            target: placeByHip(side, { thigh: 1 }, { thigh: 1 }),
-          },
-        }),
-    windup: {
-      target: placeByHip(side, { thigh: 1 }, { shank: round ? -0.7 : -1 }),
-      bend: { type: "pole", target: knee },
-    },
-    preparation: round ? 0.22 : 0.2,
-    delivery: round ? 0.11 : 0.13,
-    followSeconds: 0.05,
-    recovery: 0.65,
-    follow: 0.05,
-    body: { type: "entered", props: {} },
-    telegraph: round ? 1 : 0.8,
-  };
-}
 
 /** The gym scenes composed from the workout rows and the gym archetypes of #3392. */
 export const SCENES_GYM: readonly IScene[] = [
@@ -621,11 +408,11 @@ export const SCENES_GYM: readonly IScene[] = [
     "boxing",
     [
       person("coa", "m2", 0, 1.0, 180, [
-        act("jab", punchBlow("straight", "lead", "m2", "face")),
-        act("cross", punchBlow("straight", "rear", "m2", "face")),
-        boxingGuard(1),
-        act("kick", { technique: "push", leg: "lead", ...kickBlow("push", "lead", "m2", "abdomen") }),
-        boxingGuard(0.6),
+        act("jab", { ...BOXING, ...hit("m2", "face") }),
+        act("cross", { ...BOXING, ...hit("m2", "face") }),
+        act("fightingGuard", { ...BOXING, hold: 1 }),
+        act("kick", { technique: "push", leg: "lead", ...ORTHODOX, ...hit("m2", "abdomen") }),
+        act("fightingGuard", { ...BOXING, hold: 0.6 }),
         SceneExercise.jumpingJacks(4),
         SceneExercise.legs("highKnees", 4, 0.6),
       ]),
@@ -640,11 +427,11 @@ export const SCENES_GYM: readonly IScene[] = [
             1 - radius * Math.cos((angle * Math.PI) / 180),
             yaw,
             [
-              act("jab", punchBlow("straight", "lead", "coa", "face")),
-              act("cross", punchBlow("straight", "rear", "coa", "face")),
-              act("leadHook", punchBlow("hook", "lead", "coa", "jawRight")),
-              act("rearUppercut", punchBlow("uppercut", "rear", "coa", "chin")),
-              act("roundKick", kickBlow("round", "rear", "coa", "ribsLeft")),
+              act("jab", { ...BOXING, ...hit("coa", "face") }),
+              act("cross", { ...BOXING, ...hit("coa", "face") }),
+              act("leadHook", { ...BOXING, ...hit("coa", "jawRight") }),
+              act("rearUppercut", { ...BOXING, ...hit("coa", "chin") }),
+              act("roundKick", { ...ORTHODOX, ...hit("coa", "ribsLeft") }),
               SceneExercise.jumpingJacks(4),
               SceneExercise.legs("highKnees", 4, 0.6),
             ],

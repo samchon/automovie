@@ -203,22 +203,6 @@ const FAN_TO: IAutoMovieMotionFrameTarget = {
   z: { metres: 0.14 },
 };
 
-const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
-  rise: 0.2,
-  recover: 0.4,
-  lean: 15,
-  shift: 0.08,
-  duck: 12,
-  left: {
-    effector: { type: "hand", side: "left", surface: "fist" },
-    target: { type: "site", site: "cheekLeft" },
-  },
-  right: {
-    effector: { type: "hand", side: "right", surface: "fist" },
-    target: { type: "site", site: "cheekRight" },
-  },
-};
-
 const ONE_KNEE = {
   kind: "one",
   knee: "right",
@@ -999,7 +983,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("walk", { to: to(-1.5, 1.5) }),
         // The others finish checking the phone and watch before reacting.
         act("stand", { hold: 3.5 }),
-        act("flinch", { ...FLINCH_POSE, intensity: 1 }, { anchor: "fr-bang" }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 1 }, { anchor: "fr-bang" }),
         act("crouch", {
           depth: { type: "knee", degrees: 145 },
           pitch: 25,
@@ -1030,7 +1014,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         act("stand", { hold: 0.6 }),
         act(
           "flinch",
-          { ...FLINCH_POSE, intensity: 0.4 },
+          { ...SCENE_GESTURES.flinch, intensity: 0.4 },
           { sync: { of: "fr-bang", event: "start", offset: 0.1 } },
         ),
         act("braceForImpact", BRACE_IMPACT),

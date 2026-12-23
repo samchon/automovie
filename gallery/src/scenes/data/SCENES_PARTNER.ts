@@ -14,7 +14,6 @@ import {
   AutoMovieMotionHumanMeeting,
   AutoMovieMotionHumanPace,
   AutoMovieMotionHumanReach,
-  type AutoMovieMotionHumanReaction,
   type AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
 
@@ -104,22 +103,6 @@ const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   facing: {
     y: { x: 0, y: 0, z: -1 },
     z: { x: 0, y: 1, z: 0 },
-  },
-};
-
-const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
-  rise: 0.2,
-  recover: 0.4,
-  lean: 15,
-  shift: 0.08,
-  duck: 12,
-  left: {
-    effector: { type: "hand", side: "left", surface: "fist" },
-    target: { type: "site", site: "cheekLeft" },
-  },
-  right: {
-    effector: { type: "hand", side: "right", surface: "fist" },
-    target: { type: "site", site: "cheekRight" },
   },
 };
 
@@ -762,7 +745,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           "gesture",
           { ...SCENE_GESTURES.touchFace, region: "forehead" },
         ),
-        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 0.4 }),
         act(
           "borne",
           {
@@ -1000,7 +983,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         ),
       ]),
       person("hur", "f1", 0, 1.6, 180, [
-        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 0.4 }),
         act("touch", {
           approach: 0.35,
           hold: 1,
@@ -1017,7 +1000,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         // fastest rescuer the takes cast reaches her: `borne` starts on the
         // rescuer's clock, and a hold cannot be cut into it.
         act("wave", { ...SCENE_GESTURES.wave, repeat: { ...SCENE_GESTURES.wave.repeat, count: 3 } }),
-        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 0.4 }),
         act("touch", {
           approach: 0.35,
           hold: 0.3,

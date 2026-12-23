@@ -10,7 +10,6 @@ import {
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPace as Pace,
   AutoMovieMotionHumanReach,
-  type AutoMovieMotionHumanReaction,
 } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
@@ -94,22 +93,6 @@ const PHONE_FRAME: IAutoMovieMotionFrameTarget = {
   facing: {
     y: { x: 0, y: 0, z: -1 },
     z: { x: 0, y: 1, z: 0 },
-  },
-};
-
-const FLINCH_POSE: AutoMovieMotionHumanReaction.IStartle = {
-  rise: 0.2,
-  recover: 0.4,
-  lean: 15,
-  shift: 0.08,
-  duck: 12,
-  left: {
-    effector: { type: "hand", side: "left", surface: "fist" },
-    target: { type: "site", site: "cheekLeft" },
-  },
-  right: {
-    effector: { type: "hand", side: "right", surface: "fist" },
-    target: { type: "site", site: "cheekRight" },
   },
 };
 
@@ -227,11 +210,11 @@ export const SCENES_STREET: readonly IScene[] = [
       ]),
       person("d", "f2", 4, 1, 270, [
         act("walk", { to: to(1.5, 1), ...LIMP }),
-        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 0.4 }),
         act("rest", { left: "hip", right: "hip", hold: 1.5, approach: 0.35 }),
         act("walk", { to: to(-2, 1), ...LIMP }),
         act("kneelBriefly", ONE_KNEE),
-        act("flinch", { ...FLINCH_POSE, intensity: 0.4 }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 0.4 }),
       ]),
       person("e", "m1", -4, 2, 90, [
         act("swagger", { to: to(-0.5, 2), ...SWAGGER }),
@@ -403,7 +386,7 @@ export const SCENES_STREET: readonly IScene[] = [
         ),
         // Seven metres straight away from the officer, who stands behind him.
         act("run", { to: to(0, 7.5), pace: Pace.RUN }, { anchor: "bolt" }),
-        act("flinch", { ...FLINCH_POSE, intensity: 1 }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 1 }),
         act("cheer", { ...SCENE_GESTURES.cheer, hold: 1 }),
         act("kneel", {
           kind: "both",
@@ -452,7 +435,7 @@ export const SCENES_STREET: readonly IScene[] = [
           hold: 0.6,
           fall: 0.35,
         }),
-        act("flinch", { ...FLINCH_POSE, intensity: 1 }, { sync: { of: "bolt" } }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 1 }, { sync: { of: "bolt" } }),
         // Heads him off just beyond where his flight ends, facing him.
         act("run", { to: to(0.2, 8.7), pace: Pace.RUN, face: 180 }),
         act("stopPalm", { ...SCENE_GESTURES.stopPalm, hold: 2 }),
@@ -464,7 +447,7 @@ export const SCENES_STREET: readonly IScene[] = [
       ]),
       person("tag", "f2", -2.5, -6, 0, [
         act("stroll", { to: to(-2.5, -3.5), ...STROLL }),
-        act("flinch", { ...FLINCH_POSE, intensity: 1 }, { sync: { of: "bolt" } }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 1 }, { sync: { of: "bolt" } }),
         act("hurry", { to: to(-1.5, 3), ...HURRY }),
         act("handToFace", {
           approach: 0.45,
@@ -479,7 +462,7 @@ export const SCENES_STREET: readonly IScene[] = [
       ]),
       person("vip", "f1", -3, 1.6, 90, [
         act("stroll", { to: to(-1, 1.6), ...STROLL }),
-        act("flinch", { ...FLINCH_POSE, intensity: 1 }, { sync: { of: "bolt" } }),
+        act("flinch", { ...SCENE_GESTURES.flinch, intensity: 1 }, { sync: { of: "bolt" } }),
         act("touch", {
           approach: 0.35,
           hold: 0.8,

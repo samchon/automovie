@@ -1,43 +1,30 @@
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetProportional,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanDefend,
-  IAutoMovieMotionHumanEffector,
-  IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionHumanSword,
   IAutoMovieMotionHumanSwordGuard,
-  IAutoMovieMotionPerformance,
-  IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanBend, AutoMovieMotionHumanGuard, AutoMovieMotionHumanStrike } from "@automovie/motions";
 
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 import type { SceneBuildTypes } from "./SceneBuildTypes";
 import { SCENE_GESTURES } from "./SCENE_GESTURES";
+import { SceneFight } from "./SceneFight";
 
 const { act, at, mutual, person, scene, sheathed }: typeof SceneBuild =
   SceneBuild;
+const { BOXING, MISS, ORTHODOX, against, answer, hit, site }: typeof SceneFight = SceneFight;
 
 const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 /** A fencing step's length, metres: within what an advance and a retreat accept for every site body (the smallest takes up to 0.366). */
 const STEP: number = 0.35;
 
-// Both kickboxers sidestep along the same side of the ring. Keep the
-// distance independent of their individual stance widths and foot leads.
-const RING_STEP: number = 0.12;
+/** How far a kickboxer shuffles in one step, half shoulder widths: about half of a full step of the stance. */
+const RING_STEP: number = 0.6;
 
 /**
  * The longest a boxer covers up while the other's counters come in, seconds:
@@ -48,628 +35,6 @@ const COVER_BOUND: number = 6;
 
 /** Seconds a ducking fighter stays at the bottom of the crouch, centred on the passing swing. */
 const DUCK_SECONDS: number = 0.2;
-
-const HEAD: IAutoMovieMotionFrameTarget = { type: "link", link: "head" };
-
-/** Region site on another performer, as a live frame target. */
-function site(
-  entity: string,
-  region: AutoMovieHumanoidRegion,
-): IAutoMovieMotionFrameTargetSite {
-  return { type: "site", entity, site: region };
-}
-
-/** Region site on the acting performer. */
-function own(region: AutoMovieHumanoidRegion): IAutoMovieMotionFrameTarget {
-  return { type: "site", site: region };
-}
-
-/** Place relative to one hip joint in the performer's heading frame. */
-function placeByHip(
-  side: AutoMovieHumanSide,
-  ahead: IAutoMovieMotionFrameTargetProportional.IDistance["shares"],
-  up?: IAutoMovieMotionFrameTargetProportional.IDistance["shares"],
-  yaw?: number,
-): IAutoMovieMotionFrameTarget {
-  const joint: IAutoMovieMotionFrameTarget = {
-    type: "link",
-    link: `${side}UpperLeg`,
-  };
-  return {
-    type: "proportional",
-    of: {
-      type: "proportional",
-      of: { type: "root" },
-      axes: "heading",
-      x: { from: joint },
-      y: { from: joint },
-      z: { from: joint },
-      ...(yaw === undefined ? {} : { yaw }),
-    },
-    ...(up === undefined ? {} : { y: { shares: up } }),
-    z: { shares: ahead },
-  };
-}
-
-/** One glove's guard placement and elbow pole relative to the head. */
-function glove(
-  side: AutoMovieHumanSide,
-  leads: boolean,
-  style: IAutoMovieMotionHumanGuard.Style,
-): { fist: IAutoMovieMotionFrameTarget; elbow: IAutoMovieMotionFrameTarget } {
-  const shoulder: IAutoMovieMotionFrameTarget = {
-    type: "link",
-    link: `${side}UpperArm`,
-  };
-  const ear: IAutoMovieMotionFrameTarget = {
-    type: "site",
-    site: side === "left" ? "earLeft" : "earRight",
-  };
-  const jaw: IAutoMovieMotionFrameTarget = {
-    type: "site",
-    site: side === "left" ? "jawLeft" : "jawRight",
-  };
-  const outward: 1 | -1 = side === "left" ? 1 : -1;
-  return {
-    fist:
-      style === "boxing"
-        ? {
-            type: "proportional",
-            of: HEAD,
-            axes: "heading",
-            x: {
-              from: ear,
-              shares: { forearmRadius: (leads ? -0.5 : 0.5) * outward },
-            },
-            y: { from: { type: "between", a: ear, b: jaw } },
-            z: { from: jaw, shares: { forearmRadius: 1.5, forearm: 0.25 } },
-          }
-        : {
-            type: "proportional",
-            of: HEAD,
-            axes: "heading",
-            x: leads
-              ? { from: shoulder }
-              : { from: ear, shares: { forearmRadius: outward } },
-            y: { from: ear },
-            z: { from: jaw, shares: { forearmRadius: 2, forearm: 0.25 } },
-          },
-    elbow: {
-      type: "proportional",
-      of: HEAD,
-      axes: "heading",
-      x: { from: shoulder },
-      y: { from: shoulder, shares: { upperArm: -0.8 } },
-      z: { from: shoulder, shares: { upperArm: 0.5 } },
-    },
-  };
-}
-
-const GLOVES: Readonly<
-  Record<
-    IAutoMovieMotionHumanGuard.Style,
-    SceneBuildTypes.ActionParams<"strikeGuard">["gloves"]
-  >
-> = {
-  kickboxing: {
-    left: {
-      lead: glove("left", true, "kickboxing"),
-      rear: glove("right", false, "kickboxing"),
-    },
-    right: {
-      lead: glove("right", true, "kickboxing"),
-      rear: glove("left", false, "kickboxing"),
-    },
-  },
-  boxing: {
-    left: {
-      lead: glove("left", true, "boxing"),
-      rear: glove("right", false, "boxing"),
-    },
-    right: {
-      lead: glove("right", true, "boxing"),
-      rear: glove("left", false, "boxing"),
-    },
-  },
-};
-
-/** Stance foot placement (IBA 1.15 shoulder widths, 15/45 deg toes). */
-function stanceFoot(
-  lead: AutoMovieHumanSide,
-  side: AutoMovieHumanSide,
-  facing?: IAutoMovieMotionFrameTarget,
-): IAutoMovieMotionFrameTarget {
-  const leads: boolean = side === lead;
-  const toe: number = leads ? 15 : 45;
-  return {
-    type: "proportional",
-    of: { type: "root" },
-    axes: "stance",
-    ...(facing === undefined ? {} : { toward: facing }),
-    x: { shares: { hipHalfWidth: side === "left" ? 1 : -1 } },
-    z: { shares: { shoulderHalfWidth: leads ? 1.15 : -1.15 } },
-    yaw: lead === "left" ? -toe : toe,
-  };
-}
-
-/** Set and hold a fighting guard for `duration` seconds. */
-function strikeGuardParams(
-  duration: number,
-  style: IAutoMovieMotionHumanGuard.Style = "kickboxing",
-  facing?: IAutoMovieMotionFrameTarget,
-): SceneBuildTypes.ActionParams<"strikeGuard"> {
-  const rearSeconds: number = duration <= 0.65 ? 0.25 : 0.3;
-  const leadSeconds: number = duration <= 0.65 ? 0.25 : 0.3;
-  const hold: number = Math.max(0.1, duration - rearSeconds - leadSeconds);
-  return {
-    targets: {
-      left: {
-        lead: stanceFoot("left", "left", facing),
-        rear: stanceFoot("left", "right", facing),
-        turn: -28,
-      },
-      right: {
-        lead: stanceFoot("right", "right", facing),
-        rear: stanceFoot("right", "left", facing),
-        turn: 28,
-      },
-    },
-    depth: { type: "knee", degrees: 30 },
-    tuck: 10,
-    lift: 0.05,
-    lead: "left",
-    gloves: GLOVES[style],
-    rearSeconds,
-    leadSeconds,
-    hold,
-  };
-}
-
-/** Step one or more times in the fighting stance behind the guard. */
-function stepParams(
-  direction: "forward" | "back" | "left" | "right",
-  steps: number,
-  length: number = 0.22,
-  style: IAutoMovieMotionHumanGuard.Style = "kickboxing",
-): SceneBuildTypes.ActionParams<"step"> {
-  const first: AutoMovieHumanSide =
-    direction === "forward" || direction === "left" ? "left" : "right";
-  const second: AutoMovieHumanSide = first === "left" ? "right" : "left";
-  const axis: "x" | "z" =
-    direction === "left" || direction === "right" ? "x" : "z";
-  const sign: 1 | -1 =
-    direction === "forward" || direction === "left" ? 1 : -1;
-  const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
-  const footfalls: IAutoMovieMotionHumanBase.IFootfall<string>[] = [];
-  for (let i: number = 0; i < steps; i++) {
-    const dist: number = sign * length * (i + 1);
-    // A phase name marks its opening: each foot leaves there and lands as the
-    // next phase opens.
-    const lead: string = `lead${i + 1}`;
-    const follow: string = `follow${i + 1}`;
-    const land: string = i + 1 === steps ? "set" : `lead${i + 2}`;
-    phases.push(
-      { name: lead, length: 0.2, fixed: true, event: false },
-      { name: follow, length: 0.2, fixed: true, event: false },
-    );
-    footfalls.push(
-      {
-        side: first,
-        leave: lead,
-        time: follow,
-        point: "sole",
-        target: {
-          type: "proportional",
-          of: {
-            type: "site",
-            site: first === "left" ? "soleLeft" : "soleRight",
-          },
-          axes: "stance",
-          [axis]: { metres: dist },
-        },
-      },
-      {
-        side: second,
-        leave: follow,
-        time: land,
-        point: "sole",
-        target: {
-          type: "proportional",
-          of: {
-            type: "site",
-            site: second === "left" ? "soleLeft" : "soleRight",
-          },
-          axes: "stance",
-          [axis]: { metres: dist },
-        },
-      },
-    );
-  }
-  return {
-    timing: { phases, names: { end: "set" } },
-    feet: { steps: footfalls, lift: 0.05 },
-    lead: "left",
-    gloves: GLOVES[style],
-  };
-}
-
-/** Protective cover fist goal in front of the face during a flinch. */
-function flinchCover(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal {
-  return {
-    effector: { type: "hand", side, surface: "palm" },
-    target: {
-      type: "proportional",
-      of: { type: "site", site: "face" },
-      x: { shares: { hand: side === "left" ? 0.5 : -0.5 } },
-      y: { shares: { forearmRadius: 1, hand: 0.5 } },
-      facing: { z: { x: 0, y: 0, z: -1 }, y: { x: 0, y: 1, z: 0 } },
-    },
-    align: "contact",
-    track: "live",
-  };
-}
-
-/** Flinch response with explicit protective posture and optional intensity. */
-function flinchParams(
-  target: IAutoMovieMotionTarget,
-  intensity?: number,
-): SceneBuildTypes.ActionParams<"flinch"> {
-  return {
-    target,
-    rise: 0.2,
-    recover: 0.4,
-    lean: 11.25,
-    duck: 15,
-    shift: 0.03,
-    left: flinchCover("left"),
-    right: flinchCover("right"),
-    ...(intensity === undefined ? {} : { intensity }),
-  };
-}
-
-/** Hand blow parameters for jab, cross, hook or uppercut. */
-function handBlow(options: {
-  entity: string;
-  region: AutoMovieHumanoidRegion;
-  kind: "straight" | "leadHook" | "rearHook" | "uppercut";
-  style: IAutoMovieMotionHumanGuard.Style;
-  feint?: number;
-  miss?: true;
-  leadTelegraph?: true;
-  /** The leading side; an orthodox left when absent. */
-  lead?: AutoMovieHumanSide;
-}): AutoMovieMotionHumanStrike.IHandBlow {
-  const { entity, region, kind, style, feint, miss, leadTelegraph, lead = "left" } = options;
-  const bend: IAutoMovieMotionHumanReach.IElbow =
-    kind === "leadHook" || kind === "rearHook"
-      ? { type: "forearmLevel" }
-      : kind === "uppercut"
-        ? AutoMovieMotionHumanBend.arm("left", "hips", 0, 0)
-        : { type: "strain" };
-  const through =
-    kind === "leadHook"
-      ? { x: -1, y: -0.25, z: 0 }
-      : kind === "rearHook"
-        ? { x: 1, y: -0.25, z: 0 }
-        : kind === "uppercut"
-          ? { x: 0, y: -0.4, z: 0.9 }
-          : { x: 0, y: -1, z: 0 };
-  const outcome =
-    feint !== undefined
-      ? ({ type: "feint", share: feint } as const)
-      : miss
-        ? ({ type: "miss", clearance: 0.12 } as const)
-        : ({ type: "stop" } as const);
-  return {
-    target: site(entity, region),
-    outcome,
-    speed: 6,
-    through,
-    windup: { bend },
-    bend,
-    gloves: GLOVES[style],
-    preparation: 0.06,
-    delivery: 0.25,
-    followSeconds: feint === undefined ? 0.04 : 0,
-    follow: feint === undefined ? 0.04 : 0,
-    recovery: 0.35,
-    body: { type: "entered", props: {} },
-    tracking: "corrected",
-    ...(feint === undefined && !miss ? { recourse: ["step"] } : {}),
-    lead,
-    telegraph: leadTelegraph ? 0.4 : 0.6,
-  };
-}
-
-/** Round, switch or teep kick parameters keeping gloves up over planted support. */
-function kickBlow(options: {
-  entity: string;
-  region: AutoMovieHumanoidRegion;
-  kind: "round" | "switch" | "teep";
-}): AutoMovieMotionHumanStrike.IBlow {
-  const { entity, region, kind } = options;
-  const round: boolean = kind !== "teep";
-  const side: AutoMovieHumanSide = kind === "switch" ? "left" : "right";
-  const knee: IAutoMovieMotionFrameTarget = placeByHip(side, { thigh: 1 });
-  return {
-    target: site(entity, region),
-    outcome: { type: "stop" },
-    speed: round ? 11 : 8.5,
-    through: { x: 0, y: -1, z: 0 },
-    ...(round
-      ? {}
-      : {
-          impact: 0.8,
-          bend: {
-            type: "pole",
-            target: placeByHip(side, { thigh: 1 }, { thigh: 1 }),
-          },
-        }),
-    windup: {
-      target: placeByHip(side, { thigh: 1 }, { shank: round ? -0.7 : -1 }),
-      bend: { type: "pole", target: knee },
-    },
-    preparation: round ? 0.22 : 0.2,
-    delivery: round ? 0.11 : 0.13,
-    followSeconds: 0.05,
-    follow: 0.05,
-    recovery: 0.65,
-    body: { type: "entered", props: {} },
-    layers: [
-      AutoMovieMotionHumanGuard.hold({
-        targets: GLOVES.kickboxing,
-        start: "start",
-        end: "end",
-      }),
-    ],
-    // Both kickboxers stand orthodox, also where a step has left them level.
-    lead: "left",
-    telegraph: round ? 1 : 0.8,
-  };
-}
-
-const CLEAR: IAutoMovieMotionFrameTargetProportional.IDistance = {
-  shares: { headRadius: 1, handBreadth: 0.5 },
-  metres: 0.05,
-};
-
-const CLEAR_AWAY: IAutoMovieMotionFrameTargetProportional.IDistance = {
-  shares: { headRadius: -1, handBreadth: -0.5 },
-  metres: -0.05,
-};
-
-function headCarry(
-  place: Pick<IAutoMovieMotionFrameTargetProportional, "x" | "y" | "z">,
-): IAutoMovieMotionHumanOperand {
-  return {
-    type: "trunkHead",
-    props: {
-      goal: {
-        effector: { type: "head", point: "crown" },
-        target: {
-          type: "proportional",
-          of: own("crown"),
-          axes: "heading",
-          ...place,
-        },
-      },
-      lean: true,
-      recourse: ["lower"],
-      start: "read",
-      time: "set",
-      holdEnd: "release",
-      end: "end",
-    },
-  };
-}
-
-function defendArm(
-  side: AutoMovieHumanSide,
-  effector: IAutoMovieMotionHumanEffector,
-  target: IAutoMovieMotionFrameTarget,
-): IAutoMovieMotionHumanOperand {
-  return {
-    type: "reachArm",
-    props: {
-      side,
-      stages: [
-        {
-          type: "goal",
-          goal: { effector, target, align: "contact", track: "live" },
-          start: "set",
-          end: "release",
-        },
-      ],
-      start: "read",
-      back: "end",
-    },
-  };
-}
-
-function offerLimb(limb: AutoMovieHumanLimb): IAutoMovieMotionHumanOperand {
-  return {
-    type: "offerLimb",
-    props: { limb, start: "read", end: "release" },
-  };
-}
-
-function incomingArm(
-  incoming: IAutoMovieMotionHumanSideRule,
-  place: (
-    side: AutoMovieHumanSide,
-  ) => readonly [IAutoMovieMotionHumanEffector, IAutoMovieMotionFrameTarget],
-): readonly [IAutoMovieMotionHumanOperand, ...IAutoMovieMotionHumanOperand[]] {
-  return [
-    {
-      type: "sided",
-      by: incoming,
-      left: defendArm("left", ...place("left")),
-      right: defendArm("right", ...place("right")),
-    },
-    {
-      type: "sided",
-      by: incoming,
-      left: offerLimb("leftArm"),
-      right: offerLimb("rightArm"),
-    },
-  ];
-}
-
-/** Build a striking defence against a placed strike on its reaction clock. */
-function defendParams(
-  kind: IAutoMovieMotionHumanDefend.Kind,
-  performer: string,
-  action: string,
-  region: AutoMovieHumanoidRegion,
-  movement: number = 0.22,
-): SceneBuildTypes.ActionParams<"defend"> {
-  const against: IAutoMovieMotionPerformance.IActionKey = { performer, action };
-  const incoming: IAutoMovieMotionHumanSideRule = { type: "incoming", against };
-  const response: readonly [
-    IAutoMovieMotionHumanOperand,
-    ...IAutoMovieMotionHumanOperand[],
-  ] =
-    kind === "slip"
-      ? [
-          {
-            type: "sided",
-            by: incoming,
-            left: headCarry({ x: CLEAR }),
-            right: headCarry({ x: CLEAR_AWAY }),
-          },
-        ]
-      : kind === "sway"
-        ? [headCarry({ z: CLEAR_AWAY })]
-        : kind === "roll"
-          ? [headCarry({ y: { shares: { headRadius: -2 } } })]
-          : kind === "parry"
-            ? incomingArm(incoming, (side) => [
-                { type: "hand", side, surface: "palm" },
-                {
-                  type: "proportional",
-                  of: own(region),
-                  y: { shares: { forearm: 1 } },
-                },
-              ])
-            : kind === "elbowBlock"
-              ? incomingArm(incoming, (side) => [
-                  { type: "elbow", side },
-                  own(side === "left" ? "ribsLeft" : "ribsRight"),
-                ])
-              : kind === "highBlock"
-                ? incomingArm(incoming, (side) => [
-                    { type: "forearm", side, at: 0.5 },
-                    own(side === "left" ? "templeLeft" : "templeRight"),
-                  ])
-                : kind === "check"
-                  ? [
-                      {
-                        type: "sided",
-                        by: incoming,
-                        left: {
-                          type: "reachLeg",
-                          props: {
-                            side: "left",
-                            stages: [
-                              {
-                                type: "goal",
-                                goal: {
-                                  effector: { type: "knee", side: "left" },
-                                  target: placeByHip("left", { thigh: 1 }, undefined, 24),
-                                  track: "live",
-                                },
-                                start: "set",
-                                end: "release",
-                              },
-                            ],
-                            knee: {
-                              type: "pole",
-                              target: placeByHip("left", { thigh: 1 }, { thigh: 1 }, 24),
-                            },
-                            fold: 90,
-                            start: "read",
-                            back: "end",
-                          },
-                        },
-                        right: {
-                          type: "reachLeg",
-                          props: {
-                            side: "right",
-                            stages: [
-                              {
-                                type: "goal",
-                                goal: {
-                                  effector: { type: "knee", side: "right" },
-                                  target: placeByHip("right", { thigh: 1 }, undefined, -24),
-                                  track: "live",
-                                },
-                                start: "set",
-                                end: "release",
-                              },
-                            ],
-                            knee: {
-                              type: "pole",
-                              target: placeByHip("right", { thigh: 1 }, { thigh: 1 }, -24),
-                            },
-                            fold: 90,
-                            start: "read",
-                            back: "end",
-                          },
-                        },
-                      },
-                      {
-                        type: "sided",
-                        by: incoming,
-                        left: offerLimb("leftLeg"),
-                        right: offerLimb("rightLeg"),
-                      },
-                    ]
-                  : [
-                      defendArm(
-                        "left",
-                        { type: "hand", side: "left", surface: "handBack" },
-                        own("cheekLeft"),
-                      ),
-                      offerLimb("leftArm"),
-                      defendArm(
-                        "right",
-                        { type: "hand", side: "right", surface: "handBack" },
-                        own("cheekRight"),
-                      ),
-                      offerLimb("rightArm"),
-                    ];
-  return {
-    kind,
-    against,
-    movement,
-    hold: 0.15,
-    recovery: 0.35,
-    response,
-  };
-}
-
-/**
- * A defence that follows the defender's own defence or strike, opened as its
- * strike is launched so the combination is met in time rather than late.
- *
- * @param kind The defence.
- * @param performer The attacker's subject id.
- * @param against The strike's anchor.
- * @param region The struck defender region.
- * @returns The defence.
- */
-function answer(
-  kind: SceneBuildTypes.ActionParams<"defend">["kind"],
-  performer: string,
-  against: string,
-  region: AutoMovieHumanoidRegion,
-): SceneBuild.Action {
-  return act(
-    "defend",
-    defendParams(kind, performer, against, region),
-    { sync: { of: against, event: "launch" } },
-  );
-}
 
 /** Ringeck / Liechtenauer blade guard placements in arm-length shares. */
 const BLADE_GUARDS: Readonly<
@@ -940,122 +305,46 @@ export const SCENES_BOUTS: readonly IScene[] = [
         0,
         0,
         [
-          act("strikeGuard", strikeGuardParams(0.6, "kickboxing", site("blu", "face"))),
-          act("step", stepParams("right", 2, RING_STEP)),
+          act("fightingGuard", { ...ORTHODOX, facing: site("blu", "face"), hold: 0.1 }),
+          act("fightingStep", { ...ORTHODOX, direction: "right", steps: 2, length: RING_STEP }),
           act(
             "flinch",
-            flinchParams(at("blu", "handBackLeft"), 0.3),
+            { ...SCENE_GESTURES.cover, target: at("blu", "handBackLeft"), intensity: 0.3 },
             { anchor: "kr-lean" },
           ),
-          act("step", stepParams("forward", 3, RING_STEP)),
-          act(
-            "jab",
-            handBlow({
-              entity: "blu",
-              region: "face",
-              kind: "straight",
-              style: "kickboxing",
-              feint: 0.4,
-              leadTelegraph: true,
-            }),
-            { anchor: "kr-feint" },
-          ),
-          act(
-            "jab",
-            handBlow({
-              entity: "blu",
-              region: "face",
-              kind: "straight",
-              style: "kickboxing",
-              leadTelegraph: true,
-            }),
-            { anchor: "kr-jab" },
-          ),
-          act(
-            "cross",
-            handBlow({
-              entity: "blu",
-              region: "chin",
-              kind: "straight",
-              style: "kickboxing",
-            }),
-            { anchor: "kr-cross" },
-          ),
-          act(
-            "leadHook",
-            handBlow({
-              entity: "blu",
-              region: "jawRight",
-              kind: "leadHook",
-              style: "kickboxing",
-            }),
-            { anchor: "kr-hook" },
-          ),
-          act(
-            "roundKick",
-            kickBlow({ entity: "blu", region: "thighOuterLeft", kind: "round" }),
-            { anchor: "kr-low" },
-          ),
+          act("fightingStep", { ...ORTHODOX, direction: "forward", steps: 3, length: RING_STEP }),
+          act("jab", { ...ORTHODOX, ...hit("blu", "face", { type: "feint", share: 0.4 }) }, { anchor: "kr-feint" }),
+          act("jab", { ...ORTHODOX, ...hit("blu", "face") }, { anchor: "kr-jab" }),
+          act("cross", { ...ORTHODOX, ...hit("blu", "chin") }, { anchor: "kr-cross" }),
+          act("leadHook", { ...ORTHODOX, ...hit("blu", "jawRight") }, { anchor: "kr-hook" }),
+          act("roundKick", { ...ORTHODOX, ...hit("blu", "thighOuterLeft") }, { anchor: "kr-low" }),
           // Kai's cross lands as this guard sets. Ren then braces until Kai's
           // kick has come back to the floor, and counters.
           act(
-            "strikeGuard",
-            strikeGuardParams(0.6, "kickboxing"),
+            "fightingGuard",
+            { ...ORTHODOX, hold: 0.1 },
             { anchor: "kr-shell" },
           ),
           act(
-            "strikeGuard",
-            strikeGuardParams(COVER_BOUND, "kickboxing"),
+            "fightingGuard",
+            { ...ORTHODOX, hold: COVER_BOUND },
             { until: { type: "anchor-event", of: "kr-switch", event: "end" } },
           ),
-          act(
-            "rearHook",
-            handBlow({
-              entity: "blu",
-              region: "jawLeft",
-              kind: "rearHook",
-              style: "kickboxing",
-            }),
-            { anchor: "kr-counter" },
-          ),
-          act("strikeGuard", strikeGuardParams(0.8, "kickboxing")),
+          act("rearHook", { ...ORTHODOX, ...hit("blu", "jawLeft") }, { anchor: "kr-counter" }),
+          act("fightingGuard", { ...ORTHODOX, hold: 0.2 }),
           act(
             "flinch",
-            flinchParams(at("blu", "soleRight"), 0.9),
+            { ...SCENE_GESTURES.cover, target: at("blu", "soleRight"), intensity: 0.9 },
             { anchor: "kr-teeped" },
           ),
           // Give Kai time to recover the teep before the next high block.
-          act("strikeGuard", strikeGuardParams(0.8, "kickboxing")),
+          act("fightingGuard", { ...ORTHODOX, hold: 0.2 }),
           // Ren closes the remaining distance after Kai's recoil. The
           // shin meets the temple before the ankle reaches full extension.
-          act("step", stepParams("forward", 2, RING_STEP)),
-          act(
-            "jab",
-            handBlow({
-              entity: "blu",
-              region: "face",
-              kind: "straight",
-              style: "kickboxing",
-              feint: 0.5,
-              leadTelegraph: true,
-            }),
-            { anchor: "kr-feint2" },
-          ),
-          act(
-            "leadHook",
-            handBlow({
-              entity: "blu",
-              region: "liver",
-              kind: "leadHook",
-              style: "kickboxing",
-            }),
-            { anchor: "kr-body" },
-          ),
-          act(
-            "roundKick",
-            kickBlow({ entity: "blu", region: "templeLeft", kind: "round" }),
-            { anchor: "kr-ko" },
-          ),
+          act("fightingStep", { ...ORTHODOX, direction: "forward", steps: 2, length: RING_STEP }),
+          act("jab", { ...ORTHODOX, ...hit("blu", "face", { type: "feint", share: 0.5 }) }, { anchor: "kr-feint2" }),
+          act("leadHook", { ...ORTHODOX, ...hit("blu", "liver") }, { anchor: "kr-body" }),
+          act("roundKick", { ...ORTHODOX, ...hit("blu", "templeLeft") }, { anchor: "kr-ko" }),
           act("cheer", SCENE_GESTURES.cheer),
         ],
         "elite",
@@ -1066,52 +355,24 @@ export const SCENES_BOUTS: readonly IScene[] = [
         0,
         // Keep the opening exchange one shuffle nearer than the long
         // approach so Kai can recover the moving miss into his guard.
-        8 * RING_STEP,
+        0.96,
         180,
         [
-          act("strikeGuard", strikeGuardParams(0.6, "kickboxing", site("red", "face"))),
-          act("step", stepParams("left", 2, RING_STEP)),
-          act(
-            "jab",
-            handBlow({
-              entity: "red",
-              region: "face",
-              kind: "straight",
-              style: "kickboxing",
-              miss: true,
-              leadTelegraph: true,
-            }),
-            { sync: { of: "kr-lean", event: "stroke", align: "impact" } },
-          ),
+          act("fightingGuard", { ...ORTHODOX, facing: site("red", "face"), hold: 0.1 }),
+          act("fightingStep", { ...ORTHODOX, direction: "left", steps: 2, length: RING_STEP }),
+          act("jab", { ...ORTHODOX, ...hit("red", "face", MISS) }, { sync: { of: "kr-lean", event: "stroke", align: "impact" } }),
           answer("sway", "red", "kr-feint", "face"),
           answer("parry", "red", "kr-jab", "face"),
           answer("cover", "red", "kr-cross", "chin"),
           answer("check", "red", "kr-low", "thighOuterLeft"),
-          act(
-            "cross",
-            handBlow({
-              entity: "red",
-              region: "chin",
-              kind: "straight",
-              style: "kickboxing",
-            }),
-            { sync: { of: "kr-shell", event: "set", align: "impact" } },
-          ),
-          act(
-            "switchKick",
-            kickBlow({ entity: "red", region: "thighOuterRight", kind: "switch" }),
-            { anchor: "kr-switch" },
-          ),
+          act("cross", { ...ORTHODOX, ...hit("red", "chin") }, { sync: { of: "kr-shell", event: "set", align: "impact" } }),
+          act("switchKick", { ...ORTHODOX, ...hit("red", "thighOuterRight") }, { anchor: "kr-switch" }),
           answer("roll", "red", "kr-counter", "jawLeft"),
-          act(
-            "teep",
-            kickBlow({ entity: "red", region: "abdomen", kind: "teep" }),
-            { sync: { of: "kr-teeped", event: "start", align: "impact" } },
-          ),
+          act("teep", { ...ORTHODOX, ...hit("red", "abdomen") }, { sync: { of: "kr-teeped", event: "start", align: "impact" } }),
           answer("highBlock", "red", "kr-feint2", "face"),
           act(
             "flinch",
-            flinchParams(at("red", "handBackLeft"), 0.8),
+            { ...SCENE_GESTURES.cover, target: at("red", "handBackLeft"), intensity: 0.8 },
             { sync: { of: "kr-body", event: "impact" } },
           ),
           act(
@@ -1138,218 +399,69 @@ export const SCENES_BOUTS: readonly IScene[] = [
     "boxing-counters",
     [
       person("ana", "f1", 0, 0, 0, [
-        act("strikeGuard", strikeGuardParams(1, "boxing", site("bea", "face"))),
-        act("step", stepParams("forward", 1, 0.22, "boxing")),
+        act("fightingGuard", { ...BOXING, facing: site("bea", "face"), hold: 0.4 }),
+        act("fightingStep", { ...BOXING, direction: "forward" }),
+        act("jab", { ...BOXING, ...hit("bea", "face") }, { anchor: "ba-jab1" }),
+        act("jab", { ...BOXING, ...hit("bea", "face") }, { anchor: "ba-jab2" }),
+        act("cross", { ...BOXING, ...hit("bea", "chin") }, { anchor: "ba-cross" }),
+        act("leadHook", { ...BOXING, ...hit("bea", "liver") }, { anchor: "ba-body" }),
+        act("leadHook", { ...BOXING, ...hit("bea", "jawRight") }, { anchor: "ba-hook" }),
         act(
-          "jab",
-          handBlow({
-            entity: "bea",
-            region: "face",
-            kind: "straight",
-            style: "boxing",
-            leadTelegraph: true,
-          }),
-          { anchor: "ba-jab1" },
-        ),
-        act(
-          "jab",
-          handBlow({
-            entity: "bea",
-            region: "face",
-            kind: "straight",
-            style: "boxing",
-            leadTelegraph: true,
-          }),
-          { anchor: "ba-jab2" },
-        ),
-        act(
-          "cross",
-          handBlow({
-            entity: "bea",
-            region: "chin",
-            kind: "straight",
-            style: "boxing",
-          }),
-          { anchor: "ba-cross" },
-        ),
-        act(
-          "leadHook",
-          handBlow({
-            entity: "bea",
-            region: "liver",
-            kind: "leadHook",
-            style: "boxing",
-          }),
-          { anchor: "ba-body" },
-        ),
-        act(
-          "leadHook",
-          handBlow({
-            entity: "bea",
-            region: "jawRight",
-            kind: "leadHook",
-            style: "boxing",
-          }),
-          { anchor: "ba-hook" },
-        ),
-        act(
-          "strikeGuard",
-          strikeGuardParams(1.2, "boxing"),
+          "fightingGuard",
+          { ...BOXING, hold: 0.6 },
           { anchor: "ba-shell" },
         ),
         act(
           "flinch",
-          flinchParams(at("bea", "handBackRight"), 0.4),
+          { ...SCENE_GESTURES.cover, target: at("bea", "handBackRight"), intensity: 0.4 },
           { anchor: "ba-lean" },
         ),
+        act("cross", { ...BOXING, ...hit("bea", "chin") }, { anchor: "ba-counter" }),
+        act("fightingStep", { ...BOXING, direction: "left", length: 0.7 }),
+        act("jab", { ...BOXING, ...hit("bea", "abdomen") }, { anchor: "ba-jab3" }),
+        act("leadUppercut", { ...BOXING, ...hit("bea", "chin") }, { anchor: "ba-up" }),
+        act("rearHook", { ...BOXING, ...hit("bea", "jawLeft") }, { anchor: "ba-rhook" }),
         act(
-          "cross",
-          handBlow({
-            entity: "bea",
-            region: "chin",
-            kind: "straight",
-            style: "boxing",
-          }),
-          { anchor: "ba-counter" },
-        ),
-        act("step", stepParams("left", 1, 0.14, "boxing")),
-        act(
-          "jab",
-          handBlow({
-            entity: "bea",
-            region: "abdomen",
-            kind: "straight",
-            style: "boxing",
-            leadTelegraph: true,
-          }),
-          { anchor: "ba-jab3" },
-        ),
-        act(
-          "leadUppercut",
-          handBlow({
-            entity: "bea",
-            region: "chin",
-            kind: "uppercut",
-            style: "boxing",
-          }),
-          { anchor: "ba-up" },
-        ),
-        act(
-          "rearHook",
-          handBlow({
-            entity: "bea",
-            region: "jawLeft",
-            kind: "rearHook",
-            style: "boxing",
-          }),
-          { anchor: "ba-rhook" },
-        ),
-        act(
-          "strikeGuard",
+          "fightingGuard",
           // Bea's jab and cross land on this guard; her hook ends it.
-          strikeGuardParams(COVER_BOUND, "boxing"),
+          { ...BOXING, hold: COVER_BOUND },
           { until: { type: "anchor-event", of: "ba-hook2", event: "start" } },
         ),
         act(
           "flinch",
-          flinchParams(at("bea", "handBackLeft"), 0.4),
+          { ...SCENE_GESTURES.cover, target: at("bea", "handBackLeft"), intensity: 0.4 },
           { sync: { of: "ba-hook2", event: "impact", align: "stroke" } },
         ),
-        act(
-          "cross",
-          handBlow({
-            entity: "bea",
-            region: "chin",
-            kind: "straight",
-            style: "boxing",
-          }),
-          { anchor: "ba-fin1" },
-        ),
-        act(
-          "leadHook",
-          handBlow({
-            entity: "bea",
-            region: "jawRight",
-            kind: "leadHook",
-            style: "boxing",
-          }),
-          { anchor: "ba-fin2" },
-        ),
-        act("step", stepParams("back", 1, 0.22, "boxing")),
-        act("strikeGuard", strikeGuardParams(1.5, "boxing")),
+        act("cross", { ...BOXING, ...hit("bea", "chin") }, { anchor: "ba-fin1" }),
+        act("leadHook", { ...BOXING, ...hit("bea", "jawRight") }, { anchor: "ba-fin2" }),
+        act("fightingStep", { ...BOXING, direction: "back" }),
+        act("fightingGuard", { ...BOXING, hold: 0.9 }),
       ]),
       person("bea", "f2", 0, 1.25, 180, [
-        act("strikeGuard", strikeGuardParams(1.4, "boxing", site("ana", "face"))),
-        act("defend", defendParams("parry", "ana", "ba-jab1", "face")),
+        act("fightingGuard", { ...BOXING, facing: site("ana", "face"), hold: 0.8 }),
+        act("defend", against("parry", "ana", "ba-jab1", "face")),
         answer("slip", "ana", "ba-jab2", "face"),
         answer("sway", "ana", "ba-cross", "chin"),
         answer("elbowBlock", "ana", "ba-body", "liver"),
         answer("roll", "ana", "ba-hook", "jawRight"),
-        act(
-          "jab",
-          handBlow({
-            entity: "ana",
-            region: "face",
-            kind: "straight",
-            style: "boxing",
-            leadTelegraph: true,
-          }),
-          { sync: { of: "ba-shell", event: "set", align: "impact" } },
-        ),
-        act(
-          "rearHook",
-          handBlow({
-            entity: "ana",
-            region: "jawLeft",
-            kind: "rearHook",
-            style: "boxing",
-            miss: true,
-          }),
-          { sync: { of: "ba-lean", event: "stroke", align: "impact" } },
-        ),
+        act("jab", { ...BOXING, ...hit("ana", "face") }, { sync: { of: "ba-shell", event: "set", align: "impact" } }),
+        act("rearHook", { ...BOXING, ...hit("ana", "jawLeft", MISS) }, { sync: { of: "ba-lean", event: "stroke", align: "impact" } }),
         act(
           "flinch",
-          flinchParams(at("ana", "handBackRight"), 0.6),
+          { ...SCENE_GESTURES.cover, target: at("ana", "handBackRight"), intensity: 0.6 },
           { sync: { of: "ba-counter", event: "impact" } },
         ),
-        act("defend", defendParams("elbowBlock", "ana", "ba-jab3", "abdomen")),
+        act("defend", against("elbowBlock", "ana", "ba-jab3", "abdomen")),
         answer("cover", "ana", "ba-up", "chin"),
         answer("roll", "ana", "ba-rhook", "jawLeft"),
-        act("step", stepParams("right", 1, 0.14, "boxing")),
-        act(
-          "jab",
-          handBlow({
-            entity: "ana",
-            region: "face",
-            kind: "straight",
-            style: "boxing",
-            leadTelegraph: true,
-          }),
-        ),
-        act(
-          "cross",
-          handBlow({
-            entity: "ana",
-            region: "sternum",
-            kind: "straight",
-            style: "boxing",
-          }),
-        ),
-        act(
-          "leadHook",
-          handBlow({
-            entity: "ana",
-            region: "jawRight",
-            kind: "leadHook",
-            style: "boxing",
-            miss: true,
-          }),
-          { anchor: "ba-hook2" },
-        ),
+        act("fightingStep", { ...BOXING, direction: "right", length: 0.7 }),
+        act("jab", { ...BOXING, ...hit("ana", "face") }),
+        act("cross", { ...BOXING, ...hit("ana", "sternum") }),
+        act("leadHook", { ...BOXING, ...hit("ana", "jawRight", MISS) }, { anchor: "ba-hook2" }),
         answer("cover", "ana", "ba-fin1", "chin"),
         answer("cover", "ana", "ba-fin2", "jawRight"),
-        act("step", stepParams("back", 1, 0.22, "boxing")),
-        act("strikeGuard", strikeGuardParams(1.5, "boxing")),
+        act("fightingStep", { ...BOXING, direction: "back" }),
+        act("fightingGuard", { ...BOXING, hold: 0.9 }),
       ]),
     ],
   ),
@@ -1368,8 +480,8 @@ export const SCENES_BOUTS: readonly IScene[] = [
     [
       person("red", "m1", 0, -0.21, 0, [
         act("stand", { hold: 0.4, sway: 0 }),
-        act("step", stepParams("left", 1, 0.25)),
-        act("step", stepParams("right", 1, 0.25)),
+        act("fightingStep", { ...ORTHODOX, direction: "left", length: 1.25 }),
+        act("fightingStep", { ...ORTHODOX, direction: "right", length: 1.25 }),
         act("crouch", {
           depth: { type: "knee", degrees: 100 },
           pitch: 34.7,
@@ -1377,20 +489,20 @@ export const SCENES_BOUTS: readonly IScene[] = [
           hold: 0.8,
           ascend: 1.0,
         }),
-        act("step", stepParams("forward", 1, 0.2)),
-        act("step", stepParams("back", 1, 0.2)),
-        act("step", stepParams("right", 1, 0.25)),
-        act("step", stepParams("left", 1, 0.25)),
-        act("step", stepParams("forward", 1, 0.2)),
-        act("step", stepParams("back", 1, 0.2)),
-        act("step", stepParams("left", 1, 0.25)),
-        act("step", stepParams("right", 1, 0.25)),
+        act("fightingStep", { ...ORTHODOX, direction: "forward", length: 1 }),
+        act("fightingStep", { ...ORTHODOX, direction: "back", length: 1 }),
+        act("fightingStep", { ...ORTHODOX, direction: "right", length: 1.25 }),
+        act("fightingStep", { ...ORTHODOX, direction: "left", length: 1.25 }),
+        act("fightingStep", { ...ORTHODOX, direction: "forward", length: 1 }),
+        act("fightingStep", { ...ORTHODOX, direction: "back", length: 1 }),
+        act("fightingStep", { ...ORTHODOX, direction: "left", length: 1.25 }),
+        act("fightingStep", { ...ORTHODOX, direction: "right", length: 1.25 }),
         act("stand", { hold: 0.3, sway: 0 }),
       ]),
       person("blue", "m2", -0.46, 0.9, 165, [
         act("stand", { hold: 0.4, sway: 0 }),
-        act("step", stepParams("right", 1, 0.25)),
-        act("step", stepParams("left", 1, 0.25)),
+        act("fightingStep", { ...ORTHODOX, direction: "right", length: 1.25 }),
+        act("fightingStep", { ...ORTHODOX, direction: "left", length: 1.25 }),
         act("crouch", {
           depth: { type: "knee", degrees: 100 },
           pitch: 34.7,
@@ -1398,14 +510,14 @@ export const SCENES_BOUTS: readonly IScene[] = [
           hold: 0.8,
           ascend: 1.0,
         }),
-        act("step", stepParams("back", 1, 0.2)),
-        act("step", stepParams("forward", 1, 0.2)),
-        act("step", stepParams("left", 1, 0.25)),
-        act("step", stepParams("right", 1, 0.25)),
-        act("step", stepParams("back", 1, 0.2)),
-        act("step", stepParams("forward", 1, 0.2)),
-        act("step", stepParams("right", 1, 0.25)),
-        act("step", stepParams("left", 1, 0.25)),
+        act("fightingStep", { ...ORTHODOX, direction: "back", length: 1 }),
+        act("fightingStep", { ...ORTHODOX, direction: "forward", length: 1 }),
+        act("fightingStep", { ...ORTHODOX, direction: "left", length: 1.25 }),
+        act("fightingStep", { ...ORTHODOX, direction: "right", length: 1.25 }),
+        act("fightingStep", { ...ORTHODOX, direction: "back", length: 1 }),
+        act("fightingStep", { ...ORTHODOX, direction: "forward", length: 1 }),
+        act("fightingStep", { ...ORTHODOX, direction: "right", length: 1.25 }),
+        act("fightingStep", { ...ORTHODOX, direction: "left", length: 1.25 }),
         act("stand", { hold: 0.3, sway: 0 }),
       ]),
     ],
@@ -1617,7 +729,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
         ),
         act(
           "flinch",
-          flinchParams(at("red", "palmRight"), 0.5),
+          { ...SCENE_GESTURES.cover, target: at("red", "palmRight"), intensity: 0.5 },
           { sync: { of: "sb-touch" } },
         ),
         act("fencingGuard", fencingGuardParams("sabreB", "high", 1)),
@@ -1718,11 +830,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
             target: at("ned", "handBackRight"),
             part: "trunk",
             way: "away",
-            rise: 0.12,
-            hold: 0.15,
-            recover: 0.45,
-            lean: 11.25,
-            shift: 0.05,
+            ...SCENE_GESTURES.trunkGives,
           },
           { anchor: "br-sold" },
         ),
@@ -1750,27 +858,16 @@ export const SCENES_BOUTS: readonly IScene[] = [
           { anchor: "br-shove" },
         ),
         act("stand", { hold: 0.1 }),
-        act(
-          "rearHook",
-          handBlow({
-            entity: "ned",
-            region: "jawLeft",
-            kind: "rearHook",
-            style: "kickboxing",
-            miss: true,
-            lead: "left",
-          }),
-          { anchor: "br-swing" },
-        ),
-        act("step", stepParams("back", 1, 0.3)),
-        act("strikeGuard", strikeGuardParams(1, "kickboxing", site("ned", "face"))),
+        act("rearHook", { ...ORTHODOX, ...hit("ned", "jawLeft", MISS) }, { anchor: "br-swing" }),
+        act("fightingStep", { ...ORTHODOX, direction: "back", length: 1.5 }),
+        act("fightingGuard", { ...ORTHODOX, facing: site("ned", "face"), hold: 0.4 }),
         act(
           "flinch",
-          flinchParams(at("ned", "soleRight"), 0.9),
+          { ...SCENE_GESTURES.cover, target: at("ned", "soleRight"), intensity: 0.9 },
           { anchor: "br-pushed" },
         ),
-        act("step", stepParams("back", 1, 0.3)),
-        act("step", stepParams("forward", 1, 0.3)),
+        act("fightingStep", { ...ORTHODOX, direction: "back", length: 1.5 }),
+        act("fightingStep", { ...ORTHODOX, direction: "forward", length: 1.5 }),
         act(
           "knockdown",
           { seated: 0.45, roll: 0.65, hold: 1 },
@@ -1784,26 +881,18 @@ export const SCENES_BOUTS: readonly IScene[] = [
             target: at("rex", "palmRight"),
             part: "trunk",
             way: "toward",
-            rise: 0.12,
-            hold: 0.15,
-            recover: 0.45,
-            lean: 11.25,
-            shift: 0.05,
+            ...SCENE_GESTURES.trunkGives,
           },
           { sync: { of: "br-grab" } },
         ),
-        act("flinch", flinchParams(at("rex", "palmRight"))),
+        act("flinch", { ...SCENE_GESTURES.cover, target: at("rex", "palmRight") }),
         act(
           "give",
           {
             target: at("rex", "palmRight"),
             part: "head",
             way: "away",
-            rise: 0.12,
-            hold: 0.15,
-            recover: 0.45,
-            yaw: 45,
-            roll: 8,
+            ...SCENE_GESTURES.headGives,
           },
           { sync: { of: "br-slap", event: "ready" } },
         ),
@@ -1834,11 +923,7 @@ export const SCENES_BOUTS: readonly IScene[] = [
             target: at("rex", "palmRight"),
             part: "trunk",
             way: "away",
-            rise: 0.12,
-            hold: 0.15,
-            recover: 0.45,
-            lean: 11.25,
-            shift: 0.05,
+            ...SCENE_GESTURES.trunkGives,
           },
           { sync: { of: "br-shove", event: "ready" } },
         ),
@@ -1853,23 +938,10 @@ export const SCENES_BOUTS: readonly IScene[] = [
           },
           { sync: { of: "br-swing", align: "lowest", offset: -DUCK_SECONDS / 2 } },
         ),
-        act(
-          "teep",
-          kickBlow({ entity: "rex", region: "abdomen", kind: "teep" }),
-          { sync: { of: "br-pushed", event: "start", align: "impact" } },
-        ),
-        act(
-          "rearHook",
-          handBlow({
-            entity: "rex",
-            region: "jawLeft",
-            kind: "rearHook",
-            style: "kickboxing",
-          }),
-          { sync: { of: "br-drop", event: "start", align: "impact" } },
-        ),
-        act("step", stepParams("back", 1, 0.3)),
-        act("strikeGuard", strikeGuardParams(1, "kickboxing", site("rex", "face"))),
+        act("teep", { ...ORTHODOX, ...hit("rex", "abdomen") }, { sync: { of: "br-pushed", event: "start", align: "impact" } }),
+        act("rearHook", { ...ORTHODOX, ...hit("rex", "jawLeft") }, { sync: { of: "br-drop", event: "start", align: "impact" } }),
+        act("fightingStep", { ...ORTHODOX, direction: "back", length: 1.5 }),
+        act("fightingGuard", { ...ORTHODOX, facing: site("rex", "face"), hold: 0.4 }),
       ]),
     ],
   ),

@@ -4,11 +4,9 @@ import { AutoMovieMotionHumanPace as Pace } from "@automovie/motions";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanHammerTurn,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type {
@@ -78,8 +76,6 @@ const HANDSTAND_INVERTED: IAutoMovieMotionHumanExerciseKey.IKey = {
   joints: { leftUpperArm: [180, 0, 0], rightUpperArm: [180, 0, 0] },
 };
 
-const HEAD: IAutoMovieMotionFrameTarget = { type: "link", link: "head" };
-
 const CHEST_PASS_MARKS = {
   ready: { x: 0, y: -0.2, z: 0.31 },
   stroke: { x: 0, y: -0.25, z: 0.76 },
@@ -139,114 +135,21 @@ const FIST_BUMP_PARTICIPANTS = [
   { performer: "w2", action: "vl-bump-w2", side: "right", role: "responder" },
 ] as const;
 
-function stepGlove(
-  side: AutoMovieHumanSide,
-  leads: boolean,
-): { fist: IAutoMovieMotionFrameTarget; elbow: IAutoMovieMotionFrameTarget } {
-  const shoulder: IAutoMovieMotionFrameTarget = {
-    type: "link",
-    link: `${side}UpperArm`,
-  };
-  const ear: IAutoMovieMotionFrameTarget = {
-    type: "site",
-    site: side === "left" ? "earLeft" : "earRight",
-  };
-  const jaw: IAutoMovieMotionFrameTarget = {
-    type: "site",
-    site: side === "left" ? "jawLeft" : "jawRight",
-  };
-  const outward: 1 | -1 = side === "left" ? 1 : -1;
-  return {
-    fist: {
-      type: "proportional",
-      of: HEAD,
-      axes: "heading",
-      x: leads
-        ? { from: shoulder }
-        : { from: ear, shares: { forearmRadius: outward } },
-      y: { from: ear },
-      z: { from: jaw, shares: { forearmRadius: 2, forearm: 0.25 } },
-    },
-    elbow: {
-      type: "proportional",
-      of: HEAD,
-      axes: "heading",
-      x: { from: shoulder },
-      y: { from: shoulder, shares: { upperArm: -0.8 } },
-      z: { from: shoulder, shares: { upperArm: 0.5 } },
-    },
-  };
-}
-
-const STEP_GLOVES: SceneBuildTypes.ActionParams<"step">["gloves"] = {
-  left: { lead: stepGlove("left", true), rear: stepGlove("right", false) },
-  right: { lead: stepGlove("right", true), rear: stepGlove("left", false) },
-};
-
-function stepParams(
-  direction: "forward" | "back" | "left" | "right",
-  steps: number,
-  length: number = 0.22,
-): SceneBuildTypes.ActionParams<"step"> {
-  const first: AutoMovieHumanSide =
-    direction === "forward" || direction === "left" ? "left" : "right";
-  const second: AutoMovieHumanSide = first === "left" ? "right" : "left";
-  const axis: "x" | "z" =
-    direction === "left" || direction === "right" ? "x" : "z";
-  const sign: 1 | -1 =
-    direction === "forward" || direction === "left" ? 1 : -1;
-  const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
-  const footfalls: IAutoMovieMotionHumanBase.IFootfall<string>[] = [];
-  for (let i: number = 0; i < steps; i++) {
-    const dist: number = sign * length * (i + 1);
-    // A phase name marks its opening: each foot leaves there and lands as the
-    // next phase opens.
-    const lead: string = `lead${i + 1}`;
-    const follow: string = `follow${i + 1}`;
-    const land: string = i + 1 === steps ? "set" : `lead${i + 2}`;
-    phases.push(
-      { name: lead, length: 0.2, fixed: true, event: false },
-      { name: follow, length: 0.2, fixed: true, event: false },
-    );
-    footfalls.push(
-      {
-        side: first,
-        leave: lead,
-        time: follow,
-        point: "sole",
-        target: {
-          type: "proportional",
-          of: {
-            type: "site",
-            site: first === "left" ? "soleLeft" : "soleRight",
-          },
-          axes: "stance",
-          [axis]: { metres: dist },
-        },
-      },
-      {
-        side: second,
-        leave: follow,
-        time: land,
-        point: "sole",
-        target: {
-          type: "proportional",
-          of: {
-            type: "site",
-            site: second === "left" ? "soleLeft" : "soleRight",
-          },
-          axes: "stance",
-          [axis]: { metres: dist },
-        },
-      },
-    );
-  }
-  return {
-    timing: { phases, names: { end: "set" } },
-    feet: { steps: footfalls, lift: 0.05 },
-    lead: "left",
-    gloves: STEP_GLOVES,
-  };
+/**
+ * A player's one shuffled step from a ready stand.
+ *
+ * @param yaw The player's heading, degrees about +Y.
+ * @param left Metres to the player's own left, to the right when negative.
+ * @param ahead Metres ahead, back when negative.
+ * @returns The step.
+ */
+function shuffle(yaw: number, left: number, ahead: number = 0): SceneBuild.Action {
+  const [sin, cos]: [number, number] = [Math.sin((yaw * Math.PI) / 180), Math.cos((yaw * Math.PI) / 180)];
+  return act("sideShuffle", {
+    travel: { x: left * cos + ahead * sin, y: 0, z: ahead * cos - left * sin },
+    leadSeconds: 0.2,
+    followSeconds: 0.2,
+  });
 }
 
 function bounceBeats(
@@ -545,11 +448,11 @@ export const SCENES_GAMES: readonly IScene[] = [
           { anchor: "tennis-feed" },
         ),
         act("racket", readyRacket(0.4, "bea-racket")),
-        act("step", stepParams("left", 1, 0.14)),
-        act("step", stepParams("right", 1, 0.14)),
+        shuffle(180, 0.14),
+        shuffle(180, -0.14),
         act("racket", readyRacket(0.4, "bea-racket")),
-        act("step", stepParams("right", 1, 0.14)),
-        act("step", stepParams("left", 1, 0.14)),
+        shuffle(180, -0.14),
+        shuffle(180, 0.14),
         act("racket", readyRacket(0.4, "bea-racket")),
       ]),
       person("ana", "f1", 0, 0, 0, [
@@ -566,8 +469,8 @@ export const SCENES_GAMES: readonly IScene[] = [
           use: { tip: "sweetSpot", line: "oblique" },
         }),
         act("racket", readyRacket(0.25, "ana-racket")),
-        act("step", stepParams("right", 1, 0.14)),
-        act("step", stepParams("left", 1, 0.14)),
+        shuffle(0, -0.14),
+        shuffle(0, 0.14),
         act("splitStep", { split: racketSplit(), hand: "right", implement: "ana-racket" }),
         act(
           "forehand",
@@ -591,12 +494,12 @@ export const SCENES_GAMES: readonly IScene[] = [
             sync: { of: "tennis-feed", event: "stroke", offset: 0.85 - 0.55 },
           },
         ),
-        act("step", stepParams("right", 1, 0.14)),
-        act("step", stepParams("left", 1, 0.14)),
+        shuffle(0, -0.14),
+        shuffle(0, 0.14),
         act("racket", readyRacket(0.4, "ana-racket")),
         act("splitStep", { split: racketSplit(), hand: "right", implement: "ana-racket" }),
-        act("step", stepParams("left", 1, 0.14)),
-        act("step", stepParams("right", 1, 0.14)),
+        shuffle(0, 0.14),
+        shuffle(0, -0.14),
       ]),
     ],
     [
@@ -815,7 +718,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             sync: { of: "vb-set1", event: "stroke", offset: 0.65 },
           },
         ),
-        act("step", stepParams("back", 1)),
+        shuffle(0, 0, -0.22),
         bounceBeats(2),
         act("stand", { hold: 1.5 }),
         act(
@@ -826,7 +729,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             sync: { of: "vb-set2", event: "stroke", offset: 0.65 },
           },
         ),
-        act("step", stepParams("back", 1)),
+        shuffle(0, 0, -0.22),
         bounceBeats(2),
         act("stand", { hold: 1.5 }),
         act(
@@ -837,7 +740,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             sync: { of: "vb-set3", event: "stroke", offset: 0.65 },
           },
         ),
-        act("step", stepParams("back", 1)),
+        shuffle(0, 0, -0.22),
         act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
       ]),
       person("v4", "m2", 1.5, 2.6, 180, [
@@ -853,7 +756,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             offset: -0.25,
           },
         }),
-        act("step", stepParams("back", 1)),
+        shuffle(180, 0, -0.22),
         bounceBeats(1),
         act("stand", { hold: 1, sway: 0 }),
         ...leap(1.5, 2.4, 180, {
@@ -864,7 +767,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             offset: -0.25,
           },
         }),
-        act("step", stepParams("back", 1)),
+        shuffle(180, 0, -0.22),
         bounceBeats(1),
         act("stand", { hold: 1, sway: 0 }),
         ...leap(1.5, 2.4, 180, {
@@ -925,11 +828,11 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
       person("kee", "m2", 0, 11, 180, [
         bounceBeats(3),
-        act("step", stepParams("left", 1)),
-        act("step", stepParams("right", 1)),
+        shuffle(180, 0.22),
+        shuffle(180, -0.22),
         bounceBeats(3),
-        act("step", stepParams("right", 1)),
-        act("step", stepParams("left", 1)),
+        shuffle(180, -0.22),
+        shuffle(180, 0.22),
         act("crouch", {
           depth: { type: "knee", degrees: 70 },
           pitch: 18,
@@ -1448,7 +1351,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           withdraw: 0.35,
           target: { type: "site", entity: "w1", site: "shoulderRight" },
         }),
-        act("step", stepParams("back", 2)),
+        shuffle(90, 0, -0.22), shuffle(90, 0, -0.22),
         act("clap", SCENE_GESTURES.clap),
         act("rest", { left: "hip", right: "hip", hold: 1.2, approach: 0.35 }),
         act("gestureThumbsUp", SCENE_GESTURES.sign),
