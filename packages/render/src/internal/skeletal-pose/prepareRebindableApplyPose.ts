@@ -24,6 +24,7 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { CONTACT_BINDING } from "./CONTACT_BINDING";
+import type { ICompiledMorphDictionary } from "./ICompiledMorphDictionary";
 import type { IContactBinding } from "./IContactBinding";
 import type { IContactMesh } from "./IContactMesh";
 import type { IContactPoser } from "./IContactPoser";
@@ -131,6 +132,7 @@ export function prepareRebindableApplyPose(
     };
   });
   const expressionMeshes: THREE.Mesh[] = [];
+  const expressionNames: Map<THREE.Mesh, ICompiledMorphDictionary> = new Map();
   const morphs: IPreparedPoseMorph[] = [];
   const contacts: IContactPoser[] = [];
   /** Each contact's key solver, with the shape it was prepared from. */
@@ -197,7 +199,7 @@ export function prepareRebindableApplyPose(
 
   function play(input: IAutoMovieCompilerMotion.IRigPose): IAutoMovieCompilerMotion.IRigSample {
     const sample: IAutoMovieCompilerMotion.IRigSample = readRenderRig(reader, input);
-    writeExpressionWeights(target, expressionMeshes, sample.weights);
+    writeExpressionWeights(target, expressionMeshes, sample.weights, expressionNames);
     write(sample);
     return sample;
   }
@@ -319,7 +321,7 @@ export function prepareRebindableApplyPose(
         return;
       }
       const sample: IAutoMovieCompilerMotion.IRigSample = readRenderRig(reader, input);
-      writeExpressionWeights(target, expressionMeshes, sample.weights);
+      writeExpressionWeights(target, expressionMeshes, sample.weights, expressionNames);
       write(sample, undefined, (contact: IContactPoser, index: number): void => {
         const track: ISkinTrack = tracks[index]!;
         const { keys }: ISkinTrack = track;
@@ -353,7 +355,7 @@ export function prepareRebindableApplyPose(
     const drawn: (number[] | undefined)[] = expressionMeshes.map(
       (mesh: THREE.Mesh): number[] | undefined => mesh.morphTargetInfluences?.slice(),
     );
-    for (const mesh of expressionMeshes) applyExpressionMorphTargetsToMesh(mesh, weights);
+    for (const mesh of expressionMeshes) applyExpressionMorphTargetsToMesh(mesh, weights, expressionNames);
     const request: AutoMovieGeometrySkinKeys.IRequest = contact.request(pose, bones);
     expressionMeshes.forEach((mesh: THREE.Mesh, index: number): void => {
       drawn[index]?.forEach((weight: number, i: number): void => {
