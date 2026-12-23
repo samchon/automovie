@@ -13,7 +13,7 @@ import type { IRegionClusters } from "./IRegionClusters";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
 import { clusterRegionMembers } from "./clusterRegionMembers";
 import { collectImplicitMembers } from "./collectImplicitMembers";
-import { implicitOrientationStep } from "./implicitOrientationStep";
+import { holdImplicitOrientation } from "./holdImplicitOrientation";
 import { packImplicitProjection } from "./packImplicitProjection";
 import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
 
@@ -36,8 +36,9 @@ import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
  * vertex already past the crease at rest, as near a joint the two fields
  * share, holds its rest value instead, so the rest pose moves nothing and the
  * move grows continuously from zero. Indexed regions stop short of a face
- * reversal even if deep penetration remains. This covers triangles wholly
- * inside one region. The result depends on the pose alone.
+ * reversal even if deep penetration remains, each contact by itself. This
+ * covers triangles wholly inside one region. The result depends on the pose
+ * alone.
  *
  * @param input.clearance Each side's gap to the crease, metres.
  * @param shared Optional pre-built mesh index; when preparing several joint
@@ -708,8 +709,10 @@ export function prepareImplicitRegions(
           budget: number;
         }[] = [];
         const entryByVert: Map<number, number> = new Map();
-        const directDepthByPartner: Map<number, Map<number, number>> = new Map();
-        const rimExtByPartner: Map<number, Map<number, number>> = new Map();
+        // By disconnected partner: how deep each vertex lies in it, NaN until
+        // the second pass measures one that lies outside.
+        const depthByPartner: Map<number, Map<number, number>> = new Map();
+        const entered: Set<number> = new Set();
 
         const partnersByRegion: (Float64Array | null | undefined)[] =
           seams[self]!;
@@ -817,33 +820,22 @@ export function prepareImplicitRegions(
             }
             if (signed >= clearance) {
               if (rim) {
-                let rimMap: Map<number, number> | undefined =
-                  rimExtByPartner.get(r);
-                if (rimMap === undefined) {
-                  rimMap = new Map();
-                  rimExtByPartner.set(r, rimMap);
-                }
-                // The second pass measures it, if a corner beside it is inside.
-                rimMap.set(v, -1);
+                depthsIn(depthByPartner, r).set(v, NaN);
                 hasRim = true;
               }
               continue;
             }
             const pbdDepth: number =
               Math.min(clearance, restDistanceOf(v, r)) - signed;
-            if (pbdDepth <= 0) continue;
+            if (rim) depthsIn(depthByPartner, r).set(v, Math.min(pbdDepth, fieldDepth));
+            if (pbdDepth <= 0) {
+              if (rim) hasRim = true;
+              continue;
+            }
             const localBudget: number = seam !== null || surface.open
               ? Math.min(pbdDepth, fieldDepth, seamBudget)
               : Infinity;
-            if (rim) {
-              let dirMap: Map<number, number> | undefined =
-                directDepthByPartner.get(r);
-              if (dirMap === undefined) {
-                dirMap = new Map();
-                directDepthByPartner.set(r, dirMap);
-              }
-              dirMap.set(v, pbdDepth);
-            }
+            if (rim) entered.add(r);
             invaders.push(r);
             cap = Math.min(cap, regions[r]!.radius / 4);
             if (localBudget > budget) budget = localBudget;
@@ -868,49 +860,37 @@ export function prepareImplicitRegions(
         }
 
         // Pass 2 (coarse-mesh edge-corner resolution): when a triangle of
-        // `self` has one vertex `u` directly inside partner `r` (`pbdDepth(u)`)
-        // and an adjacent vertex `w` just outside (`ext = signed(w) - clearance`)
-        // that already passed `d0 > 0`, the edge chord can still slice a corner
-        // of `r`. Propagate the C0-continuous residual depth `pbdDepth(u) - ext`
-        // (vanishing smoothly at both `pbdDepth(u) -> 0` and `ext -> pbdDepth`).
+        // `self` has one vertex inside partner `r` and another beside it lies
+        // less deep or outside, the edge between them can still slice a corner
+        // of `r`. Give that one the depth of the deepest corner, less what it
+        // lies outside. One rule on both sides of the partner's skin keeps the
+        // budget even while a vertex crosses it.
         let selfTris: Int32Array | null | undefined;
-        if (directDepthByPartner.size > 0 && rimExtByPartner.size > 0) {
+        if (entered.size > 0) {
           selfTris = index.regionTrisOf(self);
-          if (selfTris !== null && selfTris.length > 0) {
-            for (const [r, rimMap] of rimExtByPartner) {
-              const dirMap: Map<number, number> | undefined =
-                directDepthByPartner.get(r);
-              if (dirMap === undefined || dirMap.size === 0) continue;
-              // Both rim maps admit only disconnected partners.
+          if (selfTris !== null) {
+            for (const r of entered) {
+              const depths: Map<number, number> = depthByPartner.get(r)!;
+              // These maps admit only disconnected partners.
               const rCap: number = regions[r]!.radius / 4;
               for (let t: number = 0; t < selfTris.length; t += 3) {
-                const a: number = selfTris[t]!;
-                const b: number = selfTris[t + 1]!;
-                const c: number = selfTris[t + 2]!;
-                const da: number = dirMap.get(a) ?? 0;
-                const db: number = dirMap.get(b) ?? 0;
-                const dc: number = dirMap.get(c) ?? 0;
-                const peak: number = Math.max(da, db, dc);
+                // An unmeasured or unlisted corner counts as none.
+                const peak: number = Math.max(
+                  depths.get(selfTris[t]!) || 0,
+                  depths.get(selfTris[t + 1]!) || 0,
+                  depths.get(selfTris[t + 2]!) || 0,
+                );
                 if (peak <= 0) continue;
                 for (let k: number = 0; k < 3; ++k) {
                   const w: number = selfTris[t + k]!;
-                  let ext: number | undefined = rimMap.get(w);
-                  if (ext === undefined) continue;
+                  let depth: number | undefined = depths.get(w);
+                  if (depth === undefined) continue;
                   const entry = activeEntries[entryByVert.get(w)!]!;
-                  if (ext < 0) {
-                    callbackRegion = r;
-                    ext = surfaceOf(r)!.signedDistance(
-                      entry.x0,
-                      entry.y0,
-                      entry.z0,
-                      positions,
-                      posedFieldAt,
-                    ) - clearance;
-                    // One that the partner's field left out is no rim.
-                    if (ext < 0) ext = Infinity;
-                    rimMap.set(w, ext);
+                  if (Number.isNaN(depth)) {
+                    depth = depthOf(w, r, entry.x0, entry.y0, entry.z0, positions);
+                    depths.set(w, depth);
                   }
-                  const edgeBudget: number = peak - ext;
+                  const edgeBudget: number = peak + Math.min(0, depth);
                   if (edgeBudget <= 0) continue;
                   if (!entry.invaders.includes(r)) entry.invaders.push(r);
                   if (rCap < entry.cap) entry.cap = rCap;
@@ -988,24 +968,45 @@ export function prepareImplicitRegions(
         }
         if (moves.length === 3) continue;
         if (selfTris === undefined) selfTris = index.regionTrisOf(self);
-        const step: number = selfTris === null
-          ? 1
-          : implicitOrientationStep(positions, selfTris, placed, moves);
+        if (selfTris !== null)
+          holdImplicitOrientation(input.restPositions, positions, selfTris, placed, moves);
         for (const entry of activeEntries) {
           const offset: number = placed[entry.v]!;
           if (offset === 0) continue;
           placed[entry.v] = 0;
           visit(
             entry.v,
-            step * moves[offset]!,
-            step * moves[offset + 1]!,
-            step * moves[offset + 2]!,
+            moves[offset]!,
+            moves[offset + 1]!,
+            moves[offset + 2]!,
             self,
             entry.budget,
             candidates[self]!,
           );
         }
       }
+    }
+
+    /** How deep a vertex lies in a disconnected partner, negative outside it. */
+    function depthOf(
+      v: number,
+      r: number,
+      x: number,
+      y: number,
+      z: number,
+      positions: ArrayLike<number>,
+    ): number {
+      const surface: IRegionSurfaceQuery = surfaceOf(r)!;
+      const rest: number = Math.min(clearance, restDistanceOf(v, r));
+      callbackRegion = r;
+      const depth: number =
+        rest - surface.signedDistance(x, y, z, positions, posedFieldAt);
+      if (!surface.open) return depth;
+      const distance: number = fieldDistance(
+        fieldAt(r, x, y, z, other),
+        other[0]!, other[1]!, other[2]!,
+      );
+      return Math.min(depth, Math.min(clearance, restFieldOf(v, r)) - distance);
     }
 
     function project(
@@ -1037,6 +1038,18 @@ export function prepareImplicitRegions(
       : value >= 0.5
         ? -Infinity
         : Infinity;
+  }
+
+  function depthsIn(
+    byPartner: Map<number, Map<number, number>>,
+    r: number,
+  ): Map<number, number> {
+    let depths: Map<number, number> | undefined = byPartner.get(r);
+    if (depths === undefined) {
+      depths = new Map();
+      byPartner.set(r, depths);
+    }
+    return depths;
   }
 
   function contains(

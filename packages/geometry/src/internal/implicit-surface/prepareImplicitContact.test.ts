@@ -263,6 +263,34 @@ describe("prepareImplicitContact", () => {
     }
   });
 
+  test("a deepening contact moves every vertex evenly", (): void => {
+    // Two tubes without caps, as a skin cut at its joints. The upper one sinks
+    // across the lower one. A vertex's push may outrun the tube, since the
+    // crease turns, but it never leaps as it crosses the other's skin.
+    const SINK: number = 5e-5;
+    const ends: number[] = [0, 1].flatMap((r: number): number[] => [0, 1].map((end: number): number => r * (RINGS * AROUND + 2) + RINGS * AROUND + end));
+    const project: ReturnType<typeof prepareImplicitContact> = prepareImplicitContact({
+      ...apart,
+      indices: apart.indices.filter((_: number, i: number): boolean =>
+        [0, 1, 2].every((k: number): boolean => !ends.includes(apart.indices[i - (i % 3) + k]!))),
+      carriers: [0, 1],
+      pairs: [[0, 1]],
+      clearance: CLEARANCE,
+    });
+    let before: Float64Array | undefined;
+    let worst: number = 0;
+    for (let i: number = 0; i <= 160; ++i) {
+      const posed: IAutoMovieResolvedBone[] = apart.pose(5e-4 - i * SINK, 0.35 * Math.PI);
+      const skin: Float64Array = apart.skin(posed);
+      const pushed: Float64Array = apply(new Float64Array(skin.length), project(posed, skin));
+      if (before !== undefined)
+        for (let o: number = 0; o < pushed.length; o += 3)
+          worst = Math.max(worst, Math.hypot(pushed[o]! - before[o]!, pushed[o + 1]! - before[o + 1]!, pushed[o + 2]! - before[o + 2]!));
+      before = pushed;
+    }
+    assert.ok(worst < 2.5 * SINK, `a push leapt ${worst / SINK} times as far as the tube sank`);
+  });
+
   test("one plane projection samples each posed field once through the depth and Newton steps", (): void => {
     // f0 = 1/2, f1 = 1/2 + x. The crease is x = 0 and the open
     // surface supplies exactly the distance needed to reach it.

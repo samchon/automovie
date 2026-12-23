@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { holdImplicitOrientation } from "./holdImplicitOrientation";
+
+describe("holdImplicitOrientation", () => {
+  const COLUMNS: number = 41;
+  const SIZE: number = 0.01;
+
+  /** A flat strip of squares along x, two rows of vertices. */
+  function strip(): { positions: number[]; triangles: Int32Array } {
+    const positions: number[] = [];
+    const triangles: number[] = [];
+    for (let i: number = 0; i < COLUMNS; ++i) {
+      positions.push(i * SIZE, 0, 0, i * SIZE, SIZE, 0);
+      if (i === 0) continue;
+      const a: number = 2 * i - 2;
+      triangles.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+    return { positions, triangles: Int32Array.from(triangles) };
+  }
+
+  /** Push every vertex by `along(column)` on x and 5 mm down, and return the pushes after the hold. */
+  function held(along: (column: number) => number): { x: number[]; z: number[]; areas: number[] } {
+    const { positions, triangles } = strip();
+    const count: number = positions.length / 3;
+    const offsets: Int32Array = Int32Array.from({ length: count }, (_, v: number): number => 3 * v + 3);
+    const shifts: number[] = [0, 0, 0];
+    for (let v: number = 0; v < count; ++v) shifts.push(along(v >> 1), 0, -0.005);
+    holdImplicitOrientation(positions, positions, triangles, offsets, shifts);
+    const x = (v: number): number => positions[3 * v]! + shifts[3 * v + 3]!;
+    const areas: number[] = [];
+    for (let t: number = 0; t < triangles.length; t += 3) {
+      const [i, j, k] = [triangles[t]!, triangles[t + 1]!, triangles[t + 2]!];
+      areas.push(
+        (x(j) - x(i)) * (positions[3 * k + 1]! - positions[3 * i + 1]!) -
+        (x(k) - x(i)) * (positions[3 * j + 1]! - positions[3 * i + 1]!),
+      );
+    }
+    return {
+      x: Array.from({ length: COLUMNS }, (_, i: number): number => shifts[6 * i + 3]!),
+      z: Array.from({ length: COLUMNS }, (_, i: number): number => shifts[6 * i + 5]!),
+      areas,
+    };
+  }
+
+  test("leaves a push that turns no face over", (): void => {
+    const { x, z } = held((): number => 0.02);
+    assert.ok(x.every((one: number): boolean => one === 0.02));
+    assert.ok(z.every((one: number): boolean => one === -0.005));
+  });
+
+  test("holds a face that would turn over and leaves the skin away from it", (): void => {
+    // The second column passes the third, which stays on x.
+    const { z, areas } = held((column: number): number => column === 1 ? 0.015 : 0);
+    assert.ok(areas.every((area: number): boolean => area > 0));
+    assert.ok(z[1]! > -0.0035);
+    for (let i: number = 20; i < COLUMNS; ++i) assert.equal(z[i], -0.005);
+    // The hold fades: neighbours differ by at most half of the way between them.
+    for (let i: number = 1; i < COLUMNS; ++i) assert.ok(Math.abs(z[i]! - z[i - 1]!) <= 0.5 * SIZE);
+  });
+
+  test("a face at the edge of turning over grows its hold from zero", (): void => {
+    let before: number = -0.005;
+    for (let push: number = 0.0075; push < 0.0095; push += 1e-5) {
+      const now: number = held((column: number): number => column === 1 ? push : 0).z[1]!;
+      assert.ok(Math.abs(now - before) < 2e-5);
+      before = now;
+    }
+    assert.ok(before > -0.005);
+  });
+});

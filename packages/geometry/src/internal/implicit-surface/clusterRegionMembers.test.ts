@@ -29,7 +29,7 @@ describe("clusterRegionMembers", (): void => {
           return Math.max(...values) - Math.min(...values);
         });
         const axis: number = sides.indexOf(Math.max(...sides));
-        const sorted: number[] = places.toSorted((a: number, b: number): number => at(a, axis) - at(b, axis) || a - b);
+        const sorted: number[] = [...places].sort((a: number, b: number): number => at(a, axis) - at(b, axis) || a - b);
         const half: number = places.length >> 1;
         assert.deepEqual([split(sorted.slice(0, half)), split(sorted.slice(half))], [left[node], right[node]]);
         return node;
