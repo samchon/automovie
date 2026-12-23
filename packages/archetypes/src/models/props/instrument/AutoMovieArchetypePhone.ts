@@ -43,6 +43,7 @@ export namespace AutoMovieArchetypePhone {
    * - `sideButton`: the right lateral wake button at 68 percent of the height,
    *   flush with the case, with a travel and no part of its own, pressed
    *   inward along `-X`.
+   * - `sideButtonPad`: that button's face, facing `+X` and moving with it.
    * - `topEdge`: the top edge, pinched across the case thickness.
    * - `selfiePinch`: the extended lower right-hand grip across the case.
    */
@@ -55,6 +56,7 @@ export namespace AutoMovieArchetypePhone {
     | "screen"
     | "selfiePinch"
     | "sideButton"
+    | "sideButtonPad"
     | "topEdge";
 
   /** Select a measured row and optionally constrain its dimensions. */

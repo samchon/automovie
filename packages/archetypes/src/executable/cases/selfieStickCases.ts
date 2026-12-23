@@ -3,6 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
+import { padPromises } from "./internal/padPromises";
 import { placedAt } from "./internal/placedAt";
 import { travelEndState } from "./internal/travelEndState";
 
@@ -12,7 +13,7 @@ type Changes = Partial<Record<AutoMovieArchetypeSelfieStick.Dimension, number>>;
 
 const stick = (changes: Changes = {}) =>
   AutoMovieArchetypeSelfieStick.create({
-    location: { file: "src/executable/cases/selfieStickCases.ts", line: 14, column: 3 },
+    location: { file: "src/executable/cases/selfieStickCases.ts", line: 15, column: 3 },
     ...R,
     ...changes,
   });
@@ -91,9 +92,12 @@ export const selfieStickCases: Readonly<Record<string, IArchetypeCase>> = {
   "selfieStick-shutter-pressed": {
     create: () => stick(),
     state: travelEndState("shutterButton"),
-    promises: placedAt("shutterButton", {
-      z: R.gripDiameter / 2 + 0.3 * R.buttonDiameter - R.buttonTravel,
-    }),
+    promises: [
+      ...placedAt("shutterButton", {
+        z: R.gripDiameter / 2 + 0.3 * R.buttonDiameter - R.buttonTravel,
+      }),
+      ...padPromises("shutterButtonPad", "shutterCap", "z", "max"),
+    ],
   },
   "selfieStick-tube-pulled-out": refusal(
     { extension: 1 },

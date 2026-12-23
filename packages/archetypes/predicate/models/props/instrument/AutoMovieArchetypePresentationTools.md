@@ -10,4 +10,4 @@ Each kind requires its own measures from the author. Neck, plug, cap wall, felt 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The presentation cases keep the marker's tip clear, the cap open over the whole tip and closed behind it, and the pressed thumb button proud of the pointer. They refuse a cap too short for the tip and measures of another kind.
+The presentation cases keep the marker's tip clear, the cap open over the whole tip and closed behind it, and the pressed thumb button proud of the pointer. They refuse a cap too short for the tip and measures of another kind. The thumb's place sinks with the pointer's button.

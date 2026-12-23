@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeStationery {
    *   writing tip along `+Z`, a book's front cover riding `hinge`, or a map's
    *   moving panel riding `fold`.
    * - `clickButton`: a retractable pen's button at its `-Z` end, pressed toward
-   *   `+Z`.
+   *   `+Z`; `clickButtonPad` is its end face, which moves with it.
    * - `hinge`: a book cover's hinge along the spine on `-X`, opening 180 degrees.
    * - `edge`: the book cover's free edge on `+X`, pinched to open it, riding
    *   `hinge`.

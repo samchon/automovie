@@ -50,6 +50,8 @@ export namespace AutoMovieArchetypeHairCare {
    * - `grip`: the handle.
    * - `bristleFace`: the brush's working face, facing up.
    * - `powerSwitch`: the dryer's switch, sliding up the front of its handle.
+   * - `powerSwitchPad`: the switch's front face, which the thumb pushes, moving
+   *   with it.
    * - `nozzle`: the air outlet, pointing along `+Z`.
    * - `cordTail`: where the cord leaves the handle's foot.
    */
@@ -57,6 +59,7 @@ export namespace AutoMovieArchetypeHairCare {
     | "grip"
     | "bristleFace"
     | "powerSwitch"
+    | "powerSwitchPad"
     | "nozzle"
     | "cordTail";
 

@@ -38,6 +38,8 @@ export namespace AutoMovieArchetypeVacuumCleaner {
    *   the knuckle between the head's two cheeks.
    * - `powerTrigger`: the trigger under the loop's top bar, pulled up in its slot
    *   until it meets the bar.
+   * - `powerTriggerPad`: the trigger's underside, which a finger pulls up, moving
+   *   with it.
    * - `wheelSpin`: the two back wheels' shared spin about their axles.
    */
   export type Affordance =
@@ -45,6 +47,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
     | "handle"
     | "neckHinge"
     | "powerTrigger"
+    | "powerTriggerPad"
     | "wheelSpin";
 
   /**

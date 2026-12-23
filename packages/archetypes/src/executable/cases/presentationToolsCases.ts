@@ -4,6 +4,7 @@ import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
+import { padPromises } from "./internal/padPromises";
 import { placedAt } from "./internal/placedAt";
 import { travelEndState } from "./internal/travelEndState";
 
@@ -21,7 +22,7 @@ type Changes = Partial<
 
 const tool = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypePresentationTools.create({
-    location: { file: "src/executable/cases/presentationToolsCases.ts", line: 23, column: 3 },
+    location: { file: "src/executable/cases/presentationToolsCases.ts", line: 24, column: 3 },
     kind,
     ...AutoMovieArchetypePresentationTools.REFERENCE[kind],
     ...changes,
@@ -134,6 +135,7 @@ export const presentationToolsCases: Readonly<Record<string, IArchetypeCase>> =
       create: () => tool("laserPointer"),
       state: travelEndState("thumbButton"),
       promises: [
+        ...padPromises("thumbButtonPad", "thumbKey", "y", "max"),
         {
           name: "the pressed button still stands proud of the body",
           read: {

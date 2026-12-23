@@ -454,6 +454,17 @@ export function createVacuumCleanerArchetype(
     ],
     sites: [
       {
+        id: "powerTriggerPad",
+        kind: "surface",
+        at: {
+          part: "trigger",
+          align: { y: "min" },
+          facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+        },
+        width: scaled(0.25, reach),
+        depth: radius,
+      },
+      {
         id: "handle",
         kind: "handle",
         symmetry: "none",

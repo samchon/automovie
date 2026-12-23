@@ -42,8 +42,14 @@ export namespace AutoMovieArchetypeStylus {
    * - `tip`: the drawing point, facing `+Z`.
    * - `eraserEnd`: the erasing face at the other end, facing `-Z`.
    * - `sideButton`: the button on the barrel, pressed along `-Y`.
+   * - `sideButtonPad`: the button's top, which a finger presses, moving with it.
    */
-  export type Affordance = "grip" | "tip" | "eraserEnd" | "sideButton";
+  export type Affordance =
+    | "grip"
+    | "tip"
+    | "eraserEnd"
+    | "sideButton"
+    | "sideButtonPad";
 
   /**
    * Measurements a seed draws from {@link BANDS}: the whole length, the barrel

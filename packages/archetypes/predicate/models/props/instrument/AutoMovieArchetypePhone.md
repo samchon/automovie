@@ -10,4 +10,4 @@ Case size and mass come together from one catalogued phone. The heights and exte
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypePhone.test.ts` pairs size with mass over two hundred seeds and checks glass, lens and holds. The phone cases measure where the earpiece, microphone and button lie and refuse a press past the button's stop.
+The test `AutoMovieArchetypePhone.test.ts` pairs size with mass over two hundred seeds and checks glass, lens and holds. The phone cases measure where the earpiece, microphone and button lie and refuse a press past the button's stop. The finger's place on the button sinks into the edge with it.

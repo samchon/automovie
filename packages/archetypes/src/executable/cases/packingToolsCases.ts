@@ -5,6 +5,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
+import { padPromises } from "./internal/padPromises";
 import { spanPromise } from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -18,7 +19,7 @@ type Changes = Partial<
 
 const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypePackingTools.create({
-    location: { file: FILE, line: 20, column: 3 },
+    location: { file: FILE, line: 21, column: 3 },
     kind: "boxCutter",
     ...boxCutter,
     ...changes,
@@ -26,7 +27,7 @@ const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const dispenser = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypePackingTools.create({
-    location: { file: FILE, line: 28, column: 3 },
+    location: { file: FILE, line: 29, column: 3 },
     kind: "packingTapeDispenser",
     ...packingTapeDispenser,
     ...changes,
@@ -82,6 +83,17 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { bladeSlider: boxCutter.sliderTravel },
     promises: [
       travelPromise("bladeSlider"),
+      ...padPromises("bladeSliderPad", "slider", "y", "max", 0.3 * boxCutter.sliderRise),
+      {
+        name: "the thumb's place goes with the slider",
+        read: {
+          type: "distance",
+          from: { parts: ["slider"], align: { z: "min" } },
+          to: { site: "bladeSliderPad" },
+          along: "z",
+        },
+        equals: boxCutter.sliderLength / 2,
+      },
       {
         name: "the blade stands out of the nose by the slider's travel",
         read: {

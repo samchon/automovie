@@ -71,6 +71,11 @@ export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: { read: { type: "size", site: "sideButton", of: "travel" } },
       },
       {
+        name: "the finger's place sinks into the edge with the button",
+        read: { type: "distance", from: { parts: ["body"], align: { x: "max" } }, to: { site: "sideButtonPad" }, along: "x" },
+        equals: { read: { type: "size", site: "sideButton", of: "travel" }, times: -1 },
+      },
+      {
         name: "the button travels 8 percent of the case thickness",
         read: { type: "size", site: "sideButton", of: "travel" },
         equals: { read: { type: "dimension", id: "thickness" }, times: 0.08 },
@@ -78,7 +83,7 @@ export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "phone-button-past-its-stop": {
-    create: () => AutoMovieArchetypePhone.create({ location: { file: "src/executable/cases/phoneCases.ts", line: 81, column: 19 }, model: "iphone16" }, 1),
+    create: () => AutoMovieArchetypePhone.create({ location: { file: "src/executable/cases/phoneCases.ts", line: 86, column: 19 }, model: "iphone16" }, 1),
     state: (model) => ({
       sideButton: model.affordances.find(({ id }) => id === "sideButton")!.travel! * 2,
     }),

@@ -6,6 +6,7 @@ import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
+import { padPromises } from "./internal/padPromises";
 import { siteOnTop } from "./internal/siteOnTop";
 import { travelEndState } from "./internal/travelEndState";
 
@@ -25,7 +26,7 @@ type Changes = Partial<
 
 const equipment = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypeClinicalMedical.create({
-    location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 27, column: 3 },
+    location: { file: "src/executable/cases/clinicalMedicalCases.ts", line: 28, column: 3 },
     kind,
     ...AutoMovieArchetypeClinicalMedical.REFERENCE[kind],
     ...changes,
@@ -117,6 +118,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("plunger"),
     promises: [
       partReaches("seal", "x", "max", BARREL_FRONT - Y.stroke),
+      ...padPromises("plungerPad", "thumbRest", "x", "min"),
       {
         name: "the drawn seal stays in the barrel",
         read: {
@@ -178,6 +180,7 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("button"),
     promises: [
       partReaches("key", "y", "max", T.thickness + 0.5 * T.travel),
+      ...padPromises("buttonPad", "key", "y", "max"),
       liesOn("key", "body"),
     ],
   },

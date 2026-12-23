@@ -10,4 +10,4 @@ Each kind places its parts by sums and shares of what the author measured, and o
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The drawn seal stays in the barrel, the cap is open over the whole needle and closed before its point, and a hand holds a stretcher grip clear of the canvas. A cap shorter than the needle, a stroke longer than the barrel and a syringe's stroke given to a stretcher are refused by reason.
+The drawn seal stays in the barrel, the cap is open over the whole needle and closed before its point, and a hand holds a stretcher grip clear of the canvas. A cap shorter than the needle, a stroke longer than the barrel and a syringe's stroke given to a stretcher are refused by reason. The thumb's place stays on the drawn plunger and on the pressed thermometer key.

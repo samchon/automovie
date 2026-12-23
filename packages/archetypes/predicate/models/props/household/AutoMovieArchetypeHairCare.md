@@ -10,4 +10,4 @@ Counts and places of the bristles are fixed tables of shares, and the dryer's mo
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The hair-care cases end the paddle's bristles in the working face, set the round brush's face square to its handle and slide the dryer's switch. They refuse a nozzle wider than the housing, a switch that would enter it, a handle deeper than its round part and a head narrower than its handle.
+The hair-care cases end the paddle's bristles in the working face, set the round brush's face square to its handle and slide the dryer's switch. They refuse a nozzle wider than the housing, a switch that would enter it, a handle deeper than its round part and a head narrower than its handle. The thumb's place goes up with the switch.

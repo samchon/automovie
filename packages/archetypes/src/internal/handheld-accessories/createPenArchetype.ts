@@ -112,6 +112,22 @@ export function createPenArchetype(
         direction: "along",
         at: { ...tip, facing: { out: { x: 0, y: 0, z: 1 } } },
       },
+      ...(clicks
+        ? [
+            {
+              id: "clickButtonPad",
+              kind: "surface",
+              at: {
+                part: "clickButton",
+                align: { y: "max" },
+                axes: "model",
+                facing: { out: { x: 0, y: 0, z: -1 } },
+              },
+              width: { dimension: "clickDiameter" },
+              depth: { dimension: "clickDiameter" },
+            } as const,
+          ]
+        : []),
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },
   };

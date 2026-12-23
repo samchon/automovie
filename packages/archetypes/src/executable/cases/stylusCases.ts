@@ -1,12 +1,13 @@
 import { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { padPromises } from "./internal/padPromises";
 import { spanPromise } from "./internal/spanPromise";
 
 /** What a hand and a tablet need of the stylus. */
 export const stylusCases: Readonly<Record<string, IArchetypeCase>> = {
   "stylus-released": {
-    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 9, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE }, 1),
+    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 10, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE }, 1),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "diameter"),
@@ -71,9 +72,10 @@ export const stylusCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "stylus-pressed": {
-    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 72, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonTravel: 0.00025 }, 1),
+    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 73, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonTravel: 0.00025 }, 1),
     state: { sideButton: 0.00025 },
     promises: [
+      ...padPromises("sideButtonPad", "button", "y", "max"),
       {
         name: "the pressed side button sinks by its travel and no further",
         read: {
@@ -92,16 +94,16 @@ export const stylusCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "stylus-button-past-its-stop": {
-    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 94, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonTravel: 0.00025 }, 1),
+    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 96, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonTravel: 0.00025 }, 1),
     state: { sideButton: 0.0005 },
     refused: true,
   },
   "stylus-button-on-the-nose": {
-    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 99, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonSetback: 0.02 }, 1),
+    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 101, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonSetback: 0.02 }, 1),
     refused: true,
   },
   "stylus-button-on-the-eraser": {
-    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 103, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonSetback: 0.14 }, 1),
+    create: () => AutoMovieArchetypeStylus.create({ location: { file: "src/executable/cases/stylusCases.ts", line: 105, column: 19 }, ...AutoMovieArchetypeStylus.REFERENCE, buttonSetback: 0.14 }, 1),
     refused: true,
   },
 };

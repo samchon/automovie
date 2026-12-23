@@ -5,6 +5,7 @@ import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { spanPromise } from "./internal/spanPromise";
+import { padPromises } from "./internal/padPromises";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -36,7 +37,7 @@ const bears = (part: string): IArchetypePromise => ({
 /** What pressing needs of an iron and a board. */
 export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
   "ironing-set-iron-resting": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 31, column: 19 }, kind: "clothesIron", ...R.clothesIron }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 32, column: 19 }, kind: "clothesIron", ...R.clothesIron }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       spanPromise("z", "soleLength"), spanPromise("x", "soleWidth"),
@@ -47,15 +48,16 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ironing-set-iron-controls": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 42, column: 19 }, kind: "clothesIron", ...R.clothesIron }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 43, column: 19 }, kind: "clothesIron", ...R.clothesIron }, 1),
     state: { steamButton: R.clothesIron.buttonTravel, dial: 270 },
     promises: [
       travelPromise("steamButton"), travelPromise("dial"),
+      ...padPromises("steamButtonPad", "button", "y", "max"),
       { name: "the pressed button still stands above the bar", read: { type: "distance", from: { parts: ["heelPlate"], align: { y: "max" } }, to: { site: "steamButton" }, along: "y" }, equals: R.clothesIron.buttonTravel },
     ],
   },
   "ironing-set-board": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 50, column: 19 }, kind: "ironingBoard", ...R.ironingBoard }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 52, column: 19 }, kind: "ironingBoard", ...R.ironingBoard }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       spanPromise("z", "boardLength", ["top"]), spanPromise("x", "boardWidth", ["top"]),
@@ -65,7 +67,7 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ironing-set-board-lowered": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 60, column: 19 }, kind: "ironingBoard", ...R.ironingBoard }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 62, column: 19 }, kind: "ironingBoard", ...R.ironingBoard }, 1),
     state: { boardHeight: 0.2 },
     promises: [
       { name: "the top is lowered with its slider", read: { type: "distance", from: { at: {} }, to: { site: "boardTop" }, along: "y" }, equals: R.ironingBoard.height - 0.2 },
@@ -73,7 +75,7 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ironing-set-board-folded": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 68, column: 19 }, kind: "ironingBoard", ...R.ironingBoard }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 70, column: 19 }, kind: "ironingBoard", ...R.ironingBoard }, 1),
     state: travelEndState("boardHeight"),
     promises: [
       travelPromise("boardHeight"), travelPromise("outerFrame"), travelPromise("innerFrame"),
@@ -83,27 +85,27 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ironing-set-handle-too-low": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 78, column: 19 }, kind: "clothesIron", ...R.clothesIron, handleHeight: 0.03 }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 80, column: 19 }, kind: "clothesIron", ...R.clothesIron, handleHeight: 0.03 }, 1),
     refused: "Fingers need room between the handle and the dial.",
   },
   "ironing-set-dial-wider-than-body": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 82, column: 19 }, kind: "clothesIron", ...R.clothesIron, soleWidth: 0.069 }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 84, column: 19 }, kind: "clothesIron", ...R.clothesIron, soleWidth: 0.069 }, 1),
     refused: "The dial sits on the body.",
   },
   "ironing-set-legs-too-thick-to-cross": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 86, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, legDiameter: 0.04 }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 88, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, legDiameter: 0.04 }, 1),
     refused: "The inner frame passes between the outer tubes.",
   },
   "ironing-set-nose-longer-than-board": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 90, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, noseLength: 1.3 }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 92, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, noseLength: 1.3 }, 1),
     refused: "The nose is part of the board's length.",
   },
   "ironing-set-button-wider-than-bar": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 94, column: 19 }, kind: "clothesIron", ...R.clothesIron, buttonDiameter: 0.04 }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 96, column: 19 }, kind: "clothesIron", ...R.clothesIron, buttonDiameter: 0.04 }, 1),
     refused: "The button stands in the handle's bar.",
   },
   "ironing-set-board-lower-than-its-frames": {
-    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 98, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, height: 0.05 }, 1),
+    create: () => AutoMovieArchetypeIroningSet.create({ location: { file: "src/executable/cases/ironingSetCases.ts", line: 100, column: 19 }, kind: "ironingBoard", ...R.ironingBoard, height: 0.05 }, 1),
     refused: "The folded frames lie between floor and top.",
   },
 };

@@ -10,4 +10,4 @@ Barrel and button measurements are inputs, with limits that keep the button thin
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Tests write at the +Z end, pinch on the front half and reach the catalogued pen's length without and with its cap. The click-pen cases press the button and refuse one wider than the barrel.
+Tests write at the +Z end, pinch on the front half and reach the catalogued pen's length without and with its cap. The click-pen cases press the button and refuse one wider than the barrel. The pressed button takes the thumb's place with it.

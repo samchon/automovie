@@ -10,4 +10,4 @@ A real tape winds into a coil; here a stated number of straight leaves telescope
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Drawn out, the tape's hook advances by the draw while its leaves run on as one blade, and the pressed button sinks by its travel. The block's grit faces down under the hand, and the chisel's butt and edge lie on one axis. A blade drawn beyond its leaves is refused.
+Drawn out, the tape's hook advances by the draw while its leaves run on as one blade, and the pressed button sinks by its travel. The block's grit faces down under the hand, and the chisel's butt and edge lie on one axis. A blade drawn beyond its leaves is refused. The thumb's place sinks with the tape's button.

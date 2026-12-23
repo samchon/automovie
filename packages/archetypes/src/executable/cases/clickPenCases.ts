@@ -2,12 +2,13 @@ import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArc
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { CLICK_PEN_INPUTS } from "./internal/CLICK_PEN_INPUTS";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { padPromises } from "./internal/padPromises";
 import { spanPromise } from "./internal/spanPromise";
 
 /** What a thumb needs of a retractable pen's button. */
 export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
   "click-pen-released": {
-    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 10, column: 19 }, ...CLICK_PEN_INPUTS }),
+    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 11, column: 19 }, ...CLICK_PEN_INPUTS }),
     promises: [
       RESTING_PROMISE,
       spanPromise("z", "length", ["barrel"]),
@@ -35,9 +36,10 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "click-pen-pressed": {
-    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 40, column: 19 }, ...CLICK_PEN_INPUTS }),
+    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 41, column: 19 }, ...CLICK_PEN_INPUTS }),
     state: { clickButton: CLICK_PEN_INPUTS.clickButton.travel },
     promises: [
+      ...padPromises("clickButtonPad", "clickButton", "z", "min"),
       {
         name: "a full press leaves the rest of the button outside the barrel",
         read: {
@@ -54,12 +56,12 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "click-pen-pressed-past-its-stop": {
-    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 60, column: 19 }, ...CLICK_PEN_INPUTS }),
+    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 62, column: 19 }, ...CLICK_PEN_INPUTS }),
     state: { clickButton: CLICK_PEN_INPUTS.clickButton.length },
     refused: true,
   },
   "click-pen-button-wider-than-the-barrel": {
-    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 65, column: 19 }, ...CLICK_PEN_INPUTS, clickButton: { ...CLICK_PEN_INPUTS.clickButton, diameter: 0.012 } }),
+    create: () => AutoMovieArchetypePen.create({ location: { file: "src/executable/cases/clickPenCases.ts", line: 67, column: 19 }, ...CLICK_PEN_INPUTS, clickButton: { ...CLICK_PEN_INPUTS.clickButton, diameter: 0.012 } }),
     refused: true,
   },
 };

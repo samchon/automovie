@@ -10,4 +10,4 @@ Both layouts are sums and halves of the author's figures. The trigger's hollow f
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The checkout cases stand the head on its grip with the palm square on its back, pass goods from the belt onto the glass at one level and hang a full bag clear of the floor. A unit test refuses a packing area that leaves the counter.
+The checkout cases stand the head on its grip with the palm square on its back, pass goods from the belt onto the glass at one level and hang a full bag clear of the floor. A unit test refuses a packing area that leaves the counter. The pulled trigger takes the finger's place in its hollow front with it.

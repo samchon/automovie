@@ -298,6 +298,13 @@ export function createClothesIron(
     ],
     sites: [
       {
+        id: "steamButtonPad",
+        kind: "surface",
+        at: { part: "button", align: { y: "max" } },
+        width: quantity<Dimension>("buttonDiameter"),
+        depth: quantity<Dimension>("buttonDiameter"),
+      },
+      {
         id: "handle",
         kind: "handle",
         symmetry: "none",

@@ -4,6 +4,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { padPromises } from "./internal/padPromises";
 import { spanPromise } from "./internal/spanPromise";
 
 type Changes = Partial<
@@ -16,7 +17,7 @@ const COUNTER = AutoMovieArchetypeRetailCheckout.REFERENCE.checkoutCounter;
 
 const scanner = (changes: Changes = {}) =>
   AutoMovieArchetypeRetailCheckout.create({
-    location: { file: FILE, line: 18, column: 3 },
+    location: { file: FILE, line: 19, column: 3 },
     kind: "barcodeScanner",
     ...SCANNER,
     ...changes,
@@ -24,7 +25,7 @@ const scanner = (changes: Changes = {}) =>
 
 const counter = (changes: Changes = {}) =>
   AutoMovieArchetypeRetailCheckout.create({
-    location: { file: FILE, line: 26, column: 3 },
+    location: { file: FILE, line: 27, column: 3 },
     kind: "checkoutCounter",
     ...COUNTER,
     ...changes,
@@ -122,6 +123,7 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
         "the pulled trigger moves its travel toward the grip",
         TRIGGER_FRONT - SCANNER.triggerTravel,
       ),
+      ...padPromises("triggerPad", "trigger", "z", "max", SCANNER.triggerDepth / 2),
     ],
   },
   "retail-checkout-barcode-scanner-trigger-past-stop": {

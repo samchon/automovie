@@ -28,6 +28,7 @@ export namespace AutoMovieArchetypeSelfieStick {
   /**
    * - `grip`: the handle.
    * - `shutterButton`: the thumb button.
+   * - `shutterButtonPad`: the button's face, facing `+Z` and moving with it.
    * - `phoneMount`: the face the phone stands on in the clamp.
    * - `wristStrap`: where the loop below the handle bears on the wrist.
    * - `extension`: the whole draw of the stick; the inner tubes, `tube1` and on,
@@ -38,6 +39,7 @@ export namespace AutoMovieArchetypeSelfieStick {
   export type Affordance =
     | "grip"
     | "shutterButton"
+    | "shutterButtonPad"
     | "phoneMount"
     | "wristStrap"
     | "extension"

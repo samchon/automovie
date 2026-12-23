@@ -173,6 +173,13 @@ export function createStylusArchetype(
     ],
     sites: [
       {
+        id: "sideButtonPad",
+        kind: "surface",
+        at: { part: "button", align: { y: "max" } },
+        width: { dimension: "buttonWidth" },
+        depth: { dimension: "buttonLength" },
+      },
+      {
         id: "grip",
         kind: "handle",
         symmetry: "round",

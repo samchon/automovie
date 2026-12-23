@@ -5,6 +5,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
+import { padPromises } from "./internal/padPromises";
 import { spanPromise } from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
@@ -28,7 +29,7 @@ type Changes = Partial<
 
 const block = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 30, column: 3 },
+    location: { file: FILE, line: 31, column: 3 },
     kind: "sandingBlock",
     ...sandingBlock,
     ...changes,
@@ -36,7 +37,7 @@ const block = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const tape = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 38, column: 3 },
+    location: { file: FILE, line: 39, column: 3 },
     kind: "measuringTape",
     ...measuringTape,
     ...changes,
@@ -44,7 +45,7 @@ const tape = (changes: Changes = {}): IAutoMovieModelDeclaration =>
 
 const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeWoodworkingTool.create({
-    location: { file: FILE, line: 46, column: 3 },
+    location: { file: FILE, line: 47, column: 3 },
     kind: "chisel",
     ...chisel,
     ...changes,
@@ -180,6 +181,7 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { bladeLock: measuringTape.lockTravel },
     promises: [
       travelPromise("bladeLock"),
+      ...padPromises("bladeLockPad", "lockButton", "y", "max"),
       {
         name: "the pressed lock button sinks by its travel",
         read: {

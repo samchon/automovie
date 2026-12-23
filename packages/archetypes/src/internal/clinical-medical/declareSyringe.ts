@@ -132,6 +132,18 @@ export function declareSyringe(
     ],
     sites: [
       {
+        id: "plungerPad",
+        kind: "surface",
+        at: {
+          part: "thumbRest",
+          align: { y: "min" },
+          axes: "model",
+          facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
+        },
+        width: scaled(0.9, flangeDiameter),
+        depth: scaled(0.9, flangeDiameter),
+      },
+      {
         id: "barrelGrip",
         kind: "handle",
         symmetry: "round",

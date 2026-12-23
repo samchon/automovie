@@ -10,4 +10,4 @@ The sole's plan and the places of the board's feet are authored shares, the dial
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The ironing cases press the button, turn the dial and take the board standing, lowered and folded with its frames still bearing it. Six refusals name what does not fit, from fingers without room under the iron's handle to legs too thick to cross.
+The ironing cases press the button, turn the dial and take the board standing, lowered and folded with its frames still bearing it. Six refusals name what does not fit, from fingers without room under the iron's handle to legs too thick to cross. The thumb's place sinks with the steam button.

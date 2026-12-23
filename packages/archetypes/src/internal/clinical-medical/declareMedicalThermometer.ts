@@ -134,6 +134,13 @@ export function declareMedicalThermometer(
     ],
     sites: [
       {
+        id: "buttonPad",
+        kind: "surface",
+        at: { part: "key", align: { y: "max" }, facing: UP },
+        width: buttonSize,
+        depth: buttonSize,
+      },
+      {
         id: "grip",
         kind: "handle",
         symmetry: "none",

@@ -78,6 +78,13 @@ export function declareLaserPointer(
     ],
     sites: [
       {
+        id: "thumbButtonPad",
+        kind: "surface",
+        at: { part: "thumbKey", align: { y: "max" } },
+        width: quantity<Dimension>("buttonDiameter"),
+        depth: quantity<Dimension>("buttonDiameter"),
+      },
+      {
         id: "grip",
         kind: "handle",
         symmetry: "round",

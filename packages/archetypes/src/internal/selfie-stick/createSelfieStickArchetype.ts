@@ -225,6 +225,13 @@ export function createSelfieStickArchetype(
     ],
     sites: [
       {
+        id: "shutterButtonPad",
+        kind: "surface",
+        at: { part: "shutterCap", align: { y: "max" }, axes: "model", facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } } },
+        width: buttonDiameter,
+        depth: buttonDiameter,
+      },
+      {
         id: "grip",
         kind: "handle",
         symmetry: "round",

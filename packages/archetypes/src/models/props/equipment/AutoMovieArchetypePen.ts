@@ -28,9 +28,9 @@ export namespace AutoMovieArchetypePen {
   /**
    * Precision `grip` on the barrel and axial `face` at the `+Z` writing tip. A
    * pen with a click button adds `clickButton` at the `-Z` end, pressed toward
-   * `+Z`.
+   * `+Z`, and `clickButtonPad`, the button's end face that moves with it.
    */
-  export type Affordance = "clickButton" | "face" | "grip";
+  export type Affordance = "clickButton" | "clickButtonPad" | "face" | "grip";
 
   /**
    * Barrel length along Z and diameter as `thickness`, in metres. Mass is in

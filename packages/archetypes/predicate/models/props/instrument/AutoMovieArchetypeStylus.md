@@ -10,4 +10,4 @@ Length, diameter, button travel and mass are drawn from recorded bands or given,
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-The test `AutoMovieArchetypeStylus.test.ts` keeps the author's layout under any seed and names every missing layout measure at once. The stylus cases press the button to its stop beside an unmoved grasp and refuse a button on the nose or on the eraser.
+The test `AutoMovieArchetypeStylus.test.ts` keeps the author's layout under any seed and names every missing layout measure at once. The stylus cases press the button to its stop beside an unmoved grasp and refuse a button on the nose or on the eraser. The finger's place sinks with the button.

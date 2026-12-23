@@ -41,7 +41,8 @@ export namespace AutoMovieArchetypePresentationTools {
    * - Marker cap: `grip` and `seat`, the rim of its open end. The cap is on when
    *   its `seat` coincides with a seat of the marker.
    * - Eraser: `grip`, `feltFace`.
-   * - Laser pointer: `grip`, `emitterAxis`, and the `thumbButton` button.
+   * - Laser pointer: `grip`, `emitterAxis`, the `thumbButton` button and its
+   *   top `thumbButtonPad`, which moves with it.
    */
   export type Affordance =
     | "grip"
@@ -51,7 +52,8 @@ export namespace AutoMovieArchetypePresentationTools {
     | "seat"
     | "feltFace"
     | "emitterAxis"
-    | "thumbButton";
+    | "thumbButton"
+    | "thumbButtonPad";
 
   /**
    * Sizes and button travel in metres and the mass in kilograms. A cap takes the

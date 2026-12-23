@@ -40,10 +40,12 @@ export namespace AutoMovieArchetypeClinicalMedical {
    *   neck above it that the fingers hold; `leftEarpiece`, `rightEarpiece`,
    *   `neckDrape`.
    * - Syringe: `barrelGrip`, `flange`, `needleTip`, `capSeat` on the hub, and the
-   *   `plunger` slider.
+   *   `plunger` slider with `plungerPad`, the thumb rest's outer face that moves
+   *   with it.
    * - Needle cap: `grip` and `seat`, the rim of its open end. The cap is on when
    *   its `seat` coincides with the syringe's `capSeat`.
-   * - Thermometer: `grip`, `probeTip`, `display` and the `button`.
+   * - Thermometer: `grip`, `probeTip`, `display`, the `button` and its top
+   *   `buttonPad`, which moves with it.
    * - Bandage roll: `rollCore`, `tailEnd`.
    * - Stretcher: `leftHeadHandle`, `rightHeadHandle`, `leftFootHandle`,
    *   `rightFootHandle`, `bedSurface`.
@@ -60,10 +62,12 @@ export namespace AutoMovieArchetypeClinicalMedical {
     | "capSeat"
     | "seat"
     | "plunger"
+    | "plungerPad"
     | "grip"
     | "probeTip"
     | "display"
     | "button"
+    | "buttonPad"
     | "rollCore"
     | "tailEnd"
     | "leftHeadHandle"

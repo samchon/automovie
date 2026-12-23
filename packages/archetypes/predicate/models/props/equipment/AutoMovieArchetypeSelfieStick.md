@@ -10,4 +10,4 @@ Each tube's radius is a tenth of the shaft less than the one round it, and each 
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Every tube keeps its overlap closed and fully drawn, the phone's seat rises by exactly the extension, and the clamp tips a quarter turn each way. A draw that pulls a tube out and a clamp that would strike the tubes are refused.
+Every tube keeps its overlap closed and fully drawn, the phone's seat rises by exactly the extension, and the clamp tips a quarter turn each way. A draw that pulls a tube out and a clamp that would strike the tubes are refused. The pressed shutter takes the thumb's place with it.
