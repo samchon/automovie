@@ -18,7 +18,7 @@ import type { dancePlay } from "./dancePlay";
 
 /** Sway in each other's arms, a small step on one and on three, both around the same place. */
 export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay] {
-  const { music, first, second, holdStyle, turnDegrees } = props;
+  const { music, first, second, holdStyle, turnDegrees, style } = props;
   const clock = Groove.clock({ ...music, count: music.bars * 4, parts: 4 });
   const { at, windows, last } = clock;
   const participants = contactPlay.roles({ first, second });
@@ -36,19 +36,19 @@ export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHu
     const person = own ? {} : { person: partner };
     const beside: IAutoMovieMotionFrameTarget = {
       type: "proportional", of: { type: "link", ...entity, link: "chest" }, axes: "heading",
-      x: { ...person, shares: { shoulderHalfWidth: -1, forearm: -0.4 } },
-      y: { ...person, from: { type: "site", ...entity, site: "shoulderRight" }, shares: { forearm: -0.3 } },
-      z: { ...person, shares: { forearm: 0.6 } },
+      x: { ...person, shares: { shoulderHalfWidth: -1, forearm: -style.joined.out } },
+      y: { ...person, from: { type: "site", ...entity, site: "shoulderRight" }, shares: { forearm: style.joined.up } },
+      z: { ...person, shares: { forearm: style.joined.ahead } },
     };
     return supportedPlay({
       name: "slowDanceSway", phases: clock.phases, decisive: "beat.1", cast: { role, participants },
       ...(music.manner === undefined ? {} : { manner: music.manner }),
       base: Base.footwork<string>({
-        start: "start", end: "end", lift: { stature: 0.008 },
+        start: "start", end: "end", lift: { stature: style.lift },
         steps: coupleSteps({
           role: role === "first" ? "lead" : "follow", leader: first.performer, floor: props.floor,
-          figures: Array.from({ length: music.bars }, () => figure), swing: 4,
-          stance: { toes: 0.3, aside: 0.5, gapMetres: props.gapMetres },
+          figures: Array.from({ length: music.bars }, () => figure), swing: style.swing,
+          stance: { ...style.stance, gapMetres: props.gapMetres },
         }).map(({ side, point, target, leave, time }) => ({
           side, point, target, leave: leave === undefined ? last : at(leave), time: time === undefined ? "end" : at(time),
         })),
@@ -57,7 +57,7 @@ export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHu
         ...Groove.over({
           beats: windows, ...(music.energy === undefined ? {} : { energy: music.energy }),
           moves: [{
-            type: "sway", shift: { shares: { hipHalfWidth: 0.5 } }, pattern: [1, 0],
+            type: "sway", shift: { shares: { hipHalfWidth: style.sway } }, pattern: [1, 0],
             // Both go the same way, over the foot that has just landed.
             first: role === "first" ? "left" : "right",
           }],
@@ -96,6 +96,25 @@ export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHu
 
 /** Companion types of {@link slowDance}. */
 export namespace slowDance {
+  /** How the two move and hold each other's hands, whatever the hold and the turn. */
+  export interface IStyle {
+    /** Quarters of a beat a foot takes to its next place. */
+    readonly swing: number;
+
+    /** The height of a step, a share of the stature. */
+    readonly lift: number;
+    readonly stance: Omit<coupleSteps.IStance, "gapMetres">;
+
+    /** Hip half-widths the hips go to each side. */
+    readonly sway: number;
+
+    /**
+     * Where joined hands are, in the second one's forearms: out to the right from a shoulder
+     * half-width off the middle of the chest, up from the right shoulder and ahead of the chest.
+     */
+    readonly joined: { readonly out: number; readonly up: number; readonly ahead: number };
+  }
+
   export interface IProps {
     readonly music: Omit<dancePlay.IMusic, "meter">;
     readonly first: Omit<contactPlay.Role, "role">;
@@ -104,6 +123,7 @@ export namespace slowDance {
     readonly holdStyle: keyof typeof SLOW_DANCE_HOLDS;
     readonly cheekProximity: boolean;
     readonly turnDegrees: number;
+    readonly style: IStyle;
     readonly gapMetres: number;
     readonly chestGapMetres: number;
   }

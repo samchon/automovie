@@ -22,6 +22,7 @@ import type { IDanceRoutine } from "../../../internal/dance/IDanceRoutine";
 import { PARTY_GROOVES } from "../../../internal/dance/PARTY_GROOVES";
 import { POP_ROUTINES } from "../../../internal/dance/POP_ROUTINES";
 import { SALSA_FIGURES } from "../../../internal/dance/SALSA_FIGURES";
+import { SLOW_DANCE_STYLE } from "../../../internal/dance/SLOW_DANCE_STYLE";
 import { WALTZ_FIGURES } from "../../../internal/dance/WALTZ_FIGURES";
 import { coupleDance } from "../../../internal/dance/coupleDance";
 import { dancePlay } from "../../../internal/dance/dancePlay";
@@ -515,12 +516,18 @@ export namespace AutoMovieMotionHumanDance {
     /** Metres between the tips of the toes of the two; 0.06 in a waltz and 0.2 in a salsa when absent. */
     gapMetres?: number;
 
+    /** How the figures are danced, such as the rise, the hips and the place of the hands; `STYLES` when absent. */
+    style?: coupleDance.IStyle;
+
     /** Seconds to take hold of each other. A cue track has its own wait instead. */
     opening: number;
 
     /** Seconds after the music to let go and close the feet. */
     release: number;
   }
+
+  /** How `waltz` and `salsa` are danced. */
+  export const STYLES = COUPLE_STYLES;
 
   /** The figures of `waltz`. */
   export const WALTZ = WALTZ_FIGURES;
@@ -537,9 +544,9 @@ export namespace AutoMovieMotionHumanDance {
    * @returns The leader's part, and the follower's when there is one.
    */
   export function waltz(p: ICouple<keyof typeof WALTZ_FIGURES>): readonly IAutoMovieMotionHumanPlay[] {
-    const { figures = ["basic"], gapMetres = 0.06, floor, leader, follower }: typeof p = p;
+    const { figures = ["basic"], gapMetres = 0.06, style = COUPLE_STYLES.waltz, floor, leader, follower }: typeof p = p;
     return coupleDance({
-      name: "waltz", music: p, style: COUPLE_STYLES.waltz, leader, floor, gapMetres,
+      name: "waltz", music: p, style, leader, floor, gapMetres,
       ...(follower === undefined ? {} : { follower }),
       figures: figures.map((figure) => typeof figure === "string" ? WALTZ_FIGURES[figure] : figure),
     });
@@ -555,13 +562,16 @@ export namespace AutoMovieMotionHumanDance {
    * @returns The leader's part, and the follower's when there is one.
    */
   export function salsa(p: ICouple<keyof typeof SALSA_FIGURES>): readonly IAutoMovieMotionHumanPlay[] {
-    const { figures = ["basic"], gapMetres = 0.2, floor, leader, follower }: typeof p = p;
+    const { figures = ["basic"], gapMetres = 0.2, style = COUPLE_STYLES.salsa, floor, leader, follower }: typeof p = p;
     return coupleDance({
-      name: "salsa", music: p, style: COUPLE_STYLES.salsa, leader, floor, gapMetres,
+      name: "salsa", music: p, style, leader, floor, gapMetres,
       ...(follower === undefined ? {} : { follower }),
       figures: figures.map((figure) => typeof figure === "string" ? SALSA_FIGURES[figure] : figure),
     });
   }
+
+  /** How `slowDanceSway` is danced. */
+  export const SLOW_DANCE = SLOW_DANCE_STYLE;
 
   /** Inputs of `slowDanceSway`. */
   export interface ISlowDance extends Omit<dancePlay.IMusic, "meter" | "opening" | "release"> {
@@ -602,6 +612,9 @@ export namespace AutoMovieMotionHumanDance {
     /** Metres between the breastbones of the two; 0.04 when absent. */
     chestGapMetres?: number;
 
+    /** The steps, the sway and the place of joined hands; `SLOW_DANCE` when absent. */
+    style?: slowDance.IStyle;
+
     /** Seconds to come into the arms. A cue track has its own wait instead. */
     opening: number;
 
@@ -618,7 +631,7 @@ export namespace AutoMovieMotionHumanDance {
    * @returns The first one's part and the second one's.
    */
   export function slowDanceSway(p: ISlowDance): readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay] {
-    const { first, second, floor, holdStyle, cheekProximity = false, turnDegrees = 0, gapMetres = 0.03, chestGapMetres = 0.04 }: typeof p = p;
-    return slowDance({ music: p, first, second, floor, holdStyle, cheekProximity, turnDegrees, gapMetres, chestGapMetres });
+    const { first, second, floor, holdStyle, cheekProximity = false, turnDegrees = 0, gapMetres = 0.03, chestGapMetres = 0.04, style = SLOW_DANCE_STYLE }: typeof p = p;
+    return slowDance({ music: p, first, second, floor, holdStyle, cheekProximity, turnDegrees, gapMetres, chestGapMetres, style });
   }
 }

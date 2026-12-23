@@ -227,6 +227,18 @@ test("a slow dance turns both by equal steps and keeps the weight on the same si
   assert.deepEqual(azimuths, [[90, -90, 90, -90], [-90, 90, -90, 90]]);
 });
 
+test("an author's style replaces the one of a dance for two", () => {
+  const { leader: first, follower: second, ...music } = PAIR;
+  const lifts = [
+    Dance.waltz({ ...PAIR, bars: 2, style: { ...Dance.STYLES.waltz, lift: 0.05 } }),
+    Dance.slowDanceSway({ ...music, first, second, bars: 1, holdStyle: "waistNeck", turnDegrees: 40, style: { ...Dance.SLOW_DANCE, lift: 0.05 } }),
+  ].flat().map((play) => {
+    const base = play.binding?.operands?.support;
+    return base?.type === "footwork" ? base.props.lift : undefined;
+  });
+  assert.deepEqual(lifts, Array.from({ length: 4 }, () => ({ stature: 0.05 })));
+});
+
 test("a slow dance without a turn leaves the feet, and only the second one comes close", () => {
   const { leader: first, follower: second, ...music } = PAIR;
   const [one, other] = Dance.slowDanceSway({ ...music, first, second, bars: 2, holdStyle: "closeClasp", cheekProximity: true });

@@ -118,7 +118,7 @@ Each dancer has a `Base.footwork` of their own around one place on the floor. `M
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The figures are the exported table `WALTZ`, which an author's figure replaces; the place, the tempo, the bars, the gap and the seconds are parameters. The function adds up beats, nests each figure's frame in the one before it and leaves out a step to where the foot already is. Distances are shares of the leader's foot and of each dancer's own hips and foot.
+The figures are the exported table `WALTZ` and the way they are danced is `STYLES.waltz`, which an author's own replace; the place, the tempo, the bars, the gap and the seconds are parameters. The function adds up beats, nests each figure's frame in the one before it and leaves out a step to where the foot already is. Distances are shares of the leader's foot and of each dancer's own hips and foot.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -132,7 +132,7 @@ Each dancer has a `Base.footwork` of their own around one place on the floor, `G
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The figures are the exported table `SALSA`, which an author's figure replaces; the place, the tempo, the bars, the energy of the hips, the gap and the seconds are parameters. The function places the rows as the waltz does.
+The figures are the exported table `SALSA` and the way they are danced is `STYLES.salsa`, which an author's own replace; the place, the tempo, the bars, the energy of the hips, the gap and the seconds are parameters. The function places the rows as the waltz does.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -146,7 +146,7 @@ Both have a `Base.footwork` around one place on the floor and a `Groove.over` sw
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The hold, the turn, the two gaps, the tempo, the bars and the seconds are parameters, and the touches are rows of a table. The function divides the turn into equal steps. Where the joined hands are is stated in shares of the second one's body, and how the second one makes up for a difference in height is left to the compiler.
+The hold, the turn, the two gaps, the tempo, the bars and the seconds are parameters, the touches are rows of a table, and the size of the steps, the sway and the place of joined hands are the exported `SLOW_DANCE`, which an author's own replaces. The function divides the turn into equal steps. Where the joined hands are is stated in shares of the second one's body, and how the second one makes up for a difference in height is left to the compiler.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
