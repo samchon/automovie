@@ -3,7 +3,7 @@ import { setBackend, type Tensor } from "@tensorflow/tfjs-core";
 import type { IPhotoHairResult } from "../../../photo/runtime/structures/IPhotoHairResult";
 import { HAIR_PLAN } from "../photo-hair/HAIR_PLAN";
 import { hairCategories, hairTensor } from "../photo-hair/hairTensor";
-import { readPhotoHair } from "../photo-hair/readPhotoHair";
+import { readPhotoMask } from "../photo-mask/readPhotoMask";
 import { verifyPhotoModelFile } from "../photo-model/verifyPhotoModelFile";
 import { predictHairScores } from "./predictHairScores";
 
@@ -33,7 +33,7 @@ export async function detectPhotoHair(
       Float32Array))
       throw new Error("Unexpected hair scores");
     const mask: Uint8Array = hairCategories(scores);
-    return { reading: readPhotoHair(data, mask), mask };
+    return { reading: readPhotoMask(data, mask), mask };
   } finally {
     output.dispose();
   }

@@ -1,7 +1,6 @@
 import type { AutoMovieHumanHairColor } from "@automovie/interface";
 
-export interface IHairMatch {
-  pixel: string;
-  color: AutoMovieHumanHairColor;
-  hex: string;
-}
+import type { IPhotoColorMatch } from "./IPhotoColorMatch";
+
+/** {@link IPhotoColorMatch} for the hair colours of the Human package. */
+export type IHairMatch = IPhotoColorMatch<AutoMovieHumanHairColor>;

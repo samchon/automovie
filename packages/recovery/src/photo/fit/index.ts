@@ -1,5 +1,6 @@
 export * from "./IControl";
 export * from "./IHairMatch";
+export * from "./IPhotoColorMatch";
 export * from "./IPhotoFaceAssumedScale";
 export * from "./IPhotoFaceEstimate";
 export * from "./IPhotoFaceFindings";
@@ -17,4 +18,5 @@ export * from "./fitPhotoProfile";
 export * from "./mpfbControls";
 export * from "./mpfbDocument";
 export * from "./photoFaceScale";
+export * from "./preparePhotoColorMatcher";
 export * from "./preparePhotoHairMatcher";

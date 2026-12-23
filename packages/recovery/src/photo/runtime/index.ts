@@ -1,10 +1,12 @@
 export type { IFaceModel } from "../../internal/photo-runtime/face-fit/faceModel";
 export { loadFaceFit } from "../../internal/photo-runtime/face-fit/loadFaceFit";
 export { PHOTO_FIT_LEVELS } from "../../internal/photo-runtime/photo-fit/PHOTO_FIT_LEVELS";
-export {
-  projectedHairSpan,
-  type IPhotoHairReading,
-} from "../../internal/photo-runtime/photo-hair/readPhotoHair";
+export type { IPhotoHairReading } from "../../internal/photo-runtime/photo-hair/IPhotoHairReading";
+export { projectedHairSpan } from "../../internal/photo-runtime/photo-hair/projectedHairSpan";
+export type { IPhotoMaskExtent } from "../../internal/photo-runtime/photo-mask/IPhotoMaskExtent";
+export type { IPhotoMaskReading } from "../../internal/photo-runtime/photo-mask/IPhotoMaskReading";
+export { measurePhotoMask } from "../../internal/photo-runtime/photo-mask/measurePhotoMask";
+export { readPhotoMask } from "../../internal/photo-runtime/photo-mask/readPhotoMask";
 export { PhotoDetector } from "./PhotoDetector";
 export { PhotoSilhouette } from "./PhotoSilhouette";
 export {

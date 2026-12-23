@@ -1,21 +1,20 @@
-import type { IPhotoHairReading } from "./IPhotoHairReading";
-export type { IPhotoHairReading } from "./IPhotoHairReading";
-export { projectedHairSpan } from "./projectedHairSpan";
+import type { IPhotoMaskReading } from "./IPhotoMaskReading";
 
 /**
- * Use the componentwise median of the visible hair for one subject.
+ * Read the componentwise median colour and the bounds of whatever a mask marks
+ * with a value other than 0.
  *
  * Each sRGB8 histogram finds the middle ranks without retaining a pixel list.
  * An even count uses their midpoint rounded to the nearest byte. A mask on
  * the frame edge may continue outside the image, so its span is incomplete.
  */
-export function readPhotoHair(
+export function readPhotoMask(
   image: Pick<ImageData, "width" | "height" | "data">,
   mask: Uint8Array,
-): IPhotoHairReading | null {
+): IPhotoMaskReading | null {
   const { width, height, data } = image;
   if (width * height !== mask.length || data.length !== 4 * mask.length)
-    throw new Error("The hair mask and photo dimensions differ.");
+    throw new Error("The mask and photo dimensions differ.");
   const channels = [
     new Uint32Array(256),
     new Uint32Array(256),
@@ -24,15 +23,17 @@ export function readPhotoHair(
   let count = 0;
   let first = mask.length;
   let last = -1;
-  let cropped = false;
+  let left = width;
+  let right = -1;
   for (let i = 0; i < mask.length; ++i) {
-    // HairSegmenter v1 assigns 0 to background and 1 to hair.
-    if (mask[i] !== 1 || data[4 * i + 3] !== 255) continue;
+    if (mask[i] === 0 || data[4 * i + 3] !== 255) continue;
     for (let c = 0; c < 3; ++c) ++channels[c]![data[4 * i + c]!]!;
     ++count;
     if (i < first) first = i;
     last = i;
-    if (i % width === 0 || i % width === width - 1) cropped = true;
+    const column = i % width;
+    if (column < left) left = column;
+    if (column > right) right = column;
   }
   if (!count) return null;
   const top = Math.floor(first / width);
@@ -55,7 +56,10 @@ export function readPhotoHair(
     pixel,
     top,
     bottom,
+    left,
+    right,
     count,
-    cropped: cropped || top === 0 || bottom === height - 1,
+    cropped:
+      top === 0 || left === 0 || bottom === height - 1 || right === width - 1,
   };
 }
