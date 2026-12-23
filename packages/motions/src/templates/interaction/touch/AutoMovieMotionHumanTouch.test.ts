@@ -25,7 +25,7 @@ test("both palms meet on one clock even after unequal prefixes", () => {
   const tracks = AutoMovieMotionHumanChain.together(participants.map((row) => ({
     chain: AutoMovieMotionHumanChain.subject(row.performer).play({
       id: "prefix", location,
-      ...Touch.handOnHeart({ ...timing, hold: row.role === "initiator" ? 0.3 : 2 }),
+      ...Touch.handOnHeart({ ...timing, side: "right", hold: row.role === "initiator" ? 0.3 : 2 }),
     }),
     playing: {
       id: row.action, location,
@@ -67,8 +67,8 @@ test("a staged miss follows a moving site without a touch demand", () => {
   assert.deepEqual(stage.goal.offset, miss);
   assert.equal(stage.goal.track, "live");
   const compiler = motionSession();
-  for (const row of [play, Touch.kiss({ ...timing, target }), Touch.blownKiss(timing),
-    Touch.blownKissSend({ ...timing, to: target })]) {
+  for (const row of [play, Touch.kiss({ ...timing, target }), Touch.blownKiss({ ...timing, side: "left" }),
+    Touch.blownKissSend({ ...timing, side: "left", to: target })]) {
     const [action] = AutoMovieMotionHumanChain.subject("ada").play({ ...row, id: row.name, location }).actions;
     assert.ok(action?.program.type === "program");
     const result = compiler.motion.author.program(action.program);
@@ -93,7 +93,6 @@ test("indexTip touch integrates reachArm pointing shape, authored delay and stro
       delay: 0.15,
       repeat: {
         count: 1,
-        cycleSeconds: timing.hold,
         stroke: { type: "between", from: { effector, target }, to: { effector, target: away } },
       },
     }],

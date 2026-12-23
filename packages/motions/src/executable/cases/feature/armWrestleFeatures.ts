@@ -1,6 +1,14 @@
 import { AutoMovieArchetypeSeat, AutoMovieArchetypeTable } from "@automovie/archetypes";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieMotionHumanArmWrestle, IAutoMovieMotionHumanSocial, IAutoMovieMotionPerformance } from "@automovie/interface";
+import {
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmWrestle,
+  IAutoMovieMotionHumanSocial,
+  IAutoMovieMotionPerformance,
+} from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
@@ -8,6 +16,7 @@ import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/Au
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanSocial } from "../../../templates/interaction/social/AutoMovieMotionHumanSocial";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 interface IArmWrestleStage {
   sit?: Omit<Parameters<typeof AutoMovieMotionHumanEveryday.sit>[0], "seat">;
@@ -16,15 +25,21 @@ interface IArmWrestleStage {
 
 /**
  * Two people sit on dining chairs across a dining table and arm wrestle: the
- * palms meet as the bout is set, the bout runs its authored phases, and the
- * author's winner is the one who presses the other's hand down.
+ * palms meet as the bout is set and stay clasped, the clasp rocks to the one who is
+ * ahead, and the author's winner is the one whose palm presses the other's hand over.
  */
 export function armWrestleFeatures(stage: IArmWrestleStage = {}): readonly IMotionFeatureCase[] {
   const sit = stage.sit ?? DEFAULT_SIT;
   const reversals = stage.reversals ?? DEFAULT_REVERSALS;
-  return (["one", "other"] as const).map(
-    (winner): IMotionFeatureCase => ({
-      name: `social-arm-wrestle-${winner}-wins`,
+  return ([["one", "right"], ["other", "right"], ["one", "left"]] as const).map(
+    ([winner, side]): IMotionFeatureCase => {
+      const bout: AutoMovieMotionHumanSocial.IBout = {
+        ...contest(winner), side, reversals,
+        first: { performer: "a", action: "armWrestleRole" },
+        second: { performer: "b", action: "armWrestleRole" },
+      };
+      return {
+      name: `social-arm-wrestle-${winner}-wins${side === "left" ? "-left-handed" : ""}`,
       location: here(),
       performers: [
         { subject: "a", body: "m-average", at: { x: 0, y: 0, z: -CHAIR }, yaw: 0 },
@@ -44,12 +59,9 @@ export function armWrestleFeatures(stage: IArmWrestleStage = {}): readonly IMoti
           playing: {
             id: "armWrestleRole",
             location: here(),
-            ...AutoMovieMotionHumanSocial.armWrestleRole({
-              ...contest(winner),
-              reversals,
-              first: { performer: "a", action: "armWrestleRole" },
-              second: { performer: "b", action: "armWrestleRole" },
-            }, role),
+            // The left-handed bout takes both roles from one call, as a caller of the pair does.
+            ...(side === "left" ? AutoMovieMotionHumanSocial.armWrestle(bout)[index]!
+              : AutoMovieMotionHumanSocial.armWrestleRole(bout, role)),
           },
         })),
       ),
@@ -64,15 +76,44 @@ export function armWrestleFeatures(stage: IArmWrestleStage = {}): readonly IMoti
         span("pin", "relax", TIMING.hold),
         {
           type: "meet",
-          a: { type: "region", subject: "a", region: "palmRight" },
-          b: { type: "region", subject: "b", region: "palmRight" },
-          during: { type: "at", instants: [event("set")] },
+          a: { type: "region", subject: "a", region: PALM[side] },
+          b: { type: "region", subject: "b", region: PALM[side] },
+          during: { type: "at", instants: ["set", "go", "turn", "pin", "relax"].map(event) },
           flat: true,
         },
+        ...reversals.map(({ toward }, i) => over(side, toward, SWAY, `sway${i + 1}`)),
+        over(side, winner, PIN, "pin"),
+        over(side, winner, PIN, "relax"),
       ],
-    }),
+      };
+    },
   );
 }
+
+/**
+ * The clasp lies to the side that the palm of the one ahead faces: the first person's own
+ * left for a right hand. It has gone there by the sine of the tilt over a forearm, which is
+ * longer than {@link FOREARM} on every adult of the survey.
+ */
+function over(
+  side: AutoMovieHumanSide, ahead: "one" | "other", degrees: number, at: string,
+): IMotionFeaturePromise {
+  const left = (ahead === "one") === (side === "right");
+  return {
+    type: "travel", point: { type: "region", subject: "a", region: PALM[side] },
+    from: event("set"), to: event(at), along: { x: left ? 1 : -1, y: 0, z: 0 },
+    minimum: FOREARM * Math.sin((degrees * Math.PI) / 180) - Tolerance.FILM_SITE,
+  };
+}
+
+const PALM = { left: "palmLeft", right: "palmRight" } as const;
+
+/** Metres from the elbow to the palm that every adult of the survey exceeds. */
+const FOREARM: number = 0.25;
+
+/** Degrees the clasp rocks while nobody leads for good, and at the pin. */
+const SWAY: number = 4;
+const PIN: number = 15;
 
 /** An event of the first performer's bout. */
 function event(name: string): IMotionFeatureCase.IEvent {
@@ -95,8 +136,8 @@ function contest(winner: "one" | "other"): IAutoMovieMotionHumanSocial.IArmWrest
   return {
     table: TABLE_POINT,
     surface: { prop: "table", point: "top" },
-    sway: 4,
-    pin: 15,
+    sway: SWAY,
+    pin: PIN,
     timing: TIMING,
     winner,
   };

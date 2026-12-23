@@ -1167,10 +1167,11 @@ export namespace MotionInventory {
     glasses?: Readonly<Partial<Record<"host" | "guest" | "third" | "fourth", ToastGlass>>>;
   };
   type DuetParams = Omit<AutoMovieMotionHumanSocial.IDuet, "first" | "second">;
+  type ShoulderClaspParams = Omit<Parameters<typeof AutoMovieMotionHumanSocial.shoulderClasp>[0], "first" | "second">;
   type RpsParams = Omit<AutoMovieMotionHumanSocial.IRound, "first" | "second"> & {
     players: Readonly<Record<"one" | "other", Pick<AutoMovieMotionHumanSocial.IPlayer, "side" | "sign">>>;
   };
-  type ArmWrestleParams = IAutoMovieMotionHumanSocial.IArmWrestle & (
+  type ArmWrestleParams = IAutoMovieMotionHumanSocial.IArmWrestle & { side: AutoMovieHumanSide } & (
     | { sway: 0; reversals: readonly [] }
     | { reversals: readonly [AutoMovieMotionHumanSocial.IReversal, ...AutoMovieMotionHumanSocial.IReversal[]] }
   );
@@ -1210,7 +1211,7 @@ export namespace MotionInventory {
         second: { performer: cast.other, action: ids.other },
       }),
     ),
-    shoulderClasp: pair<"one" | "other", DuetParams>(["one", "other"], ["touch"], (p, cast, ids) =>
+    shoulderClasp: pair<"one" | "other", ShoulderClaspParams>(["one", "other"], ["touch"], (p, cast, ids) =>
       AutoMovieMotionHumanSocial.shoulderClasp({
         ...p,
         first: { performer: cast.one, action: ids.one },

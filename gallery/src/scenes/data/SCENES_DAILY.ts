@@ -346,7 +346,6 @@ export const SCENES_DAILY: readonly IScene[] = [
               target: { type: "site", site: "cheekRight" },
               repeat: {
                 count: 2,
-                cycleSeconds: 0.4,
                 stroke: {
                   type: "between",
                   from: {
@@ -409,7 +408,6 @@ export const SCENES_DAILY: readonly IScene[] = [
               target: { type: "site", site: "cheekLeft" },
               repeat: {
                 count: 2,
-                cycleSeconds: 0.4,
                 stroke: {
                   type: "between",
                   from: {
@@ -484,7 +482,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           retreat: 0.05,
         }),
         act("nod", SCENE_GESTURES.nod),
-        act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
+        act("handOnHeart", { side: "right", approach: 0.4, hold: 0.8, withdraw: 0.4 }),
       ]),
       person("ben", "m1", 0.66, 1.5, 270, [
         act("everydaySit", { seat: seat("chairB"), ...SEAT_TIMING, hold: 1 }),
@@ -700,7 +698,6 @@ export const SCENES_DAILY: readonly IScene[] = [
               target: { type: "site", site: "jawRight" },
               repeat: {
                 count: 3,
-                cycleSeconds: 0.3,
                 stroke: {
                   type: "between",
                   from: {
@@ -774,7 +771,6 @@ export const SCENES_DAILY: readonly IScene[] = [
               target: { type: "site", site: "nape" },
               repeat: {
                 count: 2,
-                cycleSeconds: 0.4,
                 stroke: {
                   type: "between",
                   from: {
@@ -1026,7 +1022,7 @@ export const SCENES_DAILY: readonly IScene[] = [
           hold: 0.6,
           fall: 0.3,
         }),
-        act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
+        act("handOnHeart", { side: "right", approach: 0.4, hold: 0.8, withdraw: 0.4 }),
         act("shrug", SCENE_GESTURES.shrug),
         act("walk", { to: to(-1.5, 2.8) }),
       ]),
@@ -1216,8 +1212,9 @@ export const SCENES_DAILY: readonly IScene[] = [
           },
           { anchor: "farewell-pinky-tia" },
         ),
-        act("blownKiss", { approach: 0.35, hold: 0.4 }),
+        act("blownKiss", { side: "right", approach: 0.35, hold: 0.4 }),
         act("blownKissSend", {
+          side: "right",
           approach: 0.35,
           hold: 0.4,
           withdraw: 0.35,
@@ -1286,7 +1283,7 @@ export const SCENES_DAILY: readonly IScene[] = [
         ),
         act(
           "handOnHeart",
-          { approach: 0.4, hold: 0.8, withdraw: 0.4 },
+          { side: "right", approach: 0.4, hold: 0.8, withdraw: 0.4 },
           { anchor: "farewell-heart" },
         ),
       ]),

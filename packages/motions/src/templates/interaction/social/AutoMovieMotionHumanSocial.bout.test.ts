@@ -6,16 +6,35 @@ import { motionSession } from "../../../internal/test/motions/humanPerformance";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanSocial as Social } from "./AutoMovieMotionHumanSocial";
 
+const table = {
+  elbows: { first: { prop: "table", point: "near" }, second: { prop: "table", point: "far" } },
+  over: { x: 0, y: 0.8, z: 0 }, surface: { prop: "table", point: "top" },
+};
+
+test("the winner's palm presses the clasp over, the other way for left hands", () => {
+  const pinned = (side: "left" | "right", winner: "one" | "other") => Social.armWrestle({
+    first: { performer: "ada", action: "bout" }, second: { performer: "ben", action: "bout" },
+    side, winner, surface: table.surface, table: table.over, sway: 0, reversals: [], pin: 15,
+    timing: { approach: 1.25, ready: 0.3, struggle: 3, press: 0.6, hold: 0.5, recover: 1 },
+  }).map((play) => {
+    const reach = play.binding?.groups?.contact?.[0];
+    assert.ok(reach?.type === "reachArm");
+    const pin = reach.props.stages.find((stage) => stage.start === "pin");
+    assert.ok(pin?.type === "goal" && pin.goal.target.type === "turn");
+    return pin.goal.target.degrees;
+  });
+  assert.deepEqual(pinned("right", "one"), [-15, -15]);
+  assert.deepEqual(pinned("right", "other"), [15, 15]);
+  assert.deepEqual(pinned("left", "one"), [15, 15]);
+  assert.deepEqual(pinned("left", "other"), [-15, -15]);
+});
+
 test("the table supports each elbow through its own hand's finish", () => {
-  const table = {
-    elbows: { first: { prop: "table", point: "near" }, second: { prop: "table", point: "far" } },
-    over: { x: 0, y: 0.8, z: 0 }, surface: { prop: "table", point: "top" },
-  };
   const compiler = motionSession();
   const first = { performer: "ada", action: "win" };
   const second = { performer: "ben", action: "lose" };
   const plays = Social.armWrestle({
-    first, second, surface: table.surface, table: table.over,
+    first, second, side: "right", surface: table.surface, table: table.over,
     pads: { one: table.elbows.first, other: table.elbows.second },
     timing: { approach: 1.25, ready: 0.3, struggle: 3, press: 0.6, hold: 0.5, recover: 1 },
     winner: "one", sway: 4, pin: 15,

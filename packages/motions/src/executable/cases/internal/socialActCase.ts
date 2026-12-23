@@ -16,6 +16,7 @@ import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/ch
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import type { IMotionFeatureCase } from "../feature/IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "../feature/IMotionFeaturePromise";
 
 const LOCATION = here();
 
@@ -24,7 +25,7 @@ const LOCATION = here();
  * id, and the first track's events come in the order listed.
  */
 export function socialActCase(props: socialActCase.IProps): IMotionFeatureCase {
-  const { name, performers, tracks, order, opening = [stand(0.3)], meanwhile = [] } = props;
+  const { name, performers, tracks, order, seen = [], opening = [stand(0.3)], meanwhile = [] } = props;
   const [subject, action] = tracks[0]!;
   return {
     name,
@@ -43,7 +44,7 @@ export function socialActCase(props: socialActCase.IProps): IMotionFeatureCase {
     promises: [{
       type: "order",
       instants: order.map((event) => ({ type: "event" as const, subject, action, event })),
-    }],
+    }, ...seen],
   };
 }
 
@@ -76,6 +77,11 @@ export namespace socialActCase {
     tracks: readonly Track[];
     /** Instants of the first track in the order they come. */
     order: readonly string[];
+    /**
+     * What the bodies and the props show. The order alone holds for somebody who stands
+     * still through the whole act.
+     */
+    seen?: readonly IMotionFeaturePromise[];
     props?: IAutoMovieMotionPerformance.IProp[];
     /**
      * What every track plays first; a short stand when absent. Empty for an act

@@ -70,9 +70,9 @@ test("four glasses share a clock while each pair keeps its own rims", () => {
 
 test("a hug reaches both back sites while a clasp leaves one arm free", () => {
   const hugs = Social.hug(duet);
-  const clasps = Social.shoulderClasp(duet);
+  const clasps = Social.shoulderClasp({ ...duet, side: "right" });
   const pumping = Social.thumbWrestle({
-    ...duet, width: 0.08, count: 3, amplitude: 0.02, pumpSeconds: 0.75,
+    ...duet, side: "left", width: 0.08, count: 3, amplitude: 0.02, pumpSeconds: 0.75,
   });
   admit([...hugs, ...clasps, ...pumping]);
   for (const play of pumping) {
@@ -130,4 +130,63 @@ test("a round opens both signs at one instant, and each face shows its own outco
   assert.ok(clock.type === "agreed");
   const instants = clock.roles.first?.props.phases.map(({ name }) => name);
   assert.ok(instants && instants.indexOf("reveal") > instants.indexOf("shake") && instants.indexOf("seen") > instants.indexOf("reveal"));
+});
+
+test("joined fingers close on the other hand, hang at rest or keep authored angles with their pulse", () => {
+  const joined = (fingers: Social.IHandHold["fingers"]) => Social.handHold({ ...duet, side: "left", width: 0.08, fingers });
+  const held = (play: IAutoMovieMotionHumanPlay) => play.binding?.groups?.contact?.[1];
+  const wrapped = joined(Social.HAND_HOLDS.palmToPalm);
+  const pulsed = joined({
+    type: "pulsed", digits: Social.HAND_HOLDS.interlacedFingers.digits, accent: Social.HAND_ACCENTS.thumbStroke,
+  });
+  admit([...wrapped, ...joined(Social.HAND_HOLDS.looseFingers), ...pulsed]);
+  // Each hand closes on the partner's joined hand, which is the other one of two who stand side by side.
+  for (const [play, side, entity, site] of [
+    [wrapped[0], "left", second.performer, "palmRight"], [wrapped[1], "right", first.performer, "palmLeft"],
+  ] as const)
+    assert.deepEqual(held(play), {
+      type: "handClose", props: { side, start: "joined", end: "relax", target: { type: "site", entity, site } },
+    });
+  const [loose] = joined(Social.HAND_HOLDS.looseFingers);
+  const rest = held(loose);
+  assert.ok(rest?.type === "handShape" && rest.props.shape === "relaxed" && rest.props.curl === undefined);
+  const timed = pulsed[0].law.timing;
+  assert.ok(timed.type === "agreed");
+  assert.deepEqual(timed.roles.first?.props.phases.map(({ name }) => name),
+    ["approach", "joined", "press1", "eased1", "press2", "eased2", "relax"]);
+});
+
+test("a head comes to a shoulder by its contact, and a stated lean is added to it", () => {
+  const spec = {
+    ...timing, ...Social.HEAD_ON_SHOULDER, rester: first, supporter: second,
+    shoulder: "left", armAround: false, supporterHeadRest: false,
+  } as const;
+  const types = (play: IAutoMovieMotionHumanPlay) => play.binding?.groups?.contact?.map(({ type }) => type);
+  const plain = Social.headOnShoulder(spec);
+  const leaning = Social.headOnShoulder({ ...spec, lean: { trunkDegrees: 11, headDegrees: 20 } });
+  admit([...plain, ...leaning]);
+  assert.deepEqual(types(plain[0]), ["trunkHead"]);
+  assert.equal(types(leaning[0])?.length, 3);
+  const head = plain[0].binding?.groups?.contact?.[0];
+  assert.ok(head?.type === "trunkHead" && head.props.goal.effector.type === "head");
+  assert.equal(head.props.goal.effector.point, "cheekRight");
+  assert.deepEqual(head.props.goal.target, { type: "site", entity: second.performer, site: "shoulderLeft" });
+});
+
+test("a blink shuts within the lead of the eyes and is over when the trunk starts", () => {
+  const play = Social.turnToSpeaker({
+    hold: 1, withdraw: 0.6, leadSeconds: 0.25, shutSeconds: 0.1, turnSeconds: 0.7, body: "spine",
+    attitude: Social.ATTITUDES.warm, speaker: { type: "site", entity: "b", site: "face" },
+  });
+  admit([play]);
+  const blink = play.binding?.groups?.contact?.flatMap((part) =>
+    part.type === "expression" && part.props.face.type === "envelope"
+      && part.props.face.target.channels.eyeBlinkLeft === 1 ? [part.props.face] : []);
+  assert.equal(blink?.length, 1);
+  assert.deepEqual([blink[0]!.onset, blink[0]!.hold, blink[0]!.end], ["glance", "shut", "turn"]);
+});
+
+test("the fist on the palm stands over it by the player's own hand", () => {
+  const { lowered } = Social.ROUNDS.onPalm;
+  assert.deepEqual(lowered.from.frame.y.shares, { forearm: Social.ROUNDS.onPalm.anvil.up, handBreadth: 0.5 });
 });

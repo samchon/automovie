@@ -518,7 +518,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
       mutual({
         name: "shoulderClasp",
         cast: { one: "a", other: "b" },
-        params: { approach: 0.45, hold: 1, withdraw: 0.4 },
+        params: { side: "right", approach: 0.45, hold: 1, withdraw: 0.4 },
       }),
     ],
   ),
@@ -565,7 +565,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
           { to: to(0, 2.2), pace: AutoMovieMotionHumanPace.SLOW },
           { anchor: "dance-walk" },
         ),
-        act("handOnHeart", { approach: 0.4, hold: 0.8, withdraw: 0.4 }),
+        act("handOnHeart", { side: "right", approach: 0.4, hold: 0.8, withdraw: 0.4 }),
         act("nod", SCENE_GESTURES.nod, { anchor: "dance-nod" }),
       ]),
       person("fol", "f1", 0, 0.45, 180, [

@@ -35,7 +35,8 @@ export namespace AutoMovieMotionHumanTouch {
     delay?: number;
     /** The hand's shape, such as `point` for a fingertip; the fingers as entered when absent. */
     shape?: IAutoMovieMotionHumanHand.Shape;
-    repeat?: Pick<IAutoMovieMotionHumanRepeat.IOf, "stroke" | "count" | "cycleSeconds">;
+    /** Strokes spread evenly over `hold`; the hand rests on its target when absent. */
+    repeat?: Pick<IAutoMovieMotionHumanRepeat.IOf, "stroke" | "count">;
   }
 
   export interface ITouch extends Timing {
@@ -69,11 +70,11 @@ export namespace AutoMovieMotionHumanTouch {
         parts.push(AutoMovieMotionHumanRepeat.of({ ...repeat, effector, start: "ready", end: "relax" }));
     }
     return contactPlay.sequence("touch", {
-      phases: [
+      ...contactPlay.clock(props, [
         { name: "approach", length: props.approach, fixed: true, event: false },
         { name: "ready", length: props.hold, fixed: true },
         { name: "relax", length: props.withdraw, fixed: true },
-      ],
+      ]),
       ...(props.hands.some((hand) => hand.repeat !== undefined) ? { names: { relax: "strokeEnd" } } : {}),
     }, parts, "ready");
   }
@@ -151,20 +152,25 @@ export namespace AutoMovieMotionHumanTouch {
     return contactPlay(kind, props, parts, "meet", "rebound", { role, participants });
   }
 
-  /** Lay the open right palm against the left chest. */
-  export function handOnHeart(timing: Timing): IAutoMovieMotionHumanPlay {
+  /** The hand that makes a gesture. */
+  export interface IActing {
+    side: AutoMovieHumanSide;
+  }
+
+  /** Lay the open palm of the acting hand against the left chest, where the heart is. */
+  export function handOnHeart({ side, ...timing }: Timing & IActing): IAutoMovieMotionHumanPlay {
     return { ...touch({ ...timing, hands: [{
-      side: "right", surface: "palm", shape: "flat", target: { type: "site", site: "chestLeft" },
+      side, surface: "palm", shape: "flat", target: { type: "site", site: "chestLeft" },
     }] }), name: "handOnHeart" };
   }
 
-  /** Touch the lips and leave the hand there for the send. */
-  export function blownKiss(timing: Pick<Timing, "approach" | "hold">): IAutoMovieMotionHumanPlay {
+  /** Touch the lips and leave the hand there for the send with the same hand. */
+  export function blownKiss({ side, ...timing }: Pick<Timing, "approach" | "hold"> & IActing): IAutoMovieMotionHumanPlay {
     return contactPlay("blownKiss", { ...timing, withdraw: 0 }, [AutoMovieMotionHumanReach.arm({
-      side: "right", stages: [{
+      side, stages: [{
         type: "goal", start: "ready", end: "end", touch: true,
         goal: {
-          effector: { type: "hand", side: "right", surface: "indexPad" },
+          effector: { type: "hand", side, surface: "indexPad" },
           target: { type: "site", site: "mouth" }, align: "contact", track: "live",
         },
       }],
@@ -172,14 +178,15 @@ export namespace AutoMovieMotionHumanTouch {
   }
 
   /** Open the hand toward an authored frame, then relax. */
-  export function blownKissSend(props: Timing & { to: IAutoMovieMotionFrameTarget }): IAutoMovieMotionHumanPlay {
+  export function blownKissSend(props: Timing & IActing & { to: IAutoMovieMotionFrameTarget }): IAutoMovieMotionHumanPlay {
+    const { side } = props;
     return contactPlay("blownKissSend", props, [
-      AutoMovieMotionHumanHand.shape({ side: "right", shape: "flat", start: "start", end: "relax" }),
+      AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start", end: "relax" }),
       AutoMovieMotionHumanReach.arm({
-        side: "right", back: "end", stages: [{
+        side, back: "end", stages: [{
           type: "goal", start: "ready", end: "relax",
           goal: {
-            effector: { type: "hand", side: "right", surface: "palm" },
+            effector: { type: "hand", side, surface: "palm" },
             target: props.to, align: "frame",
           },
         }],

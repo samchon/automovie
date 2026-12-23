@@ -63,8 +63,9 @@ export const SCENES_GESTURES: readonly IScene[] = [
       person("amy", "f1", 0, 0, 30, [
         act("prayer", SCENE_GESTURES.prayer),
         act("crossFingers", SCENE_GESTURES.crossFingers),
-        act("blownKiss", { approach: 0.35, hold: 0.4 }),
+        act("blownKiss", { side: "right", approach: 0.35, hold: 0.4 }),
         act("blownKissSend", {
+          side: "right",
           approach: 0.35,
           hold: 0.4,
           withdraw: 0.35,
@@ -236,7 +237,6 @@ export const SCENES_GESTURES: readonly IScene[] = [
               target: { type: "site", site: "nape" },
               repeat: {
                 count: 2,
-                cycleSeconds: 0.4,
                 stroke: {
                   type: "between",
                   from: {
@@ -476,6 +476,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
         name: "thumbWrestle",
         cast: { one: "mia", other: "ned" },
         params: {
+          side: "right",
           approach: 0.4,
           hold: 1.6,
           withdraw: 0.35,
@@ -670,6 +671,7 @@ export const SCENES_GESTURES: readonly IScene[] = [
             name: "armWrestle",
             cast: { one: "tad", other: "uri" },
             params: {
+              side: "right",
               table: armTable,
               surface: { prop: "table", point: "top" },
               winner: "other",

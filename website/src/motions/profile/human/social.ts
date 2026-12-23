@@ -90,7 +90,7 @@ export function social(cases: HumanCases): void {
     way: { mode: "squeezeThrough", lead: "left", nods: { count: 2, degrees: 8 } },
   }), () => [], [], [bystander(-0.45, 0.9, 90), bystander(0.45, 0.9, -90, "c")]);
   stage(cases, act("turnToSpeaker", {
-    hold: 1, withdraw: 0.6, leadSeconds: 0.25, turnSeconds: 0.7, body: "pivot",
+    hold: 1, withdraw: 0.6, leadSeconds: 0.25, shutSeconds: 0.1, turnSeconds: 0.7, body: "pivot",
     attitude: Social.ATTITUDES.attentive, speaker: face,
   }), () => [], [], [bystander(1.2, 0.2, -90)]);
   stage(cases, act("doubleTake", {

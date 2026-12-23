@@ -2,15 +2,23 @@
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The play of `Touch.kiss` at the partner's ear, with an optional hand beside the mouth and an optional spoken line.
+The play of `Touch.kiss` at the partner's ear. With a shield it adds a palm beside the mouth and a hollow hand, and with a line the speech from the moment the mouth is there.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The ear, the gap, the shielding hand, the line and the lengths are parameters. The shield stands the performer's own hand breadth from the mouth, a share the template states.
+The ear, the gap, the shielding hand, the line and the lengths are parameters. The shield stands the performer's own hand breadth from the mouth, a share the template states. `SHIELD_CURL_DEGREES` is an authored bend of a hand that touches nothing.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-whisper` asks for the mouth at the partner's ear from `ready` to `relax`. The shielding hand is played in `social-act-whisper-listen`, which asks only for the order of the instants.
+The case `social-whisper` asks for the mouth at the partner's ear from `ready` to `relax`. `social-act-whisper-listen` asks for the stated gap between them, for the palm beside the mouth no further than a hand's length and for bent fingers. The spoken line is in no case.
+
+Unproven: the line, and both cases, which are written, not run. Repair: a case with a line in `socialActFeatures.ts`, and a run of all three when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.whisperListen
 
@@ -18,13 +26,21 @@ The case `social-whisper` asks for the mouth at the partner's ear from `ready` t
 
 A lean of the trunk to the whisperer and a tilt of the head.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The target, both angles, the side and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-whisper-listen` plays it and asks nothing of it, since the asked order is the whisperer's. A case has to ask for a head nearer to the mouth.
+The case `social-act-whisper-listen` asks for the stated lean of the chest and for a head that tips to the stated side.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.cheekKiss
 
@@ -32,13 +48,21 @@ The case `social-act-whisper-listen` plays it and asks nothing of it, since the 
 
 The play of `Touch.kiss`, or, with a style, a face with closed eyes, a `trunkHead` to the cheek and to the other one, a tilt and both palms on the partner.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The cheek, the style, the crossing and the lengths are parameters. `KISSES`, `KISS_FRAMINGS` and `KISS_CROSS_SECONDS` hold authored values, and the tilt goes to the left, as its description says.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-cheekKiss` asks for the mouth on the cheek through the hold. The cases `social-act-kiss-tender` and `-double` ask only for the order of the instants, so the closed eyes, the framing hands and the second cheek are not asked.
+The case `social-cheekKiss` asks for the mouth on the cheek through the hold. `social-act-kiss-cheek` and `-double` ask for the mouth on each cheek in turn, for the pucker, for shut eyes of both and for both palms on the shoulders.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.foreheadKiss
 
@@ -46,13 +70,21 @@ The case `social-cheekKiss` asks for the mouth on the cheek through the hold. Th
 
 The parts of `cheekKiss` at the forehead.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The partner, the style and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-foreheadKiss` asks for the mouth on the forehead through the hold. `social-act-kiss-forehead` asks only for the order of the instants.
+The cases `social-foreheadKiss` and `social-act-kiss-forehead` ask for the mouth on the forehead through the hold, the second one also for the pucker, the shut eyes and the palms.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.lipKiss
 
@@ -60,13 +92,21 @@ The case `social-foreheadKiss` asks for the mouth on the forehead through the ho
 
 The parts of `cheekKiss` at the mouth.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The partner, the style and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-lip-kiss` asks only for the order of the instants. A case has to ask for joined mouths and noses that pass.
+The cases `social-act-lip-kiss` and `social-act-lip-kiss-passionate` ask for joined mouths through the hold, for the pucker, the shut eyes, the palms on the cheeks or the waist, a head that rolls and noses that lie beside each other.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.receiveKiss
 
@@ -74,13 +114,21 @@ The case `social-act-lip-kiss` asks only for the order of the instants. A case h
 
 A face with closed eyes and an added pitch of the head.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The pitch, the lead of the eyes and the lengths are parameters. `KISSED_CHIN_DEGREES` is an authored value.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `social-act-kiss-forehead` and `social-act-lip-kiss` play it and ask nothing of it. A case has to ask for shut lids before the touch.
+The cases of the three kisses play it. They ask for shut lids from the touch on and for a chin raised by the stated angle.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.handKiss
 
@@ -88,13 +136,21 @@ The cases `social-act-kiss-forehead` and `social-act-lip-kiss` play it and ask n
 
 One reach of each role through a low and a high shared meeting, and for the kisser a `trunkHead` to the back of the hand, a bow and closed eyes.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The hands, the width, the bow, the style and the lengths are parameters, and `HAND_KISS` holds authored values. The heights of both meetings, waist and chest, are stated in the template.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-hand-kiss` asks only for the order of the instants. A case has to ask for the mouth on the back of the hand and for joined palms.
+The case `social-act-hand-kiss` asks for joined palms, for the mouth on the back of the hand, for a hand that rises to the chest, for the stated bow, the pucker and shut eyes.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.shoulderPat
 
@@ -102,13 +158,21 @@ The case `social-act-hand-kiss` asks only for the order of the instants. A case 
 
 A palm that stays on its target and one repeated stroke from it, with an optional squeeze of the hand and an optional nod.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The count, the clearance, the squeeze, the nod and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-shoulderPat` asks for the palm on the shoulder from `ready` to `relax`. `social-act-shoulder-pat` asks only for the order of the instants. The pats are not counted.
+The cases `social-shoulderPat` and `social-act-shoulder-pat` ask for the palm on the shoulder at every pat and for the stated clearance between two of them, so they count the pats. The second one asks for the squeeze and the nod.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.backRub
 
@@ -116,13 +180,21 @@ The case `social-shoulderPat` asks for the palm on the shoulder from `ready` to 
 
 One trace of the palm along a path on the back and a lean to it.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The path, its seconds, the lean and the lengths are parameters. `BACK_RUBS` holds authored values.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-back-rub` asks only for the order of the instants. A case has to ask for a palm that stays on the back along its path.
+The case `social-act-back-rub` asks for a palm that keeps the circle's radius through every half turn, `social-act-back-rub-vertical` for the length of every stroke, and both for the lean.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.handSqueeze
 
@@ -130,13 +202,23 @@ The case `social-act-back-rub` asks only for the order of the instants. A case h
 
 A palm brought to the partner's hand, one `handSequence` that presses and eases, and a nod.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Both hands, the face of the partner's hand, the accent, the nod and the lengths are parameters. The held shape is `HAND_HOLDS.palmToPalm`, and `HAND_ACCENTS` holds authored presses.
+Both hands, the face of the partner's hand, the accent, the nod and the lengths are parameters.
+
+Broken: `ROUND_HAND` and `HAND_ACCENTS` lay the fingers round another hand by joint angles, which fit an average hand. The missing capability is a grip whose force rises and falls over a window. Repair, as the `@todo` there says: the fingers close until they meet the hand, and the accent states the force of its press.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-hand-squeeze` asks for the order of the presses. A case has to ask for the palm on the hand and for fingers that close further in each press.
+The case `social-act-hand-squeeze` asks for the order of the presses, for the palm on the back of the hand, for fingers that close further in each press and for the nod.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.flickOff
 
@@ -144,13 +226,21 @@ The case `social-act-hand-squeeze` asks for the order of the presses. A case has
 
 The play of `Touch.touch` with the pad of the index finger and one stroke to a second frame.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The side, both frames, the delay and the lengths are parameters. The stroke lasts for the hold.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-flickOff` asks for the fingertip within 7 centimetres of the shoulder through the hold. A case has to ask for the sweep to its far end.
+The case `social-flickOff` asks for the finger pad on the shoulder at `ready` and at the stated far end halfway to `strokeEnd`.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.comfort
 
@@ -158,13 +248,21 @@ The case `social-flickOff` asks for the fingertip within 7 centimetres of the sh
 
 The play of `Touch.touch` with one palm.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The side, the target, the delay and the lengths are parameters. The palm may turn about the normal of the target, which the template states.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-comfort` asks for the palm on the shoulder through the hold.
+The case `social-comfort` asks for the palm on the shoulder through the hold. A partner who moves, and the delay with it, is in no case.
+
+Unproven: the delay, and the case, which is written, not run. Repair: a case with a walking partner in `socialFeatures.ts`, and a run when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.firmPress
 
@@ -172,13 +270,23 @@ The case `social-comfort` asks for the palm on the shoulder through the hold.
 
 The play of `Touch.touch` with one flat palm.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The parameters are those of `comfort`. No force is declared.
+The parameters are those of `comfort`.
+
+Broken: the description says that the palm presses, and nothing declares how hard. The missing capability is the force of a touch on another body. Repair, as the `@todo` there says: state newtons, which the lean of the one and the give of the other answer.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-firmPress` asks for the palm on the shoulder through the hold. A flat hand and a pressure are not asked.
+The case `social-firmPress` asks for the palm on the shoulder through the hold and for fingers straighter than at rest.
+
+Unproven: the pressure, and the case, which is written, not run. Repair: ask for the press once it is declared, and run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.fistBump
 
@@ -186,13 +294,21 @@ The case `social-firmPress` asks for the palm on the shoulder through the hold. 
 
 The play of `Touch.highFive` of the kind `fistBump`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The cast, the role, the width and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 The case `social-fistBump` asks for joined fists at one shared second.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.lowFive
 
@@ -200,13 +316,21 @@ The case `social-fistBump` asks for joined fists at one shared second.
 
 The play of `Touch.highFive` of the kind `lowFive`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters are those of `fistBump`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 The case `social-lowFive` asks for joined palms at one shared second. The test beside the file asks for the height of the hips and for a refusal of a distant partner.
+
+Unproven: they are written, not run in this state. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.pinkyPromise
 
@@ -214,13 +338,23 @@ The case `social-lowFive` asks for joined palms at one shared second. The test b
 
 A reach of the little finger, to the carrying place for the initiator and to the partner's finger for the responder, one `handSequence` of the hook, and the initiator's repeated bounce.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The role, the bounces with their metres, the hook, the press and the lengths are parameters. `PINKY_PROMISE` and `PINKY_HOOK` hold authored values.
+The role, the bounces with their metres, the hook, the press and the lengths are parameters, and `PINKY_PROMISE` holds authored values.
+
+Broken: `PINKY_HOOK` bends the little finger round another one by joint angles. The compiler refuses the joining of two hands, the `fingers` of `handClose`. Repair, as the `@todo` there says: state the joining `hooked` of the little fingers.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-pinky` asks only for the order of the instants. A case has to ask for hooked fingers through the bounces and for joined thumbs.
+The case `social-act-pinky` asks for little fingers that stay together from `meet` to `rebound`, for every bounce by its stated metres and for joined thumbs in the press.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.bump
 
@@ -228,13 +362,21 @@ The case `social-act-pinky` asks only for the order of the instants. A case has 
 
 Both roles of `fistBump`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters of `fistBump` pass through.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 The case `social-bump-window` asks for joined fists at one second and for a meeting inside the stated window.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.toast
 
@@ -242,13 +384,21 @@ The case `social-bump-window` asks for joined fists at one second and for a meet
 
 Both roles of `Touch.highFive` of the kind `toast`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The cast with its glasses, the width and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-toast-mimed` asks for joined fists at one shared second. Held glasses are asked by the test beside the file and are not played.
+The case `social-toast-mimed` asks for joined fists at one shared second. Held glasses are asked by the test beside the file and are in no case.
+
+Unproven: two rims that touch, and the case, which is written, not run. Repair: a case with two held glasses in `socialFeatures.ts`, and a run when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.toastOfFour
 
@@ -256,13 +406,21 @@ The case `social-toast-mimed` asks for joined fists at one shared second. Held g
 
 The contacts of two `toast` pairs on one clock of four roles.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Both pairs with their widths and meetings, and the lengths, are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-toast-of-four-at` asks for four fists at one point at one second. The test beside the file asks for each pair's own rims.
+The case `social-toast-of-four-at` asks for the fists of each pair at the point between them, all at one second. The test beside the file asks for each pair's own rims.
+
+Unproven: the case is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.hug
 
@@ -270,27 +428,43 @@ The case `social-toast-of-four-at` asks for four fists at one point at one secon
 
 A palm for each stated arm, resting, patting or rubbing, a `Meeting.link` for the forearms that lie on the partner, a `Base.nestle` of the chests, and the stated lean, sway, head and steps.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Every part of the style is a parameter, and an omitted part is absent, except the arms, which are both palms on the back, as their description says. `HUGS` holds authored values.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-hug` asks for both palms on the partner's upper and lower back through the hold. The five `social-act-hug-*` cases ask only for the order of the instants, so the chests, the forearms and the sway are not asked.
+The case `social-hug` asks for both palms on the partner's upper and lower back through the hold. The cases `social-act-hug-*` of the five styles ask for every palm and forearm where the style lays it, for its pats and its rubbing circles, for the gap of the chests, the lean, the heads and both ends of a sway. `social-act-hug-from-afar` asks for the steps of both.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.shoulderClasp
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-The parts of `hug` with one right palm of each partner.
+The parts of `hug` with one palm of each partner, of the stated side, on the other's opposite shoulder.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The cast, the delay and the lengths are parameters. The hand and the shoulder are those the description names.
+The cast, the side, the delay and the lengths are parameters.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-shoulderClasp` asks for the first partner's palm on the second's left shoulder through the hold. The second partner's palm is not asked.
+The cases `social-shoulderClasp` and `-left` ask for the first partner's palm on the second's opposite shoulder through the hold. The second partner's palm is not asked.
+
+Unproven: that palm, and the cases, which are written, not run. Repair: ask for it in `EMBRACES` of `socialFeatures.ts`, and run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.rockPaperScissors
 
@@ -298,13 +472,21 @@ The case `social-shoulderClasp` asks for the first partner's palm on the second'
 
 Each player's round is one hand phrase, whose first beat repeats the fist and whose second one opens it, with the other palm under it where the author asks for that. Two gazes and one face lie beside it, on one clock that both agree on.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Hands, signs, the number of pumps, the places and the seconds are parameters, and `ROUNDS` has authored numbers for a round in the air and one on the palm. Which sign beats which is a table of the game, read to choose the face of the outcome.
+Hands, signs, the number of pumps, the places and the seconds are parameters, and `ROUNDS` has authored places in shares of the player's own shoulder, forearm and hand. Which sign beats which is a table of the game, read to choose the face of the outcome.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `social-rock-paper-scissors-open` and `social-rock-paper-scissors-onPalm` ask for the three pumps in order, for both signs at the same second, for bent and straight fingers of each sign, for the grin of the winner and the wince of the loser and, in the second one, for the fist on the palm. They have not been played. The test beside the file asks for the face of each of the three outcomes.
+The cases `social-rock-paper-scissors-open` and `social-rock-paper-scissors-onPalm` ask for the three pumps in order, for both signs at the same second, for bent and straight fingers of each sign, for the grin of the winner and the wince of the loser and, in the second one, for the fist on the palm. The test beside the file asks for the face of each of the three outcomes and for a fist that stands over the palm by the player's own hand.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.armWrestle
 
@@ -312,13 +494,21 @@ The cases `social-rock-paper-scissors-open` and `social-rock-paper-scissors-onPa
 
 Both roles of `armWrestleRole`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters of `armWrestleRole` pass through.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case calls it by this name. The cases of `armWrestleRole` play both roles.
+The case `social-arm-wrestle-one-wins-left-handed` takes both roles from one call and asks what the cases of `armWrestleRole` ask.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.armWrestleRole
 
@@ -326,27 +516,43 @@ No feature case calls it by this name. The cases of `armWrestleRole` play both r
 
 One `reachArm` through the shared meeting, turned about the line between both elbows, with an elbow braced on the table and one `Meeting.clasp`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The table, the pads, the sway with its reversals, the pin, the winner and the lengths are parameters. Each reversal states its second from `go`.
+The table, the pads, the side, the sway with its reversals, the pin, the winner and the lengths are parameters. Each reversal states its second from `go`, and the compiler subtracts.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `social-arm-wrestle-one-wins` and `-other-wins` ask for joined palms at `set` and for the stated seconds of each phase. The test beside the file asks for elbows on the table. Which hand goes down is not asked.
+The cases `social-arm-wrestle-*` ask for joined palms, for the stated seconds of each phase and for a clasp that lies on the side of the one who is ahead at each reversal and at the pin, for either winner and for left arms. The test beside the file asks for elbows on the table.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.thumbWrestle
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A palm brought to the shared meeting, one `Meeting.clasp` and one repeated stroke of the joined hands. The thumbs are not declared.
+A palm brought to the shared meeting, one `Meeting.clasp` and one repeated stroke of the joined hands. The description says that the contest of the thumbs is not declared.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The width, the amplitude, the count, its seconds and the lengths are parameters.
+The side, the width, the amplitude, the count, its seconds and the lengths are parameters.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-thumb-wrestle` asks for joined palms from the clasp to the release and for at least two seconds of pumping.
+The cases `social-thumb-wrestle` and `social-thumb-wrestle-left` ask for joined palms from the clasp to the release, for the stated seconds of pumping and for every pump by its amplitude.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.carry
 
@@ -354,13 +560,21 @@ The case `social-thumb-wrestle` asks for joined palms from the clasp to the rele
 
 One `Group.bearing` for each bearer and one `Group.borne`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The cast, the hold's key and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case calls it by this name. The carried styles of `rescueCarry` use it. A case has to ask for a borne body that leaves the floor on its bearers.
+The carried styles of `rescueCarry` use it, and `social-act-lift-child` asks for a borne body off the floor through the same two operations. No case calls this name.
+
+Unproven: the call with two bearers. Repair: a case of two bearers in `socialActFeatures.ts`, and a run when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.helpUp
 
@@ -368,13 +582,23 @@ No feature case calls it by this name. The carried styles of `rescueCarry` use i
 
 A grip of each on the other's palm, a crouch and a backward lean of the helper, and a `Base.standUp` from a seat or a `Base.getUp` from the floor of the helped person.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The hand, the seat or the floor with its postures, the counterweight and the lengths are parameters. `HELP_COUNTER` and `HELP_POSTURES` hold authored values.
+The hand, the seat or the floor with its postures, the counterweight and the lengths are parameters. The depth is an angle of the knees, so it fits every helper.
+
+Broken: `HELP_COUNTER` leans and bends the helper for a pull that nothing exerts, and `HELP_POSTURES` gathers the helped person by joint angles. The missing capability is the load of a grip on another body. Repair, as the `@todo` there says: the lean and the bend follow from the weight the grip takes over.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-No feature case plays it. A case has to ask for a grip that lasts from the clasp to standing and for a helped person on the feet at the end.
+The cases `social-act-help-up-seat` and `-floor` ask for both grips from the clasp to standing, for hips that rise and a helped person on the feet at the end, and for the helper's bent knees and backward lean.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.supportWalk
 
@@ -382,13 +606,21 @@ No feature case plays it. A case has to ask for a grip that lasts from the clasp
 
 The play of `supportedWalk` and two plays of `supportingWalk`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The cast, the route, the sites and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-support-walk` asks for a walk before its release, for hips at least half a metre further on, and, all the way between the two, for a forearm of the helped person on each helper and a hand of each helper around a wrist. It has not been played since it was corrected. The tests beside the file ask for six contacts and for a refusal of a shoulder out of reach.
+The case `social-support-walk` asks for a walk before its release, for hips at least half a metre further on, and, all the way between the two, for a forearm of the helped person on each helper, a hand of each helper around a wrist and the other one on the back. The tests beside the file ask for six contacts and for a refusal of a shoulder out of reach.
+
+Unproven: the case is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.supportedWalk
 
@@ -396,13 +628,21 @@ The case `social-support-walk` asks for a walk before its release, for hips at l
 
 A `Base.travel` and one `Meeting.link` for the forearm on each helper's shoulder.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters are those of `supportWalk`. The first helper is on the left and the second on the right, which the template states.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
 The test beside the file asks for the forearms' contacts. The case `social-support-walk` plays it through `supportWalk`.
+
+Unproven: the case is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.supportingWalk
 
@@ -410,13 +650,21 @@ The test beside the file asks for the forearms' contacts. The case `social-suppo
 
 One `Meeting.link` that follows the helped person's action, with a grip on the wrist and a palm on the back.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The parameters are those of `supportWalk`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The test beside the file asks for two helpers with different wrists on one walk. The case `social-support-walk` plays it through `supportWalk`.
+The test beside the file asks for two helpers with different wrists on one walk. The case `social-support-walk` plays it through `supportWalk` and asks for the grip and the palm of each.
+
+Unproven: the case is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.supportWalkAlone
 
@@ -424,41 +672,69 @@ The test beside the file asks for two helpers with different wrists on one walk.
 
 The parts of `supportWalk` with one helper.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The side, the route and the lengths are parameters. `WALK_SITES` names the places of each side.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-walk-alone` asks only for the order of the instants. A case has to ask for the forearm on the shoulder along the way.
+The cases `social-act-walk-alone` and `-left` ask for both people along the way to its end, for the forearm on the helper and both of the helper's hands on the helped person.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.handHold
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A reach of each to the shared meeting and one `handSequence` of the held fingers with their accent.
+A reach of each to the shared meeting. The fingers close on the other hand, hang at rest, or keep authored angles in one `handSequence` with their pulse.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The fingers, the width, the accent and the lengths are parameters. The first gives the right hand and the second the left, as their description says.
+The side of the first one, the fingers, the width and the lengths are parameters. Wrapped fingers close until they meet the other hand.
+
+Broken: the angles of `HAND_HOLDS.interlacedFingers` lay the fingers between those of another hand, and those of `HAND_ACCENTS` press them. The compiler refuses the joining of two hands, the `fingers` of `handClose`, and has no grip whose force changes. Repair, as both `@todo`s there say: state the joining `interlaced` and the force of a press.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-hand-hold` asks only for the order of the instants. A case has to ask for joined palms and for fingers that do not pass through each other.
+The cases `social-act-hand-hold` and `-left` ask for joined palms and for the squeeze or the thumb of a pulse, `-wrapped` for fingers that close on both sides and `-loose` for fingers that stay as they were. That interlaced fingers do not pass through each other is not asked.
+
+Unproven: the clear fingers, and the cases, which are written, not run. Repair: ask it when the joining plays, and run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.handHoldWalk
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A walk of the leader and a follower linked to it, each with a grip on the other's palm and with held fingers.
+A walk of the leader and a follower linked to it, each with a grip on the other's palm and with the fingers of `handHold`.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The route, the side, the fingers and the lengths are parameters. `HAND_WALK_SWING` is an authored share for the route.
 
+Broken: `HAND_HOLDS.interlacedFingers`, as in `handHold`. Repair: the joining `interlaced`.
+
+- satisfied: false
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-hand-walk` asks only for the order of the instants. A case has to ask for joined hands along the way and for steps in time.
+The case `social-act-hand-walk` asks for both people along the way to its end and for each hand in the other all the while. That both step in time is not asked.
+
+Unproven: the steps, and the case, which is written, not run. Repair: ask for the landings of both within the follower's delay in `socialActFeatures.ts`, and run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.armInArmWalk
 
@@ -466,55 +742,87 @@ The case `social-act-hand-walk` asks only for the order of the instants. A case 
 
 The linked walk of `handHoldWalk` with forearms that bear on each other and the host's palm on the own waist.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The route, the side and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-arm-in-arm` asks only for the order of the instants. A case has to ask for the guest's hand on the host's forearm.
+The case `social-act-arm-in-arm` asks for both people along the way to its end, for the host's palm on the waist, and for both forearms and the guest's hand on the other.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.headOnShoulder
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A lean, a tilt and a cheek laid on the shoulder for the one who rests, and a lowered shoulder with an optional arm and an optional cheek for the one who supports.
+A cheek laid on the shoulder for the one who rests, with an optional lean and tilt, and a lowered shoulder with an optional arm and an optional cheek for the one who supports.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The shoulder, the lean, the give, both options and the lengths are parameters. `HEAD_ON_SHOULDER` holds authored values.
+The shoulder, the added lean, the give, both options and the lengths are parameters. The contact of the cheek decides how far the spine, the neck, the knees and the heels go, for any two bodies. `HEAD_ON_SHOULDER` holds an authored hold and give.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-head-on-shoulder` asks only for the order of the instants. A case has to ask for the cheek on the shoulder through the hold.
+The case `social-act-head-on-shoulder` asks for the cheek on the shoulder, for the arm and the other cheek and for the stated lean. The cases `-m-tall` and `-f-small` ask for the contact with a taller and a shorter rester and no lean. That a head comes to a shoulder by its contact, and a stated lean is added to it, is asked by the test beside the file.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.secretHandshake
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One `reachArm` of the right hand with a stage for each beat, and the elbow links and finger sequences that single beats ask for.
+One `reachArm` of the stated hand with a stage for each beat, and the elbow links and finger sequences that single beats ask for.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The beats in order with their seconds, the width and both ends are parameters. `HAND_BEATS` holds authored values.
+The beats in order with their seconds, the side, the width and both ends are parameters. In `HAND_BEATS` the snap begins with the pad of the middle finger on that of the thumb and ends at authored angles, and the fist that springs open touches nothing.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-secret-handshake` asks for the order of three beats. A case has to ask for the contact in each beat, and the elbow and finger beats are not played.
+The cases `social-act-secret-handshake` and `-left` ask for the contact of each beat of palms, fists, backs and elbows, and for the fingers that open and snap.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.dap
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A right palm at the shared meeting with a `Meeting.clasp`, a lean and a `Base.nestle` of the shoulders, and patting strokes of the left palm on the back.
+A palm of the stated side at the shared meeting with a `Meeting.clasp`, a lean and a `Base.nestle` of the shoulders, and patting strokes of the other palm on the back.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The beats, the pats, the width, the lean and both ends are parameters. The pats time their own phase.
+The beats, the pats, the side, the width, the lean and both ends are parameters. The pats time their own phase.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-dap` asks only for the order of the instants. A case has to ask for joined hands from the grasp on and for the palm on the back.
+The cases `social-act-dap` and `-left` ask for joined hands from the slap on, for shoulders together, for every pat on the back and for the lean.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.chestBump
 
@@ -522,13 +830,21 @@ The case `social-act-dap` asks only for the order of the instants. A case has to
 
 A `Flight.takeoff`, a `Flight.arc` timed in two phases that part at the apex and a `Flight.land` for each, wide arms, a `Base.nestle` of the chests from the apex to the landing and a raised fist.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Both jumps, the rise, the arms, the fist and its side are parameters. `CHEST_BUMP` holds authored values.
+Both jumps, the rise, the arms, the fist and its side are parameters. `CHEST_BUMP` holds authored values, and its angles place arms that touch nothing.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-chest-bump` asks only for the order of the instants. A case has to ask for chests that touch at the apex and for a landing on each mark.
+The case `social-act-chest-bump` asks for chests that touch at the apex, for both in the air by the stated rise, for a landing on each mark without a turn and for a fist over the shoulder.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.highFive
 
@@ -536,13 +852,21 @@ The case `social-act-chest-bump` asks only for the order of the instants. A case
 
 Both roles of `Touch.highFive` of the kind `highFive`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The cast, the width and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-high-five` asks for the order of the instants. The case `touch-high-five-high` asks for joined palms of the same declaration.
+The case `social-act-high-five` asks for joined palms above the chin at `meet`.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.helpSit
 
@@ -550,13 +874,21 @@ The case `social-act-high-five` asks for the order of the instants. The case `to
 
 A `Base.sitDown` of the helped person, and for the helper a palm at the elbow, a palm on the back and a crouch.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The elbow, the seat, the crouch and the lengths are parameters. `HELP_SIT_CROUCH` holds authored values.
+The elbow, the seat, the crouch and the lengths are parameters. The depth is an angle of the knees, so it fits every helper. `HELP_SIT_CROUCH` holds authored values.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-help-sit` asks only for the order of the instants. A case has to ask for the helped person on the seat and for both palms on the way down.
+The case `social-act-help-sit` asks for both palms from `steadied` to `seated`, for the helper's bent knees at the contact and for the helped person on the seat at the end.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.offerArm
 
@@ -564,13 +896,21 @@ The case `social-act-help-sit` asks only for the order of the instants. A case h
 
 A palm on the own waist, a turn of the trunk to the guest and a nod.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The side, the target, the nod and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-offer-arm` asks only for the order of the instants. A case has to ask for a forearm across the waist and room at its crook.
+The case `social-act-offer-arm` asks for the palm on the waist, for a chest turned to the guest, for the nod and for room between the elbow and the ribs.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.liftChild
 
@@ -578,13 +918,23 @@ The case `social-act-offer-arm` asks only for the order of the instants. A case 
 
 One `Group.bearing` and one `Group.borne` on the key `CHILD_HOLDS.lifted`.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The cast and the lengths are parameters. The key's angles are authored values.
+The cast and the lengths are parameters.
+
+Broken: the key wraps the child's legs round the bearer by joint angles, which fit one pair of bodies. The missing capability is a borne leg that closes until it meets the bearer. Repair, as the `@todo` at `CHILD_HOLDS` says: such a closing leg in place of `legs`.
+
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-lift-child` asks only for the order of the instants and plays an adult as the child. A case has to ask for a child chest to chest with its feet off the floor.
+The case `social-act-lift-child` asks for a borne person off the floor with the belly on the bearer's chest and both of the bearer's hands on it, and for both feet on the floor at the end.
+
+Unproven: the smallest adult plays the child, because the survey of bodies has none, and the case is written, not run. Repair: a child's body in the survey, and a run when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.hipCarry
 
@@ -592,13 +942,23 @@ The case `social-act-lift-child` asks only for the order of the instants and pla
 
 The parts of `liftChild` on the key of one hip, with an added side bend of the bearer.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The side, the lean and the lengths are parameters. `HIP_CARRY_LEAN_DEGREES` is an authored value.
 
+Broken: the angles of the child's legs, as in `liftChild`. Repair: the closing leg named there.
+
+- satisfied: false
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-hip-carry` asks only for the order of the instants and plays an adult as the child. A case has to ask for a child that stays on the hip through a walk.
+The cases `social-act-hip-carry` and `-right` ask for a borne person off the floor with a thigh on the bearer's hip and the bearer's hand on it, and for a trunk that leans to the empty side. A walk with the child is in no case.
+
+Unproven: the walk, a child's body, and the cases, which are written, not run. Repair: play it over a walk in `socialActFeatures.ts`, and run all when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.burpInfant
 
@@ -606,13 +966,21 @@ The case `social-act-hip-carry` asks only for the order of the instants and play
 
 One `custodyMove` of the infant to the shoulder, with its mouth held against the edge, and patting strokes of the free palm on its back.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The infant, the shoulder, the pats and both ends are parameters. `BURP_PAT_SECONDS` is an authored value.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-burp` asks only for the order of the instants. A case has to ask for the infant upright at the shoulder and for the palm on its back.
+The case `social-act-burp` asks for an infant that stays in the hand, upright with its mouth at the shoulder, and for every pat on its back.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.rockToSleep
 
@@ -620,13 +988,21 @@ The case `social-act-burp` asks only for the order of the instants. A case has t
 
 One `custodyCradle` with a sway.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The infant, the arm, the sway and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-rock` asks only for the order of the instants. A case has to ask for an infant that lies in the crook and swings as stated.
+The case `social-act-rock` asks for an infant that stays in the arms with a palm at its nape and goes from side to side by twice the stated amplitude.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.crowdNavigate
 
@@ -634,27 +1010,43 @@ The case `social-act-rock` asks only for the order of the instants. A case has t
 
 A `Base.travel` with the hands, nods, turn or lean of the stated way.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The route, the way with its angles and the lengths are parameters. The leading palm stands the performer's own forearm ahead of the shoulder, a share the template states.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-crowd` plays `squeezeThrough` and asks only for the order of the instants. A case has to ask for a body that passes both people without touching them, and the other two ways are not played.
+The cases `social-act-crowd`, `-yield` and `-push` play the three ways. They ask for the end of the route, for a body side on with a leading palm and two nods, for the near shoulder turned away with a nod, and for the forearm across the chest with a lean ahead. The first one asks that chest and back pass both people with room to spare.
+
+Unproven: they are written, not run. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.turnToSpeaker
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-A look of the eyes and the head, a turn of the trunk with an optional pivot of the feet, and a face.
+A blink, a look of the eyes and the head, a turn of the trunk with an optional pivot of the feet, and a face.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The speaker, the face, the way of the body, the lead and the lengths are parameters. `ATTITUDES` holds authored values. The blink of the description belongs to the compiler's gaze and is not declared here.
+The speaker, the face, the way of the body, the lead with the shutting lids in it and the lengths are parameters. The compiler cuts the lead at the shut lids and refuses a blink longer than it. `ATTITUDES` holds authored values.
+
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-turn-to-speaker` asks only for the order of the instants. A case has to ask for eyes on the speaker before the trunk has turned.
+The case `social-act-turn-to-speaker` asks for shut lids within the lead, for eyes on the speaker while the hips still face ahead, for hips that follow and for the face. `social-act-turn-to-speaker-feet-kept` asks for a chest that turns over feet that stay. The test beside the file asks for a blink that ends when the trunk starts.
+
+Unproven: they are written, not run, and the compiler refuses `feet: "pivot"` today. Repair: run them when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.doubleTake
 
@@ -662,13 +1054,21 @@ The case `social-act-turn-to-speaker` asks only for the order of the instants. A
 
 Three looks, a blink, a face, an added turn of the head past the target and an optional backward lean.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Both targets, the face, each length, the overshoot and the recoil are parameters. `DOUBLE_TAKE_SECONDS` and `DOUBLE_TAKE_FACES` hold authored values.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-double-take` asks only for the order of the instants. A case has to ask for eyes on the target, away and on it again.
+The case `social-act-double-take` asks for eyes on the target, away and on it again, for shut lids between, for a head that goes past by the stated angle, for the face and for the recoil.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.peek
 
@@ -676,13 +1076,21 @@ The case `social-act-double-take` asks only for the order of the instants. A cas
 
 A `trunkHead` that brings one cheek past the edge, a palm on the cover and a look of the eyes.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The edge, the hand, the target, the side, the exposure and the lengths are parameters. `PEEK_EXPOSURES` and `COVERT_SECONDS` hold authored values.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-peek` asks only for the order of the instants. A case has to ask for the stated part of the face past the edge and for a body behind the cover.
+The case `social-act-peek` asks for the cheek the stated way past the edge, for the palm on the cover, for eyes on the target and for a face behind the edge before and after it. That the rest of the body stays behind the cover is not asked.
+
+Unproven: the covered body, and the case, which is written, not run. Repair: ask for the near shoulder and hip behind the edge in `socialActFeatures.ts`, and run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.eavesdrop
 
@@ -690,13 +1098,21 @@ The case `social-act-peek` asks only for the order of the instants. A case has t
 
 A `trunkHead` that brings the ear to the surface and a palm beside it.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 Both places, the ear, the hand and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `social-act-eavesdrop` asks only for the order of the instants. A case has to ask for the ear at the wall through the hold.
+The case `social-act-eavesdrop` asks for the ear and the palm on the wall through the hold.
+
+Unproven: it is written, not run. Repair: run it when the engine is finished.
+
+- satisfied: false
 
 # src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.grappling
 
@@ -704,10 +1120,18 @@ The case `social-act-eavesdrop` asks only for the order of the instants. A case 
 
 Two plays of `Grappling.grapple` on one clock.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The cast, both blockings and the lengths are parameters.
 
+- satisfied: true
+
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The case `grappling-stage-seoi-nage` asks for each actor's accent before that actor settles.
+The case `grappling-stage-seoi-nage` asks for each actor's accent before that actor settles, which is the order of the clock alone.
+
+Unproven: what either actor does. Repair: ask for the thrown body off the floor and on it in `grapplingFeatures.ts`, and run it when the engine is finished.
+
+- satisfied: false
