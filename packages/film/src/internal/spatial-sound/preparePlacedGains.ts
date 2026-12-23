@@ -49,7 +49,7 @@ export function preparePlacedGains(
         end = sampleAtFrame(++frame + 1) - origin;
       }
       while (next < keys.length && keys[next]!.frame <= frame) ++next;
-      const before: IAutoMovieSoundPlace.IKey = keys[next - 1] ?? keys[0]!;
+      const before: IAutoMovieSoundPlace.IKey = keys[Math.max(0, next - 1)]!;
       const after: IAutoMovieSoundPlace.IKey | undefined = keys[next];
       const moving: boolean = next > 0 && after !== undefined && !after.cut;
       const step: IAutoMovieVector3 = moving
