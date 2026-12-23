@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieActionEvent,
+
   IAutoMovieBuildup,
   IAutoMovieCaptureInstant,
   IAutoMovieClassifyPlaybackBoundary,
@@ -94,8 +94,11 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
   /** Named times included in captions and capture records. */
   instants?: readonly IAutoMovieCaptureInstant[];
 
-  /** Supply the performers' action events, which the inspector's time slider offers. */
-  actionEvents?: readonly IAutoMovieActionEvent[];
+  /**
+   * Supply the subject's events of any kind on its clock, in any order. The
+   * inspector marks each on its time slider.
+   */
+  events?: readonly IAutoMovieRenderDrawScene.IEvent[];
 
   /**
    * Supply one record per played source event occurrence.
@@ -238,6 +241,21 @@ export interface IAutoMovieRenderDrawScene<TRenderer = THREE.WebGLRenderer> {
 
 /** Types shared by the draw and review hosts of a placed subject. */
 export namespace IAutoMovieRenderDrawScene {
+  /** An instant of the subject worth going to, whatever happens at it. */
+  export interface IEvent {
+    /** The event's id as its declaration gives it. */
+    readonly id: string;
+
+    /** Seconds on the subject's own clock. */
+    readonly seconds: number;
+
+    /** Where the event is declared, such as `<entry id>/<shot id>` in a film. */
+    readonly source?: string;
+
+    /** What a reader sees: the declaration's label, or its id without one. */
+    readonly label: string;
+  }
+
   /** One piece of work on the scene as placed, before an inspection changes it. */
   export type IPlacedStep<TRenderer = THREE.WebGLRenderer> =
     | IObserveStep

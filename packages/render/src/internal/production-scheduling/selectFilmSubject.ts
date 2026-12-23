@@ -26,6 +26,7 @@ import type { IFilmProductionCollisionCache } from "../production-admission/IFil
 import { createFilmProductionCollisionCache } from "../production-admission/createFilmProductionCollisionCache";
 import { preparePerformanceInspection } from "../production-admission/preparePerformanceInspection";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
+import { listPerformanceMarks } from "../production-admission/listPerformanceMarks";
 import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosticFrame";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
 import { prepareSliceMarks } from "../production-admission/prepareSliceMarks";
@@ -33,6 +34,7 @@ import { projectInspectionRefusal } from "../production-admission/projectInspect
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
 import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
+import { describeFilmEvent } from "./describeFilmEvent";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
 import { readFilmRaster } from "./readFilmRaster";
 import { refuseFilmMount } from "./refuseFilmMount";
@@ -89,6 +91,8 @@ export function selectFilmSubject<VerdictSource>(
           "Garment admission and film disposal both failed",
         );
       let playedCues: IAutoMoviePlaybackEvent[] | undefined;
+      let events: readonly IAutoMovieRenderDrawScene.IEvent[] | undefined =
+        production.events;
       let playbackDiagnostics: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> | undefined;
       let timeline: ReturnType<typeof productionTimeline> | undefined;
       if (reader !== undefined) {
@@ -97,6 +101,7 @@ export function selectFilmSubject<VerdictSource>(
           timeline = productionTimeline(reader.layout);
           const cues: ReturnType<typeof compiler.film.events> = readEvents(compiler.film, reader);
           if (cues.success) {
+            events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
             playedCues = [];
             for (const event of cues.value) {
               if (!event.interaction) continue;
@@ -254,24 +259,16 @@ export function selectFilmSubject<VerdictSource>(
                 : { trailDiscontinuities: playback.discontinuities }),
             }),
         ...(playedCues === undefined ? {} : { playedCues }),
-        ...(production.actionEvents === undefined
-          ? {}
-          : { actionEvents: production.actionEvents }),
+        ...(events === undefined ? {} : { events }),
         // Every film reads its trails through the source, so a selected trail
         // keeps its exact clocks and projection for retained comparison even
         // without path walks.
         inspectMotionTrail: traceFilmPath(production.pathWalks ?? []),
         markKinds: [
           ...(production.markKinds ?? []),
-          ...(production.performance === undefined
-            ? []
-            : ["joint", "bone", "contact"]),
-          ...(production.performance?.maximumArrowLength === undefined
-            ? []
-            : ["contact/clamped"]),
-          ...(production.performance?.supports === undefined
-            ? []
-            : ["support/allocated", "support/shortfall"]),
+          ...listPerformanceMarks(production.performance).map(
+            ({ kind }): string => kind,
+          ),
           ...(slices === undefined
             ? []
             : [

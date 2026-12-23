@@ -5,6 +5,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompiledEffect,
+  IAutoMovieCompilerFilm,
   IAutoMovieProductionReader,
   IAutoMovieFilmOptics,
   IAutoMovieFluidDomain,
@@ -259,6 +260,7 @@ describe("selectFilmSubject", (): void => {
     ).create();
     assert.equal(record.disposed, 0);
     assert.equal(mounted.playedCues, undefined);
+    assert.equal(mounted.events, undefined);
     await mounted.seek(1);
     assert.deepEqual(record.seeks, [1]);
     const diagnostics = mounted.inspectPlaced?.({
@@ -315,6 +317,33 @@ describe("selectFilmSubject", (): void => {
       assert.deepEqual(error.errors.map((entry: Error): string => entry.message), ["projection failed", "dispose failed"]);
       return true;
     });
+  });
+
+  test("lists every event its sequence plays, whatever happens at it, beside the production's own", async (): Promise<void> => {
+    const production = createTestProduction([{
+      shot: "yard", start: 1, duration: 2, rate: 2,
+      events: [{ id: "before-trim", seconds: 0.5 }, { id: "thunder", seconds: 2 }],
+    }]);
+    const own: IAutoMovieRenderDrawScene.IEvent = { id: "slate", seconds: 0, label: "Slate" };
+    let seen: IAutoMovieCompilerFilm.IEvent[] = [];
+    const mounted = await selectFilmSubject(
+      "film", film({ playback: { production }, events: [own] }).film,
+      undefined, undefined, (compiler, reader) => {
+        const events = compiler.events(reader);
+        if (events.success) seen = [...events.value];
+        return events;
+      },
+    ).create();
+    try {
+      assert.deepEqual(seen.map(({ id, interaction }) => [id, interaction]), [["thunder", null]]);
+      assert.deepEqual(mounted.events, [
+        own,
+        { id: "thunder", seconds: 0.5, source: `${seen[0]!.entryId}/yard`, label: "thunder" },
+      ]);
+      assert.deepEqual(mounted.playedCues, []);
+    } finally {
+      mounted.dispose();
+    }
   });
 
   test("projects interactions on the retained trim and 2x production clock", async (): Promise<void> => {

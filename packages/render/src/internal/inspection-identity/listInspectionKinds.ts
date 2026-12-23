@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { INSPECTION_KINDS } from "./INSPECTION_KINDS";
+import { INSPECTION_TEXTS } from "./INSPECTION_TEXTS";
 
 /**
  * List the styled kinds for the supplied marks and the measurements available
@@ -36,11 +37,9 @@ export function listInspectionKinds(
         color: mark.color,
       });
   for (const [kind, entry] of Object.entries(INSPECTION_KINDS)) {
-    if (kind === "defect/sliver" && props.request.sliver === null) continue;
-    if (kind.startsWith("trail") && props.request.trail.length === 0) continue;
     if (
-      (kind === "grid" || kind.startsWith("grid/")) &&
-      props.request.grid === null
+      entry.request !== undefined &&
+      !INSPECTION_TEXTS[entry.request].write(props.request[entry.request] as never)
     )
       continue;
     if (!kinds.has(kind))

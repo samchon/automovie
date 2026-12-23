@@ -1,21 +1,6 @@
 import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
-import { INSPECTION_REACH } from "./INSPECTION_REACH";
-import { POSE_PRESETS } from "./POSE_PRESETS";
-import { SHADES } from "./SHADES";
-import { STROKE } from "./STROKE";
-import { TICKS } from "./TICKS";
-import { colors } from "./colors";
-import { flag } from "./flag";
-import { isPosePreset } from "./isPosePreset";
-import { isShade } from "./isShade";
-import { parseInspectionDepth } from "./parseInspectionDepth";
-import { parseInspectionRequestGrid } from "./parseInspectionRequestGrid";
-import { parseInspectionRequestSection } from "./parseInspectionRequestSection";
-import { parseInspectionRequestUnderlay } from "./parseInspectionRequestUnderlay";
-import { patterns } from "./patterns";
-import { picks } from "./picks";
-import { readPositiveInspectionNumber } from "./readPositiveInspectionNumber";
+import { INSPECTION_TEXTS } from "./INSPECTION_TEXTS";
 
 /**
  * Read an inspection request from named text values, the form both a page
@@ -29,7 +14,7 @@ import { readPositiveInspectionNumber } from "./readPositiveInspectionNumber";
  * | Key             | Text                                                                                                                                                                                                                                                                                    | Absent             |
  * | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
  * | `parts`, `hide` | Path patterns separated by commas                                                                                                                                                                                                                                                       | No pattern         |
- * | `shade`         | `beauty`, `depth`, `mask`, `normal`, `outline`, `pose`, `albedo`, `clay` or `faces`                                                                                                                                                                                                     | `beauty`           |
+ * | `shade`         | `beauty`, `depth`, `mask`, `normal`, `outline`, `pose`, `albedo`, `graphics`, `clay` or `faces`                                                                                                                                                                                                     | `beauty`           |
  * | `depth`         | `linear`, `relative`, or a range in metres as `linear:near,far` or `inverse:near,far`, the normalization of the `depth` shade                                                                                                                                                                                                                          | `linear`           |
  * | `pose`          | `coco18`, `coco-wholebody` or `bone-segments`, what the `pose` shade draws                                                                                                                                                                                                              | `coco18`           |
  * | `surface`       | A switch                                                                                                                                                                                                                                                                                | On                 |
@@ -64,35 +49,13 @@ import { readPositiveInspectionNumber } from "./readPositiveInspectionNumber";
 export function parseInspectionRequest(
   read: (key: string) => string | null | undefined,
 ): IAutoMovieInspectionRequest {
-  const shade: string = read("shade") ?? "beauty";
-  if (!isShade(shade))
-    throw new Error(
-      `Inspection shade "${shade}" is not one of ${Object.keys(SHADES).join(", ")}`,
-    );
-  const poseText: string = read("pose") ?? "coco18";
-  if (!isPosePreset(poseText))
-    throw new Error(
-      `Inspection pose preset "${poseText}" is not one of ${Object.keys(POSE_PRESETS).join(", ")}`,
-    );
-  return {
-    parts: patterns(read("parts")),
-    hide: patterns(read("hide")),
-    shade,
-    depth: parseInspectionDepth(read("depth") ?? "linear"),
-    pose: poseText,
-    surface: flag("surface", read("surface"), true),
-    marks: patterns(read("marks")),
-    sliver: readPositiveInspectionNumber("sliver", read("sliver")),
-    section: parseInspectionRequestSection(read("section")),
-    xray: flag("xray", read("xray"), false),
-    stroke: readPositiveInspectionNumber("stroke", read("stroke")) ?? STROKE,
-    label: patterns(read("label")),
-    color: colors(read("color")),
-    trail: patterns(read("trail")),
-    reach: readPositiveInspectionNumber("reach", read("reach")) ?? INSPECTION_REACH,
-    ticks: readPositiveInspectionNumber("ticks", read("ticks")) ?? TICKS,
-    grid: parseInspectionRequestGrid(read("grid")),
-    underlay: parseInspectionRequestUnderlay(read("underlay")),
-    pick: picks(read("pick")),
-  };
+  const request: Partial<IAutoMovieInspectionRequest> = {};
+  function assign<Key extends keyof IAutoMovieInspectionRequest>(
+    key: Key,
+  ): void {
+    request[key] = INSPECTION_TEXTS[key].read(read(key));
+  }
+  for (const key of Object.keys(INSPECTION_TEXTS))
+    assign(key as keyof IAutoMovieInspectionRequest);
+  return request as IAutoMovieInspectionRequest;
 }

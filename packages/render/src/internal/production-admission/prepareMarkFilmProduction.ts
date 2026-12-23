@@ -10,6 +10,8 @@ import type { IAutoMovieCompilerInspection,
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IPerformanceMark } from "./IPerformanceMark";
+import { listPerformanceMarks } from "./listPerformanceMarks";
 
 /**
  * Bind the film's mark readers to the kinds a consumer needs. The custom
@@ -76,22 +78,26 @@ export function prepareMarkFilmProduction(
     ];
     return { ...result, ...(warnings.length === 0 ? {} : { warnings }) };
   }
+  const kinds: readonly IPerformanceMark[] = listPerformanceMarks(performance);
   return (asks, report): Reader => {
+    const asked: ReadonlySet<IPerformanceMark["reader"]> = new Set(
+      kinds.flatMap((row: IPerformanceMark): IPerformanceMark["reader"][] =>
+        asks(row.kind) ? [row.reader] : [],
+      ),
+    );
     const markSkeleton: typeof skeleton =
-      asks("joint") || asks("bone")
+      asked.has("skeleton")
         ? (skeleton ??= inspectPlacement((inspection) => inspection.skeleton(bodies)))
         : undefined;
     const markContacts: Sample | undefined =
-      asks("contact") ||
-      (maximumArrowLength !== undefined && asks("contact/clamped"))
+      asked.has("contact")
         ? typeof performance.contacts === "function" ||
           typeof performance.ownership === "function"
           ? (t: number): MarkResult => read(prepareContacts(), t)
           : (t: number): MarkResult => read((stableContacts ??= prepareContacts()), t)
         : undefined;
     const supportHistory: typeof performance.supports = performance.supports;
-    const supportsRequested: boolean =
-      asks("support/allocated") || asks("support/shortfall");
+    const supportsRequested: boolean = asked.has("support");
     const markSupports: Prepared | undefined =
       supportsRequested &&
       supportHistory !== undefined &&

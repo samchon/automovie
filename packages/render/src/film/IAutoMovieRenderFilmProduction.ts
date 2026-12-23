@@ -1,6 +1,6 @@
 import type {
   IAutoMovieActingRhythmError,
-  IAutoMovieActionEvent,
+
   IAutoMovieCompiledEffect,
   IAutoMovieCompilerFilm,
   IAutoMovieConstraintError,
@@ -171,13 +171,12 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   };
 
   /**
-   * Supply the performers' action events on the film's clock.
+   * Supply events on the film's clock beside those the playback's sequence
+   * declares, which the film lists by itself.
    *
-   * The inspector offers each on its time slider.
-   * `AutoMovieMotionHumanPerformance.actionEvents` reads them from a prepared
-   * performance.
+   * The inspector marks each on its time slider.
    */
-  actionEvents?: readonly IAutoMovieActionEvent[];
+  events?: readonly IAutoMovieRenderDrawScene.IEvent[];
 
   /**
    * Supply camera response after each placement for beauty and graphics.

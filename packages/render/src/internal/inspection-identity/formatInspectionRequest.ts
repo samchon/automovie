@@ -1,14 +1,7 @@
-import type {
-  IAutoMovieInspectionColorAssignment,
-  IAutoMovieInspectionGrid,
-  IAutoMovieInspectionPickPoint,
-  IAutoMovieInspectionRequest,
-  IAutoMovieInspectionUnderlay,
-  IAutoMovieSectionPlane,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
-import { escapeInspectionText } from "./escapeInspectionText";
-import { parseInspectionRequest } from "./parseInspectionRequest";
+import type { IInspectionText } from "./IInspectionText";
+import { INSPECTION_TEXTS } from "./INSPECTION_TEXTS";
 
 /**
  * Write an inspection request as the named text values
@@ -31,93 +24,17 @@ import { parseInspectionRequest } from "./parseInspectionRequest";
 export function formatInspectionRequest(
   request: IAutoMovieInspectionRequest,
 ): [key: string, value: string][] {
-  const absent: IAutoMovieInspectionRequest = parseInspectionRequest(
-    (): undefined => undefined,
-  );
   const values: [key: string, value: string][] = [];
-  function join(patterns: readonly string[]): string {
-    return patterns
-      .map((pattern: string): string => escapeInspectionText(pattern, ","))
-      .join(",");
+  function append<Key extends keyof IAutoMovieInspectionRequest>(
+    key: Key,
+  ): void {
+    const form: IInspectionText<IAutoMovieInspectionRequest[Key]> =
+      INSPECTION_TEXTS[key];
+    const text: string | null = form.write(request[key]);
+    if (text !== null && text !== form.write(form.read(undefined)))
+      values.push([key, text]);
   }
-  if (request.parts.length !== 0)
-    values.push(["parts", join(request.parts)]);
-  if (request.hide.length !== 0) values.push(["hide", join(request.hide)]);
-  if (request.shade !== absent.shade) values.push(["shade", request.shade]);
-  if (request.depth !== absent.depth)
-    values.push([
-      "depth",
-      typeof request.depth === "string"
-        ? request.depth
-        : `${request.depth.law}:${request.depth.near},${request.depth.far}`,
-    ]);
-  if (request.pose !== absent.pose) values.push(["pose", request.pose]);
-  if (request.surface !== absent.surface)
-    values.push(["surface", request.surface ? "1" : "0"]);
-  if (request.marks.length !== 0)
-    values.push(["marks", join(request.marks)]);
-  if (request.sliver !== null) values.push(["sliver", String(request.sliver)]);
-  if (request.section !== null) {
-    const cut: IAutoMovieSectionPlane = request.section;
-    values.push([
-      "section",
-      `${cut.point.x},${cut.point.y},${cut.point.z}:${cut.normal.x},${cut.normal.y},${cut.normal.z}`,
-    ]);
-  }
-  if (request.xray !== absent.xray)
-    values.push(["xray", request.xray ? "1" : "0"]);
-  if (request.stroke !== absent.stroke)
-    values.push(["stroke", String(request.stroke)]);
-  if (request.label.length !== 0)
-    values.push(["label", join(request.label)]);
-  if (request.color.length !== 0)
-    values.push([
-      "color",
-      request.color
-        .map(
-          (entry: IAutoMovieInspectionColorAssignment): string =>
-            `${escapeInspectionText(entry.pattern, ",")}=${entry.color.toString(16).padStart(6, "0")}`,
-        )
-        .join(","),
-    ]);
-  if (request.trail.length !== 0)
-    values.push(["trail", join(request.trail)]);
-  if (request.reach !== absent.reach)
-    values.push(["reach", String(request.reach)]);
-  if (request.ticks !== absent.ticks)
-    values.push(["ticks", String(request.ticks)]);
-  if (request.grid !== null) {
-    const grid: IAutoMovieInspectionGrid = request.grid;
-    values.push([
-      "grid",
-      `${grid.min.x},${grid.min.z},${grid.max.x},${grid.max.z}@step=${grid.step}@y=${grid.y}`,
-    ]);
-  }
-  if (request.underlay !== null) {
-    const underlay: IAutoMovieInspectionUnderlay = request.underlay;
-    const placement: string =
-      underlay.kind === "corners"
-        ? `:${underlay.min.x},${underlay.min.z},${underlay.max.x},${underlay.max.z}`
-        : underlay.pins
-            .map(
-              ({ pixel, floor }: IAutoMovieInspectionUnderlay.IPin): string =>
-                `@pin=${pixel.u},${pixel.v},${floor.x},${floor.z}`,
-            )
-            .join("");
-    values.push([
-      "underlay",
-      `${underlay.name}${placement}@y=${underlay.y}@opacity=${underlay.opacity}`,
-    ]);
-  }
-  if (request.pick.length !== 0)
-    values.push([
-      "pick",
-      request.pick
-        .map(
-          (point: IAutoMovieInspectionPickPoint): string =>
-            `${point.u}:${point.v}`,
-        )
-        .join(","),
-    ]);
+  for (const key of Object.keys(INSPECTION_TEXTS))
+    append(key as keyof IAutoMovieInspectionRequest);
   return values;
 }

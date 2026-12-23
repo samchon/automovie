@@ -11,9 +11,9 @@ import type { IPlacedObligation } from "../collision-inspection/IPlacedObligatio
 import { NATIVE_CHECK } from "../collision-inspection/NATIVE_CHECK";
 import { inspectNativePlacement } from "../collision-inspection/inspectNativePlacement";
 import { measurePlacedObligation } from "../collision-inspection/measurePlacedObligation";
-import { CHECK_NAMES } from "./CHECK_NAMES";
+import type { IPlacedCheck } from "./IPlacedCheck";
 import type { IPlacedCheckIdentity } from "./IPlacedCheckIdentity";
-import { SOURCE_CHECKS } from "./SOURCE_CHECKS";
+import { PLACED_CHECKS } from "./PLACED_CHECKS";
 import { appendViolations } from "./appendViolations";
 import { receivedCoverage } from "./receivedCoverage";
 import { withReceivedContact } from "./withReceivedContact";
@@ -78,7 +78,9 @@ function readPlacedScene(
   const matrices: Map<Object3D, Matrix4 | undefined> = new Map();
   const provided: Set<string> = new Set();
   for (const rule of checks ?? []) {
-    const check: string = CHECK_NAMES[rule.input.kind];
+    const check: string =
+      (rule.input.kind === "track" ? rule.input.check : undefined) ??
+      PLACED_CHECKS[rule.input.kind].name;
     provided.add(check);
     const identity: IPlacedCheckIdentity = {
       check,
@@ -123,7 +125,12 @@ function readPlacedScene(
       withReceivedContact(located, rule, time),
     );
   }
-  for (const check of SOURCE_CHECKS)
+  const expected: Set<string> = new Set(
+    Object.values(PLACED_CHECKS).flatMap((row: IPlacedCheck): string[] =>
+      row.expected ? [row.name] : [],
+    ),
+  );
+  for (const check of expected)
     if (!provided.has(check))
       coverage.push({
         check,

@@ -12,7 +12,8 @@ import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMo
 import type { IAutoMovieRenderInspectionPath } from "../../scene/inspection/IAutoMovieRenderInspectionPath";
 import { INSPECTION_NAMED_VIEWPOINTS } from "../camera-inspection/INSPECTION_NAMED_VIEWPOINTS";
 import type { IInspectionIdentities } from "../inspection-identity/IInspectionIdentities";
-import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
+import type { IInspectionKind } from "../inspection-identity/IInspectionKind";
+import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
 import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
 
@@ -72,18 +73,10 @@ export function describeDrawScene(
   const supplied: string[] = (readMarks?.(0) ?? []).map(
     (mark: IAutoMovieMark): string => mark.kind,
   );
-  const measured: string[] = [
-    "trail",
-    "trail/now",
-    ...(scene.inspectMotionTrail === undefined ? [] : ["trail/route"]),
-    "edge",
-    ...Object.keys(INSPECTION_PALETTE.defect).map(
-      (kind: string): string => `defect/${kind}`,
-    ),
-    "grid",
-    "grid/axis",
-    "grid/origin",
-  ];
+  const measured: string[] = Object.entries(INSPECTION_KINDS).flatMap(
+    ([kind, { subject }]: [string, IInspectionKind]): string[] =>
+      subject === undefined || scene[subject] !== undefined ? [kind] : [],
+  );
 
   return {
     name,
