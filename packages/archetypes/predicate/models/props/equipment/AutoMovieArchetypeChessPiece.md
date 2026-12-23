@@ -8,9 +8,9 @@ Every piece is a foot and a collared stem under the head of its kind: a cross on
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The author may state every size of a piece; height and base default to the federation's set, the others to authored shares declared as laws. Four rows keep head and collar over the base and leave the stem a length. They are clearances written by hand, and the `@todo` beside them in `createChessPieceArchetype.ts` names geometry's relation between parts, which replaces them.
+The author may state every size of a piece; height and base default to the federation's set, the others to authored shares declared as laws. One row divides the height among foot, stem and head, and three put the turned widths of base, head, collar and stem in order.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

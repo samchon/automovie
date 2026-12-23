@@ -433,11 +433,11 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   ...refusalCases(potteryWheel, {
     "workshop-pottery-wheel-mark-off-the-head": [
       { mark: 0.16 },
-      "The mark lies on the head.",
+      "mark reaches",
     ],
     "workshop-pottery-wheel-clay-off-the-head": [
       { clay: 0.16 },
-      "The clay stands on the head.",
+      "lump reaches",
     ],
     "workshop-pottery-wheel-solid-clay": [
       { wall: 0.061 },
@@ -453,7 +453,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "workshop-pottery-wheel-column-beyond-the-head": [
       { column: 0.31 },
-      "The head covers its column.",
+      "stand reaches",
     ],
   }),
   "workshop-folding-knife": {

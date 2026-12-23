@@ -8,9 +8,9 @@ A die is one plastic cube with bevelled edges and its pips painted on, one on to
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Side, edge, pip and pip spacing are inputs. The common 16 mm fills the side, and authored shares of it, declared as laws, fill the rest. The die's mass has to be weighed and given. Two rows keep the pips on the flat of a face and apart from each other. They are written by hand, and the `@todo` beside them in `createDieArchetype.ts` names the relation that replaces them.
+Side, edge, pip and pip spacing are inputs. The common 16 mm fills the side, and authored shares of it, declared as laws, fill the rest. The die's mass has to be weighed and given. Two rows divide the side: half of it among spacing, half a pip and the bevel, and a spacing between two pips.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

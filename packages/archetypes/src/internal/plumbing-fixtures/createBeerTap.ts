@@ -94,24 +94,14 @@ export function createBeerTap(
           BEER_TAP_UNITS,
         ),
       },
-      // @todo Waits for geometry's relation between named parts and sites of a
-      // model: keep apart, rest on. Then that relation replaces these rows.
+      // Each row divides one length of the tower or of a faucet among its parts.
       constraints: [
         {
           terms: { headWidth: 1, spacing: -1, bodyWidth: -1 },
           minimum: 0,
           reason: "Both faucets leave the head's front.",
         },
-        {
-          terms: { baseDiameter: 1, columnDiameter: -1 },
-          minimum: 0,
-          reason: "The column stands on its base.",
-        },
-        {
-          terms: { height: 1, headDiameter: -1, plate: -1 },
-          minimum: 0.001,
-          reason: "The column stands between its base and its head.",
-        },
+
         {
           terms: { height: 1, headDiameter: -0.5, faucetDrop: -1, plate: -1 },
           minimum: 0,
@@ -134,6 +124,11 @@ export function createBeerTap(
         },
       ],
     },
+    relations: [
+      { type: "on", things: ["column"], of: "base" },
+      // Room for a column between the two.
+      { type: "apart", things: ["head"], from: ["base"], distance: 0.001 },
+    ],
     parts: [
       {
         id: "base",

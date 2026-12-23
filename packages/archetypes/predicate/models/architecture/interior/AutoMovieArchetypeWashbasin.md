@@ -8,9 +8,9 @@ An open basin on the wall is a loft between two rectangles, closed by a floor, w
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The mixer stands in the middle of the deck that the centred bowl leaves at the back. The lever turns 50 degrees as its maker draws it and lifts 39 by an authored default, unless the author states others. Rows in `src/internal/plumbing-fixtures/drawSanitary.ts` keep the mixer on its deck and its water in the bowl by hand. A `@todo` there names geometry's relation between parts, which replaces them.
+The mixer stands in the middle of the deck that the centred bowl leaves at the back. The lever turns 50 degrees as its maker draws it and lifts 39 by an authored default, unless the author states others. Four rows divide the basin's width and depth among bowl, deck, mixer and the reach of its water. That the basin hangs above the floor and the spout below the lever are relations which the compiler checks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

@@ -102,7 +102,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   ...refusalCases(tap, {
     "plumbing-tap-spout-over-its-lever": [
       { source: "specimen", height: 0.1, outlet: 0.09 },
-      "The spout attaches below the lever.",
+      "spout enters",
     ],
     "plumbing-tap-spout-short-of-the-sink": [
       { source: "specimen", reach: 0.03 },
@@ -120,7 +120,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "plumbing-beer-tap-thick-base": [
       { plate: 0.17 },
-      "The column stands between its base and its head.",
+      "head enters",
     ],
     "plumbing-beer-tap-fat-faucet": [
       { bodyWidth: 0.05 },
@@ -134,7 +134,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "plumbing-washbasin-on-the-floor": [
       { rim: 0.25 },
-      "The basin hangs above the floor.",
+      "below what carries the model",
     ],
     "plumbing-washbasin-short-spout": [
       {
@@ -168,7 +168,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "plumbing-toilet-lid-in-its-tank": [
       { lid: 0.1 },
-      "The open lid stands before the tank.",
+      "lid enters",
     ],
   }),
   ...refusalCases(shower, {
@@ -182,15 +182,23 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "plumbing-shower-valve-above-its-wall": [
       { wallHeight: 0.98 },
-      "The valve lies on its wall.",
+      "valve reaches",
     ],
     "plumbing-shower-head-in-its-wall": [
       { sprayReach: 0.05 },
-      "The shower head hangs clear of its wall.",
+      "head enters",
     ],
     "plumbing-shower-arm-over-its-wall": [
       { sprayHeight: 1.96 },
-      "The shower's arm lies on its wall.",
+      "arm reaches",
+    ],
+    "plumbing-shower-seat-in-its-floor": [
+      { seatThickness: 0.6 },
+      "seat enters",
+    ],
+    "plumbing-shower-drain-wider-than-its-floor": [
+      { drainRadius: 0.5 },
+      "drain reaches",
     ],
     "plumbing-shower-seat-against-the-valve": [
       { valveProjection: 0.6 },
@@ -200,7 +208,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   ...refusalCases(valve, {
     "plumbing-valve-wheel-in-the-bonnet": [
       { bonnetHeight: 0.56 },
-      "The wheel clears the bonnet.",
+      "into bonnet",
     ],
     "plumbing-valve-rim-on-its-stem": [
       { rimDiameter: 0.12 },

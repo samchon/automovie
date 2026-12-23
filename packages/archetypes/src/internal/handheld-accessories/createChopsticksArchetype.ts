@@ -69,9 +69,8 @@ export function createChopsticksArchetype(
       kind,
       fixed,
       undefined,
-      // @todo Waits for geometry's relation between named parts and sites of a
-      //   model: keep apart, lie inside, rest on. Then that relation replaces
-      //   these rows.
+      // Both divide the stick's length: half the grip before the hold, half
+      // behind it, and the rounded tip.
       [
         {
           terms: { length: 1, hold: -1, gripLength: -0.5, diameter: -0.5 },

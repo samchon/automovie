@@ -41,13 +41,8 @@ export function createLongCaneArchetype(
         gripDiameter: { ...span, minimum: "diameter", open: undefined },
         gripLength: span, foot: span,
       },
-      // @todo Waits for geometry's relation between named parts and sites of a
-      //   model: keep apart, lie inside, rest on. Then that relation replaces
-      //   this row.
-      constraints: [
-        { terms: { length: 1, gripLength: -1, foot: -1 }, minimum: 0, reason: "The grip clears the red foot." },
-      ],
     },
+    relations: [{ type: "apart", things: ["handle"], from: ["shaft"] }],
     parts: [
       {
         id: "shaft",

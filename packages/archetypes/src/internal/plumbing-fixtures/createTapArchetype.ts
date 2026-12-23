@@ -36,7 +36,10 @@ export function createTapArchetype(
       fixed,
       limits: {
         diameter: authoredLimit("m", "The body has a diameter."),
-        spoutDiameter: authoredLimit("m", "The spout has a diameter."),
+        spoutDiameter: {
+          ...authoredLimit("m", "The spout is no thicker than the body."),
+          maximum: "diameter",
+        },
         leverWidth: authoredLimit("m", "The lever has a width."),
         leverHeight: authoredLimit("m", "The lever has a height."),
         leverDepth: authoredLimit("m", "The lever has a depth."),
@@ -47,26 +50,17 @@ export function createTapArchetype(
       choices: {
         source: specimenChoice<Dimension>(source, TAP_BANDS, TAP_UNITS),
       },
-      // @todo Waits for geometry's relation between named parts and sites of a
-      // model: keep apart, lie inside. Then that relation replaces these rows.
       constraints: [
         {
-          terms: { height: 1, outlet: -1, spoutDiameter: -1 },
-          minimum: 0,
-          reason: "The spout attaches below the lever.",
-        },
-        {
-          terms: { diameter: 1, spoutDiameter: -1 },
-          minimum: 0,
-          reason: "The spout is no thicker than the body.",
-        },
-        {
+          // The reach is half the body and then the outlet's whole round.
           terms: { reach: 1, diameter: -0.5, spoutDiameter: -1 },
           minimum: 0,
           reason: "The outlet clears the body.",
         },
       ],
     },
+    // The lever turns and lifts over the spout.
+    relations: [{ type: "apart", things: ["spout"], from: ["lever"] }],
     parts: [
       {
         id: "body",

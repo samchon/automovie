@@ -8,9 +8,9 @@ The kind `single` is one loose stick. The kind `pair` is two in a hand, the uppe
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Length, diameter, hold, grip, spread and mass are inputs, filled by one authored pair; a third of the length places the hold by a declared law. Two rows keep the hold on the stick. They are written by hand, and the `@todo` beside them names the relation that replaces them.
+Length, diameter, hold, grip, spread and mass are inputs, filled by one authored pair; a third of the length places the hold by a declared law. Two rows divide the stick's length about the hold.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

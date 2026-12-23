@@ -69,9 +69,8 @@ export function createDieArchetype(
       { side: "m", edge: "m", pip: "m", pipSpacing: "m", mass: "kg" },
       fixed,
       undefined,
-      // @todo Waits for geometry's relation between named parts and sites of a
-      //   model: keep apart, lie inside, rest on. Then that relation replaces
-      //   these rows.
+      // Both divide the side: from a face's middle one spacing, half a pip and
+      // the bevel, and within a spacing one pip.
       [
         {
           terms: { side: 0.5, edge: -1, pipSpacing: -1, pip: -0.5 },

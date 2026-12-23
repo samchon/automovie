@@ -38,18 +38,23 @@ export function drawSanitary(
         value: kind,
         options: {
           washbasin: {
-            limits: authored("washbasin", [
-              "mass",
-              "rim",
-              "floorThickness",
-              "tapDiameter",
-              "spoutDiameter",
-              "leverWidth",
-              "leverHeight",
-              "leverDepth",
-              "leverTurn",
-              "leverLift",
-            ]),
+            limits: {
+              ...authored("washbasin", [
+                "mass",
+                "rim",
+                "floorThickness",
+                "tapDiameter",
+                "leverWidth",
+                "leverHeight",
+                "leverDepth",
+                "leverTurn",
+                "leverLift",
+              ]),
+              spoutDiameter: {
+                ...authoredLimit("m", "The spout is no thicker than the mixer."),
+                maximum: "tapDiameter",
+              },
+            },
             choices: {
               source: specimenChoice<Dimension>(
                 source,
@@ -171,10 +176,8 @@ function authored(
 }
 
 /**
- * What the sizes of one fixture leave to one another.
- *
- * @todo Waits for geometry's relation between named parts and sites of a model:
- *   keep apart, lie inside, rest on. Then that relation replaces these rows.
+ * How each fixture's lengths are divided among its parts. What its parts keep
+ * from one another, each fixture's own relations state.
  */
 const ROWS: Readonly<
   Record<
@@ -193,21 +196,7 @@ const ROWS: Readonly<
       minimum: 0,
       reason: "The mixer stands on the deck behind the bowl.",
     },
-    {
-      terms: { rim: 1, basinDepth: -1, floorThickness: -1 },
-      minimum: 0,
-      reason: "The basin hangs above the floor.",
-    },
-    {
-      terms: { tapHeight: 1, tapOutlet: -1, spoutDiameter: -1 },
-      minimum: 0,
-      reason: "The spout leaves the mixer below its lever.",
-    },
-    {
-      terms: { tapDiameter: 1, spoutDiameter: -1 },
-      minimum: 0,
-      reason: "The spout is no thicker than the mixer.",
-    },
+
     {
       terms: { tapReach: 1, depth: -0.25, bowlDepth: 0.25 },
       minimum: 0,
@@ -245,11 +234,7 @@ const ROWS: Readonly<
       minimum: 0,
       reason: "The bowl's floor lies above the room's.",
     },
-    {
-      terms: { length: 1, seatDepth: -1, lid: -1, wallGap: -1, tankDepth: -1 },
-      minimum: 0,
-      reason: "The open lid stands before the tank.",
-    },
+
     {
       terms: { tankTop: 1, seat: -1, ring: 1 },
       minimum: 0,
@@ -274,46 +259,12 @@ const ROWS: Readonly<
       minimum: 0,
       reason: "The seat ends before the entry.",
     },
-    {
-      terms: { seat: 1, seatThickness: -1 },
-      minimum: 0,
-      reason: "The seat lies over the floor.",
-    },
+
     {
       terms: { interior: 1, seatDepth: -1, valveProjection: -1 },
       minimum: 0,
       reason: "The stall has room between its seat and its valve.",
     },
-    {
-      terms: { wallHeight: 1, threshold: -1, control: -1, valveRadius: -1 },
-      minimum: 0,
-      reason: "The valve lies on its wall.",
-    },
-    {
-      terms: { sprayReach: 1, headRadius: -1 },
-      minimum: 0,
-      reason: "The shower head hangs clear of its wall.",
-    },
-    {
-      terms: { interior: 1, sprayReach: -1, headRadius: -1 },
-      minimum: 0,
-      reason: "The shower head hangs inside the stall.",
-    },
-    {
-      terms: {
-        wallHeight: 1,
-        threshold: -1,
-        sprayHeight: -1,
-        headThickness: -1,
-        armRadius: -2,
-      },
-      minimum: 0,
-      reason: "The shower's arm lies on its wall.",
-    },
-    {
-      terms: { interior: 0.5, drainRadius: -1 },
-      minimum: 0,
-      reason: "The drain lies in the floor.",
-    },
+
   ],
 };

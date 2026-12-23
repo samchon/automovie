@@ -8,9 +8,9 @@ One shaft forks into two rails with a handgrip between and a pad on top, all rig
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Eleven measurements are the author's. Three rows by hand state that the rails land under the pad and that the handgrip clears fork and pad; the `@todo` there waits for geometry's relation between parts.
+Eleven measurements are the author's. That both rails stand on the pad's underside, and that the handgrip clears shaft, fork and pad, are relations between those parts which the compiler checks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

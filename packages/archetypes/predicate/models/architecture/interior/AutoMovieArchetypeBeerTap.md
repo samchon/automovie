@@ -8,9 +8,9 @@ A column under a lying tee head carries two faucets, each with a spout to fill f
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The tower's and the faucet's sizes are two makers' drawings or the author's own, and the rest is always the author's. Anchors add and subtract those lengths. Rows in `src/internal/plumbing-fixtures/createBeerTap.ts` keep both faucets on the head and the spouts above the base by hand. A `@todo` there names geometry's relation between parts, which replaces them.
+The tower's and the faucet's sizes are two makers' drawings or the author's own, and the rest is always the author's. Anchors add and subtract those lengths. Five rows divide the head's width, the height and a faucet's lengths among their parts. That the column stands on the base and the head clear of it are relations which the compiler checks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

@@ -8,9 +8,9 @@ A mixer is an upright body, a level spout and a lever. The lever turns above the
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The spout's axis lies one spout radius over the outlet. Every size is one series' published range or the author's. Three rows in `src/internal/plumbing-fixtures/createTapArchetype.ts` keep the spout below the lever, no thicker than the body and its mouth clear of the body by hand. A `@todo` there names geometry's relation between parts, which replaces them.
+The spout's axis lies one spout radius over the outlet. Every size is one series' published range or the author's. A limit keeps the spout no thicker than the body, and one row divides the reach between the body and the outlet. That the lever, however it turns or lifts, clears the spout is a relation which the compiler checks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

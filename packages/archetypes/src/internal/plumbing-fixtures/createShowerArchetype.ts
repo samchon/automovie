@@ -52,6 +52,16 @@ export function createShowerArchetype(
     location: params.location,
     name: "transfer shower",
     draw: drawSanitary("shower", { valveTurn: TURN, ...params }, seed),
+    relations: [
+      { type: "on", things: ["valve", "arm"], of: "wall-right" },
+      { type: "on", things: ["drain"], of: "tray" },
+      {
+        type: "apart",
+        things: ["head"],
+        from: ["wall-back", "wall-left", "wall-right", "seat"],
+      },
+      { type: "apart", things: ["seat"], from: ["tray"] },
+    ],
     parts: [
       {
         id: "tray",

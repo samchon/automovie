@@ -8,9 +8,9 @@ Red foot, white shaft and grip stand on one line without a folding joint. Sweepi
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The length is held to a cited range, and shaft and grip sizes and the weight are measured inputs. The red foot is an authored length an author may replace. One row by hand keeps the grip above it; the `@todo` there waits for geometry's relation between parts.
+The length is held to a cited range, and shaft and grip sizes and the weight are measured inputs. The red foot is an authored length an author may replace. The handle and the foot are stated to keep apart, and the compiler checks it.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

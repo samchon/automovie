@@ -160,7 +160,7 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
   ...refusalCases(ownLongCane, {
     "mobility-long-cane-held-on-its-foot-refused": [
       { foot: 1.1 },
-      "The grip clears the red foot.",
+      "handle enters",
     ],
   }),
   "mobility-axillary-crutch-for-a-child": {
@@ -180,15 +180,15 @@ export const mobilityCases: Readonly<Record<string, IArchetypeCase>> = {
   ...refusalCases(childCrutch, {
     "mobility-axillary-crutch-with-rails-past-its-pad-refused": [
       { padWidth: 0.1 },
-      "Both rails land under the pad.",
+      "Rail reaches",
     ],
     "mobility-axillary-crutch-with-its-handgrip-in-the-fork-refused": [
-      { gripHeight: 0.39 },
-      "The handgrip clears the fork.",
+      { gripHeight: 0.37 },
+      "handgrip enters",
     ],
     "mobility-axillary-crutch-with-its-handgrip-in-the-pad-refused": [
       { gripHeight: 0.87 },
-      "The handgrip clears the pad.",
+      "handgrip enters",
     ],
   }),
   "mobility-axillary-crutch": {

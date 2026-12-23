@@ -73,6 +73,10 @@ export function createWashbasinArchetype(
       { leverTurn: TURN, leverLift: LIFT, ...params },
       seed,
     ),
+    relations: [
+      { type: "above", things: ["floor"] },
+      { type: "apart", things: ["tap-spout"], from: ["tap-lever"] },
+    ],
     parts: [
       {
         // The wall carries it. Only its own bottom closes the bowl.

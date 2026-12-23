@@ -36,6 +36,7 @@ export function createToiletArchetype(
     location: params.location,
     name: "toilet",
     draw: drawSanitary("toilet", params, seed),
+    relations: [{ type: "apart", things: ["lid"], from: ["tank"] }],
     parts: [
       {
         id: "bowl",

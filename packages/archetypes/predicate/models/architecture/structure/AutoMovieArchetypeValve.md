@@ -8,9 +8,9 @@ A hollow pipe runs through a round body with a bonnet and a stem. The rim and it
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Bore, height and wheel are a catalogued valve's row or the author's own, and the rest is always the author's. The wheel's travel is the bore over the lead. Rows in `src/internal/plumbing-fixtures/createValve.ts` keep the wheel off the bonnet, the pipe inside the body and the raised gate under the bonnet's top by hand. A `@todo` there names geometry's relation between parts, which replaces them.
+Bore, height and wheel are a catalogued valve's row or the author's own, and the rest is always the author's. The wheel's travel is the bore over the lead. Six rows divide the wheel's width, the body's and the bonnet's lengths among what each holds. That the stem stands on the bonnet and the wheel clear of it are relations which the compiler checks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

@@ -8,9 +8,9 @@ A head on a crank turns on its column under a clay floor and a hollow wall, and 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-All eleven sizes are dimensions, authored once and replaced by whatever the caller fixes. Six rows compare head, column, clay, wall, floor and mark by hand. They stand until the geometry can be asked whether one named part lies on or inside another.
+All eleven sizes are dimensions, authored once and replaced by whatever the caller fixes. Limits put the head's thickness under the height, the wall's under the clay's radius and the floor under the wall's top. That column, clay and mark lie on the head is a relation which the compiler checks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

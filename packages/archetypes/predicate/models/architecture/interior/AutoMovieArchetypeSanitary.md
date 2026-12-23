@@ -8,9 +8,9 @@ A saved recipe names a washbasin, toilet, bathtub or shower, and this function p
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The recipe goes through a switch over the four kinds unchanged. The rows behind it in `src/internal/plumbing-fixtures/drawSanitary.ts` judge by hand which sizes leave one another room. A `@todo` there names geometry's relation between parts, which replaces them.
+The recipe goes through a switch over the four kinds unchanged. The rows behind it divide each fixture's lengths among its parts, and what the parts keep from one another are relations of that fixture.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

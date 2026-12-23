@@ -89,31 +89,14 @@ export function createValve(
           },
         }),
       },
-      // @todo Waits for geometry's relation between named parts and sites of a
-      // model: keep apart, lie inside, rest on. Then that relation replaces
-      // these rows.
+      // Each row divides one width, length or height of the valve among its parts.
       constraints: [
-        {
-          terms: {
-            height: 1,
-            bore: -0.5,
-            pipeWall: -1,
-            bonnetHeight: -1,
-            rimDiameter: -0.5,
-          },
-          minimum: 0,
-          reason: "The wheel clears the bonnet.",
-        },
         {
           terms: { wheel: 1, stemDiameter: -1, rimDiameter: -2 },
           minimum: 0,
           reason: "The rim surrounds the stem.",
         },
-        {
-          terms: { bonnetDiameter: 1, stemDiameter: -1 },
-          minimum: 0,
-          reason: "The stem leaves the bonnet's top.",
-        },
+
         {
           terms: { pipeLength: 1, bodyLength: -1 },
           minimum: 0,
@@ -141,6 +124,14 @@ export function createValve(
         },
       ],
     },
+    relations: [
+      { type: "on", things: ["stem"], of: "bonnet" },
+      {
+        type: "apart",
+        things: ["rim", ...spokes.map((spoke) => spoke.id)],
+        from: ["bonnet"],
+      },
+    ],
     parts: [
       {
         id: "pipe",

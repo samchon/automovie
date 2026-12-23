@@ -91,9 +91,8 @@ export function createChessPieceArchetype(
     kind,
     fixed,
     undefined,
-    // @todo Waits for geometry's relation between named parts and sites of a
-    //   model: keep apart, lie inside, rest on. Then that relation replaces
-    //   these rows.
+    // The first divides the height among foot, stem and head. The others put the
+    // turned profile's widths in order.
     [
       {
         terms: {

@@ -52,15 +52,11 @@ export function createAxillaryCrutchArchetype(
         padDepth: { ...span, minimum: "diameter", open: undefined },
         splitHeight: span, railHeight: { ...span, minimum: "splitHeight" },
       },
-      // @todo Waits for geometry's relation between named parts and sites of a
-      //   model: keep apart, lie inside, rest on. Then that relation replaces
-      //   these rows.
-      constraints: [
-        { terms: { padWidth: 1, gripLength: -1, diameter: -2 }, minimum: 0, reason: "Both rails land under the pad." },
-        { terms: { gripHeight: 1, railHeight: -1, diameter: -0.5 }, minimum: 0, reason: "The handgrip clears the fork." },
-        { terms: { length: 1, padHeight: -1, gripHeight: -1, diameter: -0.5 }, minimum: 0, reason: "The handgrip clears the pad." },
-      ],
     },
+    relations: [
+      { type: "on", things: ["frontRail", "backRail"], of: "pad" },
+      { type: "apart", things: ["handgrip"], from: ["shaft", "frontFork", "backFork", "pad"] },
+    ],
     parts: [
       {
         id: "shaft",

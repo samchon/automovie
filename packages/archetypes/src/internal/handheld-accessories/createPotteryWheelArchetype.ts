@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -27,64 +28,52 @@ export function createPotteryWheelArchetype(
   const stand = { part: "stand", align: { y: "max" } } as const;
   const lump = { part: "lump", align: { y: "max" } } as const;
   const rim = { part: "wall", align: { y: "max" } } as const;
+  const draw = authoredDraw<Dimension>(
+    "potteryWheel",
+    {
+      height: "m",
+      head: "m",
+      headThickness: "m",
+      column: "m",
+      clay: "m",
+      floor: "m",
+      wall: "m",
+      start: "m",
+      rise: "m",
+      mark: "m",
+      mass: "kg",
+    },
+    { ...POTTERY_WHEEL_SIZE, ...params.fixed },
+    undefined,
+  );
   return {
     type: "model",
     location: params.location,
     id: params.id ?? "potteryWheel",
     name: "potter's wheel",
-    draw: authoredDraw<Dimension>(
-      "potteryWheel",
-      {
-        height: "m",
-        head: "m",
-        headThickness: "m",
-        column: "m",
-        clay: "m",
-        floor: "m",
-        wall: "m",
-        start: "m",
-        rise: "m",
-        mark: "m",
-        mass: "kg",
+    draw: {
+      ...draw,
+      limits: {
+        ...draw.limits,
+        height: {
+          ...authoredLimit("m", "The column carries the head above the floor."),
+          minimum: "headThickness",
+        },
+        wall: {
+          ...authoredLimit("m", "The clay is open inside its wall."),
+          maximum: "clay",
+          open: "both",
+        },
+        start: {
+          ...authoredLimit("m", "The wall stands up from the clay's floor."),
+          minimum: "floor",
+        },
       },
-      { ...POTTERY_WHEEL_SIZE, ...params.fixed },
-      undefined,
-      // @todo Waits for geometry's relation between named parts and sites of a
-      //   model: keep apart, lie inside, rest on. Then that relation replaces
-      //   these rows.
-      [
-        {
-          terms: { height: 1, headThickness: -1 },
-          minimum: 0,
-          reason: "The column carries the head above the floor.",
-        },
-        {
-          terms: { head: 1, column: -1 },
-          minimum: 0,
-          reason: "The head covers its column.",
-        },
-        {
-          terms: { head: 0.5, clay: -1 },
-          minimum: 0,
-          reason: "The clay stands on the head.",
-        },
-        {
-          terms: { clay: 1, wall: -1 },
-          minimum: 0,
-          reason: "The clay is open inside its wall.",
-        },
-        {
-          terms: { start: 1, floor: -1 },
-          minimum: 0,
-          reason: "The wall stands up from the clay's floor.",
-        },
-        {
-          terms: { head: 0.5, mark: -1 },
-          minimum: 0,
-          reason: "The mark lies on the head.",
-        },
-      ],
-    ),
+    },
+    // The head covers its column and carries the clay and the mark.
+    relations: [
+      { type: "on", things: ["stand", "lump", { site: "mark" }], of: "head" },
+    ],
     parts: [
       roundPart<Dimension>(
         "stand",

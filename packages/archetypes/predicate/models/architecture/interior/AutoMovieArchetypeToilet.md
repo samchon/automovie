@@ -8,9 +8,9 @@ The bowl is an oval wall round an open well, closed by the foot under it and joi
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The bowl ends one ring under the seat's height, and the tank fills the rest up to its stated top. Every size is a published figure or the author's. Rows in `src/internal/plumbing-fixtures/drawSanitary.ts` keep the opening inside the ring, the well above the floor and the open lid before the tank by hand. A `@todo` there names geometry's relation between parts, which replaces them.
+The bowl ends one ring under the seat's height, and the tank fills the rest up to its stated top. Every size is a published figure or the author's. Six rows divide the ring, the bowl and the heights among their parts. That the lid, open or closed, clears the tank is a relation which the compiler checks.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
