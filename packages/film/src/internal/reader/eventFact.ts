@@ -1,28 +1,55 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieFilmView, IAutoMovieShotPredicate, IAutoMovieShotSpatialSelector, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieHumanoidRestFrame } from "@automovie/human";
+import type {
+  IAutoMovieFilmView, IAutoMovieShotPredicate, IAutoMovieShotPredicateJointAngle, IAutoMovieShotSpatialSelector,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import type { IEventMeasure } from "./IEventMeasure";
 import { eventSubject } from "./eventSubject";
 
-export function eventFact(view: Pick<IAutoMovieFilmView, "performance" | "environment">, fact: IAutoMovieShotPredicate): boolean {
-  function point(selector: IAutoMovieShotSpatialSelector): IAutoMovieVector3 | undefined {
+/**
+ * Measure one declared fact. A fact that cannot be measured never holds, and
+ * its reason names what is missing.
+ */
+export function eventFact(view: Pick<IAutoMovieFilmView, "performance" | "environment">, fact: IAutoMovieShotPredicate): IEventMeasure {
+  // @todo `IAutoMovieShotPredicate` knows the origin of a node, a fixed point
+  // and the joint of a human. Once an operand names a feature of any object
+  // and a channel by its address, both readers below take that operand and
+  // the distance becomes the shortest one between two shapes.
+  function point(selector: IAutoMovieShotSpatialSelector): IAutoMovieVector3 | string {
     if (selector.kind === "point") return selector.position;
-    if (selector.kind === "node") return eventSubject(view, selector.id)?.position;
-    return undefined;
+    if (selector.kind === "node") return eventSubject(view, selector.id)?.position ??
+      `"${selector.id}" is absent from the scene or names several objects.`;
+    return `A place of the kind "${selector.kind}" cannot be measured.`;
   }
-  let value: number | undefined;
-  if (fact.kind === "distance") {
-    const from: IAutoMovieVector3 | undefined = point(fact.from);
-    const to: IAutoMovieVector3 | undefined = point(fact.to);
-    if (from && to) value = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(to, from));
-  } else if (fact.kind === "position") value = point(fact.subject)?.[fact.axis];
-  else {
-    const performer = eventSubject(view, fact.actor)?.performer;
-    const joint = performer?.motion?.pose.joints.find((item): boolean => item.bone === fact.bone);
-    if (joint) value = joint[fact.axis] ?? 0;
-    else if (performer?.motion && performer.frames.some((frame): boolean =>
-      frame.type === "joint" && frame.path.length === 1 && frame.path[0] === fact.bone)) value = 0;
+  function angle(joint: IAutoMovieShotPredicateJointAngle): number | string {
+    const performer = eventSubject(view, joint.actor)?.performer;
+    if (!performer) return `"${joint.actor}" is absent from the performance or names several performers.`;
+    if (!performer.motion) return `"${joint.actor}" has no articulated pose.`;
+    const posed = performer.motion.pose.joints.find((item): boolean => item.bone === joint.bone);
+    if (!posed && !performer.frames.some((frame): boolean =>
+      frame.type === "joint" && frame.path.length === 1 && frame.path[0] === joint.bone))
+      return `"${joint.actor}" has no joint "${joint.bone}".`;
+    // A pose omits an axis at rest, and the rest angle need not be zero.
+    // A joint without an entry in the table rests at zero by its contract.
+    return posed?.[joint.axis] ?? AutoMovieHumanoidRestFrame[joint.bone]?.[joint.axis]?.neutral ?? 0;
   }
-  if (value === undefined || fact.tolerance < 0) return false;
+  function measure(): number | string {
+    if (fact.kind === "joint-angle") return angle(fact);
+    if (fact.kind === "position") {
+      const at: IAutoMovieVector3 | string = point(fact.subject);
+      return typeof at === "string" ? at : at[fact.axis];
+    }
+    const from: IAutoMovieVector3 | string = point(fact.from);
+    if (typeof from === "string") return from;
+    const to: IAutoMovieVector3 | string = point(fact.to);
+    return typeof to === "string" ? to : AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(to, from));
+  }
+  const value: number | string = fact.tolerance < 0 ? "The tolerance is negative." : measure();
+  if (typeof value === "string") return { holds: false, value: null, reason: value };
   const difference: number = value - fact.value;
-  return (fact.operator === "==" ? Math.abs(difference) : fact.operator === ">=" ? -difference : difference) <= fact.tolerance;
+  const holds: boolean = (fact.operator === "==" ? Math.abs(difference) : fact.operator === ">=" ? -difference : difference) <= fact.tolerance;
+  return { holds, value, reason: holds ? "" :
+    `The measured value is ${value} ${fact.kind === "joint-angle" ? "degrees" : "metres"}, not ${fact.operator} ${fact.value} within ${fact.tolerance}.` };
 }

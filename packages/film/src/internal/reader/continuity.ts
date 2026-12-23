@@ -4,18 +4,19 @@ import type { IAutoMoviePerformanceReader, IAutoMovieSequenceShot } from "@autom
 import type { IShotReader } from "./IShotReader";
 import { eventSubject } from "./eventSubject";
 
+/** Compare one channel across a hard cut. Null means it continues; a text says why it does not. */
 export function continuity(
   previous: IShotReader,
   current: IShotReader,
   before: number,
   after: number,
   requirement: IAutoMovieSequenceShot.IContinuity,
-): boolean {
+): string | null {
   if (previous.binding.scene.id !== current.binding.scene.id ||
-    previous.binding.scene.scope?.length !== current.binding.scene.scope?.length) return false;
+    previous.binding.scene.scope?.length !== current.binding.scene.scope?.length) return "The two plays show different scenes.";
   for (const [i, owner] of (previous.binding.scene.scope ?? []).entries()) {
     const next: typeof owner | undefined = current.binding.scene.scope?.[i];
-    if (owner.type !== next?.type || owner.id !== next.id) return false;
+    if (owner.type !== next?.type || owner.id !== next.id) return "The two plays show different scenes.";
   }
   function select(reader: IShotReader, filmSecond: number, left: boolean): IAutoMoviePerformanceReader.ISubject | null {
     const sample: ReturnType<typeof reader.reader.read> = reader.reader.read(
@@ -25,10 +26,16 @@ export function continuity(
   }
   const a: IAutoMoviePerformanceReader.ISubject | null = select(previous, before, true);
   const b: IAutoMoviePerformanceReader.ISubject | null = select(current, after, false);
-  if (!a || !b || a.id !== b.id) return false;
-  if (requirement.component === "rotation")
-    return AutoMovieGeometryQuaternion.angleAfterNormalize(a.root.rotation, b.root.rotation) <= requirement.tolerance;
-  if (requirement.component === "translation")
-    return AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(a.root.position, b.root.position)) <= requirement.tolerance;
-  return false;
+  if (!a || !b) return `"${requirement.node}" is not measured ${a ? "after" : "before"} the cut, or its name fits several performers.`;
+  if (a.id !== b.id) return `"${requirement.node}" is "${a.id}" before the cut and "${b.id}" after it.`;
+  // @todo The performance reader gives the rigid root of a body. Once it gives
+  // the value of any channel by its address, scale, weights and every joint
+  // are compared here with the same rule.
+  if (requirement.component !== "rotation" && requirement.component !== "translation")
+    return `The performance does not measure the ${requirement.component} of "${requirement.node}".`;
+  const change: number = requirement.component === "rotation"
+    ? AutoMovieGeometryQuaternion.angleAfterNormalize(a.root.rotation, b.root.rotation)
+    : AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(a.root.position, b.root.position));
+  if (change <= requirement.tolerance) return null;
+  return `The ${requirement.component} changes by ${change} ${requirement.component === "rotation" ? "radians" : "metres"}, more than ${requirement.tolerance}.`;
 }

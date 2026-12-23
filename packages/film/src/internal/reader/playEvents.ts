@@ -65,11 +65,13 @@ export function playEvents(
       return refuse("film.events", "service", ["events", i], event.id, "A measured performance and stage",
         "The event pose cannot be read.", "Review the performance and declared stage.");
     const view = { performance: pose.value, environment: environment ?? null };
-    for (const [j, predicate] of predicates.entries())
-      if (!eventFact(view, predicate))
+    for (const [j, predicate] of predicates.entries()) {
+      const fact: ReturnType<typeof eventFact> = eventFact(view, predicate);
+      if (!fact.holds)
         return refuse("film.events", "edit", ["events", i, "predicates", j], predicate,
-          "A measured fact at the event instant", "The required fact is false or its subject is unavailable.",
-          "Review the selected subject and the measured event pose.");
+          "A measured fact at the event instant", fact.reason, fact.value === null ?
+            "Name a subject and a channel that the scene contains." : "Correct the performance, or the value the event declares.");
+    }
   }
   for (const event of reader.events) add(event.name, subtractTime(exactSeconds(event.filmSecond), span.origin), event, null, null);
   for (const cue of reader.cues) add(cue.event, subtractTime(exactSeconds(cue.filmSecond), span.origin), null, cue, null);

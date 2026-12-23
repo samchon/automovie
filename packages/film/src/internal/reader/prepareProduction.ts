@@ -40,10 +40,12 @@ export function prepareProduction(
     for (const [j, requirement] of (input.continuity ?? []).entries()) {
       const prior: ISpan | undefined = edit.spans[i - 1];
       const previous: IShotReader | undefined = prior && plays.get(prior.entry.entryId);
-      if (!prior || !previous || prior.entry.play?.transition ||
-        !continuity(previous, prepared.value, filmInterval(prior)[1], filmInterval(span)[0], requirement))
+      const broken: string | null = !prior || !previous ? "No play comes before this one." :
+        prior.entry.play?.transition ? "The plays are joined by a transition, not by a hard cut." :
+          continuity(previous, prepared.value, filmInterval(prior)[1], filmInterval(span)[0], requirement);
+      if (broken !== null)
         return refuse("film.continuity", "edit", ["entries", i, "continuity", j], requirement.node,
-          "Matching measured channels across a hard cut", "The requested channel is missing, ambiguous or discontinuous.",
+          "Matching measured channels across a hard cut", broken,
           "Use the same staged node on each side and align the measured channels.");
     }
   }
