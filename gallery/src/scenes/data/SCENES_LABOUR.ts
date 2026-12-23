@@ -29,24 +29,6 @@ const PAN_OBJECT: IPlaygroundComposition.IObject = {
   fixed: true,
 };
 
-const OVERARM_SWING = {
-  start: "start",
-  point: {
-    type: "proportional" as const,
-    of: { type: "site" as const, site: "shoulderRight" },
-    axes: "heading" as const,
-    x: { metres: -0.08 },
-    y: { shares: { forearm: 0.85 } },
-    z: { shares: { forearm: 0.7 } },
-  },
-  follow: { metres: 0.3 },
-  end: "end",
-};
-
-const OVERARM_APPROACH = [
-  { name: "deliver", length: 0.45, fixed: true, event: false },
-] as const;
-
 const KITCHEN_AND_YARD_ABOUT: SceneBuild.IAbout = {
   id: "kitchen-and-yard",
   title: "Kitchen and yard",
@@ -231,9 +213,6 @@ const KITCHEN_AND_YARD: IScene = SceneBuild.lazyScene(
               target: { type: "site", entity: "mak", site: "sternum" },
               elevation: 25,
             },
-            swing: OVERARM_SWING,
-            approach: OVERARM_APPROACH,
-            recover: 0.4,
           },
           {
             anchor: "ky-throw",

@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanHammerTurn,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type {
@@ -338,74 +337,6 @@ function spot(
       position: { x, y: 0, z },
       rotation: { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) },
     },
-  };
-}
-
-/**
- * The planted circle mark and accelerating heel-ball turns for each throw, laid
- * out for the thrower's own feet and hips.
- *
- * @todo Waits for the engine to hold a foot by a contact whose pivot moves from
- *   the heel to the ball. Then the turns state only their angles, and no place
- *   of a foot stands here.
- */
-function hammerTurn(
-  { footLength, hipHalfWidth }: IAutoMovieBodyMeasure,
-  count: number,
-  release: boolean,
-): AutoMovieMotionHumanSport.IHammer {
-  const posture = (yaw: number, pitch: number): IAutoMovieMotionHumanExerciseKey.IKey => ({
-    yaw, pitch, roll: 0, lift: 0,
-    joints: {
-      leftUpperArm: [47, 30, 0], rightUpperArm: [50, -35, -45],
-      leftLowerArm: [28, 0, 0], rightLowerArm: [60, 0, 0],
-      leftUpperLeg: [13, 0, 0], rightUpperLeg: [16, 0, 0],
-      leftLowerLeg: [23, 0, 0], rightLowerLeg: [26, 0, 0],
-      leftFoot: [10, 0, 0], rightFoot: [10, 0, 0],
-    },
-  });
-  // Rigid left-foot heel-ball cyclotron across the circle: at `ball_i` the
-  // foot faces `-156 deg`, placing the ball `L` ahead of the heel along that
-  // heading; pivoting on the ball back to `0 deg` places the next heel `L`
-  // behind that ball, and the right foot plants at its standing offset.
-  const footLen: number = 0.92 * footLength;
-  const ballYawRad: number = (-156 * Math.PI) / 180;
-  const ballDx: number = footLen * Math.sin(ballYawRad);
-  const ballDz: number = footLen * Math.cos(ballYawRad);
-  const stepDx: number = ballDx;
-  const stepDz: number = ballDz - footLen;
-  const startHeelX: number = hipHalfWidth;
-  const startHeelZ: number = -0.28 * footLength;
-  const makeTurn = (index: number): IAutoMovieMotionHumanHammerTurn.ITurn => {
-    const yaw: number = -360 * index;
-    const pace: number = release ? 1 - index * 0.12 : 1;
-    const hx: number = startHeelX + index * stepDx;
-    const hz: number = startHeelZ + index * stepDz;
-    const bx: number = hx + ballDx;
-    const bz: number = hz + ballDz;
-    const nextHx: number = hx + stepDx;
-    const nextHz: number = hz + stepDz;
-    return {
-      heel: { seconds: 0.38 * pace, posture: posture(yaw - 156, 16), target: spot(hx, hz, yaw - 65) },
-      ball: { seconds: 0.38 * pace, posture: posture(yaw - 316, 13), target: spot(bx, bz, yaw - 242) },
-      plant: { seconds: 0.16 * pace, posture: posture(yaw - 360, 11), target: spot(nextHx - 2 * hipHalfWidth, nextHz + 0.61 * footLength, yaw - 360) },
-    };
-  };
-  const firstTurn = makeTurn(0);
-  const restTurns: IAutoMovieMotionHumanHammerTurn.ITurn[] = [];
-  for (let i = 1; i < count; i++) restTurns.push(makeTurn(i));
-  return {
-    pivot: "left",
-    windup: { seconds: 0.62, posture: posture(0, 14) },
-    turns: [firstTurn, ...restTurns],
-    release,
-    recovery: { seconds: 0.68, posture: posture(-360 * count - (release ? 36 : 0), 6) },
-    ...(release ? {
-      implement: {
-        prop: "hammer", hand: "right", support: "handle",
-        freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
-      },
-    } : {}),
   };
 }
 
@@ -1515,7 +1446,7 @@ export const SCENES_GAMES: readonly IScene[] = [
       ]),
     ],
   ),
-  SceneBuild.staged(
+  scene(
     {
       id: "throwing-circle",
       title: "Throwing circle",
@@ -1526,16 +1457,23 @@ export const SCENES_GAMES: readonly IScene[] = [
       needs: [],
     },
     "throwing-circle",
-    { thr: "m2" },
-    ({ thr }) => ({ performers: [
-      person("thr", thr.body, 0, -2.2, 0, [
+    [
+      person("thr", "m2", 0, -2.2, 0, [
         act("walk", { to: to(0, 0), face: 0 }),
         SceneExercise.row("armCircles", 2, [0.7, 0, 0.7]),
-        act("hammerTurn", hammerTurn(thr.measure, 2, false)),
+        act("hammerTurn", { pivot: "left", turns: 2 }),
         act("walk", { to: to(0, 0), face: 0 }),
         act("stand", { hold: 0.4 }),
         act("pickUp", { prop: "hammer", hand: "right", handle: "handle", along: 0.65, lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("right") }),
-        act("hammerTurn", hammerTurn(thr.measure, 3, true), { anchor: "hammer-release" }),
+        act("hammerTurn", {
+          pivot: "left",
+          turns: 3,
+          release: true,
+          implement: {
+            prop: "hammer", hand: "right", support: "handle",
+            freedom: { type: "cylinder", axis: { x: 1, y: 0, z: 0 } },
+          },
+        }, { anchor: "hammer-release" }),
         act("look", {
           target: { type: "site", entity: "hammer", site: "head" },
           rise: 0.35,
@@ -1545,8 +1483,8 @@ export const SCENES_GAMES: readonly IScene[] = [
         act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 3 } }),
       ]),
     ],
-    objects: [object("hammer", "createHammerThrow", "men", -0.35, 0.32, 0, 0, {
+    [object("hammer", "createHammerThrow", "men", -0.35, 0.32, 0, 0, {
       handleDiameter: 0.012, handleWidth: 0.11, wireDiameter: 0.003,
-    })] }),
+    })],
   ),
 ];

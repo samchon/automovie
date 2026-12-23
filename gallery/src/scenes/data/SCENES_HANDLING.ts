@@ -31,27 +31,6 @@ function pressButton(entity: string, side: AutoMovieHumanSide = "right") {
   };
 }
 
-function overarmSwing(side: AutoMovieHumanSide) {
-  const sign = side === "left" ? 1 : -1;
-  return {
-    start: "start",
-    point: {
-      type: "proportional" as const,
-      of: { type: "site" as const, site: side === "left" ? "shoulderLeft" : "shoulderRight" },
-      axes: "heading" as const,
-      x: { metres: sign * 0.08 },
-      y: { shares: { forearm: 0.85 } },
-      z: { shares: { forearm: 0.7 } },
-    },
-    follow: { metres: 0.3 },
-    end: "end",
-  };
-}
-
-const OVERARM_APPROACH = [
-  { name: "deliver", length: 0.45, fixed: true, event: false },
-] as const;
-
 /** The lower end of the call button's travel band, in metres. */
 const BUTTON_TRAVEL: number = 0.001;
 
@@ -366,9 +345,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
             target: { type: "site", entity: "basket", site: "inside" },
             elevation: 32,
           },
-          swing: overarmSwing("right"),
-          approach: OVERARM_APPROACH,
-          recover: 0.4,
+          style: "toss",
         }),
         act("pickUp", { prop: "bottle2", handle: "body", hand: "left", lift: 0.08, reach: 0.45, gripClosed: 0.12, liftOff: 0.2, lifted: 0.35, carry: SceneBuild.carryTarget("left") }),
         act("throwObject", {
@@ -379,9 +356,7 @@ export const SCENES_HANDLING: readonly IScene[] = [
             target: { type: "site", entity: "basket", site: "inside" },
             elevation: 32,
           },
-          swing: overarmSwing("left"),
-          approach: OVERARM_APPROACH,
-          recover: 0.4,
+          style: "toss",
         }),
         act("fistPump", { ...SCENE_GESTURES.fistPump, repeat: { ...SCENE_GESTURES.fistPump.repeat, count: 1 } }),
       ]),
