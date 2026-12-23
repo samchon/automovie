@@ -19,7 +19,7 @@ import { M_TALL } from "./M_TALL";
  * name, each the Human parameters and surveyed mass a body is prepared from:
  * both sexes' small and large corners, the stature, leg, shoulder and arm
  * extremes and the average bodies, built by the capture harness's
- * `HumanPopulation.subject(end)`.
+ * `HumanPopulationBuild.subject(end)`.
  */
 export const MOTION_HUMAN_PEOPLE: Readonly<
   Record<MOTION_HUMAN_PEOPLE.Name, IMotionHumanPerson>

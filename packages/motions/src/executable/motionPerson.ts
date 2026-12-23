@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import { parseArgs } from "node:util";
 
-import { HumanPopulation } from "./population/HumanPopulation";
+import { HumanPopulationBuild } from "./population/HumanPopulationBuild";
 
 /**
  * Print one person of the survey population as public Human parameters, lengths
@@ -29,7 +29,7 @@ export function motionPerson(argv: string[]): void {
   const person: {
     parameters: IAutoMovieHumanParameters;
     massKg: number;
-  } = HumanPopulation.subject({
+  } = HumanPopulationBuild.subject({
     name: "person",
     sex,
     core: false,

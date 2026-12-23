@@ -11,7 +11,8 @@ import { AutoMovieMotionHumanChain } from "../primitives/human/chain/AutoMovieMo
 import { AutoMovieMotionHumanEveryday } from "../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { capturePerformance } from "./cases/capturePerformance";
 import { requireValue } from "./cases/requireValue";
-import { HumanPopulation } from "./population/HumanPopulation";
+import { HumanPopulationBuild } from "./population/HumanPopulationBuild";
+import { HumanPopulationEnds } from "./population/HumanPopulationEnds";
 
 /** Inspect a survey-average and a large hand on a regulation baseball through compiler powerGrip. */
 const RADIUS = 0.0368;
@@ -30,8 +31,8 @@ const LOCATION = here();
 export function inspectReferenceGrip(widened: number = 0.006): void {
   assert.ok(widened > 0);
   for (const name of ["f-average", "m-large"] as const) {
-    const { parameters, massKg } = HumanPopulation.subject(
-      HumanPopulation.ENDS.find((end) => end.name === name)!,
+    const { parameters, massKg } = HumanPopulationBuild.subject(
+      HumanPopulationEnds.ENDS.find((end) => end.name === name)!,
     );
     const subject = `${name}-ball`;
     const body: IAutoMovieHumanInput = {
