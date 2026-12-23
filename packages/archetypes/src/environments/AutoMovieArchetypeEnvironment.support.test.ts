@@ -82,7 +82,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
             place: { on: ["land", "amenities", "cafe"] },
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 77, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.cafeKit({ file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 75, column: 145 },
                 { counterMass: 62, tableMass: 34, chairMass: FURNITURE_INPUTS.seat.dining.mass,
-                  room: { width: 10, depth: 8 },
+                  room: { type: "size", width: 10, depth: 8 },
                   aisle: 0.915,
                   tables: 2,
                 },
@@ -123,14 +123,14 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           {
             id: "room",
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 120, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
-                room: { width: 4, depth: 3.2 },
-                aisle: 0.915,
-                pieces: {
-                  mirror: {
+                room: { type: "size", width: 4, depth: 3.2 },
+                pieces: [
+                  {
+                    id: "mirror",
                     model: mirror,
-                    place: { kind: "wall", wall: "+x", offset: 1 },
+                    relation: { type: "wall", wall: "+x", along: { align: "start", offset: 1 } },
                   },
-                },
+                ],
               }),
           },
         ],
@@ -188,22 +188,24 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
           {
             id: "room",
             type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 186, column: 13 }, content: AutoMovieArchetypeEnvironmentFurnishing.furnishedRoom({
-                room: { width: 4, depth: 3.2 },
-                aisle: 0.915,
-                pieces: {
-                  sofa: {
+                room: { type: "size", width: 4, depth: 3.2 },
+                pieces: [
+                  {
+                    id: "sofa",
                     model: AutoMovieArchetypeSeat.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 184, column: 28 },  kind: "sofa", ...FURNITURE_INPUTS.seat.sofa }, 1022),
-                    place: { kind: "wall", wall: "-z", offset: 0.4 },
+                    relation: { type: "wall", wall: "-z", along: { align: "start", offset: 0.4 } },
                   },
-                  coffee: {
+                  {
+                    id: "coffee",
                     model: AutoMovieArchetypeTable.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.support.test.ts", line: 188, column: 28 },  kind: "coffee", mass: 12, height: 0.43 }, 1016),
-                    place: { kind: "facing", target: "sofa", distance: 0.45, offset: 0 },
+                    relation: { type: "beside", piece: "sofa", side: "front", gap: 0.45, faces: "toward" },
                   },
-                  mirror: {
+                  {
+                    id: "mirror",
                     model: mirror,
-                    place: { kind: "wall", wall: "+x", offset: 1 },
+                    relation: { type: "wall", wall: "+x", along: { align: "start", offset: 1 } },
                   },
-                },
+                ],
               }),
           },
         ],

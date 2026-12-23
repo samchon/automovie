@@ -1,10 +1,9 @@
 import type { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
 import type { AutoMovieArchetypeDumbbell } from "../models/gym/AutoMovieArchetypeDumbbell";
 import type {
+  IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
-  IAutoMovieFurnishingLayout,
-  IAutoMovieFurnishingPiece,
   IAutoMovieCompilerLocation,
   IAutoMoviePropSpec,
 } from "@automovie/interface";
@@ -12,20 +11,29 @@ import type {
 import { createBedroomKit } from "../internal/room-furnishing/createBedroomKit";
 import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
 import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
-import { createFurnishedRoom } from "../internal/room-furnishing/createFurnishedRoom";
 import { createGymKit } from "../internal/room-furnishing/createGymKit";
 import { createKitchenKit } from "../internal/room-furnishing/createKitchenKit";
 import { createLivingRoomKit } from "../internal/room-furnishing/createLivingRoomKit";
 import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
+import { declareFurnishing } from "../internal/room-furnishing/declareFurnishing";
 
 /** Furnished rooms and single props for an environment. */
 export namespace AutoMovieArchetypeEnvironmentFurnishing {
+  /**
+   * The room a kit furnishes: one of a building's or a free-standing size, the
+   * floor it keeps clear and the places that replace the kit's own.
+   */
+  export interface ILayout
+    extends Pick<
+      IAutoMovieEnvironmentFurnishing,
+      "room" | "keepClear" | "overrides"
+    > {}
+
   /** A room whose furnishing leaves a walking aisle. */
-  export interface ILayoutWithAisle extends IAutoMovieFurnishingLayout {
+  export interface ILayoutWithAisle extends ILayout {
     /**
-     * Width in metres between repeated groups and at the room's sides, and the
-     * least width of a free space that states none. A walking surface is clear
-     * for 0.915 m in the 2010 ADA Standards.
+     * Width in metres between repeated groups and at the room's sides. A walking
+     * surface is clear for 0.915 m in the 2010 ADA Standards.
      *
      * @exclusiveMinimum 0
      * @reference 2010 ADA Standards 403.5.1,
@@ -84,7 +92,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   }
 
   /** The room layout, the bed size and the wardrobe-to-chest gap. */
-  export interface IBedroomKitParams extends IAutoMovieFurnishingLayout {
+  export interface IBedroomKitParams extends ILayout {
     /** The household bed size. */
     readonly bed: "single" | "double";
     /** Authored mattress thickness in metres. */
@@ -109,11 +117,9 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
     readonly chestGap: number;
   }
 
-  /** The room layout and its ordered pieces. */
-  export interface IFurnishedRoomParams extends ILayoutWithAisle {
-    /** Pieces by role, resolved in record order. */
-    readonly pieces: Readonly<Record<string, Omit<IAutoMovieFurnishingPiece, "model"> & { readonly model: IAutoMovieEnvironmentModelSource }>>;
-  }
+  /** The room, its pieces in any order and its rows. */
+  export interface IFurnishedRoomParams
+    extends Omit<IAutoMovieEnvironmentFurnishing, "type"> {}
 
   /** The room layout and the positive integer count of the kit's repeated group. */
   export interface IGymKitParams extends ILayoutWithAisle {
@@ -133,7 +139,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   }
 
   /** The room layout and the number of cooks the work aisle serves. */
-  export interface IKitchenKitParams extends IAutoMovieFurnishingLayout {
+  export interface IKitchenKitParams extends ILayout {
     /** Installed dimension in metres. */
     readonly counterLength: number;
     /** Assembled mass in kilograms. */
@@ -148,7 +154,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   }
 
   /** The room layout and the sofa-to-table gap. */
-  export interface ILivingRoomKitParams extends IAutoMovieFurnishingLayout {
+  export interface ILivingRoomKitParams extends ILayout {
     /** Installed dimension in metres. */
     readonly coffeeHeight: number;
     /** Assembled mass in kilograms. */
@@ -274,25 +280,25 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
 
   /**
    * Furnish a room by relations: pieces against walls, after one another along
-   * a wall, facing an earlier piece, or at an absolute position.
+   * a wall, beside or on another piece, or at a point, and groups in rows.
    *
    * The room's frame is at its floor centre, with walls at `x = ±width/2` and `z
    * = ±depth/2`. The environment compiler measures each piece by its model's
    * rest box, so a reseeded sofa that grows moves the end table placed after it
-   * and keeps the coffee table facing it centred. A relation names only an
-   * earlier piece in record order. Each piece is staged as the role `<role>`,
-   * and its model affordances as `<role>/<affordance id>`. Each piece a `wall`
-   * relation placed is mounted on its wall, so a support check can judge a hung
-   * mirror or board against it.
+   * and keeps the coffee table facing it centred. A relation may name any piece.
+   * Each piece is staged as the role `<id>`, and its model affordances as
+   * `<id>/<affordance id>`. A piece on a wall is mounted there, so a support
+   * check can judge a hung mirror or board against it. Each piece is a prop,
+   * without articulation when it states none.
    *
-   * @param params The room layout and its pieces by role.
-   * @returns The room declaration, or the relations that cannot be read.
-   *   Placement reports the role or the clearance that prevents furnishing.
+   * @param params The room, its pieces and its rows.
+   * @returns The room declaration. The environment compiler reports the piece
+   *   or the clearance that prevents furnishing.
    */
   export function furnishedRoom(
     params: IFurnishedRoomParams,
-  ): ReturnType<typeof createFurnishedRoom> {
-    return createFurnishedRoom(params);
+  ): IAutoMovieEnvironmentFurnishing {
+    return declareFurnishing(params, params.pieces ?? [], params.rows);
   }
 
   /**

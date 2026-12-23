@@ -241,8 +241,7 @@ export function environmentFurnishing(
         const x = environmentSpan(span, hi - lo, rel.along) - span / 2 - (lo + hi) / 2;
         pose = prepareCompose(base)(environmentFrame({ x, y, z: (rel.gap ?? 0) - box.min.z }));
         if (!rel.gap) wall = rel.wall;
-      } else if (rel.type === "furnishing") throw new RangeError("Unresolved group relation");
-      else {
+      } else {
         const other = resolve(rel.piece);
         const target = extent(other.piece);
         const at = prepareCompose(other.pose);

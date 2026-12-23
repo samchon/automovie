@@ -82,13 +82,13 @@ The rooms test takes a bedroom 0.10 m wider than the bed with both clearances an
 
 ## @evidence .agents/skills/contracts/environments.md#environment-compiler-boundary
 
-Every piece keeps the relation its author wrote, against a wall, after another piece, facing one or at a place, and its clearances. A clearance names a side as a person facing the piece sees it, and the declaration names the same face as the piece's own side.
+The room, the pieces, the rows, the areas kept clear and the overrides are the environment declaration's own, passed on as the author wrote them. A piece that states no prop facts is a prop without articulation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/environments.md#no-hidden-calculation
 
-Relations are not resolved here. A clearance names its side, and one without a width asks for the face's length and at least the aisle.
+Nothing is resolved here. The compiler reads every relation and clearance as the author wrote it.
 
 - satisfied: true
 
