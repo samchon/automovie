@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieExportUnknown,
+  IAutoMovieExportObservation,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -15,7 +15,7 @@ import type {
  */
 export function levelGltfTransform(
   transform: IAutoMovieTransform,
-): { transform: IAutoMovieTransform; notes: IAutoMovieExportUnknown[] } | null {
+): { transform: IAutoMovieTransform; notes: IAutoMovieExportObservation[] } | null {
   const { x, y, z, w }: IAutoMovieQuaternion = transform.rotation;
   const length: number = Math.hypot(x, y, z, w);
   const directed: boolean = length > 0 && length < Infinity;
@@ -31,9 +31,11 @@ export function levelGltfTransform(
         ? []
         : [
             {
-              type: "unknown",
-              metric: null,
-              reason: `The source rotation has the length ${length} and was divided by it.`,
+              type: "measured",
+              metric: "angle-rad",
+              maximum: 0,
+              bound: 0,
+              witness: ["rotation", "length", String(length)],
             },
           ],
   };

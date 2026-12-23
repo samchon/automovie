@@ -3,9 +3,9 @@ import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
 import type {
   AutoMovieExportFeature,
   IAutoMovieExportError,
+  IAutoMovieExportObservation,
   IAutoMovieExportOutcome,
   IAutoMovieExportScene,
-  IAutoMovieExportUnknown,
   IAutoMovieSceneDisplay,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -84,7 +84,7 @@ export function prepareGltfScene(
     )
       errors.push(exportError("binding", "camera.projection", camera.id, "A finite perspective matrix",
         "Projection coefficients overflow or collapse.", "Adjust the field of view or clipping distances."));
-    const notes: IAutoMovieExportUnknown[] = [];
+    const notes: IAutoMovieExportObservation[] = [];
     const matrix: number[] | null = frame(
       camera.transform,
       "camera.transform",
@@ -95,6 +95,7 @@ export function prepareGltfScene(
       continue;
     const index: number = asset.nodes.length;
     asset.roots.push(index);
+    asset.cameraNodes.set(camera.id, `/nodes/${index}`);
     asset.nodes.push({
       name: `c${index}`,
       camera: asset.cameras.length,
@@ -146,7 +147,7 @@ export function prepareGltfScene(
       continue;
     }
     const before: number = errors.length;
-    const notes: IAutoMovieExportUnknown[] = [];
+    const notes: IAutoMovieExportObservation[] = [];
     const matrix: number[] | null = frame(
       light.transform,
       "light.transform",
@@ -243,7 +244,7 @@ export function prepareGltfScene(
     transform: IAutoMovieTransform,
     path: string,
     id: string,
-    notes: IAutoMovieExportUnknown[],
+    notes: IAutoMovieExportObservation[],
   ): number[] | null {
     const { x, y, z } = transform.scale;
     const levelled: ReturnType<typeof levelGltfTransform> =

@@ -4,14 +4,15 @@ import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
-  IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
 import type { IGltfAnimation } from "./IGltfAnimation";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfChannelTarget } from "./IGltfChannelTarget";
+import type { IGltfClipTargets } from "./IGltfClipTargets";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
+import type { IGltfOutput } from "./IGltfOutput";
 import type { IGltfPathIndex } from "./IGltfPathIndex";
 import type { IGltfTrack } from "./IGltfTrack";
 import { appendGltfAnimationStream } from "./appendGltfAnimationStream";
@@ -58,7 +59,7 @@ export function prepareGltfAnimation(
     const snapshot: boolean = evaluation.type === "snapshot";
     const name: string = span.name ?? span.id;
     const entryId: string = pending.origin ?? name;
-    const targets: IAutoMovieFilmDeliveryPlan.IBinding[] = [];
+    const targets: IGltfClipTargets["tracks"] = [];
     const tracks: IGltfTrack[] = resolveGltfTracks(
       asset, binding, frames, surfaces, request.target, snapshot, span.start, span.end, errors,
       (track: IGltfTrack): void => {
@@ -73,16 +74,17 @@ export function prepareGltfAnimation(
         const path: string[] = [entryId, ...track.channel.source, property];
         if (snapshot || track.channel.interpolation === "sampled")
           pending.bakes.push(["clip", name, ...track.channel.source, property]);
-        if (isGltfNodePath(property))
-          targets.push({ type: "node", entryId, path, node: track.node, property });
-        else {
-          const address: string = track.optics!.pointer;
-          if (!address.startsWith("/")) throw new Error("Invalid optical destination.");
-          targets.push({ type: "pointer", entryId, path, pointer: `/${address.slice(1)}` });
-        }
+        const { outputs } = track;
+        targets.push({
+          outputs,
+          // The film compiler plans the other outputs of a coupled value itself.
+          binding: isGltfNodePath(property)
+            ? { type: "node", entryId, path, node: track.node, property }
+            : { type: "pointer", entryId, path, pointer: outputs[0]!.address },
+        });
       },
     );
-    pending.targets.push({ name, snapshot, bindings: targets });
+    pending.targets.push({ name, snapshot, tracks: targets });
     if (errors.length) continue;
     pending.clips.push((plan): IAutoMovieExportError | null => {
       const animation: IGltfAnimation = { name, channels: [], samplers: [] };
@@ -91,34 +93,28 @@ export function prepareGltfAnimation(
       const channels = plan.channels.get(entryId) ?? [];
       let index: number = 0;
       for (const track of tracks) {
-        const first = channels[index++];
-        const hasInner: boolean = Boolean(track.optics?.inner);
-        const second = hasInner ? channels[index++] : undefined;
-        const rowCountForTrack: number = hasInner ? 2 : 1;
-        const expectedBaseWidth: number = hasInner ? 1 : track.width;
-        if (!first || (hasInner && !second))
+        const planned = channels.slice(index, index + track.outputs.length);
+        index += track.outputs.length;
+        const width: number = track.width / track.outputs.length;
+        if (
+          planned.length !== track.outputs.length ||
+          planned.some((row): boolean =>
+            row.values.some(
+              (tuple: readonly number[]): boolean =>
+                tuple.length !==
+                width * (row.interpolation === "CUBICSPLINE" ? 3 : 1),
+            ),
+          )
+        )
           return invalid("The planned channel width does not match its destination.");
-        for (let rowIndex: number = 0; rowIndex < rowCountForTrack; ++rowIndex) {
-          const row = rowIndex === 0 ? first : second!;
-          const expectedWidth: number =
-            expectedBaseWidth * (row.interpolation === "CUBICSPLINE" ? 3 : 1);
-          const tuples: readonly (readonly number[])[] = row.values;
-          for (let t: number = 0; t < tuples.length; ++t) {
-            if (tuples[t]!.length !== expectedWidth)
-              return invalid("The planned channel width does not match its destination.");
-          }
-        }
         const pointer: string = snapshot
-          ? track.optics?.pointer ?? `/nodes/${track.node}/${track.channel.path}`
+          ? track.outputs[0]!.address
           : `/animations/${asset.animations.length}/channels/${animation.channels.length}`;
         if (snapshot) {
-          const value: number[] = hasInner
-            ? [...first.values[0]!, ...second!.values[0]!]
-            : first.values[0]!.slice();
+          const value: number[] = planned.flatMap((row): readonly number[] => row.values[0]!);
           if (isGltfNodePath(track.channel.path)) asset.nodes[track.node]![track.channel.path] = value;
           else track.optics!.apply(value);
-        } else for (let rowIndex: number = 0; rowIndex < rowCountForTrack; ++rowIndex) {
-          const channel = rowIndex === 0 ? first : second!;
+        } else for (const [row, channel] of planned.entries()) {
           const timeCount: number = channel.times.length;
           const times: Float32Array = new Float32Array(timeCount);
           for (let k: number = 0; k < timeCount; ++k) times[k] = channel.times[k]!;
@@ -144,9 +140,7 @@ export function prepareGltfAnimation(
           const target: IGltfChannelTarget = channel.type === "node"
             ? { node: channel.node, path: channel.property }
             : { path: "pointer", extensions: { KHR_animation_pointer: { pointer: channel.pointer } } };
-          const shape = target.path === "rotation" ? "VEC4" :
-            target.path === "translation" || target.path === "scale" || track.channel.path === "color"
-              ? "VEC3" : "SCALAR";
+          const shape: IGltfOutput["type"] = track.outputs[row]!.type;
           const valueRows: readonly (readonly number[])[] = channel.values;
           const rowCount: number = valueRows.length;
           const rowWidth: number = rowCount > 0 ? valueRows[0]!.length : 0;

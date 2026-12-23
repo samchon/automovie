@@ -7,7 +7,7 @@ import { readGltfContainer } from "../../gltf/container/readGltfContainer";
 import { object } from "../../gltf/properties/object";
 import { optionalArray } from "../../gltf/properties/optionalArray";
 import type { IDeliveryDocument } from "./IDeliveryDocument";
-
+import type { IGltfOutput } from "./IGltfOutput";
 import { at } from "./at";
 import { integer } from "./integer";
 import { resources } from "./resources";
@@ -23,7 +23,7 @@ export function deliveryContent(
   const parsed: IParsedContainer = readGltfContainer(files[0]!.bytes);
   const json: Record<string, unknown> = object(parsed.json, "scene");
   const binary: Uint8Array = parsed.bin ?? files.find((file) => file.name === "scene.bin")?.bytes ?? new Uint8Array();
-  const source: IAccessorSource = {
+  const stored: IAccessorSource = {
     accessors: optionalArray(json.accessors, "accessors"),
     bufferViews: optionalArray(json.bufferViews, "bufferViews"),
     payloads: [binary],
@@ -37,18 +37,15 @@ export function deliveryContent(
     const encoded: unknown[] = optionalArray(animation?.channels, "channels");
     const samplers: unknown[] = optionalArray(animation?.samplers, "samplers");
     let slot: number = 0;
-    for (const binding of clip.bindings) {
-      read(binding);
-      if (binding.type === "pointer" && binding.pointer.endsWith("/spot/outerConeAngle"))
-        read({ ...binding, pointer: pointer(binding.pointer.replace(/outerConeAngle$/, "innerConeAngle")) });
-    }
+    for (const { binding, outputs } of clip.tracks)
+      for (const output of outputs) read(binding, output);
     if (slot !== encoded.length) throw new Error("Unexpected animation channel.");
 
-    function read(binding: Binding): void {
+    function read(source: Binding, { address, type }: IGltfOutput): void {
+      const binding: Binding =
+        source.type === "pointer" ? { ...source, pointer: address } : source;
       const { entryId, path } = binding;
       if (clip.snapshot) {
-        const address: string = binding.type === "node"
-          ? `/nodes/${binding.node}/${binding.property}` : binding.pointer;
         const value: unknown = at(json, address);
         const row: unknown[] = Array.isArray(value) ? value : [value];
         if (!row.every((v): v is number => typeof v === "number"))
@@ -62,20 +59,18 @@ export function deliveryContent(
       const { interpolation } = sampler;
       if (interpolation !== "STEP" && interpolation !== "LINEAR" && interpolation !== "CUBICSPLINE")
         throw new Error("Unknown glTF interpolation.");
-      const times: number[] = samples(source, integer(sampler.input), "SCALAR");
+      const times: number[] = samples(stored, integer(sampler.input), "SCALAR");
       const property: unknown = target.path;
-      const address: string | undefined = property === "pointer"
+      const pointed: string | undefined = property === "pointer"
         ? pointer(object(object(target.extensions, "extensions").KHR_animation_pointer, "pointer").pointer)
         : undefined;
-      const type = property === "rotation" ? "VEC4" :
-        property === "translation" || property === "scale" || address?.endsWith("/color") ? "VEC3" : "SCALAR";
-      const flat: number[] = samples(source, integer(sampler.output), type);
+      const flat: number[] = samples(stored, integer(sampler.output), type);
       const width: number = flat.length / times.length;
       if (!Number.isSafeInteger(width) || width <= 0) throw new Error("Invalid output width.");
       const values: number[][] = times.map((_: number, row: number): number[] => flat.slice(row * width, (row + 1) * width));
       const stream = { entryId, path, times, values };
-      if (address !== undefined && target.node === undefined)
-        channels.push({ ...stream, interpolation, type: "pointer", pointer: pointer(address) });
+      if (pointed !== undefined && target.node === undefined)
+        channels.push({ ...stream, interpolation, type: "pointer", pointer: pointer(pointed) });
       else if (property === "weights" || property === "scale" || property === "rotation" || property === "translation")
         channels.push({ ...stream, interpolation, type: "node", node: integer(target.node), property });
       else throw new Error("Invalid glTF animation destination.");

@@ -83,7 +83,7 @@ export function prepareGltfMaterial(
       : table.get(model)!.materials.get(id)!;
     let surface: IGltfSurface | null | undefined = materials.get(material);
     if (surface === undefined) {
-      surface = convert(model, id, material);
+      surface = convert(model, material);
       materials.set(material, surface);
     }
     if (surface && !hasUvs && (surface.coordinates.length || surface.frame)) {
@@ -95,7 +95,6 @@ export function prepareGltfMaterial(
 
   function convert(
     model: IAutoMovieModel,
-    id: string | null,
     material: IAutoMovieMaterial | null,
   ): IGltfSurface | null {
     const before: number = errors.length;

@@ -94,6 +94,7 @@ export function bindGltfSkin(
         joint.deform = asset.nodes.length;
         (asset.nodes[joint.index]!.children ??= []).push(joint.deform);
         asset.nodes.push({ name: `p${joint.deform}` });
+        asset.movable.set(joint.deform, ["scale"]);
         outcomes.push({
           source: [...source.slice(0, -2), "stretch", name],
           feature: "hierarchy",

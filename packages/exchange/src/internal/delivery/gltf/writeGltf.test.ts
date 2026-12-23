@@ -31,7 +31,7 @@ function triangle(name: string): IGltfAsset {
       baseColorFactor: [1, 1, 1, 1], metallicFactor: 0, roughnessFactor: 1,
     } }],
     images: [], cameras: [], lights: [], skins: [], animations: [],
-    textures: [], samplers: [], required: new Set(),
+    textures: [], samplers: [], required: new Set(), movable: new Map(), cameraNodes: new Map(),
   };
 }
 

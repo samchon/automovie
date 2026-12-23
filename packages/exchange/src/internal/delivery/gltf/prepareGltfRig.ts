@@ -153,6 +153,7 @@ export function prepareGltfRig(
       ? AutoMovieGeometryRigidTransform.prepareCompose(parent.bind)(frame)
       : frame;
     (asset.nodes[parent?.index ?? root]!.children ??= []).push(index);
+    asset.movable.set(index, ["translation", "rotation"]);
     asset.nodes.push({
       name: `p${index}`,
       translation: [t.x, t.y, t.z],

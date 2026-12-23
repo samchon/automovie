@@ -7,7 +7,6 @@ import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
-  IAutoMovieExportUnknown,
   IAutoMovieGeometry,
   IAutoMovieMesh,
   IAutoMovieMeshPartSkin,
@@ -22,6 +21,7 @@ import type {
 import type { IExportAppearance } from "../admission/IExportAppearance";
 import type { IExportCatalog } from "../admission/IExportCatalog";
 import { exportError } from "../admission/exportError";
+import { mergeExportEvidence } from "../admission/mergeExportEvidence";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfCoordinates } from "./IGltfCoordinates";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
@@ -68,6 +68,8 @@ export function prepareGltfAsset(
     },
     roots: [],
     nodes: [],
+    movable: new Map(),
+    cameraNodes: new Map(),
     meshes: [],
     materials: [],
     images: [],
@@ -96,7 +98,7 @@ export function prepareGltfAsset(
     evaluation.images,
   );
   const levelled: Map<IAutoMovieModel, IAutoMovieModelPart[]> = new Map();
-  const notes: Map<IAutoMovieTransform, IAutoMovieExportUnknown[]> =
+  const notes: Map<IAutoMovieTransform, IAutoMovieExportObservation[]> =
     new Map();
   const matrices: Map<IAutoMovieModel, ReturnType<typeof modelPartMatrices>> = new Map();
   const linear: number[] = new Array<number>(9);
@@ -129,7 +131,7 @@ export function prepareGltfAsset(
     const first: number = evaluation.targets.length;
     prepareGltfAnimation(asset, request, catalog.clips, outcomes, errors, evaluation);
     if (studies.length && errors.length === initial) {
-      const document: string | undefined = evaluation.targets[first]?.bindings[0]?.entryId;
+      const document: string | undefined = evaluation.targets[first]?.tracks[0]?.binding.entryId;
       if (document === undefined) {
         refuse("influences", "A posed skin requires a bound destination clip.");
         return asset;
@@ -287,7 +289,7 @@ export function prepareGltfAsset(
       );
       if (surface === null) continue;
       const material: number = surface.index;
-      const rounding: IAutoMovieExportObservation[] = [];
+      const rounding: IAutoMovieExportObservation[] = [...streams.evidence];
       const sets: number[] = [];
       for (const map of surface.coordinates) {
         if (map === null) {
@@ -523,7 +525,7 @@ export function prepareGltfAsset(
       // combination of the three world-space vertex errors. Its norm cannot
       // exceed the greatest vertex norm, and that vertex attains the bound.
       const changed: boolean = maximum > 0 ||
-        [...streams.evidence, ...rounding].some((
+        rounding.some((
         entry: IAutoMovieExportObservation,
       ): boolean => entry.maximum > 0);
       outcomes.push({
@@ -542,9 +544,7 @@ export function prepareGltfAsset(
             witness: ["vertex", String(witness)],
             bound: maximum,
           },
-          ...streams.evidence,
-          ...rounding,
-          ...noted(part.transform),
+          ...mergeExportEvidence([...rounding, ...noted(part.transform)]),
         ],
       });
     }
@@ -626,7 +626,7 @@ export function prepareGltfAsset(
     sourcePath: string[],
     feature: "hierarchy" | "material",
     pointer: string,
-    extra: readonly IAutoMovieExportUnknown[] = [],
+    extra: readonly IAutoMovieExportObservation[] = [],
   ): void {
     outcomes.push({
       source: sourcePath,
@@ -657,7 +657,7 @@ export function prepareGltfAsset(
 
   function noted(
     transform: IAutoMovieTransform | null,
-  ): readonly IAutoMovieExportUnknown[] {
+  ): readonly IAutoMovieExportObservation[] {
     return transform === null ? [] : (notes.get(transform) ?? []);
   }
 

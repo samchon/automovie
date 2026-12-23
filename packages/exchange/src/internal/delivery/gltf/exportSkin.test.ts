@@ -339,7 +339,7 @@ describe("joint hierarchy and inverse binds", (): void => {
     const outcomes: IAutoMovieExportOutcome[] = [];
     const errors: IAutoMovieExportError[] = [];
     prepareGltfRig(
-      { nodes: [{ name: "p0" }] } as unknown as IGltfAsset, model, 0, ["model", "m"], "m.glb", outcomes, errors,
+      { nodes: [{ name: "p0" }], movable: new Map() } as unknown as IGltfAsset, model, 0, ["model", "m"], "m.glb", outcomes, errors,
     );
     assert.deepEqual(errors, []);
     assert.deepEqual(

@@ -1,11 +1,11 @@
 import type { AutoMovieExportMetric } from "@automovie/interface";
 
+import type { IGltfOutput } from "./IGltfOutput";
+
 /** A resolved optical binding shared by snapshots and animation packing. */
 export interface IGltfOptics {
-  /** Primary target in the resulting document. */
-  readonly pointer: string;
-  /** Secondary target of a coupled spot transition. */
-  readonly inner?: string;
+  /** Properties in the resulting document that share the clock of one source value. */
+  readonly outputs: readonly IGltfOutput[];
   /** Local error quantity of the evaluated values. */
   readonly metric: AutoMovieExportMetric;
   /** Evaluated width, including a derived spot inner angle. */

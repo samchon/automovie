@@ -33,7 +33,7 @@ function surface(models: IAutoMovieModel[], extensions: string[] = []): ISurface
   const asset: IGltfAsset = {
     buffer: { length: 0, limit: 65536, views: [], streams: [], accessors: [] },
     roots: [], nodes: [], meshes: [], materials: [], images: [], cameras: [], lights: [],
-    skins: [], animations: [], textures: [], samplers: [], required: new Set(),
+    skins: [], animations: [], textures: [], samplers: [], required: new Set(), movable: new Map(), cameraNodes: new Map(),
   };
   const errors: IAutoMovieExportError[] = [];
   const table: Map<IAutoMovieModel, IExportAppearance> = new Map();
@@ -205,7 +205,7 @@ test.each<ICoverageCase>([
   const model: IAutoMovieModel = createExportModel();
   Object.assign(model.materials[0]!, { alphaMode: mode, opacity, alphaCutoff: cutoff });
   const { asset, bind, errors }: ISurface = surface([model]);
-  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", $1)!.index]!;
+  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", false)!.index]!;
   assert.equal(errors.length, 0);
   assert.equal(material.alphaMode, alphaMode);
   assert.equal(material.alphaCutoff, alphaCutoff);
@@ -232,7 +232,7 @@ test.each<IInertCase>([
   const model: IAutoMovieModel = tiled();
   Object.assign(model.materials[0]!, lobe);
   const { asset, bind, errors }: ISurface = surface([model], extensions);
-  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", $1)!.index]!;
+  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", false)!.index]!;
   assert.equal(errors.length, 0);
   assert.deepEqual(Object.keys(material.extensions ?? {}), extensions);
   assert.deepEqual([...asset.required], extensions);
@@ -269,7 +269,7 @@ test("requires UVs for each visible lobe and drops those the recipient lacks", a
     }[name]);
   }
   const { asset, bind, errors }: ISurface = surface([model], names);
-  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", $1)!.index]!;
+  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", true)!.index]!;
   assert.equal(errors.length, 0);
   assert.deepEqual(new Set(asset.required), new Set(names));
   const volume: NonNullable<IGltfMaterial["extensions"]>["KHR_materials_volume"] = material.extensions!.KHR_materials_volume!;
@@ -290,7 +290,7 @@ test("requires UVs for a specular map at the neutral strength and drops it for a
   assert.deepEqual(changes(lesser.bind(model, "mat-1", false)!), [["specularIntensityTexture", "unsupported"]]);
   assert.equal(lesser.asset.images.length, 0);
   const { asset, bind, errors }: ISurface = surface([model], ["KHR_materials_specular"]);
-  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", $1)!.index]!;
+  const material: IGltfMaterial = asset.materials[bind(model, "mat-1", true)!.index]!;
   assert.equal(errors.length, 0);
   const specular: NonNullable<IGltfMaterial["extensions"]>["KHR_materials_specular"] = material.extensions!.KHR_materials_specular!;
   assert.equal(specular.specularFactor, 1);

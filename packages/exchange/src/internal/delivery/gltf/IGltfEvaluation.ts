@@ -2,11 +2,11 @@ import type {
   IAutoMovieExportError,
   IAutoMovieFilmDeliveryGeneration,
   IAutoMovieExportObservation,
-  IAutoMovieFilmDeliveryPlan,
   IAutoMovieGeometry,
   IAutoMovieImage,
 } from "@automovie/interface";
 
+import type { IGltfClipTargets } from "./IGltfClipTargets";
 import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
 import type { IGltfPayload } from "./IGltfPayload";
 import type { indexGltfAnimation } from "./indexGltfAnimation";
@@ -20,7 +20,7 @@ export interface IGltfEvaluation {
     readonly study: IAutoMovieFilmDeliveryGeneration.IInfluence;
     readonly evidence: IAutoMovieExportObservation[];
   }[];
-  readonly targets: { name: string; snapshot: boolean; bindings: IAutoMovieFilmDeliveryPlan.IBinding[] }[];
+  readonly targets: IGltfClipTargets[];
 
   /** Local streams and embedded payloads live only through static planning. */
   readonly geometry?: Map<IAutoMovieGeometry, IGltfGeometryBlock>;
