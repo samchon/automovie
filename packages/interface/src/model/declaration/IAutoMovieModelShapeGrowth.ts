@@ -8,9 +8,8 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
  * the preset's own unit, and `height`, `radius` and `width` then give the plant
  * its metres.
  *
- * @todo Waits for the engine's coupling of one joint coordinate to others by a
- *   ratio, a table or a closed loop. Then that coupling, or an element with a
- *   rule of repetition, replaces this type.
+ * @todo Waits for `geometry` to grow any element level by level from its own
+ *   copies. Then that rule of growth replaces this type.
  */
 export interface IAutoMovieModelShapeGrowth {
   /** Discriminator. */

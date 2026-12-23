@@ -3,9 +3,8 @@
  * instant in seconds. Performance contact evaluation passes these events to
  * action-plan stop callbacks.
  *
- * @todo Waits for the engine to fit cloth to curves the wearer declares and to
- *   release a body from any attachment. Then those curves, contact sites and
- *   attachments replace this type.
+ * @todo Waits for the engine to report the contacts of any two bodies with
+ *   their instants. Then that report replaces this type.
  */
 export interface IAutoMovieMotionWeaponContact {
   /** The weapon's id within its plan. */

@@ -5,9 +5,8 @@ import type { IAutoMovieGarmentSupport } from "./IAutoMovieGarmentSupport";
  * Stretch garments worn over each other on one skin that they follow in every
  * pose, with the skin they must cover. Lengths are in metres.
  *
- * @todo Waits for the engine to fit cloth to curves the wearer declares and to
- *   release a body from any attachment. Then those curves, contact sites and
- *   attachments replace this type.
+ * @todo Waits for the engine to fit cloth to curves the wearer declares. Then
+ *   layers of cloth on any declared surface replace this type.
  */
 export interface IAutoMovieGarmentStretchSet {
   /** The garments, inner first. */

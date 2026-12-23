@@ -7,8 +7,7 @@
  * Follows `PxVehicleAckermannSteerUpdate` of PhysX.
  *
  * @todo Waits for the engine's coupling of one joint coordinate to others by a
- *   ratio, a table or a closed loop. Then that coupling, or an element with a
- *   rule of repetition, replaces this type.
+ *   ratio, a table or a closed loop. Then that coupling replaces this type.
  */
 export interface IAutoMovieModelCouplingAckermann {
   /** Discriminator. */

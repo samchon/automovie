@@ -4,9 +4,8 @@ import type { IAutoMoviePolygonBodyCue } from "./IAutoMoviePolygonBodyCue";
 /**
  * A bend of the visible branch about the current bone's origin.
  *
- * @todo Waits for the engine to fit cloth to curves the wearer declares and to
- *   release a body from any attachment. Then those curves, contact sites and
- *   attachments replace this type.
+ * @todo Waits for the engine to turn any joint of any model. Then a track of
+ *   that joint replaces this type.
  */
 export interface IAutoMoviePolygonBodyCueBend
   extends IAutoMoviePolygonBodyCue.IBase {

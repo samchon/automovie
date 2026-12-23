@@ -26,9 +26,9 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * emitter, a binding two cues name, and an `emission` given together with
  * `light` or missing without it.
  *
- * @todo Waits for the engine to fit cloth to curves the wearer declares and to
- *   release a body from any attachment. Then those curves, contact sites and
- *   attachments replace this type.
+ * @todo Waits for the engine to compute fire, smoke and dust as one volume
+ *   above any source. Then a source with its rate of heat release replaces the
+ *   three kinds of size.
  */
 export interface IAutoMovieFlameCue {
   /** Id unique within the shot; the mask names the flame `flame:<node>/<id>`. */

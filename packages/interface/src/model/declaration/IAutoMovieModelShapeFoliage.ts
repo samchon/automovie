@@ -9,9 +9,8 @@ import type { IAutoMovieModelBlade } from "./IAutoMovieModelBlade";
  * variation from the seed, the part's id and its own number, so copies of the
  * part differ. Blades of another colour are a part of their own.
  *
- * @todo Waits for the engine's coupling of one joint coordinate to others by a
- *   ratio, a table or a closed loop. Then that coupling, or an element with a
- *   rule of repetition, replaces this type.
+ * @todo Waits for `geometry` to scatter copies of any element by a seed within
+ *   one part. Then that rule of repetition replaces this type.
  */
 export interface IAutoMovieModelShapeFoliage {
   /** Discriminator. */

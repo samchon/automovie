@@ -7,9 +7,8 @@ import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone
 /**
  * Neutral wearer surface and landmarks from the same generation, in model metres, +Y up.
  *
- * @todo Waits for the engine to fit cloth to curves the wearer declares and to
- *   release a body from any attachment. Then those curves, contact sites and
- *   attachments replace this type.
+ * @todo Waits for the engine to fit cloth to curves the wearer declares. Then
+ *   those curves replace the joints and landmarks here.
  */
 export interface IAutoMovieGarmentWearer {
   /** Finite XYZ triples in skin source order. */

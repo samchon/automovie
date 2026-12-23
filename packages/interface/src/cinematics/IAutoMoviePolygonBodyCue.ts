@@ -8,9 +8,9 @@ import type { IAutoMoviePolygonBodyCueDetach } from "./IAutoMoviePolygonBodyCueD
  * pose's joint. A detached part leaves from the cue's sampled pose and then
  * follows the authored shot-world displacement.
  *
- * @todo Waits for the engine to fit cloth to curves the wearer declares and to
- *   release a body from any attachment. Then those curves, contact sites and
- *   attachments replace this type.
+ * @todo Waits for the engine to turn any joint of any model and to end its
+ *   attachment at a declared instant. Then a track of that joint, and the path
+ *   of the released part, replace this type.
  */
 export type IAutoMoviePolygonBodyCue =
   | IAutoMoviePolygonBodyCueBend

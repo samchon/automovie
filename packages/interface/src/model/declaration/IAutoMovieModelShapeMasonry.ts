@@ -7,9 +7,9 @@
  * loose block is a solid of its own. The rest of its course is one solid on each
  * side, and courses without a loose block are one solid together.
  *
- * @todo Waits for the engine's coupling of one joint coordinate to others by a
- *   ratio, a table or a closed loop. Then that coupling, or an element with a
- *   rule of repetition, replaces this type.
+ * @todo Waits for `geometry` to lay copies of any element in shifted rows, cut
+ *   at an outline, within one part. Then that rule of repetition replaces this
+ *   type.
  */
 export interface IAutoMovieModelShapeMasonry {
   /** Discriminator. */

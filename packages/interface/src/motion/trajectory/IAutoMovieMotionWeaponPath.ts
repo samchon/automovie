@@ -6,9 +6,8 @@ import type { AutoMovieHumanLimb } from "../human/body/AutoMovieHumanLimb";
  * in seconds. Performance contact evaluation reads its radii and trajectories
  * to determine a strike.
  *
- * @todo Waits for the engine to fit cloth to curves the wearer declares and to
- *   release a body from any attachment. Then those curves, contact sites and
- *   attachments replace this type.
+ * @todo Waits for the engine to find the contacts of any moving shapes. Then
+ *   the shape of the body itself replaces this path.
  */
 export interface IAutoMovieMotionWeaponPath {
   /** Id, unique within the plan. */
