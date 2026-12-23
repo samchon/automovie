@@ -10,13 +10,21 @@ import type {
 
 import { AutoMovieMotionHumanGrip as Grip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanReach as Reach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide as Side } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 import { sided } from "../social-act/sided";
 import { supportedPlay } from "../play/supportedPlay";
 
 type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
 
-/** Walk between two crutches, which go ahead together or in turn with the feet. */
+/**
+ * Walk between two crutches, which go ahead together or in turn with the feet.
+ *
+ * @todo Waits for a support that two props in the hands bear at once while one foot swings
+ *   and the other never lands, with a posture of its own at each key and a balance that is
+ *   let go between two of them. The compiler refuses each of these today. Then both swings
+ *   play as they are declared here.
+ */
 export function crutchWalk(props: crutchWalk.IProps): IAutoMovieMotionHumanPlay {
   const { mode, crutches, injured, stations, style, seconds, manner } = props;
   const swings: boolean = mode !== "fourPoint";
@@ -78,26 +86,43 @@ export function crutchWalk(props: crutchWalk.IProps): IAutoMovieMotionHumanPlay 
   ]));
   if (swings) contacts.push({ effector: { type: "foot", side: injured }, end: "held" });
 
-  const spared = (press: number): IAutoMovieMotionHumanExerciseKey.IShape => ({
-    trunk: { pitch: style.lean }, both: { shrug: -press }, [injured]: { ...style.spared, shrug: -press },
+  const carried = (press: number): IAutoMovieMotionHumanExerciseKey.IShape => ({
+    trunk: { pitch: style.lean }, both: { shrug: -press },
   });
   const keys: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [
-    { time: "tipsUp1", posture: spared(0) },
+    { time: "tipsUp1", posture: carried(0) },
     ...stations.flatMap((_, index) => [
-      { time: `tipsDown${index + 1}`, posture: spared(0) },
+      { time: `tipsDown${index + 1}`, posture: carried(0) },
       // The body swings between the crutches over no more than the line of their two tips.
-      { time: `footPass${index + 1}`, posture: spared(style.press), balance: "free" as const },
-      { time: `footDown${index + 1}`, posture: spared(0) },
+      { time: `footPass${index + 1}`, posture: carried(style.press), balance: "free" as const },
+      { time: `footDown${index + 1}`, posture: carried(0) },
     ]),
   ];
+  // The spared foot hangs so far above the floor under its own hip, whichever way the leg folds for it.
+  const spared = Reach.leg<string>({
+    side: injured,
+    stages: [{
+      type: "goal", start: "tipsUp1", end: "end",
+      goal: {
+        effector: { type: "foot", side: injured }, align: "frame", track: "live",
+        target: {
+          type: "proportional", of: { type: "link", link: `${injured}UpperLeg` }, axes: "heading",
+          y: { shares: { hipHeight: style.spared.up - 1 } }, z: { shares: { thigh: style.spared.ahead } },
+        },
+      },
+    }],
+  });
 
   return supportedPlay({
     name: "crutchAndWalkerNuances", phases, decisive: swings ? "tipsDown1" : `${Side.other(injured)}TipDown1`,
     ...(manner === undefined ? {} : { manner }),
     base: Base.support<string>({ contacts, ...(swings ? { keys } : {}), ends: "standing" }),
-    work: (["left", "right"] as const).map((side) => Grip.on<string>({
-      side, target: { type: "site", entity: crutches[side], site: "grip" }, time: "held",
-    })),
+    work: [
+      ...(["left", "right"] as const).map((side) => Grip.on<string>({
+        side, target: { type: "site", entity: crutches[side], site: "grip" }, time: "held",
+      })),
+      ...(swings ? [spared] : []),
+    ],
   });
 }
 
@@ -120,8 +145,14 @@ export namespace crutchWalk {
     /** Degrees the shoulder girdle is pressed down as the arms carry the body. */
     readonly press: number;
 
-    /** Degrees of the spared leg, carried clear of the floor. */
-    readonly spared: { readonly hip: number; readonly knee: number; readonly ankle: number };
+    /** Where the spared sole is carried in a swing. */
+    readonly spared: {
+      /** Hip heights above the floor on which the other leg would stand straight. @exclusiveMinimum 0 */
+      readonly up: number;
+
+      /** Thigh lengths ahead of its own hip, behind it below 0. */
+      readonly ahead: number;
+    };
 
     /** The share of the weight on each crutch that stands while the feet walk. */
     readonly partial: number;

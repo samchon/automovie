@@ -99,8 +99,16 @@ test("a swing puts the whole weight on two crutches and never lands the spared f
     assert.deepEqual(tips.map(({ start, end }) => [start, end]), [[undefined, "tipsUp1"], ["tipsDown1", "tipsUp2"], ["tipsDown2", undefined]]);
     assert.deepEqual(tips[1]?.load, { share: 0.5, start: "footUp1", end: "footDown1" });
   }
-  assert.ok((support.keys ?? []).every(({ posture }) => typeof posture === "object" && "left" in posture && posture.left?.knee === 50));
-  assert.deepEqual(work.map((part) => part.type), ["gripOn", "gripOn"]);
+  assert.deepEqual(work.map((part) => part.type), ["gripOn", "gripOn", "reachLeg"]);
+  // The spared foot is held off the floor under its hip from the first step to the end.
+  const leg = work[2];
+  assert.ok(leg?.type === "reachLeg");
+  assert.equal(leg.props.side, "left");
+  const [stage] = leg.props.stages;
+  assert.ok(stage?.type === "goal" && stage.goal.target.type === "proportional");
+  assert.deepEqual([stage.start, stage.end], ["tipsUp1", "end"]);
+  assert.deepEqual(stage.goal.target.of, { type: "link", link: "leftUpperLeg" });
+  assert.deepEqual(stage.goal.target.y, { shares: { hipHeight: AutoMovieMotionHumanLocomotion.CRUTCHES.spared.up - 1 } });
 });
 
 test("the tips stop short of the place a foot swings through to and not of the one it swings up to", () => {

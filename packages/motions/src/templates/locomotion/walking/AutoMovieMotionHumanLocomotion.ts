@@ -330,6 +330,9 @@ export namespace AutoMovieMotionHumanLocomotion {
    * To rest on the seat of the rollator, follow it with {@link turnInPlace} and
    * `AutoMovieMotionHumanEveryday.sit` on its site `seat`.
    *
+   * The compiler still refuses both swings: a support on two crutches with a foot that
+   * never lands waits for it. `fourPoint` and the rollator do not.
+   *
    * @param props The aids, the way and the seconds.
    * @returns The play. The crutches stay in the hands at its end.
    */

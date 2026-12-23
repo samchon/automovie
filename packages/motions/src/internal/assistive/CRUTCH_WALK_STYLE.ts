@@ -7,6 +7,6 @@ export const CRUTCH_WALK_STYLE: crutchWalk.IStyle = {
   past: 1,
   lean: 5,
   press: 5,
-  spared: { hip: 20, knee: 50, ankle: 0 },
+  spared: { up: 0.1, ahead: -0.15 },
   partial: 0.15,
 };
