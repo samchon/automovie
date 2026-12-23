@@ -1,5 +1,8 @@
 import type { AutoMovieArchetypeBed } from "@automovie/archetypes";
+import { AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
 import type {
+  AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -8,6 +11,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import type { AutoMovieMotionHumanChainCore } from "../../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanSeatedTransitions } from "../../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
+import { actPromises as See } from "../internal/actPromises";
 import { stageBedside } from "../internal/stageBedside";
 import { need } from "./need";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -43,9 +47,8 @@ interface IFloorStage {
 }
 
 /**
- * The floor actions: lying down settles the trunk on the floor and ends the
- * body lying, a rise ends it standing, and each other action reaches the events
- * it publishes in order.
+ * The floor actions, judged by what lies on the floor, which way the chest and the
+ * body face there, and how far a crawl or a roll carries the hips.
  */
 export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureCase[] {
   const a = (): AutoMovieMotionHumanChainCore =>
@@ -73,13 +76,10 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           });
         },
         promises: [
-          {
-            type: "height",
-            bones: TRUNK,
-            during: { type: "at", instants: ["settled"] },
-            minimum: -0.01,
-            maximum: 0.015,
-          },
+          trunkOnFloor("lieDown"),
+          lengthways("lieDown"),
+          position === "lateralLeft" ? leftSideDown("settled")
+            : chestFaces(position === "supine" ? "up" : "down", "settled"),
           { type: "end", base: "lying" },
         ],
       }),
@@ -95,7 +95,20 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           ...AutoMovieMotionHumanFloor.lieStill({ ...need(stage.still, "Lying still needs stage and hold seconds."), kind: "supine" }),
         });
       },
-      promises: [{ type: "end", base: "lying" }],
+      promises: [
+        trunkOnFloor("lieStill"),
+        chestFaces("up", "settled"),
+        // The hold is as long as it was stated, and nothing moves in it.
+        {
+          type: "last", from: "settled", to: ending("lieStill"),
+          minimum: (stage.still?.hold ?? 0) - Tolerance.FILM_REFINEMENT,
+          maximum: (stage.still?.hold ?? 0) + Tolerance.FILM_REFINEMENT,
+        },
+        ...(["hips", "head", "leftHand", "rightHand", "leftFoot", "rightFoot"] as const).map((bone): IMotionFeaturePromise => ({
+          type: "travel", point: See.joint("a", bone), from: "settled", to: ending("lieStill"), maximum: Tolerance.FILM_REFINEMENT,
+        })),
+        { type: "end", base: "lying" },
+      ],
     },
     {
       name: "floor-crawl",
@@ -105,14 +118,15 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "crawl",
           location: here(),
-          ...AutoMovieMotionHumanFloor.crawl({ count: 3, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
+          ...AutoMovieMotionHumanFloor.crawl({ ...GAIT, count: 3 }),
         });
       },
       promises: [
-        {
-          type: "order",
-          instants: ["down", "leftHandLiftoff2", "leftHandLiftoff3"],
-        },
+        chestFaces("down", "down"),
+        ...bearsOn("down", ["leftHand", "rightHand", "leftLowerLeg", "rightLowerLeg"]),
+        ...cycles(3, [["leftHand", "rightLowerLeg"], ["rightHand", "leftLowerLeg"]]),
+        covers(AHEAD, 3 * GAIT.stride, "down", ending("crawl")),
+        { type: "end", base: "kneeling" },
       ],
     },
     {
@@ -126,7 +140,14 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           ...AutoMovieMotionHumanFloor.crawlDown({ toPalms: 0.6, settle: 0.8, hold: 0.6 }),
         });
       },
-      promises: [{ type: "order", instants: ["palms", "down"] }],
+      promises: [
+        { type: "order", instants: ["palms", "down"] },
+        // The palms take the floor while the shins are still over it.
+        ...bearsOn("palms", ["leftHand", "rightHand"]),
+        ...(["leftLowerLeg", "rightLowerLeg"] as const).map((bone) => clears(bone, See.at("palms"), 0)),
+        ...bearsOn("down", ["leftHand", "rightHand", "leftLowerLeg", "rightLowerLeg"]),
+        chestFaces("down", "down"),
+      ],
     },
     {
       name: "floor-bear-crawl",
@@ -136,10 +157,17 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "bearCrawl",
           location: here(),
-          ...AutoMovieMotionHumanFloor.bearCrawl({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
+          ...AutoMovieMotionHumanFloor.bearCrawl({ ...GAIT, count: 2 }),
         });
       },
-      promises: [{ type: "end", base: "crouched" }],
+      promises: [
+        chestFaces("down", "down"),
+        ...bearsOn("down", ["leftHand", "rightHand", "leftFoot", "rightFoot"]),
+        ...cycles(2, [["leftHand", "rightFoot"], ["rightHand", "leftFoot"]]),
+        ...kneesClear("bearCrawl"),
+        covers(AHEAD, 2 * GAIT.stride, "down", ending("bearCrawl")),
+        { type: "end", base: "crouched" },
+      ],
     },
     {
       name: "floor-inchworm",
@@ -149,10 +177,19 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "inchworm",
           location: here(),
-          ...AutoMovieMotionHumanFloor.inchworm({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2, rise: 1 }),
+          ...AutoMovieMotionHumanFloor.inchworm({ ...GAIT, count: 2, rise: 1 }),
         });
       },
-      promises: [{ type: "end", base: "standing" }],
+      promises: [
+        chestFaces("down", "down"),
+        ...bearsOn("down", ["leftHand", "rightHand", "leftFoot", "rightFoot"]),
+        // The hands go out while both feet stand, then the feet come in to them.
+        ...cycles(2, [["leftHand", "rightHand"], ["leftFoot", "rightFoot"]]),
+        ...kneesClear("inchworm"),
+        covers(AHEAD, 2 * GAIT.stride, "down", "rising"),
+        upright(ending("inchworm")),
+        { type: "end", base: "standing" },
+      ],
     },
     {
       name: "floor-sit-on-floor",
@@ -167,7 +204,16 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           }),
         );
       },
-      promises: [{ type: "end", base: "standing" }],
+      promises: [
+        ...sitsOnFloor("sitOnFloor"),
+        // Both legs lie stretched out ahead.
+        ...bearsOn(settledBy("sitOnFloor"), ["leftLowerLeg", "rightLowerLeg"], LYING),
+        ...SIDES.flatMap((side): IMotionFeaturePromise[] => [
+          points(See.joint("a", `${side}LowerLeg`), See.joint("a", `${side}UpperLeg`), AHEAD, 30, settledBy("sitOnFloor")),
+          points(See.joint("a", `${side}Foot`), See.joint("a", `${side}LowerLeg`), AHEAD, 30, settledBy("sitOnFloor")),
+        ]),
+        { type: "end", base: "standing" },
+      ],
     },
     {
       name: "floor-sit-cross-legged",
@@ -182,7 +228,13 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           }),
         );
       },
-      promises: [{ type: "end", base: "standing" }],
+      promises: [
+        ...sitsOnFloor("sitCrossLegged"),
+        // The knees stay on their own sides while each foot lies past the other one.
+        See.past(See.joint("a", "leftLowerLeg"), See.joint("a", "rightLowerLeg"), LEFT, atSettled("sitCrossLegged")),
+        See.past(See.joint("a", "rightFoot"), See.joint("a", "leftFoot"), LEFT, atSettled("sitCrossLegged")),
+        { type: "end", base: "standing" },
+      ],
     },
     {
       name: "floor-sit-sideways",
@@ -197,7 +249,16 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           }),
         );
       },
-      promises: [{ type: "end", base: "standing" }],
+      promises: [
+        ...sitsOnFloor("sitSideways"),
+        // Both feet lie beside the hips, on the side away from the hip it sat down over.
+        ...SIDES.map((side) => See.past(
+          See.joint("a", `${side}Foot`), See.joint("a", "hips"),
+          stage.sitSideways?.transfer.side === "left" ? RIGHT : LEFT, atSettled("sitSideways"),
+        )),
+        ...See.crouches("a", 60, atSettled("sitSideways")),
+        { type: "end", base: "standing" },
+      ],
     },
     {
       name: "floor-get-up",
@@ -214,6 +275,14 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
       },
       promises: [
         { type: "order", instants: ["settled", "standing"] },
+        trunkOnFloor("lieDown"),
+        // The hips come up by more than the length of a thigh, onto both feet.
+        {
+          type: "travel", point: See.joint("a", "hips"), measure: "height", from: "settled", to: "standing",
+          per: { measures: ["thigh"] }, minimum: 1,
+        },
+        See.lands("a", See.at("standing")),
+        upright("standing"),
         { type: "end", base: "standing" },
       ],
     },
@@ -228,9 +297,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           ...AutoMovieMotionHumanFloor.forwardRoll(need(stage.forwardRoll, "Roll needs tuck posture and phase timing.")),
         });
       },
-      promises: [
-        { type: "order", instants: ["tucked", "over", "rolled", "risen"] },
-      ],
+      promises: rolls("forwardRoll", "forward"),
     },
     {
       name: "floor-backward-roll",
@@ -243,9 +310,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           ...AutoMovieMotionHumanFloor.backwardRoll(need(stage.backwardRoll, "Roll needs tuck posture and phase timing.")),
         });
       },
-      promises: [
-        { type: "order", instants: ["tucked", "over", "rolled", "risen"] },
-      ],
+      promises: rolls("backwardRoll", "backward"),
     },
     {
       name: "floor-roll",
@@ -258,9 +323,7 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           ...AutoMovieMotionHumanFloor.roll({ ...need(stage.roll, "Roll needs tuck posture and phase timing."), direction: "forward" }),
         });
       },
-      promises: [
-        { type: "order", instants: ["tucked", "over", "rolled", "risen"] },
-      ],
+      promises: rolls("roll", "forward"),
     },
     {
       name: "floor-crab-walk",
@@ -270,10 +333,18 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
         return a().play({
           id: "crabWalk",
           location: here(),
-          ...AutoMovieMotionHumanFloor.crabWalk({ count: 1, lift: 0.04, lower: 1, cycle: 1.2, to: CRAB }),
+          ...AutoMovieMotionHumanFloor.crabWalk({ count: 1, lift: GAIT.lift, lower: GAIT.lower, cycle: GAIT.cycle, to: CRAB }),
         });
       },
-      promises: [{ type: "order", instants: ["settled", "arrived"] }],
+      promises: [
+        { type: "order", instants: ["settled", "arrived"] },
+        chestFaces("up", "settled"),
+        chestFaces("up", "arrived"),
+        ...bearsOn("settled", ["leftHand", "rightHand", "leftFoot", "rightFoot"]),
+        ...cycles(1, [["leftHand", "rightFoot"], ["rightHand", "leftFoot"]]),
+        clears("hips", { type: "between", from: "settled", to: "arrived" }, 0),
+        covers(BEHIND, -CRAB.z, "settled", "arrived"),
+      ],
     },
     ...(
       [
@@ -346,14 +417,46 @@ export function floorFeatures(stage: IFloorStage = {}): readonly IMotionFeatureC
           });
         },
         promises: [
-          { type: "order", instants: [to, settledBy("turnOver")] },
-          ...(to === "lateralLeft" ? [] : [trunkOnFloor("turnOver")]),
-          ...(to === "prone" ? [chestFaces("down", settledBy("turnOver"))] : []),
+          // It goes over the side it names, and lies there on that shoulder.
+          {
+            type: "order",
+            instants: [{ type: "event", subject: "a", event: "start", action: "turnOver" }, via === "right" ? "lateralRight" : "lateralLeft",
+              settledBy("turnOver")],
+          },
+          via === "right" ? rightSideDown("lateralRight") : leftSideDown("lateralLeft"),
+          trunkOnFloor("turnOver"),
+          to === "prone" ? chestFaces("down", settledBy("turnOver")) : leftSideDown(settledBy("turnOver")),
           { type: "end", base: "lying" },
         ],
       }),
     ),
-    lieOnSurface(stage.bed),
+    {
+      name: "floor-lie-down-from-all-fours",
+      location: here(),
+      performers: [PERFORMER],
+      get composition() {
+        const { stage: seconds, hold } = need(stage.lie?.lateralLeft, "Lying down needs stage and hold seconds.");
+        return a()
+          .play({ id: "crawlDown", location: here(), ...AutoMovieMotionHumanFloor.crawlDown({ toPalms: 0.6, settle: 0.8 }) })
+          .play({
+            id: "lieDown",
+            location: here(),
+            ...AutoMovieMotionHumanFloor.lieDown({ from: "low", kind: "lateralLeft", stage: seconds, hold }),
+          });
+      },
+      promises: [
+        { type: "order", instants: ["down", "seatContact", settledBy("lieDown")] },
+        // The body goes down without standing up first.
+        {
+          type: "travel", point: See.joint("a", "hips"), measure: "height", from: "down", to: "seatContact", maximum: 0,
+        },
+        trunkOnFloor("lieDown"),
+        lengthways("lieDown"),
+        leftSideDown(settledBy("lieDown")),
+        { type: "end", base: "lying" },
+      ],
+    },
+    ...(["supine", "lateral", "turned"] as const).map((rest) => lieOnSurface(stage.bed, rest)),
   ];
 }
 
@@ -377,6 +480,125 @@ function chestFaces(
   };
 }
 
+/** The line from one place to another points along a direction within these degrees. */
+function points(
+  place: See.Place, of: See.Place, along: IAutoMovieVector3, degrees: number, instant: IMotionFeatureCase.Instant,
+): IMotionFeaturePromise {
+  return {
+    type: "past", point: See.point(place), of: See.point(of), along, as: "share",
+    during: { type: "at", instants: [instant] }, minimum: Math.cos(degrees * Math.PI / 180),
+  };
+}
+
+/** The trunk stands over the hips, which a lying or a leaning body fails. */
+function upright(instant: IMotionFeatureCase.Instant): IMotionFeaturePromise {
+  return points(See.joint("a", "neck"), See.joint("a", "hips"), See.UP, 30, instant);
+}
+
+/** The left shoulder lies under the right one, so the body lies on its left side. */
+function leftSideDown(instant: IMotionFeatureCase.Instant): IMotionFeaturePromise {
+  return points(See.joint("a", "rightUpperArm"), See.joint("a", "leftUpperArm"), See.UP, 30, instant);
+}
+
+function rightSideDown(instant: IMotionFeatureCase.Instant): IMotionFeaturePromise {
+  return points(See.joint("a", "leftUpperArm"), See.joint("a", "rightUpperArm"), See.UP, 30, instant);
+}
+
+/** The trunk lies level, so the body does not sit. */
+function lengthways(action: string): IMotionFeaturePromise {
+  return {
+    type: "past", point: See.joint("a", "neck"), of: See.joint("a", "hips"), along: See.UP, as: "share",
+    during: atSettled(action), minimum: -Math.sin(Math.PI / 6), maximum: Math.sin(Math.PI / 6),
+  };
+}
+
+/** Each of these bones reaches down to the floor. */
+function bearsOn(
+  instant: IMotionFeatureCase.Instant, bones: readonly AutoMovieHumanoidBone[], within: number = Tolerance.FILM_SITE,
+): readonly IMotionFeaturePromise[] {
+  return bones.map((bone) => ({
+    type: "height", bones: [bone], during: { type: "at", instants: [instant] }, maximum: within,
+  }));
+}
+
+/** The lowest point of a bone's body stays over the floor by more than these metres. */
+function clears(bone: AutoMovieHumanoidBone, during: IMotionFeatureCase.Span, metres: number): IMotionFeaturePromise {
+  return { type: "height", bones: [bone], during, minimum: metres };
+}
+
+/** Both knees stay off the floor from the first support on the hands to the end. */
+function kneesClear(action: string): readonly IMotionFeaturePromise[] {
+  return SIDES.map((side) => clears(`${side}LowerLeg`, { type: "between", from: "down", to: ending(action) }, 0));
+}
+
+/** The hips go these metres along a direction of the floor. */
+function covers(
+  along: IAutoMovieVector3, metres: number, from: IMotionFeatureCase.Instant, to: IMotionFeatureCase.Instant,
+): IMotionFeaturePromise {
+  return {
+    type: "travel", point: See.joint("a", "hips"), along, from, to,
+    minimum: metres - Tolerance.FILM_SITE, maximum: metres + Tolerance.FILM_SITE,
+  };
+}
+
+type Limb = "leftHand" | "rightHand" | "leftLowerLeg" | "rightLowerLeg" | "leftFoot" | "rightFoot";
+
+/**
+ * In every cycle the first limbs swing at the stated height while the second ones bear,
+ * then the second ones while the first bear.
+ */
+function cycles(
+  count: number, [first, second]: readonly [first: readonly Limb[], second: readonly Limb[]],
+): readonly IMotionFeaturePromise[] {
+  return Array.from({ length: count }, (_, i) => i + 1).flatMap((n) => ([[first, second], [second, first]] as const).flatMap(
+    ([swinging, bearing]): IMotionFeaturePromise[] => {
+      const apex: IMotionFeatureCase.IShare = {
+        type: "share", from: `${EVENT_LIMBS[swinging[0]!]}Liftoff${n}`, to: `${EVENT_LIMBS[swinging[0]!]}Touchdown${n}`, share: 0.5,
+      };
+      return [
+        ...swinging.map((bone) => clears(bone, { type: "at", instants: [apex] }, GAIT.lift - Tolerance.FILM_SITE)),
+        ...bearsOn(apex, bearing),
+      ];
+    }));
+}
+
+/** The seat bears on the floor under an upright trunk. */
+function sitsOnFloor(action: string): readonly IMotionFeaturePromise[] {
+  return [
+    { type: "order", instants: ["kneeContact", settledBy(action), { type: "event", subject: "a", event: "standing", action: "getUp" }] },
+    { type: "height", bones: ["hips"], during: atSettled(action), minimum: -0.01, maximum: LYING },
+    upright(settledBy(action)),
+  ];
+}
+
+/**
+ * A roll carries the hips over the head, with the back on the floor on the way from the
+ * head to the feet, or from the feet to the head backward, and stands up farther on.
+ */
+function rolls(action: string, direction: "forward" | "backward"): readonly IMotionFeaturePromise[] {
+  const forward: boolean = direction === "forward";
+  const onBack: IMotionFeatureCase.IShare = {
+    type: "share", from: forward ? "over" : "tucked", to: forward ? "rolled" : "over", share: 0.5,
+  };
+  const onFeet: IMotionFeatureCase.IShare = {
+    type: "share", from: forward ? "tucked" : "over", to: forward ? "over" : "rolled", share: 0.5,
+  };
+  return [
+    { type: "order", instants: ["tucked", "over", "rolled", "risen"] },
+    See.past(See.joint("a", "hips"), See.joint("a", "head"), See.UP, See.at({ type: "event", subject: "a", action, event: "over" })),
+    chestFaces("down", onFeet),
+    chestFaces("up", onBack),
+    { type: "height", bones: TRUNK, during: { type: "at", instants: [onBack] }, minimum: -0.01, maximum: LYING },
+    {
+      type: "travel", point: See.joint("a", "hips"), along: forward ? AHEAD : BEHIND,
+      from: { type: "event", subject: "a", action, event: "start" }, to: "risen", per: { measures: ["thigh"] }, minimum: 1,
+    },
+    See.lands("a", { type: "at", instants: ["risen"] }),
+    upright("risen"),
+    { type: "end", base: "standing" },
+  ];
+}
+
 /** The performer lying on the back at the origin, ready to roll or turn. */
 function lying(chain: AutoMovieMotionHumanChainCore, transfer: Transfer | undefined): AutoMovieMotionHumanChainCore {
   return chain.play({
@@ -386,25 +608,32 @@ function lying(chain: AutoMovieMotionHumanChainCore, transfer: Transfer | undefi
   });
 }
 
-/** The lie on a surface: from its near edge onto the back, and up again. */
-function lieOnSurface(input: IFloorStage["bed"]): IMotionFeatureCase {
+/**
+ * The lie on a surface: from its near edge onto the back or the side and up again, or onto
+ * the back and over to the front on the same surface.
+ */
+function lieOnSurface(input: IFloorStage["bed"], rest: "supine" | "lateral" | "turned"): IMotionFeatureCase {
+  const position = rest === "lateral" ? "lateral" : "supine";
+  const lain = settledBy(rest === "turned" ? "turnOver" : "lieOnSurface");
   function prepare() {
     const { model, seed, sit, lower, rise } = need(input, "Bed transfer needs measured bed, seat timing and both transfer times.");
     const staged = stageBedside({ model, performer: PERFORMER, ...(seed === undefined ? {} : { seed }) });
     return { ...staged, sit, lower, rise };
   }
+  /** The top of the mattress. A stage without a bed is refused before it is read. */
+  const top: number = input?.model.height ?? 0;
   let prepared: ReturnType<typeof prepare> | undefined;
   function resolve() {
     if (prepared === undefined) prepared = prepare();
     return prepared;
   }
   return {
-    name: "floor-lie-on-surface",
+    name: rest === "supine" ? "floor-lie-on-surface" : rest === "lateral" ? "floor-lie-on-surface-side" : "floor-turn-over-on-surface",
     location: here(),
     get performers() { return [resolve().performer]; },
     get props() { return [resolve().bed]; },
     get composition() {
-      return AutoMovieMotionHumanChain.subject("a")
+      const lying = AutoMovieMotionHumanChain.subject("a")
         .play({
           id: "sit",
           location: here(),
@@ -413,30 +642,54 @@ function lieOnSurface(input: IFloorStage["bed"]): IMotionFeatureCase {
         .play({
           id: "lieOnSurface",
           location: here(),
-          ...AutoMovieMotionHumanFloor.lieOnSurface({ prop: "bed", edge: "rightSide", rise: false, stage: resolve().lower, position: "supine", hold: 1 }),
-        })
-        .play({
-          id: "riseFromSurface",
-          location: here(),
-          ...AutoMovieMotionHumanFloor.lieOnSurface({
-            prop: "bed",
-            edge: "rightSide",
-            stage: resolve().rise,
-            position: "supine",
-            rise: true,
-            hold: 1,
-          }),
+          ...AutoMovieMotionHumanFloor.lieOnSurface({ prop: "bed", edge: "rightSide", rise: false, stage: resolve().lower, position, hold: 1 }),
         });
+      return rest === "turned"
+        ? lying.play({
+            id: "turnOver",
+            location: here(),
+            ...AutoMovieMotionHumanFloor.turnOver({
+              to: "prone", via: "left", on: { type: "site", entity: "bed", site: "surface" }, stage: resolve().lower, hold: 1,
+            }),
+          })
+        : lying.play({
+            id: "riseFromSurface",
+            location: here(),
+            ...AutoMovieMotionHumanFloor.lieOnSurface({
+              prop: "bed", edge: "rightSide", stage: resolve().rise, position, rise: true, hold: 1,
+            }),
+          });
     },
     promises: [
       {
         type: "order",
         instants: [
+          ending("sit"),
           { type: "event", subject: "a", event: "lateral", action: "lieOnSurface" },
-          { type: "event", subject: "a", event: "supine", action: "lieOnSurface" },
-          { type: "event", subject: "a", event: "settled", action: "lieOnSurface" },
+          ...(rest === "lateral" ? [] : [{ type: "event" as const, subject: "a", event: "supine", action: "lieOnSurface" }]),
+          lain,
         ],
       },
+      // The body lies along the mattress, between the two edges and with its head at the head end.
+      { type: "height", bones: TRUNK, during: { type: "at", instants: [lain] }, minimum: top - 0.01, maximum: top + LYING },
+      points(See.joint("a", "neck"), See.joint("a", "hips"), BEHIND, 30, lain),
+      See.past(See.joint("a", "hips"), See.siteOf("bed", "rightSide"), LEFT, { type: "at", instants: [lain] }),
+      See.past(See.siteOf("bed", "leftSide"), See.joint("a", "hips"), LEFT, { type: "at", instants: [lain] }),
+      // Who sat on the right edge with the head end to the right lies down on the right side.
+      rightSideDown({ type: "event", subject: "a", event: "lateral", action: "lieOnSurface" }),
+      ...(rest === "lateral" ? [] : [chestFaces(rest === "supine" ? "up" : "down", lain)]),
+      ...(rest === "turned" ? [
+        leftSideDown({ type: "event", subject: "a", event: "lateralLeft", action: "turnOver" }),
+        { type: "end" as const, base: "lying" as const },
+      ] : [
+        // It rises to the seat it left.
+        {
+          type: "travel" as const, point: See.joint("a", "hips"), from: ending("sit"), to: settledBy("riseFromSurface"),
+          maximum: Tolerance.FILM_SITE,
+        },
+        upright(settledBy("riseFromSurface")),
+        { type: "end" as const, base: "seated" as const },
+      ]),
     ],
   };
 }
@@ -454,8 +707,17 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
  * The arrival of one action. Lying down publishes its own `settled` first, so
  * a bare name would read the lie instead of the action under test.
  */
-function settledBy(action: "logRoll" | "turnOver"): IMotionFeatureCase.IEvent {
+function settledBy(action: string): IMotionFeatureCase.IEvent {
   return { type: "event", subject: "a", event: "settled", action };
+}
+
+function atSettled(action: string): IMotionFeatureCase.IAt {
+  return { type: "at", instants: [settledBy(action)] };
+}
+
+/** The last second of an action. */
+function ending(action: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event: "end", action };
 }
 
 /**
@@ -465,15 +727,29 @@ function settledBy(action: "logRoll" | "turnOver"): IMotionFeatureCase.IEvent {
 const TRUNK: ["hips", "spine", "chest"] = ["hips", "spine", "chest"];
 
 /** The trunk lies on the floor once the body settles, as `lieDown` promises. */
-function trunkOnFloor(action: "logRoll" | "turnOver"): IMotionFeaturePromise {
-  return {
-    type: "height",
-    bones: TRUNK,
-    during: { type: "at", instants: [settledBy(action)] },
-    minimum: -0.01,
-    maximum: 0.015,
-  };
+function trunkOnFloor(action: string): IMotionFeaturePromise {
+  return { type: "height", bones: TRUNK, during: atSettled(action), minimum: -0.01, maximum: LYING };
 }
+
+/** Metres that a lying part may stand over the floor. */
+const LYING: number = 0.015;
+
+const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+
+/** Directions of a performer who faces +Z. */
+const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+const BEHIND: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
+const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+const RIGHT: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
+
+/** One cycle of every crawl: metres ahead and up, seconds down and round. */
+const GAIT = { stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 } as const;
+
+/** The names that the events of a crawl give its limbs. */
+const EVENT_LIMBS = {
+  leftHand: "leftHand", rightHand: "rightHand", leftFoot: "leftFoot", rightFoot: "rightFoot",
+  leftLowerLeg: "leftKnee", rightLowerLeg: "rightKnee",
+} as const satisfies Record<Limb, string>;
 
 /** A floor point a metre to the performer's left, where a log roll ends. */
 const ROLL_TO: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

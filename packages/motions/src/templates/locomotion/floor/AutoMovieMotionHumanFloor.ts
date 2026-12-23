@@ -55,29 +55,34 @@ export namespace AutoMovieMotionHumanFloor {
 
   /** Travel on hands and knees, each hand with the opposite knee. */
   export function crawl(props: ICrawl): IAutoMovieMotionHumanPlay {
-    return gait(props, { rear: "knee", pairing: "diagonal" });
+    return gait("crawl", props, { rear: "knee", pairing: "diagonal" });
   }
 
   /** Travel on hands and feet, knees clear of the floor. */
   export function bearCrawl(props: ICrawl): IAutoMovieMotionHumanPlay {
-    return gait(props, { rear: "foot", pairing: "diagonal" });
+    return gait("bearCrawl", props, { rear: "foot", pairing: "diagonal" });
   }
 
-  /** Walk the hands out, draw the feet in and stand in `rise` seconds. */
+  /**
+   * Reach out with both hands, draw both feet in after them and stand in `rise` seconds.
+   *
+   * @todo Waits for a crawl that takes the order of its limbs. Then `pairing: "paired"`
+   *   becomes an order in which one hand follows the other, and one foot the other.
+   */
   export function inchworm({ rise, ...props }: ICrawl & { rise: number }): IAutoMovieMotionHumanPlay {
-    return gait(props, { rear: "foot", pairing: "paired" }, rise);
+    return gait("inchworm", props, { rear: "foot", pairing: "paired" }, rise);
   }
 
   /** Count whole cycles. The compiler times entry and travel on the same crawl. */
   function gait(
-    props: ICrawl, limbs: Pick<IAutoMovieMotionHumanPartCrawl.IFaceDown, "rear" | "pairing">, rise?: number,
+    name: string, props: ICrawl, limbs: Pick<IAutoMovieMotionHumanPartCrawl.IFaceDown, "rear" | "pairing">, rise?: number,
   ): IAutoMovieMotionHumanPlay {
     const { count, manner, stride, lift, lower, cycle } = props;
     const operation = AutoMovieMotionHumanBase.crawl({
       ...limbs, chest: "down", count, stride, lift, start: "start", settled: "down",
       ...(rise === undefined ? { end: "end" } : { end: "rising", exit: "standing" }),
     });
-    return play("crawl", operation, {
+    return play(name, operation, {
       phases: [
         { name: "lower", event: false, length: lower },
         { name: "down", length: { type: "paced", amount: count, pace: { amount: 1, seconds: cycle } } },
@@ -186,7 +191,7 @@ export namespace AutoMovieMotionHumanFloor {
       : { posture: "sitSide", time, legs: "left", touches: ["palmRight", "hipRight"] };
   }
 
-  /** Hold the chosen lying or seated posture for the authored interval. */
+  /** Go down from standing to a lying or seated posture and stay in it for `hold` seconds. */
   export function lieStill(props: IStandingTransfer & IRest): IAutoMovieMotionHumanPlay {
     return lieDown({ ...props, from: "standing" });
   }

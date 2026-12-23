@@ -57,10 +57,20 @@ function cue(action: IAutoMoviePerformanceReader.IAction, name: string): number 
   return instant.filmSecond;
 }
 
-function height(reader: IAutoMoviePerformanceReader, filmSecond: number): number {
+function read(reader: IAutoMoviePerformanceReader, filmSecond: number) {
   const sample = reader.read({ filmSecond });
   if (!sample.success) assert.fail(JSON.stringify(sample.errors));
-  return sample.value.performers[0]!.frames[0]!.world.translation.y;
+  return sample.value.performers[0]!;
+}
+
+function height(reader: IAutoMoviePerformanceReader, filmSecond: number): number {
+  return read(reader, filmSecond).frames[0]!.world.translation.y;
+}
+
+/** The parts of the body that touch the ground at a second. */
+function onGround(reader: IAutoMoviePerformanceReader, filmSecond: number): ReadonlySet<string> {
+  return new Set(reader.contacts.filter((item) =>
+    item.support.kind === "ground" && item.start <= filmSecond && filmSecond < item.end).map((item) => item.part));
 }
 
 const transfer = { kneel: 1.2, stage: 1.2, hold: 1 };
@@ -76,10 +86,18 @@ test("fixed palm and knee transfer times lead into three diagonal crawl cycles",
   assert.equal(cue(lower, "palms"), 2);
   assert.equal(cue(lower, "down"), 3);
   assert.equal(crawl.entry, 3.5);
-  assert.ok(cue(crawl, "down") < cue(crawl, "leftHandLiftoff2"));
-  assert.ok(cue(crawl, "leftHandLiftoff2") < cue(crawl, "leftHandLiftoff3"));
-  for (const part of ["leftHand", "rightHand"])
-    assert.ok(reader.contacts.some((item) => item.part === part && item.support.kind === "ground"));
+  // In each of the three cycles a hand and the opposite knee are off the floor together.
+  for (const cycle of [1, 2, 3])
+    for (const [hand, knee, planted] of [
+      ["leftHand", "rightKnee", ["rightHand", "leftLowerLeg"]],
+      ["rightHand", "leftKnee", ["leftHand", "rightLowerLeg"]],
+    ] as const) {
+      const from = cue(crawl, `${hand}Liftoff${cycle}`), to = cue(crawl, `${hand}Touchdown${cycle}`);
+      assert.equal(cue(crawl, `${knee}Liftoff${cycle}`), from);
+      assert.equal(cue(crawl, `${knee}Touchdown${cycle}`), to);
+      assert.ok(Math.abs(to - from - 0.6) < 1e-12);
+      assert.deepEqual(onGround(reader, (from + to) / 2), new Set(planted));
+    }
   assert.equal(crawl.exitBase, "kneeling");
   assert.notEqual(height(reader, 2), height(reader, 3));
   for (const time of [2, 2.5, 3, 3.5]) {
@@ -109,17 +127,27 @@ test("translated crawl cycles retain their phase on reverse reads and follow the
   }
 });
 
-test("the three forms of travel on hands and feet reach their travel phase", () => {
-  for (const play of [
-    AutoMovieMotionHumanFloor.bearCrawl({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 }),
-    AutoMovieMotionHumanFloor.inchworm({ count: 2, stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2, rise: 1 }),
+test("a bear crawl swings diagonal limbs, an inchworm both hands before both feet, and a crab walk goes back", () => {
+  const gait = { stride: 0.35, lift: 0.04, lower: 1, cycle: 1.2 };
+  for (const { play, down, end, count, name, planted } of [
+    { play: AutoMovieMotionHumanFloor.bearCrawl({ ...gait, count: 2 }), name: "bearCrawl", down: "down", end: "end", count: 2,
+      planted: [["rightHand", "leftFoot"], ["leftHand", "rightFoot"]] },
+    { play: AutoMovieMotionHumanFloor.inchworm({ ...gait, count: 2, rise: 1 }), name: "inchworm", down: "down", end: "rising", count: 2,
+      planted: [["leftFoot", "rightFoot"], ["leftHand", "rightHand"]] },
+    { play: AutoMovieMotionHumanFloor.crabWalk({ count: 1, lift: 0.04, lower: 1, cycle: 1.2, to: { x: 0, y: 0, z: -0.35 } }),
+      name: "crabWalk", down: "settled", end: "arrived", count: 1, planted: [["rightHand", "leftFoot"], ["leftHand", "rightFoot"]] },
   ]) {
-    const action = perform([play]).actions[0]!;
-    assert.ok(cue(action, "down") < action.interval.end);
+    assert.equal(play.name, name);
+    const film = perform([play]);
+    const action = film.actions[0]!;
+    const from = cue(action, down), to = end === "end" ? action.interval.end : cue(action, end);
+    assert.ok(Math.abs(to - from - 1.2 * count) < 1e-12);
+    for (let cycle = 0; cycle < count; ++cycle)
+      for (const [half, parts] of planted.entries())
+        assert.deepEqual(onGround(film, from + 1.2 * (cycle + 0.25 + half / 2)), new Set(parts), name);
+    const gone = read(film, to).frames[0]!.world.translation.z - read(film, from).frames[0]!.world.translation.z;
+    assert.ok(Math.abs(gone - (name === "crabWalk" ? -0.35 : 0.35 * count)) < 1e-9, name);
   }
-  const crab = perform([AutoMovieMotionHumanFloor.crabWalk({ count: 1, lift: 0.04, lower: 1, cycle: 1.2, to: { x: 0, y: 0, z: -0.35 } })]);
-  const action = crab.actions[0]!;
-  assert.ok(cue(action, "settled") < cue(action, "arrived"));
 });
 
 test("each seated posture lowers the pelvis and holds it on the floor", () => {
@@ -151,6 +179,17 @@ test("a lateral descent goes over the hip of the side it ends on", () => {
     const q = sample.value.performers[0]!.root.rotation;
     const left = 2 * (q.x * q.y + q.w * q.z);
     assert.ok(Math.abs(left - (kind === "lateralLeft" ? -1 : 1)) < 1e-12);
+  }
+});
+
+test("a manner divides every length of a descent by its pace", () => {
+  for (const pace of [1, 1.5]) {
+    const action = perform([AutoMovieMotionHumanFloor.lieDown({
+      ...overRightHip, kind: "supine", from: "standing", manner: { pace },
+    })]).actions[0]!;
+    for (const [name, second] of [["kneeContact", 1.2], ["seatContact", 2.4], ["settled", 3.6]] as const)
+      assert.ok(Math.abs(cue(action, name) - second / pace) < 1e-12, name);
+    assert.ok(Math.abs(action.interval.end - 4.6 / pace) < 1e-12);
   }
 });
 
@@ -207,20 +246,38 @@ test("a turn via the left side and a longitudinal half turn follow a prone entry
   assert.ok(chest(first) > 0 && chest(last) < 0);
 });
 
-test("both transverse turns pass over the back before returning to the feet", () => {
+test("a roll goes over the head and the back towards its own side before it returns to the feet", () => {
   const roll: AutoMovieMotionHumanFloor.IRoll = {
     tuck: { trunk: { spine: [30, 0, 0], neck: 25 }, both: { hip: 110, knee: 125 } },
     crouch: 0.8, invert: 0.5, land: 0.5, rise: 1,
   };
-  for (const play of [
-    AutoMovieMotionHumanFloor.forwardRoll(roll),
-    AutoMovieMotionHumanFloor.backwardRoll(roll),
-    AutoMovieMotionHumanFloor.roll({ ...roll, direction: "forward" }),
-  ]) {
-    const action = perform([play]).actions[0]!;
-    assert.ok(cue(action, "tucked") < cue(action, "over"));
-    assert.ok(cue(action, "over") < cue(action, "rolled"));
-    assert.ok(cue(action, "rolled") < cue(action, "risen"));
+  // How far the head end of the body points up, and how far the chest does.
+  const up = ({ root: { rotation: q } }: ReturnType<typeof read>) => 1 - 2 * (q.x * q.x + q.z * q.z);
+  const chest = ({ root: { rotation: q } }: ReturnType<typeof read>) => 2 * (q.y * q.z - q.w * q.x);
+  for (const [play, sign] of [
+    [AutoMovieMotionHumanFloor.forwardRoll(roll), 1],
+    [AutoMovieMotionHumanFloor.backwardRoll(roll), -1],
+    [AutoMovieMotionHumanFloor.roll({ ...roll, direction: "forward" }), 1],
+    [AutoMovieMotionHumanFloor.roll({ ...roll, direction: "backward" }), -1],
+  ] as const) {
+    const film = perform([play]);
+    const action = film.actions[0]!;
+    const tucked = cue(action, "tucked"), over = cue(action, "over");
+    const rolled = cue(action, "rolled"), risen = cue(action, "risen");
+    assert.ok(Math.abs(tucked - roll.crouch) < 1e-12);
+    assert.ok(Math.abs(over - tucked - roll.invert) < 1e-12);
+    assert.ok(Math.abs(rolled - over - roll.land) < 1e-12);
+    assert.ok(Math.abs(risen - rolled - roll.rise) < 1e-12);
+    // Upside down at the crown, face down before it and face up after it, backward the other way about.
+    assert.ok(Math.abs(up(read(film, over)) + 1) < 1e-9);
+    assert.ok(sign * chest(read(film, (tucked + over) / 2)) < 0);
+    assert.ok(sign * chest(read(film, (over + rolled) / 2)) > 0);
+    // The back bears between the head and the feet forward, and between the feet and the head backward.
+    const [from, to] = sign > 0 ? [over, rolled] : [tucked, over];
+    assert.ok(film.contacts.some((item) => item.support.kind === "ground" &&
+      (item.part === "back" || item.part === "seat") && item.start < to && from < item.end));
+    assert.ok(sign * (read(film, risen).root.position.z - read(film, 0).root.position.z) > 0);
+    assert.ok(Math.abs(up(read(film, risen)) - 1) < 1e-9);
   }
 });
 
