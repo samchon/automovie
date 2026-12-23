@@ -1,5 +1,6 @@
 import { nclose } from "@automovie/config";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieImage,
@@ -321,6 +322,40 @@ test("a split skin keeps every prepared attribute and the surface itself", (): v
     assert.ok(Array.from(split.colors!).every((value: number): boolean => value >= 0 && value <= 1));
     assert.equal(JSON.stringify(skin.bodyMesh), before);
   }
+});
+
+test("the lips take texels as fine as the face around them", (): void => {
+  const skin: ISkin = fixture(true);
+  const positions: ArrayLike<number> = readPreparedMeshBuffers(skin.bodyMesh)!.positions!;
+  const line = (height: number): AutoMovieVector3Tuple[] =>
+    Array.from({ length: 21 }, (_: unknown, i: number): AutoMovieVector3Tuple => {
+      const z: number = 4 * (i - 10);
+      return [90, 1565 + height * Math.sqrt(1 - (z / 40) ** 2), z];
+    });
+  const inside = (v: number): boolean => positions[3 * v]! > 0.05 &&
+    ((1000 * positions[3 * v + 1]! - 1565) / 36) ** 2 + (1000 * positions[3 * v + 2]! / 40) ** 2 < 1;
+  const coordinates: Float64Array = Float64Array.from(skin.coordinates);
+  for (let v: number = 0; v < coordinates.length / 3; ++v) if (inside(v)) coordinates[3 * v] = 2;
+  const drawn: IHumanTexturedSkin = prepareHumanTexturedSkin({
+    ...skin, coordinates, owners: ["head", "trunk", "lips"],
+    mouth: { ...skin.mouth, vermilion: { upper: line(36), lower: line(-36) } },
+  }, finish(), SIZE);
+  const { positions: places, indices, uvs }: IAutoMovieMesh = mesh(drawn);
+  /** Pixels per metre along the longest edge of a triangle. */
+  const density = (corners: readonly number[]): number => Math.max(...corners.map((a: number, k: number): number => {
+    const b: number = corners[(k + 1) % 3]!;
+    return SIZE * Math.hypot(uvs![2 * a]! - uvs![2 * b]!, uvs![2 * a + 1]! - uvs![2 * b + 1]!) /
+      Math.hypot(...[0, 1, 2].map((c: number): number => places[3 * a + c]! - places[3 * b + c]!));
+  }));
+  let lips: number = 0;
+  for (let i: number = 0; i < indices!.length; i += 3) {
+    const corners: number[] = indices!.slice(i, i + 3);
+    if (!corners.every((v: number): boolean => inside(drawn.sources[v]!))) continue;
+    ++lips;
+    // The face takes 0.16 mm at 4096 pixels. A slant within a chart shortens an edge.
+    assert.ok(density(corners) > 0.8 * SIZE / (4096 * 0.00016), `${density(corners)}`);
+  }
+  assert.ok(lips > 4, `${lips} triangles of the lips`);
 });
 
 test("each finish control changes only its own output", (): void => {

@@ -72,8 +72,8 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  * pores and wrinkles as a normal map, marks and the shade of the pores as a
  * multiplier over the tone, and
  * the gloss of nails, pores and corneas. Those of
- * the skin are laid out by one unwrapping of the rest surface, where the face takes
- * the finer texel. They follow the skin through every pose and under every
+ * the skin are laid out by one unwrapping of the rest surface, where the face and
+ * the lips take the finer texel. They follow the skin through every pose and under every
  * light. The wall behind the lids has charts of its own and continues the corners
  * of the eyeball as conjunctiva. An omitted finish draws no image and splits no vertex, and omitted
  * pigmentation keeps the prepared tone and globes.
@@ -376,7 +376,8 @@ function drawSkin(
     AutoMovieGeometryMath.resolveMeshPhysicalVertices({
       positions, physicalVertices: mesh.physicalVertices,
     }).vertices,
-    active.map((fine: number, t: number): number => wall[t] === 1 ? 2 : fine),
+    // The border of the lips is as fine as a pore, so the lips lie on the charts of the face.
+    active.map((fine: number, t: number): number => wall[t] === 1 ? 2 : fine | (lips?.triangles[t] ?? 0)),
     size,
     texel,
   );

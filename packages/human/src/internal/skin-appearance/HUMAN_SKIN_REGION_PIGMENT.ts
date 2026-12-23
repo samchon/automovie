@@ -15,8 +15,8 @@ import type { IHumanSkinRegionPigment } from "./IHumanSkinRegionPigment";
  *
  * The vermilion has no entry. Fitting measured lip colours by chromophores gave
  * no plausible fractions, so `HUMAN_LIP_REFLECTANCE` scales the colour itself.
- * `HUMAN_SHADE_REFLECTANCE` does the same under the eye, where more blood would
- * redden skin that is seen darker and cooler.
+ * `HUMAN_SHADE_REFLECTANCE` does the same under the eye, where enough blood to
+ * darken the skin as measured would redden it several times too much.
  */
 export const HUMAN_SKIN_REGION_PIGMENT: Readonly<
   Record<"edge" | "flush" | "nail" | "palm", IHumanSkinRegionPigment>
