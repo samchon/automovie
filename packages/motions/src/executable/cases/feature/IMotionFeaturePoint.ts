@@ -54,13 +54,14 @@ export namespace IMotionFeaturePoint {
 
   /**
    * The rig origin of a person's posture, which a destination such as a jump's
-   * `to` places. It faces nothing.
+   * `to` places, or the frame of a prop, which a stated prop pose places. It
+   * faces nothing.
    */
   export interface IRoot {
-    /** A posture root. */
+    /** A posture root or a prop's frame. */
     type: "root";
 
-    /** Whose; the first performer when absent. */
+    /** Whose, a performer or a prop; the first performer when absent. */
     subject?: string;
   }
 

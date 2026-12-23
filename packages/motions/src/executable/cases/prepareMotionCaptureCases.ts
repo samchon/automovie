@@ -1,9 +1,7 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { CAPTURE_BODIES } from "../internal/CAPTURE_BODIES";
+import { captureFeatureCases } from "./captureFeatureCases";
 import { refusedCapture } from "./refusedCapture";
-import type { IMotionFeatureFamily } from "./feature/IMotionFeatureFamily";
-import { checkMotionFeatureCase } from "./feature/checkMotionFeatureCase";
 import { listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
 
 export namespace prepareMotionCaptureCases {
@@ -15,12 +13,6 @@ export namespace prepareMotionCaptureCases {
     toolCapture?: Parameters<typeof import("./toolCases").toolCases>[2];
     pushPullCapture?: Parameters<typeof import("./pushPullCases").pushPullCases>[2];
     climbCapture?: Parameters<typeof import("./climbCases").climbCases>[1];
-    danceCapture?: Parameters<typeof import("./danceCases").danceCases>[1];
-    grappleCapture?: Parameters<typeof import("./grappleCases").grappleCases>[1];
-    stageFightCapture?: Parameters<typeof import("./stageFightCases").stageFightCases>[1];
-    affectionCapture?: Parameters<typeof import("./affectionCases").affectionCases>[1];
-    selfCapture?: Parameters<typeof import("./selfCases").selfCases>[1];
-    handToFaceCapture?: Parameters<typeof import("./handToFaceCases").handToFaceCases>[1];
     baseballCapture?: Parameters<typeof import("./baseballCases").baseballCases>[1];
     ballSportCapture?: Parameters<typeof import("./ballSportCases").ballSportCases>[1];
     racketCapture?: Parameters<typeof import("./racketCases").racketCases>[1];
@@ -46,9 +38,12 @@ export async function prepareMotionCaptureCases(
   only?: (name: string) => boolean,
   stage?: prepareMotionCaptureCases.IStaging,
 ): Promise<Iterable<IMotionCaptureCase> | undefined> {
+  const sweep: boolean = name.endsWith("-sweep");
+  const set: string = sweep ? name.slice(0, -"-sweep".length) : name;
+  const sets: Readonly<Record<string, readonly string[]>> = captureFeatureCases.SETS;
+  if (set === "feature" || Object.hasOwn(sets, set))
+    return captureFeatureCases(await listMotionFeatureFamilies(stage), sets[set], sweep ? CAPTURE_BODIES : undefined, only);
   switch (name) {
-    case "feature":
-      return featureCases(await listMotionFeatureFamilies(stage), only);
     case "gallery":
       return (await import("./galleryCases")).galleryCases().filter(
         (c: IMotionCaptureCase): boolean => c.name === "gallery",
@@ -147,10 +142,6 @@ export async function prepareMotionCaptureCases(
       return (await import("./variationCases")).variationCases(only, stage?.variation);
     case "diversity":
       return (await import("./motionDiversityCases")).motionDiversityCases(only, stage?.diversityCapture);
-    case "hand-face":
-      return (await import("./handToFaceCases")).handToFaceCases(undefined, stage?.handToFaceCapture);
-    case "hand-face-sweep":
-      return (await import("./handToFaceCases")).handToFaceCases(CAPTURE_BODIES, stage?.handToFaceCapture);
     case "throw":
       return (await import("./throwCases")).throwCases(undefined, stage?.throwCapture);
     case "throw-sweep":
@@ -161,14 +152,6 @@ export async function prepareMotionCaptureCases(
       return (await import("./climbCases")).climbCases(undefined, stage?.climbCapture);
     case "climb-sweep":
       return (await import("./climbCases")).climbCases(CAPTURE_BODIES, stage?.climbCapture);
-    case "grapple":
-      return (await import("./grappleCases")).grappleCases(undefined, stage?.grappleCapture);
-    case "grapple-sweep":
-      return (await import("./grappleCases")).grappleCases(CAPTURE_BODIES, stage?.grappleCapture);
-    case "stage-fight":
-      return (await import("./stageFightCases")).stageFightCases(undefined, stage?.stageFightCapture);
-    case "stage-fight-sweep":
-      return (await import("./stageFightCases")).stageFightCases(CAPTURE_BODIES, stage?.stageFightCapture);
     case "ball":
       return (await import("./ballStrikeCases")).ballStrikeCases(undefined, stage?.ballEquipment);
     case "ball-sweep":
@@ -194,18 +177,6 @@ export async function prepareMotionCaptureCases(
       return (await import("./pushPullCases")).pushPullCases(undefined, only, stage?.pushPullCapture);
     case "push-pull-sweep":
       return (await import("./pushPullCases")).pushPullCases(CAPTURE_BODIES, only, stage?.pushPullCapture);
-    case "affection":
-      return (await import("./affectionCases")).affectionCases(undefined, stage?.affectionCapture);
-    case "affection-sweep":
-      return (await import("./affectionCases")).affectionCases(CAPTURE_BODIES, stage?.affectionCapture);
-    case "self":
-      return (await import("./selfCases")).selfCases(undefined, stage?.selfCapture);
-    case "self-sweep":
-      return (await import("./selfCases")).selfCases(CAPTURE_BODIES, stage?.selfCapture);
-    case "dance":
-      return (await import("./danceCases")).danceCases(undefined, stage?.danceCapture);
-    case "dance-sweep":
-      return (await import("./danceCases")).danceCases(CAPTURE_BODIES, stage?.danceCapture);
     case "athletics":
       return (await import("./athleticsCases")).athleticsCases(undefined, stage?.athletics);
     case "athletics-sweep":
@@ -228,26 +199,5 @@ export async function prepareMotionCaptureCases(
       return (await import("./racketCases")).racketCases(CAPTURE_BODIES, stage?.racketCapture);
     default:
       return undefined;
-  }
-}
-
-/** The feature cases the filter keeps, each played as the harness reaches it. */
-function* featureCases(
-  families: readonly IMotionFeatureFamily[],
-  only?: (name: string) => boolean,
-): Iterable<IMotionCaptureCase> {
-  for (const { family, cases, failure } of families) {
-    const name: string = `${family}-cases-cannot-be-listed`;
-    if (failure !== undefined && (only === undefined || only(name)))
-      yield refusedCapture(name, failure);
-    for (const feature of cases)
-      if (only === undefined || only(feature.name)) {
-        const compiler = new AutoMovieCompiler();
-        try {
-          yield checkMotionFeatureCase(compiler, feature);
-        } finally {
-          compiler.close();
-        }
-      }
   }
 }

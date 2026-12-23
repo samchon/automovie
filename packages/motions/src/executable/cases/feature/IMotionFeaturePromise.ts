@@ -236,7 +236,9 @@ export namespace IMotionFeaturePromise {
   /**
    * One point lies past another along a world direction by metres within a range,
    * so a thumb held up fails where a thumb held down is promised, and a left hand
-   * where the right one is.
+   * where the right one is. As a share of the distance between them it says which
+   * way the line from `of` to `point` points for a body of any size, such as
+   * fingers that point up within 45 degrees.
    */
   export interface IPast extends IRange {
     /** A signed offset. */
@@ -250,6 +252,12 @@ export namespace IMotionFeaturePromise {
 
     /** The direction, a unit vector of the world. */
     along: IAutoMovieVector3;
+
+    /**
+     * `share` reads the range as the cosine of the angle between the line and
+     * the direction, from -1 to 1. Metres when absent.
+     */
+    as?: "share";
 
     /** When it is judged. */
     during: IMotionFeatureCase.Span;

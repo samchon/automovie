@@ -412,6 +412,19 @@ export function weaponFeatures(stage: IWeaponStage = {}): readonly IMotionFeatur
       },
       promises: [
         { type: "order", instants: [at("cue", "accent"), at("cue", "restore")] },
+        {
+          type: "meet",
+          a: { type: "root", subject: "sword" },
+          b: { type: "world", point: DISPLAY },
+          during: { type: "between", from: at("cue", "accent"), to: at("cue", "restore") },
+        },
+        {
+          type: "travel",
+          point: { type: "root", subject: "sword" },
+          from: at("cue", "start"),
+          to: at("cue", "end"),
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        },
         held("sword", at("cue", "accent")),
         held("sword", at("cue", "restore")),
       ],

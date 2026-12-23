@@ -4,6 +4,7 @@
 export function listMotionCaptureCases(): readonly string[] {
   return [
     "feature",
+    "feature-sweep",
     "gallery",
     "bodies",
     "colliders",

@@ -176,11 +176,18 @@ export function judgeMotionFeaturePromise(
     case "past": {
       const point = compare(plane(promise.along), prepareMotionFeaturePoint(promise.point, first), "projection");
       const of = compare(plane(promise.along), prepareMotionFeaturePoint(promise.of, first), "projection");
-      return judgeRange(name, "m", promise, times, (filmSecond) => {
+      const length = compare(
+        prepareMotionFeaturePoint(promise.of, first), prepareMotionFeaturePoint(promise.point, first), "distance",
+      );
+      return judgeRange(name, promise.as === "share" ? "of the distance" : "m", promise, times, (filmSecond) => {
         const reached = point(filmSecond);
         if (typeof reached === "string") return reached;
         const passed = of(filmSecond);
-        return typeof passed === "string" ? passed : reached - passed;
+        if (typeof passed === "string") return passed;
+        if (promise.as !== "share") return reached - passed;
+        const whole = length(filmSecond);
+        if (typeof whole === "string") return whole;
+        return whole === 0 ? "the two points are one place" : (reached - passed) / whole;
       });
     }
     case "aim":
@@ -264,7 +271,7 @@ function plane(normal: IAutoMovieVector3): Motion.ComparisonFrame {
 /** Judge every reading against its range and show the one farthest out of it. */
 function judgeRange(
   name: string,
-  unit: "deg" | "m" | "s" | "weight",
+  unit: "deg" | "m" | "s" | "weight" | "of the distance",
   range: IMotionFeaturePromise.IRange,
   times: readonly number[] | string,
   read: (t: number) => number | string,

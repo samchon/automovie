@@ -6,6 +6,7 @@ import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
@@ -52,6 +53,29 @@ export function propCueFeatures(stage: IPropCueStage = {}): readonly IMotionFeat
           from: { type: "film", bound: "start" },
           to: "accent",
           minimum: AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT,
+        },
+        {
+          // It rests at the pose the cue states.
+          type: "meet",
+          a: { type: "root", subject: "cup" },
+          b: { type: "world", point: DISPLAY },
+          during: { type: "between", from: "accent", to: "restore" },
+        },
+        {
+          // It ends where it was held.
+          type: "travel",
+          point: { type: "root", subject: "cup" },
+          from: { type: "film", bound: "start" },
+          to: { type: "event", subject: "a", event: "end" },
+          maximum: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        },
+        {
+          // The fall starts on the accent itself.
+          type: "last",
+          from: "accent",
+          to: { type: "event", subject: "b", event: "start" },
+          minimum: 0,
+          maximum: 0,
         },
         {
           // The responder is down only after the accent.
@@ -179,10 +203,7 @@ function composed(stage: IPropCueStage): IMotionFeatureCase["composition"] {
       display: {
         prop: "cup",
         hand: "right",
-        pose: {
-          position: { x: -0.2, y: 1.3, z: 0.4 },
-          rotation: IDENTITY,
-        },
+        pose: { position: DISPLAY, rotation: IDENTITY },
         approach: 1,
         hold: 1,
         recover: 1,
@@ -193,6 +214,9 @@ function composed(stage: IPropCueStage): IMotionFeatureCase["composition"] {
 }
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/** Where the cue shows the cup, from the displayer, who stands at the origin and faces +Z. */
+const DISPLAY: IAutoMovieVector3 = { x: -0.2, y: 1.3, z: 0.4 };
 
 function defaultCup(): IAutoMovieModelDeclaration {
   return AutoMovieArchetypePourVessel.create(
