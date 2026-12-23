@@ -570,8 +570,10 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the boot's sole fits between the toe and the heel piece",
         read: { type: "gap", from: ["toe-piece"], to: ["heel-piece"] },
         equals: 0.26,
-        within: 0.004,
+        within: 1e-6,
       },
+      spanPromise("z", "bindingLength", ["toe-piece"]),
+      spanPromise("x", "bindingWidth", ["heel-piece"]),
     ],
   },
   ...refusalCases(ski, {

@@ -61,9 +61,11 @@ export function declareSki(
       scaled(0.75, camber),
       scaled(0.5, sum(thickness, endThickness)),
     );
-  // On the ski's top, square to it.
+  // On the ski's top and level, as a boot's sole is.
   const onTop = (z: Bind<number>): Bind<IAutoMovieModelAnchor> => ({
     part: "ski",
+    axes: "model",
+    facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
     cast: {
       from: { part: "ski", align: { y: "max" }, offset: { y: 0.01, z } },
       toward: { x: 0, y: -1, z: 0 },

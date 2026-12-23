@@ -68,6 +68,9 @@ const STEM: number = 0.04;
 /** Authored length of a motorcycle's head tube, metres. */
 const HEAD: number = 0.14;
 
+/** Authored radius of the frame's tubes, the head tube and the neck to it, metres. */
+const TUBE: number = 0.025;
+
 /** Authored room between a scooter's front shield and its steering axis, metres. */
 const SHIELD: number = 0.03;
 
@@ -332,17 +335,19 @@ export function createMotorcycleArchetype(
     {
       // Fixed to the frame, round the stem it lets turn.
       id: "head-tube",
-      radius: 0.025,
+      radius: TUBE,
       from: scooter ? throat : steerer(-STEM - HEAD),
       to: steerer(-STEM),
       color: "#a33a2c",
     },
     {
+      // On a motorcycle it is rooted in the body, its own radius below the top and
+      // behind the front.
       id: "neck",
-      radius: 0.025,
+      radius: TUBE,
       from: scooter
         ? { part: "shield", align: { y: "max" } }
-        : { part: "body", align: { y: "max", z: "max" } },
+        : { part: "body", align: { y: "max", z: "max" }, offset: { y: -TUBE, z: -TUBE } },
       to: scooter ? { part: "head-tube" } : { part: "head-tube", align: { y: "min" } },
       color: "#a33a2c",
     },
