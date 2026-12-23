@@ -5,9 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHobble } from "../../models/animals/equine/AutoMovieArchetypeHobble";
-import { EQUINE_HOBBLE_CUFF } from "./EQUINE_HOBBLE_CUFF";
-import { EQUINE_HOBBLE_MASS } from "./EQUINE_HOBBLE_MASS";
-import { EQUINE_HOBBLE_STRAP } from "./EQUINE_HOBBLE_STRAP";
+import { EQUINE_HOBBLE_BUILD } from "./EQUINE_HOBBLE_BUILD";
 import { shapeAnnularFitting } from "./shapeAnnularFitting";
 
 /** Two cuffs a strap's length apart along X, the left at +X. */
@@ -16,7 +14,8 @@ export function declareHobble(
   params: AutoMovieArchetypeHobble.IParams,
 ): IAutoMovieModelDeclaration<never, AutoMovieArchetypeHobble.Dimension> {
   const { strap } = params;
-  const ring = cannon + EQUINE_HOBBLE_CUFF.thickness;
+  const { width, thickness, cord, mass } = { ...EQUINE_HOBBLE_BUILD, ...params.build };
+  const ring = cannon + thickness;
   const half = strap / 2;
   const cuffs = [
     { part: "leftCuff", x: half },
@@ -44,7 +43,7 @@ export function declareHobble(
       laws: {
         cuffDiameter: {
           operator: "*", left: 2,
-          right: { operator: "+", left: { dimension: "cannon" }, right: EQUINE_HOBBLE_CUFF.thickness },
+          right: { operator: "+", left: { dimension: "cannon" }, right: thickness },
         },
       },
     },
@@ -52,7 +51,7 @@ export function declareHobble(
       ({ part }): IAutoMovieModelElement => ({
         id: part,
         color: "#4a2f1b",
-        shape: shapeAnnularFitting(cannon, ring, EQUINE_HOBBLE_CUFF.width),
+        shape: shapeAnnularFitting(cannon, ring, width),
       }),
     ),
     connections: cuffs.map(
@@ -65,11 +64,11 @@ export function declareHobble(
       {
         id: "strap",
         color: "#4a2f1b",
-        radius: EQUINE_HOBBLE_STRAP,
+        radius: cord,
         from: { part: "leftCuff", offset: { x: -ring } },
         to: { part: "rightCuff", offset: { x: ring } },
       },
     ],
-    physics: { mass: EQUINE_HOBBLE_MASS, material: "leather" },
+    physics: { mass, material: "leather" },
   };
 }

@@ -8,9 +8,9 @@ One box is declared and returned for both sides, with a `base` surface that rest
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The pad supplies only upper limits, its length and half its span, and the compiler compares the box with them. Mass is the author's.
+The pad supplies only upper limits: its length, and the half of its span that lies on one side. The compiler compares the box with them. Mass is the author's.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

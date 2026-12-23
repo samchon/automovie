@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The donkey is an equid declaration under its own family name. Its body proportions, height, girth, weighed mass and tack all come from the caller, so nothing about a donkey is assumed in place of a measurement.
+The donkey is an equid declaration under its own family name. Its body proportions, height, girth, weighed mass and tack all come from the caller, so nothing about a donkey is assumed in place of a measurement. Its stride tempo is a recorded figure that no part follows.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The function passes its parameters and seed on unchanged. No stature, mass or tack size is derived from the species.
+The function passes its parameters and seed on unchanged. No stature, mass or tack size is derived from the species. The shared equid path lays the tack from the author's fittings by sums of stated sizes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

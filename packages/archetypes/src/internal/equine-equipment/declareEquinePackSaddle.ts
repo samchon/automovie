@@ -7,7 +7,6 @@ import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-import { EQUINE_PACK_BREECHING } from "./EQUINE_PACK_BREECHING";
 import { EQUINE_PACK_CANVAS } from "./EQUINE_PACK_CANVAS";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
@@ -111,7 +110,7 @@ export function declareEquinePackSaddle(
           from: placeEquineBeside(placeEquineRump(), 1),
           to: placeEquineBeside(placeEquineRump(), -1),
           radius,
-          gap: EQUINE_PACK_BREECHING,
+          gap: d.fit.pack.breeching,
           segments,
         },
       },

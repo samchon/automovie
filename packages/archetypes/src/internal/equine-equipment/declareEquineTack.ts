@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import type { IEquineTackForm } from "./IEquineTackForm";
+import type { IEquineTackProps } from "./IEquineTackProps";
 import { declareEquineBareback } from "./declareEquineBareback";
 import { declareEquineHarness } from "./declareEquineHarness";
 import { declareEquineLead } from "./declareEquineLead";
@@ -13,7 +13,7 @@ import { declareEquineTrick } from "./declareEquineTrick";
 
 /** Equipment adds its measured parts to the declared total. */
 export function declareEquineTack(
-  d: AutoMovieArchetypeEquine.IParams,
+  d: IEquineTackProps,
 ): readonly IEquineTackForm[] {
   switch (d.tack) {
     case "saddle":

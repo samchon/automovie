@@ -2,7 +2,6 @@ import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
@@ -14,7 +13,8 @@ import { placeEquineBeside } from "./placeEquineBeside";
  * and a hippodrome strap across the seat that a standing rider's feet go under.
  */
 export function declareEquineTrick(d: IEquineTackProps<"trick">): IEquineTackForm {
-  const { deck, gripRise } = EQUINE_SADDLE_TREE_STOCK;
+  const { deck, gripRise, gripRadius } = d.fit.tree;
+  const own = d.fit.trick;
   const { horn, strap, hippodrome } = d.trick;
   // Heights from the top of the back, lengths ahead of the saddle's middle.
   const top: number = deck;
@@ -29,13 +29,13 @@ export function declareEquineTrick(d: IEquineTackProps<"trick">): IEquineTackFor
   const place = (x: number, y: number, z: number) =>
     placeEquineBack(d.saddleBehind, { x, y, z });
   const hang = (sign: number, y: number) =>
-    placeEquineBeside(placeEquineBack(d.saddleBehind, { y, z: pommel }), sign, 0.03);
+    placeEquineBeside(placeEquineBack(d.saddleBehind, { y, z: pommel }), sign, own.clear);
   return {
     parts: declareBars([
       {
         id: "horn",
         ...leather,
-        radius: 0.015,
+        radius: own.horn,
         from: place(0, crest, pommel),
         to: place(0, hornTop, pommel),
       },
@@ -43,7 +43,7 @@ export function declareEquineTrick(d: IEquineTackProps<"trick">): IEquineTackFor
         ([side, sign]): IBarRow => ({
           id: `strap-${side}`,
           ...leather,
-          radius: 0.008,
+          radius: own.strap,
           from: hang(sign, strapTop),
           to: hang(sign, strapEnd),
         }),
@@ -51,7 +51,7 @@ export function declareEquineTrick(d: IEquineTackProps<"trick">): IEquineTackFor
       {
         id: "hippodrome",
         ...leather,
-        radius: 0.008,
+        radius: own.strap,
         from: place(-half, hippodromeTop, 0),
         to: place(half, hippodromeTop, 0),
       },
@@ -63,8 +63,8 @@ export function declareEquineTrick(d: IEquineTackProps<"trick">): IEquineTackFor
         symmetry: "round",
         at: { part: "horn", align: { y: "max" } },
         grip: "power",
-        aperture: 0.03,
-        length: 0.08,
+        aperture: 2 * own.horn,
+        length: own.hold,
       },
       ...EQUINE_HARNESS_SIDES.flatMap(
         ([side, sign]) =>
@@ -79,14 +79,14 @@ export function declareEquineTrick(d: IEquineTackProps<"trick">): IEquineTackFor
                 pommel,
               ),
               grip: "power",
-              aperture: 0.03,
-              length: 0.1,
+              aperture: 2 * gripRadius,
+              length: own.handhold,
             },
             {
               id: `${side}Strap`,
               kind: "stirrup",
               at: { part: `strap-${side}`, align: { y: "max" }, ...UPRIGHT },
-              width: 0.1,
+              width: own.loop,
               length: strap,
             },
           ] as const,

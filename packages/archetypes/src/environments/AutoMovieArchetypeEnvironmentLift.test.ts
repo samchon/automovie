@@ -271,13 +271,13 @@ describe("a lift of the stock elevator", (): void => {
   test("takes the shaft's and the landings' own sizes, and the car's wall where none is stated", (): void => {
     const own = lift({ build: { wall: 0.2, pit: 1.4, overhead: 3.6, slab: 0.25 } });
     assert.deepEqual(
-      [own.wall, own.shaft.pit, own.shaft.overhead, own.landing.thickness],
+      [own.wall, own.shaft?.pit, own.shaft?.overhead, own.landing?.thickness],
       [0.2, 1.4, 3.6, 0.25],
     );
     compile(own);
     const stock = lift();
     assert.deepEqual(
-      [stock.wall, stock.shaft.pit, stock.shaft.overhead, stock.landing.thickness],
+      [stock.wall, stock.shaft?.pit, stock.shaft?.overhead, stock.landing?.thickness],
       [0.05, 0.05, 0.05, 0.05],
     );
   });

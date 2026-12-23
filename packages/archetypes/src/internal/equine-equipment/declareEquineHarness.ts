@@ -206,7 +206,7 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
           ...strap,
           shape: {
             type: "box",
-            width: 0.01,
+            width: d.fit.harness.blinker,
             height: blinker.height,
             depth: blinker.length,
           },

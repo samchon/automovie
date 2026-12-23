@@ -54,6 +54,23 @@ describe("a fore hobble", (): void => {
     assert.deepEqual(saved.model.parts, given.model.parts);
   });
 
+  test("closes the author's own cuffs round a heavier leg", (): void => {
+    const hobble = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeHobble.create({
+      location: { file: "src/executable/cases/hobble.test.ts", line: 54, column: 68 },
+      cannon: 0.045, strap: 0.5, build: { width: 0.08, thickness: 0.012, cord: 0.01, mass: 0.6 },
+    })));
+    const reader = requireArchetypeFixture(
+      compiler.model.prepare(hobble, { tables: ["extent", "span"], sites: [] }),
+    );
+    const { span } = requireArchetypeFixture(reader.read({ type: "span", state: {}, line: "strap" }));
+    assert.ok(Math.abs(span.length - (0.5 - 2 * 0.057)) <= 1e-9);
+    const { min, max } = requireArchetypeFixture(reader.read({
+      type: "extent", state: {}, parts: ["leftCuff"], along: { x: 0, y: 1, z: 0 },
+    }));
+    assert.ok(Math.abs(max - min - 0.08) <= 1e-9);
+    assert.ok(Math.abs(hobble.model.properties!.mass - 0.6) <= 1e-9);
+  });
+
   test("refuses a cannon that is not positive, naming it", (): void => {
     const refused = fit(0, 0.4);
     assert.ok(!refused.success, "a cannon of no radius is admitted");

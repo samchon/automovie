@@ -5,11 +5,16 @@ import type {
 import type { AutoMovieArchetypeHalter } from "../../models/animals/equine/AutoMovieArchetypeHalter";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { EQUINE_HALTER_MASS } from "./EQUINE_HALTER_MASS";
-import { EQUINE_HALTER_NOSEBAND } from "./EQUINE_HALTER_NOSEBAND";
-import { EQUINE_HALTER_STRAP } from "./EQUINE_HALTER_STRAP";
+import { EQUINE_HALTER_BUILD } from "./EQUINE_HALTER_BUILD";
+import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
 
-/** Two square strap loops round the head and a cheek strap down each side. */
+/**
+ * Two square strap loops round the head and a cheek strap down each side. The
+ * crown's top strap unbuckles on the left and turns back about its right end.
+ *
+ * @todo The straps are stiff. The compiler has no strap that bends where it lies
+ *   on another body; such a strap replaces the boxes and the crown's hinge.
+ */
 export function declareHalter(
   { length, radius }: AutoMovieArchetypeHalter.IHead,
   params: AutoMovieArchetypeHalter.IParams,
@@ -17,8 +22,11 @@ export function declareHalter(
   AutoMovieArchetypeHalter.Affordance,
   AutoMovieArchetypeHalter.Dimension
 > {
-  const { width, thickness } = EQUINE_HALTER_STRAP;
-  const nose = length * EQUINE_HALTER_NOSEBAND;
+  const { width, thickness, noseband, buckle, open, mass } = {
+    ...EQUINE_HALTER_BUILD,
+    ...params.build,
+  };
+  const nose = length * noseband;
   const across = (layers: number) => 2 * radius + layers * thickness;
   const out = (sign: number) => sign * radius;
   const color: string = "#5a3a22";
@@ -67,6 +75,14 @@ export function declareHalter(
         by: { x: sign > 0 ? "min" : "max", y: "min" },
       }),
     ),
+    {
+      // On the crown's top strap, at its left end.
+      id: "buckle",
+      color: EQUINE_TACK_METAL,
+      size: [buckle.length, buckle.width, buckle.thickness],
+      on: { part: "crown-dorsal", align: { x: "max", z: "min" } },
+      by: { x: "max", z: "max" },
+    },
   ];
   const { parts, connections } = declareBoxes(straps);
   return {
@@ -80,7 +96,7 @@ export function declareHalter(
       fixed: { length, radius },
       limits: {
         length: {
-          unit: "m", minimum: width / EQUINE_HALTER_NOSEBAND, maximum: null,
+          unit: "m", minimum: width / noseband, maximum: null,
           required: true, open: "minimum", source: "The cheek has positive length between both loops.",
         },
         radius: {
@@ -91,6 +107,20 @@ export function declareHalter(
     },
     parts,
     connections,
+    joints: [
+      {
+        id: "open",
+        kind: "hinge",
+        // Where the top strap meets the right one, so it turns away from the head.
+        at: {
+          part: null,
+          offset: { x: -(radius + thickness), z: -radius },
+          facing: { out: { x: 0, y: 1, z: 0 } },
+        },
+        carries: ["crown-dorsal", "buckle"],
+        travel: open,
+      },
+    ],
     sites: [
       {
         id: "grip",
@@ -106,6 +136,6 @@ export function declareHalter(
       },
       { id: "seat", kind: "socket", at: { part: null } },
     ],
-    physics: { mass: EQUINE_HALTER_MASS, material: "leather" },
+    physics: { mass, material: "leather" },
   };
 }

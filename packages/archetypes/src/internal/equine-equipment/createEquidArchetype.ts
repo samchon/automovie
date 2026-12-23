@@ -6,6 +6,7 @@ import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody"
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { declareEquineSites } from "./declareEquineSites";
 import { declareEquineTack } from "./declareEquineTack";
+import { fitEquineTack } from "./fitEquineTack";
 
 /** Body and tack share one rest frame and a single measured total mass. */
 export function createEquidArchetype(
@@ -15,7 +16,8 @@ export function createEquidArchetype(
   foal?: { age: number; maximum: number },
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquine.Affordance> {
   const { body, withersHeight, girth, mass, saddleBehind, tempo } = params;
-  const forms = [declareEquineSites(params), ...declareEquineTack(params)];
+  const worn = { ...params, fit: fitEquineTack(params.fittings) };
+  const forms = [declareEquineSites(worn), ...declareEquineTack(worn)];
   const animal = declareQuadrupedBody({
     body, withers: withersHeight, foot: "hoof",
     angles: EQUINE_JOINT_ANGLES,

@@ -1,5 +1,4 @@
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
-import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { declareEquineReins } from "./declareEquineReins";
@@ -12,10 +11,7 @@ import { declareEquineStirrup } from "./declareEquineStirrup";
 export function declareEquineSaddle(
   d: IEquineTackProps<"saddle" | "both" | "double" | "trick">,
 ): IEquineTackForm[] {
-  const { deck } = EQUINE_SADDLE_TREE_STOCK;
-  // The stirrup bars, ahead of the saddle's middle.
-  const bar: number = 0.05;
-  const cheek: number = 0.75 * deck;
+  const { deck, bar, barHeight, twist } = d.fit.tree;
   const tread: number = deck - d.stirrupDrop;
   return [
     declareEquineSaddleTree(d, bar),
@@ -23,7 +19,9 @@ export function declareEquineSaddle(
       declareEquineStirrup({
         side,
         saddleBehind: d.saddleBehind,
-        barHeight: cheek,
+        fit: d.fit.stirrup,
+        across: twist,
+        barHeight,
         treadHeight: tread,
         ahead: bar,
         width: d.stirrupWidth,

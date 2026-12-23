@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A pony is declared as its own family over the shared equid body, with its measured height, girth and mass stated by the caller.
+A pony is declared as its own family over the shared equid body, with its measured height, girth and mass stated by the caller. Its stride tempo is a recorded figure.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Nothing is scaled down from a horse. The declaration holds the caller's body proportions and only forwards them.
+Nothing is scaled down from a horse. The declaration holds the caller's body proportions and only forwards them; the shared equid path lays the tack from the author's fittings.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

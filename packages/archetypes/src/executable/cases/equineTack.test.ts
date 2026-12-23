@@ -11,9 +11,13 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-function horse(tack: AutoMovieArchetypeEquine.Tack, seed = 91) {
+function horse(
+  tack: AutoMovieArchetypeEquine.Tack,
+  seed = 91,
+  fittings?: AutoMovieArchetypeEquine.IBody["fittings"],
+) {
   const publication = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment[tack] }, seed),
+    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, ...EQUID_INPUTS.equipment[tack], fittings }, seed),
   ));
   const { model } = publication;
   const affordance = (id: string) => {
@@ -78,6 +82,29 @@ describe("a horse's tack", (): void => {
         }
       }
     }
+  });
+
+  test("takes the author's own tack sizes and keeps the stock ones beside them", () => {
+    const saddle = horse("saddle", 91, {
+      tree: { deck: 0.05, broad: 0.3, gripRise: 0.04 },
+      stirrup: { depth: 0.07, height: 0.13 },
+      reins: { rise: 0.2 },
+      lead: { diameter: 0.012 },
+    });
+    near(saddle.affordance("seat").width!, 0.3, "pan");
+    near(at(saddle, "pommel").y - at(saddle, "saddle").y, 0.09, "pommel");
+    near(saddle.affordance("leftStirrup").depth!, 0.07, "tread");
+    near(at(saddle, "leftRein").y - at(horse("saddle"), "leftRein").y, 0.05, "hands");
+    near(saddle.affordance("lead").aperture!, 0.012, "lead");
+    near(saddle.affordance("pommel").length!, 0.12, "stock roll");
+    const side = horse("sidesaddle", 91, { side: { fixed: 0.02, hold: 0.1 } });
+    near(side.affordance("fixedHead").aperture!, 0.04, "fixed head");
+    near(side.affordance("fixedHead").length!, 0.1, "its held length");
+    const vault = horse("surcingle", 91, { surcingle: { grip: 0.018 } });
+    near(vault.affordance("leftHandle").aperture!, 0.036, "handle");
+    const trick = horse("trick", 91, { trick: { horn: 0.02, loop: 0.12 } });
+    near(trick.affordance("horn").aperture!, 0.04, "horn");
+    near(trick.affordance("leftStrap").width!, 0.12, "foot loop");
   });
 
   test("admits a flush pair of loads and reports both overhangs", () => {

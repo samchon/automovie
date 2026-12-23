@@ -1,7 +1,15 @@
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+
 /** One stirrup and the saddle's bar it hangs from. */
 export interface IDeclareEquineStirrupProps {
   /** The side it hangs on. */
   side: "left" | "right";
+
+  /** The iron's and the leather's own sizes. */
+  fit: AutoMovieArchetypeEquine.IFittings["stirrup"];
+
+  /** How far apart the two sides' bars lie, metres. */
+  across: number;
 
   /** The saddle's middle behind the trunk's, metres. */
   saddleBehind: number;

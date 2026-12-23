@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The horse declares the equid body and tack under the family `horse`. It is the family that carries every kind of tack in the tests, from bare to trick saddle.
+The horse declares the equid body and tack under the family `horse`. It is the family that carries every kind of tack in the tests, from bare to trick saddle. Its stride tempo is a recorded figure.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Parameters pass through untouched, and the measured warmblood means are a separate constant a caller may use. A seed does not vary any body measure.
+Parameters pass through untouched, and the measured warmblood means are a separate constant a caller may use. A seed does not vary any body measure. The shared equid path lays the tack from the author's fittings by sums of stated sizes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 

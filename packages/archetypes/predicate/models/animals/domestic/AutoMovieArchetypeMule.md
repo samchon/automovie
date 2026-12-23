@@ -2,15 +2,15 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-A mule is declared through the equid entry with the family set to `mule`. The published cohorts are offered as data a caller may spread into the parameters and are never filled in for them.
+A mule is declared through the equid entry with the family set to `mule`. The published cohorts are offered as data a caller may spread into the parameters and are never filled in for them. The stride tempo is a recorded figure that no part follows.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-There is no computation between the parameters and the equid declaration. Sex changes nothing by itself, because ears and proportions are separate inputs.
+There is no computation between the parameters and the equid declaration. Sex changes nothing by itself, because ears and proportions are separate inputs. The shared equid path lays the tack from the author's fittings by sums of stated sizes.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
