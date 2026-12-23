@@ -30,4 +30,4 @@ Render depth or normals from fixed cameras. Restyle under depth control with sha
 
 ### Bodies
 
-Condition the pose on the skeleton's joint positions. Use a service that accepts the target skeleton or a model that predicts weights for it. Bind the result to those exact joints under [Rigging](../rigging.md).
+Condition the pose on the skeleton's joint positions when the model's pose condition was made for that anatomy. Otherwise generate the body in its rest pose under [image hints](image-hints.md#pose). Use a service that accepts the target skeleton or a model that predicts weights for it. Bind the result to those exact joints under [Rigging](../rigging.md).
