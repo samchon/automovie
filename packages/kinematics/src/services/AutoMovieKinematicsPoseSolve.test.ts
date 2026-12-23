@@ -21,7 +21,7 @@ describe("The pose of one moment", (): void => {
   const rest = (staging: IAutoMovieResolvedStaging): IAutoMovieResolvedPose => ({
     bodies: staging.bodies.map((body, index) => {
       const { start } = body;
-      const values = Float64Array.from(body.rig.coordinates, (one) => start?.values?.find((value) => value.of === one.of)?.value ?? one.rest);
+      const values = start?.values ?? Float64Array.from(body.rig.coordinates, (one) => one.rest);
       return { body: index, root: start?.place ?? { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, values, velocity: null, rates: null };
     }),
   });
