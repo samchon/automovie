@@ -1033,8 +1033,9 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
    *
    * 1. A mirroring placement (-1, 2, 1) copies the lineage and reverses the winding
    *    to (0, 2, 1); editing its lineage changes the source's none.
-   * 2. Two aliases 0.49 nm apart share a vertex; scaling x by 10 would split them
-   *    and is refused ("physicalVertices", "aliases disagree").
+   * 2. Two aliases 0.49 pm apart on a mesh of one metre share a vertex, since it
+   *    welds 1 pm; scaling x by 10 would split them
+   *    and is refused ("physicalVertices", "aliases stand at different points").
    * 3. The common field keeps the aliases (0, 1, 2, 0) and the partition
    *    (`createMeshPhysicalPartitionMatcher`); its lineage is a copy; a
    *    per-vertex influence zero at the alias would split it and is refused.
@@ -1086,18 +1087,18 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
     owned("placement", placed);
 
     // 2.
-    const grid: IAutoMovieMesh = createPhysicalMesh(
-      [0, 0, 0, 0.49e-9, 0, 0],
+    const near: IAutoMovieMesh = createPhysicalMesh(
+      [0, 0, 0, 0.49e-12, 0, 0, 0, 1, 0],
       [],
-      [0, 0],
+      [0, 0, 1],
     );
-    assert.deepEqual(vertices(grid), [0, 0], "grid aliases");
+    assert.deepEqual(vertices(near), [0, 0, 1], "near aliases");
     assert.ok(throwsError(
         (): unknown =>
-          AutoMovieGeometryMeshBuildingOperations.transformMesh(grid, {
+          AutoMovieGeometryMeshBuildingOperations.transformMesh(near, {
             scale: { x: 10, y: 1, z: 1 },
           }),
-        ["physicalVertices", "aliases disagree"],
+        ["physicalVertices", "aliases stand at different points"],
       ), "scale splits");
 
     // 3.
@@ -1107,7 +1108,7 @@ describe("AutoMovieGeometryMeshDeformationOperations.createMeshDeformer", (): vo
     owned("deformation", deformed);
     assert.ok(throwsError(
         (): unknown => deform(mesh, influence(4, 3)),
-        ["physicalVertices", "aliases disagree"],
+        ["physicalVertices", "aliases stand at different points"],
       ), "influence splits");
 
     // 4.
@@ -1161,7 +1162,7 @@ describe("AutoMovieGeometryMeshBuildingOperations.mergeMeshes", (): void => {
    *    vertices and resolves them as one cohort, 0, 1, 2, 3, 4, 5, 3, 4, 5;
    *    moving a legacy position recomputes it (6 at the moved vertex).
    * 4. A merged with itself moved 2 m is refused ("physicalVertices", "aliases
-   *    disagree"); a member with a negative reference is refused.
+   *    stand at different points"); a member with a negative reference is refused.
    * 5. Editing the merged lineage changes no member's; legacy-only and empty merges
    *    carry no lineage.
    */
@@ -1235,7 +1236,7 @@ describe("AutoMovieGeometryMeshBuildingOperations.mergeMeshes", (): void => {
     });
     assert.ok(throwsError(
         (): unknown => AutoMovieGeometryMeshBuildingOperations.mergeMeshes([a, moved]),
-        ["physicalVertices", "aliases disagree"],
+        ["physicalVertices", "aliases stand at different points"],
       ), "moved alias");
     const malformed: IAutoMovieMesh = createPhysicalMesh(
       a.positions,

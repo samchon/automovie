@@ -52,7 +52,7 @@ test("rejects separated source aliases and malformed candidate indices", (): voi
   assert.equal(matches(separated), false);
   assert.throws(
     () => createMeshPhysicalPartitionMatcher(separated),
-    /aliases disagree on the coordinate grid/,
+    /aliases stand at different points/,
   );
   assert.equal(matches({ ...source, indices: [0, 1, 99] }), false);
 });

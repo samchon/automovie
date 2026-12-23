@@ -4,7 +4,8 @@ import { roundingBound } from "./roundingBound";
 
 describe("roundingBound", () => {
   test("covers what a sum of rounded terms loses, at any size", () => {
-    for (const size of [1e-9, 1, 1e9]) {
+    // Powers of two scale the rounding with the terms and make none exact.
+    for (const size of [2 ** -30, 1, 2 ** 30]) {
       let sum: number = 0;
       for (let i: number = 0; i < 1000; ++i) sum += 0.1 * size;
       const error: number = Math.abs(sum - 100 * size);

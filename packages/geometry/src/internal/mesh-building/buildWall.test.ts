@@ -194,12 +194,16 @@ describe("buildWall", (): void => {
         depth: 1,
         openings: [
           opening("left", 0, 0, 0.9, 1),
-          opening("right", x, 0, 0.5, 1),
+          opening("right", x, 0, 1.4 - x, 1),
         ],
       });
+    // The right opening keeps its far edge, so the gap stands as a column of
+    // 2e-11 m by one metre by one metre.
     const gap: IAutoMovieMesh = requireWall(wall(0.9 + 2e-11));
     assertClosed(gap);
-    assert.ok(signedVolume(gap) > signedVolume(requireWall(wall(0.9))));
+    const column: number =
+      signedVolume(gap) - signedVolume(requireWall(wall(0.9)));
+    assert.ok(Math.abs(column - 2e-11) <= 1e-13, `${column}`);
     assertRefused(
       wall(0.9 - 2e-11),
       /^wall openings "left" and "right" overlap$/,
