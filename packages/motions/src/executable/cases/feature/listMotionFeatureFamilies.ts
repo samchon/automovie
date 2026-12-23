@@ -59,9 +59,8 @@ export namespace listMotionFeatureFamilies {
     household?: Parameters<typeof import("./householdFeatures").householdFeatures>[0];
     locomotion?: Parameters<typeof import("./locomotionFeatures").locomotionFeatures>[0];
     machine?: Parameters<typeof import("./conditioningMachineFeatures").conditioningMachineFeatures>[0];
-    catch?: Parameters<typeof import("./catchFeatures").catchFeatures>[0];
-    throw?: Parameters<typeof import("./throwFeatures").throwFeatures>[0];
-    court?: Parameters<typeof import("./courtFeatures").courtFeatures>[0];
+    /** The throw of the variation capture, in place of the plain overarm style. */
+    throw?: { overarm?: import("../throwDelivery").throwDelivery.ISwing };
     exercise?: Parameters<typeof import("./exerciseFeatures").exerciseFeatures>[0];
     reaction?: Parameters<typeof import("./reactionFeatures").reactionFeatures>[0];
     affordance?: Parameters<typeof import("./affordanceFeatures").affordanceFeatures>[0];
@@ -143,13 +142,13 @@ const FAMILIES: readonly Family[] = [
   ["crossbow", async (stage) => (await import("./crossbowFeatures")).crossbowFeatures(stage.crossbow)],
   ["firearm", async (stage) => (await import("./firearmFeatures")).firearmFeatures(stage.firearm)],
   ["rifle", async (stage) => (await import("./rifleFeatures")).rifleFeatures(stage.rifle)],
-  ["court", async (stage) => (await import("./courtFeatures")).courtFeatures(stage.court)],
-  ["catch", async (stage) => (await import("./catchFeatures")).catchFeatures(stage.catch)],
+  ["court", async () => (await import("./courtFeatures")).courtFeatures()],
+  ["catch", async () => (await import("./catchFeatures")).catchFeatures()],
   ["release", async (stage) => (await import("./releaseFeatures")).releaseFeatures(stage.release)],
   ["sport", async (stage) => (await import("./sportFeatures")).sportFeatures(stage.sport)],
   ["martialArt", async () => (await import("./martialArtFeatures")).martialArtFeatures()],
   ["stageFight", async (stage) => (await import("./stageFightFeatures")).stageFightFeatures(stage.stageFight)],
-  ["throw", async (stage) => (await import("./throwFeatures")).throwFeatures(stage.throw)],
+  ["throw", async () => (await import("./throwFeatures")).throwFeatures()],
   ["carrier", async (stage) => (await import("./carrierFeatures")).carrierFeatures(stage.carrier)],
   ["carrying", async (stage) => (await import("./carryingFeatures")).carryingFeatures(stage.carrying)],
   ["exchange", async (stage) => (await import("./exchangeFeatures")).exchangeFeatures(stage.exchange)],

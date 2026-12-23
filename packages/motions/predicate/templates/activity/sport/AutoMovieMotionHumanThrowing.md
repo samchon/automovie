@@ -60,7 +60,7 @@ The style places the hand by directions from the shoulders, shares of the perfor
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`throw-overarm` with either hand, `throw-underarm` and `throw-toss` throw to a receiver who takes the ball. They ask for the way of the hand that the style names, a palm behind the ball, a ball that meets the mark within a centimetre, both of the receiver's palms on it and planted soles.
+`throw-overarm` with either hand, `throw-underarm` and `throw-toss-left` throw to a receiver who takes the ball. They ask for the way of the hand that the style names, a palm behind the ball, a ball that meets the mark within a centimetre, both of the receiver's palms on it and planted soles.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 

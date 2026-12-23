@@ -18,20 +18,9 @@ import { AutoMovieMotionHumanThrowing } from "../../../templates/activity/sport/
 import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
 import { THROW_CASE_SPHERE } from "../internal/THROW_CASE_SPHERE";
 import { fixedSites } from "../internal/fixedSites";
-import type { catchFeatures } from "./catchFeatures";
-import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
-
-export namespace throwFeatures {
-  export interface IStage {
-    paired?: catchFeatures.IStage;
-
-    /** The throw of the variation capture, in place of the plain overarm style. */
-    overarm?: Omit<AutoMovieMotionHumanThrowing.IStyledThrow, "side" | "ball" | "target">;
-  }
-}
 
 /**
  * A ball held in one hand is thrown by each style from its name alone, to a receiver who
@@ -43,7 +32,7 @@ export namespace throwFeatures {
  * chest pass, and a catch of a pass never placed is refused. The marks lie at the
  * performer's own chest height.
  */
-export function throwFeatures(stage: throwFeatures.IStage = {}): readonly IMotionFeatureCase[] {
+export function throwFeatures(): readonly IMotionFeatureCase[] {
   return [
     styled("overarm", 6, "right"),
     styled("overarm", 6, "left"),
@@ -58,7 +47,7 @@ export function throwFeatures(stage: throwFeatures.IStage = {}): readonly IMotio
     passed(),
     caughtInOne(),
     fielded(),
-    paired(stage.paired),
+    paired(),
     {
       name: "throw-catch-unplaced",
       location: here(),
@@ -436,7 +425,7 @@ function fielded(): IMotionFeatureCase {
 }
 
 /** A chest pass from a partner taken in both palms by `catchObject`. */
-function paired(stage?: catchFeatures.IStage): IMotionFeatureCase {
+function paired(): IMotionFeatureCase {
   const distance = 2.5;
   /** Seconds the pass flies, which is also when the receiver meets it. */
   const flight = 0.42;
@@ -450,7 +439,6 @@ function paired(stage?: catchFeatures.IStage): IMotionFeatureCase {
     ],
     solids: SOLIDS,
     fitted(body) {
-      if (!stage) throw new MissingMotionFeatureInput("Missing chest pass timing, pose, palm marks and catch give duration.");
       const place = before(body, distance, 1 / 2);
       return {
         props: [THROW_CASE_BALL, fixedSites.mark("mark", place)],
@@ -458,13 +446,13 @@ function paired(stage?: catchFeatures.IStage): IMotionFeatureCase {
           AutoMovieMotionHumanChain.subject("a").play({
             id: "chestPass",
             location: here(),
-            ...AutoMovieMotionHumanCourt.chestPass({ ...stage.pass, prop: THROW_CASE_BALL.id, at: place, flightDuration: flight }),
+            ...AutoMovieMotionHumanCourt.chestPass({ prop: THROW_CASE_BALL.id, at: place, flightDuration: flight }),
           }),
           AutoMovieMotionHumanChain.subject("b").play({
             id: "catchObject",
             location: here(),
             ...AutoMovieMotionHumanThrowing.catchObject({
-              partner: { performer: "a", action: "chestPass" }, ball: THROW_CASE_BALL.id, intercept: flight, give: stage.give,
+              partner: { performer: "a", action: "chestPass" }, ball: THROW_CASE_BALL.id, intercept: flight, give: GIVE,
             }),
           }),
         ],

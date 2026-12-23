@@ -13,7 +13,6 @@ import { bringFeatures } from "./bringFeatures";
 import { carrierFeatures } from "./carrierFeatures";
 import { carrierTakeFeatures } from "./carrierTakeFeatures";
 import { carryingFeatures } from "./carryingFeatures";
-import { catchFeatures } from "./catchFeatures";
 import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
 import { climbFeatures } from "./climbFeatures";
 import { crossbowFeatures } from "./crossbowFeatures";
@@ -67,30 +66,12 @@ import { stageFightFeatures } from "./stageFightFeatures";
 import { stretchFeatures } from "./stretchFeatures";
 import { strikeFeatures } from "./strikeFeatures";
 import { surfaceFeatures } from "./surfaceFeatures";
-import { throwFeatures } from "./throwFeatures";
 import { toolFeatures } from "./toolFeatures";
 import { touchFeatures } from "./touchFeatures";
 import { utensilFeatures } from "./utensilFeatures";
 import { violinFeatures } from "./violinFeatures";
 import { weaponFeatures } from "./weaponFeatures";
 import { writingFeatures } from "./writingFeatures";
-
-test("absent chest-pass staging fails before any attempt to play the catch", () => {
-  const unstaged = [...catchFeatures({}), ...throwFeatures({})];
-  const compiler = new AutoMovieCompiler();
-  try {
-    for (const name of ["catch-one-hand", "catch-two-palms", "throw-catch-paired"]) {
-      const feature = unstaged.find((row) => row.name === name);
-      assert.ok(feature, name);
-      const capture = checkMotionFeatureCase(compiler, feature);
-      assert.equal(capture.verdicts?.[0]?.name, "missing authored input");
-      assert.equal(capture.verdicts?.[0]?.passed, false);
-      assert.match(capture.verdicts![0]!.detail, /palm marks/);
-    }
-  } finally {
-    compiler.close();
-  }
-});
 
 test("household discovery keeps every action when equipment and lifts are missing", () => {
   const rows = householdFeatures();

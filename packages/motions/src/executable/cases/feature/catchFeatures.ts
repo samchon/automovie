@@ -8,15 +8,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanCourt } from "../../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
 import { THROW_CASE_SPHERE } from "../internal/THROW_CASE_SPHERE";
-import { MissingMotionFeatureInput } from "./MissingMotionFeatureInput";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
-
-export namespace catchFeatures {
-  export interface IStage {
-    pass: Omit<AutoMovieMotionHumanCourt.IChestPass, "prop" | "at" | "flightDuration" | "moving">;
-    give: number;
-  }
-}
 
 /**
  * A partner passes a ball from the chest and the receiver catches it out of its
@@ -24,10 +16,10 @@ export namespace catchFeatures {
  * the contact before the ball is secured, the passer has let go and the
  * receiver's hands keep the ball.
  */
-export function catchFeatures(staging?: { one?: catchFeatures.IStage; paired?: catchFeatures.IStage }): readonly IMotionFeatureCase[] {
+export function catchFeatures(): readonly IMotionFeatureCase[] {
   return [
-    caught("catch-one-hand", { hand: "right" }, ["right"], staging?.one),
-    caught("catch-two-palms", { hands: ["left", "right"] }, ["left", "right"], staging?.paired),
+    caught("catch-one-hand", { hand: "right" }, ["right"]),
+    caught("catch-two-palms", { hands: ["left", "right"] }, ["left", "right"]),
   ];
 }
 
@@ -38,7 +30,6 @@ function caught(
     | { hand: AutoMovieHumanSide }
     | { hands: readonly ["left", "right"] },
   hands: readonly AutoMovieHumanSide[],
-  stage: catchFeatures.IStage | undefined,
 ): IMotionFeatureCase {
   const received = (event: string): IMotionFeatureCase.IEvent => ({
     type: "event",
@@ -55,26 +46,21 @@ function caught(
     ],
     props: [THROW_CASE_BALL],
     solids: { ball: [THROW_CASE_SPHERE] },
-    get composition() {
-      if (!stage) throw new MissingMotionFeatureInput("Missing chest pass timing, pose, palm marks and catch give duration.");
-      return [
-        AutoMovieMotionHumanChain.subject("a").play({
-          id: "chestPass",
-          location: here(),
-          ...AutoMovieMotionHumanCourt.chestPass({
-            ...stage.pass, prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT,
-          }),
+    composition: [
+      AutoMovieMotionHumanChain.subject("a").play({
+        id: "chestPass",
+        location: here(),
+        ...AutoMovieMotionHumanCourt.chestPass({ prop: THROW_CASE_BALL.id, at: TARGET, flightDuration: FLIGHT }),
+      }),
+      AutoMovieMotionHumanChain.subject("b").play({
+        id: "stageCatch",
+        location: here(),
+        ...AutoMovieMotionHumanCourt.stageCatch({
+          partner: { performer: "a", action: "chestPass" },
+          ball: THROW_CASE_BALL.id, intercept: FLIGHT, give: GIVE, ...selection,
         }),
-        AutoMovieMotionHumanChain.subject("b").play({
-          id: "stageCatch",
-          location: here(),
-          ...AutoMovieMotionHumanCourt.stageCatch({
-            partner: { performer: "a", action: "chestPass" },
-            ball: THROW_CASE_BALL.id, intercept: FLIGHT, give: stage.give, ...selection,
-          }),
-        }),
-      ];
-    },
+      }),
+    ],
     promises: [
       {
         type: "order",
@@ -118,3 +104,6 @@ const TARGET: IAutoMovieVector3 = { x: 0, y: 1.2, z: 2.2 };
 
 /** The pass's flight, seconds, which is also when the receiver meets it. */
 const FLIGHT = 0.42;
+
+/** Seconds the receiver spends on taking the ball's speed. */
+const GIVE = 0.55;
