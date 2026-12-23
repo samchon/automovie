@@ -2435,8 +2435,7 @@ describe("selectInstancePrototype", (): void => {
    * read off an implementation: a lone choice is always drawn, a zero weight is
    * never drawn by weight, shares follow the weights, and scaling every weight by
    * the same power of two changes no slot's choice. A table with no weight at all
-   * has nothing to spend, so its slots take the last choice, which is the choice
-   * that remains once every earlier one has been passed.
+   * asks for none of its choices, so a slot cannot draw from it.
    *
    * Scenarios:
    *
@@ -2444,8 +2443,8 @@ describe("selectInstancePrototype", (): void => {
    * 2. Weights 1:2:1 are drawn in about those shares. A zero-weight choice between
    *    two others is never drawn while its twin of weight one takes about a
    *    third; a zero-weight first choice is never drawn; a table whose weights
-   *    are all zero draws its last choice on every slot; and quadrupling every
-   *    weight changes no slot's choice.
+   *    are all zero refuses the draw; and quadrupling every weight changes no
+   *    slot's choice.
    * 3. The same seed draws the same choice on every slot again, and another seed
    *    draws a different choice on most slots.
    * 4. An explicit member takes the entry it names, even one of weight zero. A
@@ -2469,9 +2468,6 @@ describe("selectInstancePrototype", (): void => {
       grove([choice("a", 1), choice("z", 1), choice("c", 1)]),
     );
     const leadingZero: IChoice[] = draws(grove([choice("z", 0), choice("b", 1)]));
-    const allZero: IChoice[] = draws(
-      grove([choice("x", 0), choice("y", 0), choice("z", 0)]),
-    );
     const quadrupled: IChoice[] = draws(
       grove([choice("a", 4), choice("b", 8), choice("c", 4)]),
     );
@@ -2509,7 +2505,15 @@ describe("selectInstancePrototype", (): void => {
           "leadingZeroNeverDrawn",
           (): boolean => nclose(share(leadingZero, "z"), 0, 0),
         ],
-        ["allZeroTakesLast", (): boolean => nclose(share(allZero, "z"), 1, 0)],
+        [
+          "allZeroRefuses",
+          (): boolean =>
+            throwsError(
+              (): IChoice[] =>
+                draws(grove([choice("x", 0), choice("y", 0), choice("z", 0)])),
+              'Instance set "grove" slot 0 draws among 3 prototypes whose weights are all zero.',
+            ),
+        ],
         [
           "scaleInvariant",
           (): boolean =>
@@ -2525,7 +2529,7 @@ describe("selectInstancePrototype", (): void => {
         zeroNeverDrawn: true,
         zeroTwinDrawn: true,
         leadingZeroNeverDrawn: true,
-        allZeroTakesLast: true,
+        allZeroRefuses: true,
         scaleInvariant: true,
       }, "a slot draws by the declared weights and never by a zero weight");
 

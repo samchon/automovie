@@ -25,6 +25,17 @@ describe("prepareSelectInstancePrototype", () => {
     }
   });
 
+  test("refuses to draw from weights that give no share, but keeps named choices", () => {
+    const bare = { ...ELM, weight: 0 };
+    const zero = prepareSelectInstancePrototype({ id: "grove", seed: 7, prototypes: [{ ...OAK, weight: 0 }, bare] });
+    assert.throws(() => zero(2, undefined), /"grove" slot 2 draws among 2 prototypes whose weights are all zero/);
+    assert.equal(zero(2, "elm"), bare);
+    for (const weight of [-1, Infinity]) {
+      const broken = prepareSelectInstancePrototype({ id: "grove", seed: 7, prototypes: [OAK, { ...ELM, weight }] });
+      assert.throws(() => broken(0, undefined), /prototype "elm" has weight/);
+    }
+  });
+
   test("refuses every slot of a set with an empty prototype list", () => {
     const none = prepareSelectInstancePrototype({ id: "grove", seed: 7, prototypes: [] });
     assert.throws(() => none(0, undefined), /Instance set "grove" has no prototype choices/);
