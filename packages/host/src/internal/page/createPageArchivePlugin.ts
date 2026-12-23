@@ -21,6 +21,8 @@ import { isProductionCheckPathWithin } from "../production/imports/isProductionC
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
+import type { IPageArchiveHolds } from "./IPageArchiveHolds";
+import type { IPageArchiveLimit } from "./IPageArchiveLimit";
 import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
@@ -29,15 +31,18 @@ import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
 import type { IPageArchiveRunner } from "./IPageArchiveRunner";
 import { createCompilerStorage } from "./createCompilerStorage";
+import { createPageArchiveHolds } from "./createPageArchiveHolds";
 import { runResolvedSkin } from "./runResolvedSkin";
 import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
 import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
 import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
 import { loadProductionEsbuild } from "./loadProductionEsbuild";
 import { publishPageArchive } from "./publishPageArchive";
+import { readPageArchiveLimit } from "./readPageArchiveLimit";
 import { resolvePageArchive } from "./resolvePageArchive";
 import { resolvePageArchiveProducer } from "./resolvePageArchiveProducer";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
+import { trimPageArchives } from "./trimPageArchives";
 
 /**
  * Install the same loopback archive store for both Vite page hosts.
@@ -49,6 +54,9 @@ import { runPageArchivePreparation } from "./runPageArchivePreparation";
  *
  * The resolved SDK route accepts only verified preparations. Neither path
  * retries a refusal through the other.
+ *
+ * An archive that this server serves or stores stays in use until it closes.
+ * After each stored archive the store is trimmed to `automovie.archives`.
  *
  * @todo `/__automovie/skin/prepare` prepares a human skin only, because
  *   `AutoMovieCompiler.prepareSkin` takes and verifies no other product. Once
@@ -107,6 +115,21 @@ export function createPageArchivePlugin(
   const preparing: Map<string, IInFlightPrepare> = new Map();
 
   const active: Map<IncomingMessage, Promise<void>> = new Map();
+  const limit: IPageArchiveLimit = readPageArchiveLimit(resolvedRoot);
+  const holds: IPageArchiveHolds = createPageArchiveHolds(resolvedRoot);
+  let trimming: Promise<void> = Promise.resolve();
+
+  /** Trim behind the present trim. A failed one only leaves too much. */
+  function trim(): Promise<void> {
+    trimming = trimming
+      .then(async (): Promise<void> => {
+        await trimPageArchives(resolvedRoot, limit);
+      })
+      .catch((error: unknown): void => {
+        console.error("The archive cache was not trimmed:", messageOf(error));
+      });
+    return trimming;
+  }
 
   function configure(server: IPageArchiveServer): void {
     server.middlewares.use(
@@ -179,6 +202,8 @@ export function createPageArchivePlugin(
     compiler?.close();
     for (const req of active.keys()) if (!req.complete) req.destroy();
     await Promise.all(active.values());
+    await trimming;
+    await holds.release();
     if (options?.bundleCache === undefined) bundleCache?.clear();
   }
 
@@ -207,6 +232,7 @@ export function createPageArchivePlugin(
       match[2]!,
       await sdkIdentity(),
     );
+    if (req.method === "GET" || req.method === "PUT") await holds.hold(file);
     if (req.method === "GET") {
       const held: Uint8Array | undefined = archives?.read(file);
       if (held !== undefined) {
@@ -271,6 +297,7 @@ export function createPageArchivePlugin(
       });
       await publishPageArchive(producer, upload, file, key, length, signal);
       archives?.delete(file);
+      void trim();
     } finally {
       await rm(upload, { force: true });
     }
@@ -387,6 +414,7 @@ export function createPageArchivePlugin(
       await sdkIdentity(),
     );
     const key: string = `${version}/${hash}`;
+    await holds.hold(file);
     // The archive may already be stored, by a previous page or process.
     if (!replace) {
       const existing = await stat(file).catch((): null => null);
@@ -524,6 +552,7 @@ export function createPageArchivePlugin(
         };
       await publishPageArchive(producer, staged, file, key, outcome.bytes, signal);
       archives?.delete(file);
+      void trim();
       return outcome;
     } catch (error) {
       return { success: false, type: "run", message: messageOf(error) };

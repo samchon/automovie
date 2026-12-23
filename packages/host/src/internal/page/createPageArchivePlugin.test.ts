@@ -210,6 +210,43 @@ describe("createPageArchivePlugin", () => {
     });
   });
 
+  test("trims the store after a preparation and keeps what this server uses", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      fs.mkdirSync(path.join(root, "src"));
+      fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+      fs.writeFileSync(
+        path.join(root, "package.json"),
+        JSON.stringify({ automovie: { archives: { maximumBytes: 1 } } }),
+      );
+      const former: string = path.join(path.dirname(storeFile(root)), "e".repeat(64));
+      fs.mkdirSync(path.dirname(former), { recursive: true });
+      fs.writeFileSync(former, ARCHIVE);
+      const server: IServer = await startServer(root, {
+        prepare: async (request: IPageArchiveRequest) => {
+          fs.writeFileSync(request.output, ARCHIVE);
+          return { success: true as const, identity: IDENTITY, bytes: ARCHIVE.byteLength };
+        },
+      });
+      try {
+        const reply: IReply = await server.request("POST", PREPARE, {
+          headers: writeHeaders(server.port),
+          body: prepareBody({}),
+        });
+        assert.equal(reply.status, 200, reply.body.toString("utf8"));
+        // Closing waits for the trim that began with the publication.
+        await server.stop();
+        assert.equal(fs.existsSync(former), false);
+        assert.equal(fs.existsSync(storeFile(root)), true);
+        assert.deepEqual(
+          fs.readdirSync(path.join(root, ".cache", "automovie", "archive-use")),
+          [],
+        );
+      } finally {
+        await server.close();
+      }
+    });
+  });
+
   function storeFile(root: string, hash: string = HASH, version: string = VERSION): string {
     return resolvePageArchive(root, HUMAN_SKIN_PRODUCER, version, hash, SDK).file;
   }

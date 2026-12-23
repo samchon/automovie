@@ -1,4 +1,5 @@
 import { BUILD_COMMAND } from "../build/BUILD_COMMAND";
+import { CACHE_COMMAND } from "../cache/CACHE_COMMAND";
 import { CANDIDATE_COMMAND } from "../candidate/CANDIDATE_COMMAND";
 import { CAPTURE_COMMAND } from "../capture/CAPTURE_COMMAND";
 import { DOCTOR_COMMAND } from "../doctor/DOCTOR_COMMAND";
@@ -26,4 +27,5 @@ export const HOST_COMMANDS: readonly IHostCommand[] = [
   CANDIDATE_COMMAND,
   EXPORT_COMMAND,
   BUILD_COMMAND,
+  CACHE_COMMAND,
 ];

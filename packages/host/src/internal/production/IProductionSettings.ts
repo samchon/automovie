@@ -8,4 +8,7 @@ export interface IProductionSettings {
 
   /** The deliveries `readDeliveryProfile` describes, by name. */
   deliveries?: unknown;
+
+  /** The limit of the archive cache `readPageArchiveLimit` describes. */
+  archives?: unknown;
 }
