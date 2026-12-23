@@ -21,7 +21,7 @@ import type { IRecoveryCameraViewSet } from "./IRecoveryCameraViewSet";
 export function prepareRecoveryCameraViewSet(
   input: Pick<
     IAutoMovieRecoveryCameraPairInput,
-    "objectId" | "rigidity" | "cohort" | "views"
+    "objectId" | "rigidity" | "views"
   >,
   maximumPixels: number,
   maximumSeedPixels: number,

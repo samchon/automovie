@@ -21,12 +21,6 @@ export interface IAutoMovieRecoveryImageInput {
   rigidity: "asserted-fixed";
 
   /**
-   * Evidence category for analytic input, photographs or inconsistent-input
-   * controls.
-   */
-  cohort: "analytic" | "photograph" | "inconsistent-stress";
-
-  /**
    * Nonempty identity of the shared right-handed millimetre coordinate frame.
    *
    * @minLength 1

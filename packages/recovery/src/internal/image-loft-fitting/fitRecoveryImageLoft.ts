@@ -279,7 +279,6 @@ export function fitRecoveryImageLoft(
               cameras: "supplied",
             },
           },
-          cohort: observation.cohort,
           sources: observation.views.map(
             (
               view: IAutoMovieRecoveryImageObservation["views"][number],

@@ -246,7 +246,6 @@ function singletons(): IAutoMovieRecoveryCameraPairInput {
     schema: "automovie-recovery-camera-pair-v1",
     objectId: "analytic-singletons",
     rigidity: "asserted-fixed-scene",
-    cohort: "analytic",
     views: ["first", "second"].map(
       (id: string): IAutoMovieRecoveryCameraPairInput["views"][number] => ({
         id,

@@ -24,7 +24,6 @@ describe("createRecoveryCameraEstimate", (): void => {
     schema: "automovie-recovery-camera-pair-v1",
     objectId: fixture.input.objectId,
     rigidity: fixture.input.rigidity,
-    cohort: fixture.input.cohort,
     views: fixture.input.views.slice(0, 2),
     policy: fixture.input.seedPolicy,
     budget: fixture.input.seedBudget,

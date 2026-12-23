@@ -9,7 +9,6 @@ export function createRecoveryMapInput(
     schema: "automovie-recovery-camera-map-input-v1",
     objectId: "independent-analytic-triad",
     rigidity: "asserted-fixed-scene",
-    cohort: "analytic",
     views: [0, 1, 2].map(
       (at: number): IAutoMovieRecoveryCameraMapInput["views"][number] => ({
         id: `view-${at}`,

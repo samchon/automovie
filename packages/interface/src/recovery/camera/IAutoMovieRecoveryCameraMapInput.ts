@@ -20,9 +20,6 @@ export interface IAutoMovieRecoveryCameraMapInput {
   /** Caller assertion that the views observe a single fixed scene. */
   rigidity: IAutoMovieRecoveryCameraPairInput["rigidity"];
 
-  /** Acquisition cohort retained in the output evidence. */
-  cohort: IAutoMovieRecoveryCameraPairInput["cohort"];
-
   /**
    * Views with unique IDs and exact RGB8 populations.
    *

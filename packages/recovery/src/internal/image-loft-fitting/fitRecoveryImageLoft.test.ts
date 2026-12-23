@@ -144,7 +144,6 @@ describe("fitRecoveryImageLoft", (): void => {
     return {
       objectId: "four-constant-support-rows",
       frame: "registered-millimetres",
-      cohort: "analytic",
       method: "fixed-background-channel-distance-v1",
       views: [0, Math.PI / 4, Math.PI / 2].map(
         (azimuthRadians: number, index: number): IAutoMovieRecoveryImageObservation["views"][number] => ({

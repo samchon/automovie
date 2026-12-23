@@ -15,9 +15,6 @@ export interface IAutoMovieRecoveryImageObservation {
    */
   frame: string;
 
-  /** Evidence category retained from acquisition. */
-  cohort: "analytic" | "photograph" | "inconsistent-stress";
-
   /** Foreground rule applied to obtain these outlines and rows. */
   method: "fixed-background-channel-distance-v1";
 

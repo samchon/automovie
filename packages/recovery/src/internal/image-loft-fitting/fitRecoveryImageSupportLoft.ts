@@ -243,7 +243,6 @@ export function fitRecoveryImageSupportLoft(
               enclosure: "not-certified",
             },
           },
-          cohort: observation.cohort,
           sources: observation.views.map(
             (
               view: (typeof observation.views)[number],

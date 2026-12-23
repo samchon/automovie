@@ -27,9 +27,6 @@ export namespace IAutoMovieRecoveryCameraPairEstimate {
     /** Fixed scene identity supplied by the caller. */
     objectId: string;
 
-    /** Source category for the evidence, copied from the acquisition input. */
-    cohort: IAutoMovieRecoveryCameraPairInput["cohort"];
-
     /** Qualification policy used for this observation. */
     policy: IAutoMovieRecoveryCameraPairInput["policy"];
 

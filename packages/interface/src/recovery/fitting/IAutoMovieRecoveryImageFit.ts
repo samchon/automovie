@@ -17,9 +17,6 @@ export interface IAutoMovieRecoveryImageFit {
    */
   recipe: IAutoMovieRecoveryImageLoft;
 
-  /** Acquisition class carried from the observation and retained with this fit. */
-  cohort: "analytic" | "photograph" | "inconsistent-stress";
-
   /**
    * Fixed capture IDs and recorded hashes in the original observation view
    * order.

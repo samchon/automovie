@@ -60,7 +60,6 @@ export function initializeRecoverySceneSeed(
     schema: "automovie-recovery-camera-pair-v1",
     objectId: input.objectId,
     rigidity: input.rigidity,
-    cohort: input.cohort,
     views: [input.views[reference]!, input.views[partner]!],
     policy: input.seedPolicy,
     budget: input.seedBudget,

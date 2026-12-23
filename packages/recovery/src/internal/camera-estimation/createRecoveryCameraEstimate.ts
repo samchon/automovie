@@ -56,11 +56,10 @@ export function createRecoveryCameraEstimate(
 ): IAutoMovieResult<IAutoMovieRecoveryCameraPairEstimate, IAutoMovieRecoveryError, IAutoMovieRecoveryCameraPairEstimate | null> {
   const identity: Pick<
     IAutoMovieRecoveryCameraPairEstimate.IObservations,
-    "schema" | "objectId" | "cohort"
+    "schema" | "objectId"
   > = {
     schema: "automovie-recovery-camera-pair-estimate-v1",
     objectId: input.objectId,
-    cohort: input.cohort,
   };
   const observations: Omit<
     IAutoMovieRecoveryCameraPairEstimate.IObservations,

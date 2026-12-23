@@ -27,7 +27,6 @@ export function recoveryImageFixture(
     objectId: "analytic-section-family",
     frame: "analytic-millimetres",
     rigidity: "asserted-fixed",
-    cohort: "analytic",
     background: { rgb: [240, 240, 240], threshold: 20 },
     budget: { maxPixels: 2_000_000, maxViews: 8, maxRows: 4000 },
     views: (input.angles ?? [0, 45, 90]).map(

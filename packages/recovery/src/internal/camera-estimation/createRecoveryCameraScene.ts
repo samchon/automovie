@@ -126,7 +126,6 @@ export function createRecoveryCameraScene(
     const result: IAutoMovieRecoveryCameraSceneEstimate = {
       schema: "automovie-recovery-camera-scene-estimate-v1",
       objectId: input.objectId,
-      cohort: input.cohort,
       status: "refused",
       stopReason: "seed-refused",
       refusalReasons: [],

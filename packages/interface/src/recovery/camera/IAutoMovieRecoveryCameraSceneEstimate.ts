@@ -25,9 +25,6 @@ export interface IAutoMovieRecoveryCameraSceneEstimate {
   /** Input identity of the asserted rigid scene. */
   objectId: string;
 
-  /** Input acquisition cohort carried into the scene evidence. */
-  cohort: IAutoMovieRecoveryCameraSceneInput["cohort"];
-
   /**
    * Qualification of the accepted component. `seed-only` has exactly the seed
    * views. `accepted-sparse-component` has additional registered views.
