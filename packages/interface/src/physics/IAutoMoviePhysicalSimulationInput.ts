@@ -129,6 +129,8 @@ export namespace IAutoMoviePhysicalSimulationInput {
      * native/display trajectory with continuous relative pose and velocity;
      * defaults to 0.2.
      *
+     * @todo Waits for the engine to refuse a run without this value by its
+     *   name; then this field is required and its default goes.
      * @exclusiveMinimum 0
      */
     handoffDuration?: number;
@@ -146,6 +148,8 @@ export namespace IAutoMoviePhysicalSimulationInput {
      * integer 1..256; defaults to 16. Admission also counts contact,
      * point-bound sides, self-contact, floor and endpoint residual rows.
      *
+     * @todo Waits for the engine to refuse a run without this value by its
+     *   name; then this field is required and its default goes.
      * @minimum 1
      * @maximum 256
      * @multipleOf 1
@@ -232,10 +236,18 @@ export namespace IAutoMoviePhysicalSimulationInput {
     /**
      * Per-cache-interval actual-root support IK iterations, 0..64; defaults to
      * 24. Zero selects force-only endpoint control.
+     *
+     * @todo Waits for the engine to refuse a run without this value by its
+     *   name; then this field is required and its default goes.
      */
     iterations?: number;
 
-    /** Metre IK early-out residual; defaults to 0.001. */
+    /**
+     * Metre IK early-out residual; defaults to 0.001.
+     *
+     * @todo Waits for the engine to refuse a run without this value by its
+     *   name; then this field is required and its default goes.
+     */
     tolerance?: number;
   }
 
@@ -328,13 +340,26 @@ export namespace IAutoMoviePhysicalSimulationInput {
      * Uniform solver substeps per cached interval, 1..128; defaults to 16. Each
      * substep runs one position pass and one velocity pass, so accuracy comes
      * from substeps (Macklin et al. 2019).
+     *
+     * @todo Waits for the engine to refuse a run without this value by its
+     *   name; then this field is required and its default goes.
      */
     substeps?: number;
 
-    /** Allowed linear contact error, metres; defaults to 0.0001. */
+    /**
+     * Allowed linear contact error, metres; defaults to 0.0001.
+     *
+     * @todo Waits for the engine to refuse a run without this value by its
+     *   name; then this field is required and its default goes.
+     */
     contactTolerance?: number;
 
-    /** Contact spring frequency, Hz; defaults to 240. */
+    /**
+     * Contact spring frequency, Hz; defaults to 240.
+     *
+     * @todo Waits for the engine to refuse a run without this value by its
+     *   name; then this field is required and its default goes.
+     */
     contactFrequency?: number;
 
     /**

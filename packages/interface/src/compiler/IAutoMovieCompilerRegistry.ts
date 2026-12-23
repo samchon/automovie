@@ -123,7 +123,12 @@ export namespace IAutoMovieCompilerRegistry {
       iteration: number,
       key: Extract<IAutoMovieCompilerRegistry.IKey<Key>, Record<"type", Mode>>,
     ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, null>;
-    /** Maximum fixpoint iterations before refusing with `termination: "exhausted"` (default 200). */
+    /**
+     * Maximum fixpoint iterations before refusing with `termination: "exhausted"` (default 200).
+     *
+     * @todo Waits for the compiler to refuse a cycle without this value by its
+     *   name; then this field is required and its default goes.
+     */
     readonly maxIterations?: number;
   }
 }

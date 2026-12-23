@@ -40,6 +40,9 @@ export namespace IAutoMovieMeasureSchedule {
     /**
      * Seconds within which a subject's next action is a combination; 0.5 by
      * default.
+     *
+     * @todo Waits for the engine to refuse a measurement without this value by
+     *   its name; then this field is required and its default goes.
      */
     combinationGap?: number;
 
