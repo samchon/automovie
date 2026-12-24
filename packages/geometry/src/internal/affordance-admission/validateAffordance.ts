@@ -110,7 +110,7 @@ export function validateAffordance(
       collector.push(
         "type",
         `${path}.extent`,
-        `a "${affordance.kind}" affordance is point-like and must have extent null`,
+        `a "${affordance.kind ?? "plain"}" affordance is point-like and must have extent null`,
         affordance.extent,
       );
     return;

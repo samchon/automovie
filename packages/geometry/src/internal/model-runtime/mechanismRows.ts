@@ -31,7 +31,7 @@ export function mechanismRows(
   const pivot = follower.frame.translation;
   if (spec.type !== "ackermann" && leader.kind !== "slider")
     throw new RangeError(`A sliding leader is required at ${spec.id}`);
-  if (!["wheel", "knob", "hinge", "crank"].includes(follower.kind))
+  if (follower.kind === undefined || !["wheel", "knob", "hinge", "crank"].includes(follower.kind))
     throw new RangeError(`A rotating follower is required at ${follower.id}`);
   switch (spec.type) {
     case "ackermann": {

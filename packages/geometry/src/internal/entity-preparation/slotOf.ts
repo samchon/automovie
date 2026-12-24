@@ -50,6 +50,7 @@ export function slotOf(
     case "circular-aperture":
     case "cavity":
     case "hinge":
+    case undefined:
       return null;
   }
 }

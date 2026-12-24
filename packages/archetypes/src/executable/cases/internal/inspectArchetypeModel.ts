@@ -37,20 +37,21 @@ export function inspectArchetypeModel(
       }
     }
   }
-  for (const { id, kind, symmetry, width, depth, height, length } of model.affordances) {
+  for (const { id, kind = "site", surface, symmetry, width, depth, height, length } of model.affordances) {
     if ((kind === "bar" || kind === "handle" || kind === "rein") && symmetry === undefined)
       findings.push('"' + id + '": ' + kind + " affordance is missing declared symmetry");
     const linear = ["bar", "handle", "ledge", "rein"].includes(kind);
     const area = ["seat", "surface", "pedal", "stirrup", "aperture", "cavity"].includes(kind);
     const across = linear ? length : area ? width : undefined;
     const second = kind === "aperture" ? height : area ? depth : undefined;
-    for (const share of across === undefined && second === undefined ? [undefined] : [0, 1]) {
+    const spread = kind === "site" && surface !== undefined && surface.type !== "point";
+    for (const share of across === undefined && second === undefined && !spread ? [undefined] : [0, 1]) {
       const site = reader.read({
         type: "site",
         state: {},
         id,
-        u: across === undefined ? undefined : share,
-        v: second === undefined ? undefined : share,
+        u: across === undefined && !spread ? undefined : share,
+        v: second === undefined && !spread ? undefined : share,
         placement: {
           translation: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },

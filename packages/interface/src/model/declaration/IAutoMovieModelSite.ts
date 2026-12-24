@@ -40,8 +40,11 @@ export interface IAutoMovieModelSite<
   | "strength"
   | "surface"
 > {
-  /** What the place is for. */
-  kind:
+  /**
+   * What the place is for, for a reader that still asks. Absent, the place offers
+   * what its `surface` and its `holds` say, to whatever fits them.
+   */
+  kind?:
     | "stack-top"
     | "handle"
     | "socket"

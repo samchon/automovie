@@ -57,6 +57,7 @@ export function lowerContacts(
   for (const [affordance, rides] of contacts) {
     // A site may have the name of a ball joint, which is no affordance.
     const link: string =
+      affordance.kind !== undefined &&
       known.get(affordance.id)?.kind === affordance.kind
         ? affordance.id
         : (rides ?? root.link);

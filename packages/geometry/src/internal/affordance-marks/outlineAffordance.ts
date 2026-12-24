@@ -4,10 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import type { IAffordanceOutline } from "./IAffordanceOutline";
 
 /**
- * Outline how far a joint or site extends.
+ * Outline how far a joint or site extends. A site without a kind shows its
+ * surface.
  *
  * @returns `null` for a point contact, or a kind that does not state its size.
  */
@@ -66,6 +68,8 @@ export function outlineAffordance(
               }),
             ),
           );
+    case undefined:
+      return surfaceOutline(affordance);
     case "button":
     case "hinge":
     case "hook":
@@ -76,6 +80,25 @@ export function outlineAffordance(
     default:
       return null;
   }
+}
+
+/** The line or the edge of a stated surface, in the frame of the site. */
+function surfaceOutline({
+  surface,
+  surfaceFrame,
+}: IAutoMovieAffordance): IAffordanceOutline | null {
+  if (surface === undefined || surface.type === "point") return null;
+  const corners: readonly IAutoMovieVector3[] =
+    surface.type === "line"
+      ? surface.points
+      : surface.outline.map(({ x, z }): IAutoMovieVector3 => ({ x, y: 0, z }));
+  return {
+    closed: surface.type === "patch" || surface.closed,
+    corners:
+      surfaceFrame === undefined
+        ? corners
+        : corners.map(preparePoint(surfaceFrame)),
+  };
 }
 
 function line(from: number, to: number): IAffordanceOutline {

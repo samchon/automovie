@@ -28,8 +28,12 @@ export interface IAutoMovieAffordance<Id extends string = string> {
   /** Stable id, unique within the model; action targets cite it by this. */
   id: Id;
 
-  /** What the point is for. Drives which fields apply (see `extent`). */
-  kind: AutoMovieAffordanceKind;
+  /**
+   * How an articulation moves, or what a contact is for. Drives which fields
+   * apply (see `extent`). Absent, it is no articulation, and offers what its
+   * `surface` and its `holds` say.
+   */
+  kind?: AutoMovieAffordanceKind;
 
   /**
    * The contact frame in model-local space: `translation` is the contact point,

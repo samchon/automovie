@@ -56,7 +56,7 @@ export function validateAffordanceArticulation(
         collector.push(
           "type",
           `${ap}.parts`,
-          `a "${affordance.kind}" affordance does not travel and must not bind parts`,
+          `a "${affordance.kind ?? "plain"}" affordance does not travel and must not bind parts`,
           affordance.parts,
         );
       affordance.parts.forEach((part: string, k: number): void => {
@@ -111,7 +111,7 @@ export function validateAffordanceArticulation(
       collector.push(
         "type",
         `${ap}.rides`,
-        `rides "${affordance.rides}" names a "${carrier.kind}" affordance, which does not travel`,
+        `rides "${affordance.rides}" names a "${carrier.kind ?? "plain"}" affordance, which does not travel`,
         affordance.rides,
       );
       return;

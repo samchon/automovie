@@ -95,6 +95,7 @@ export function contactSurface(
         ? {}
         : { surface: roundFace(radius) };
     case "stack-top":
+    case undefined:
       return {};
   }
 }

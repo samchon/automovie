@@ -1,9 +1,13 @@
-import type { IAutoMovieAffordance } from "@automovie/interface";
+import type { AutoMovieAffordanceKind } from "@automovie/interface";
 
-/** The sRGB colour of each kind's marks, distinct where kinds are drawn together. */
+/**
+ * The sRGB colour of each kind's marks, distinct where kinds are drawn together,
+ * and of a `site` without a kind.
+ */
 export const AFFORDANCE_MARK_COLORS: Readonly<
-  Record<IAutoMovieAffordance["kind"], number>
+  Record<AutoMovieAffordanceKind | "site", number>
 > = {
+  site: 0x1a1a1a,
   "stack-top": 0x1f77b4,
   handle: 0xd62728,
   socket: 0x9467bd,
