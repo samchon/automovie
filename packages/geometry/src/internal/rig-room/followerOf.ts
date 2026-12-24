@@ -21,7 +21,7 @@ import { sumOf } from "./sumOf";
  * @returns `null` when the coupling gives this coordinate no value.
  */
 export function followerOf(
-  rig: IAutoMovieResolvedRig,
+  rig: Pick<IAutoMovieResolvedRig, "rig" | "links" | "coordinates">,
   coupling: RigCoupling,
   follower: number,
   values: ArrayLike<number>,

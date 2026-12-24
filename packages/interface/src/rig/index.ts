@@ -39,6 +39,7 @@ export type * from "./IAutoMovieRigLooseSheet";
 export type * from "./IAutoMovieRigLooseVolume";
 export type * from "./IAutoMovieRigMass";
 export type * from "./IAutoMovieRigMaterial";
+export type * from "./IAutoMovieRigPose";
 export type * from "./IAutoMovieRigRange";
 export type * from "./IAutoMovieRigRangeBy";
 export type * from "./IAutoMovieRigRelation";

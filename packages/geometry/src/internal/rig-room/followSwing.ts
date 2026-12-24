@@ -23,7 +23,7 @@ import { swungAngle } from "./swungAngle";
  * @param step Change of both values of the swing that is wanted, in any length.
  */
 export function followSwing(
-  rig: IAutoMovieResolvedRig,
+  rig: Pick<IAutoMovieResolvedRig, "rig" | "links" | "coordinates">,
   { ball, from, rows }: IAutoMovieResolvedRig.ISwing,
   x: number,
   y: number,

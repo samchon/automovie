@@ -1,4 +1,5 @@
 import type { IAutoMovieMorphTargetDriver } from "./IAutoMovieMorphTargetDriver";
+import type { IAutoMovieShapeWeight } from "./IAutoMovieShapeWeight";
 
 /**
  * One morph target of a mesh: per-vertex displacements added to the rest
@@ -51,4 +52,10 @@ export interface IAutoMovieMeshMorphTarget {
    * would write different weights into the same slot.
    */
   driver?: IAutoMovieMorphTargetDriver | null;
+
+  /**
+   * What gives its weight from the values of a pose. Absent, the channel of its own name gives it,
+   * and without such a channel it is zero.
+   */
+  weight?: IAutoMovieShapeWeight;
 }

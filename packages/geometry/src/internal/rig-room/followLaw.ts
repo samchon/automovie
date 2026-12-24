@@ -12,7 +12,7 @@ import { readRows } from "./readRows";
  * @param step Change of all coordinates that the caller wants to take, as `followerOf` reads it.
  */
 export function followLaw(
-  rig: IAutoMovieResolvedRig,
+  rig: Pick<IAutoMovieResolvedRig, "rig" | "links" | "coordinates">,
   law:
     | IAutoMovieResolvedRig.ITable
     | IAutoMovieResolvedRig.IRod

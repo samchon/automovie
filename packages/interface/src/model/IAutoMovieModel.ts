@@ -11,6 +11,7 @@ import type { IAutoMovieExpressionJoint } from "./IAutoMovieExpressionJoint";
 import type { IAutoMovieImportedModel } from "./IAutoMovieImportedModel";
 import type { IAutoMovieModelOutput } from "./IAutoMovieModelOutput";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
+import type { IAutoMovieSkinRig } from "./IAutoMovieSkinRig";
 import type { IAutoMovieSuppliedEntity } from "./IAutoMovieSuppliedEntity";
 
 /**
@@ -39,6 +40,12 @@ export interface IAutoMovieModel {
    * Null when the model has no humanoid rig.
    */
   skeleton: IAutoMovieSkeleton | null;
+
+  /**
+   * The rig whose links carry its parts and skins and whose channels weigh its shapes. Absent, the
+   * model has none and stands as it is.
+   */
+  rig?: IAutoMovieSkinRig;
 
   /**
    * Joints, link bodies, contact sites and ends that a supplied scene brings for

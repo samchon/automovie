@@ -22,7 +22,7 @@ import { twistRoom } from "./twistRoom";
  *   are read, and they may lie outside of their own ranges.
  */
 export function roomOf(
-  { rig, links, coordinates }: IAutoMovieResolvedRig,
+  { rig, links, coordinates }: Pick<IAutoMovieResolvedRig, "rig" | "links" | "coordinates">,
   coordinate: number,
   values: ArrayLike<number>,
 ): IRigRoom {
