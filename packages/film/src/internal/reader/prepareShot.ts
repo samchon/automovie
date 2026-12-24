@@ -201,10 +201,8 @@ export function prepareShot(
     if (!camera) return fault("placement", "The camera placement is unresolved at this time.");
     const focused: ReturnType<typeof focusAt> = focusAt(sample.camera, camera, second - start);
     if (!focused || focused.depth <= 0) return fault("focus", "Focus must lie in front of the actual camera.");
-    const moving: ReturnType<typeof sample.view> = sample.view();
-    if (!moving.success) return moving;
     return { success: true, value: {
-      shotId: shot.id, shotSecond: second - start, ...moving.value,
+      shotId: shot.id, shotSecond: second - start, ...sample.view(),
       practicalSurfaces: materials(second - start, side),
       surfaceGraphics: pictures(second - start, side), fonts: shot.fonts ?? [],
       environment: stage, draws, camera, projection: gate, focus: focused.depth, focusPoint: focused.point, lens, settings, ...optics,

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { filmQueries } from "../binding/filmQueries";
+import type { ICameraSample } from "../camera/ICameraSample";
 import { axialDepth } from "../camera/axialDepth";
 import { blurDiameter } from "../camera/blurDiameter";
 import { picturePoint } from "../camera/picturePoint";
@@ -11,7 +12,13 @@ import { regionPoints } from "../camera/regionPoints";
 import { judgeExposure } from "../exposure/judgeExposure";
 import type { IShotReader } from "../reader/IShotReader";
 import { candidates } from "../reader/candidates";
+import { sweepStagedCamera } from "../staged/sweepStagedCamera";
 
+/**
+ * Decide one check at one instant.
+ *
+ * A body of a staging that stands in the way is named by its link, `body/link`.
+ */
 export function inspectSample(
   request: IAutoMovieCompilerRequest,
   queries: ReturnType<typeof filmQueries>,
@@ -27,8 +34,10 @@ export function inspectSample(
   const { shot } = reader.binding;
   if (check.check === "exposure") return { ...sample, ...judgeExposure(check, productionSecond ?? filmSecond) };
   const region: typeof shot.subjects[number] | undefined = shot.subjects.find((item): boolean => item.id === check.target);
+  const { staged } = reader;
+  const seen: ICameraSample = staged ? { filmSecond, staged: view.staged!.sample, features: staged.features } : view.performance;
   const points: IAutoMovieVector3[] | null = check.check === "clearance" ? [view.camera.position] :
-    region ? regionPoints(reader.inputs, view.performance, region.id) : null;
+    region ? regionPoints(reader.inputs, seen, region.id) : null;
   if (!points?.length) return sample;
   if (check.check === "focus") {
     for (const point of points) {
@@ -50,27 +59,44 @@ export function inspectSample(
   }
   // @todo The physics package measures the distance to simplified shapes only.
   // Once it measures real surfaces, the loop below runs on them as well.
-  if (check.representation !== "proxy") return sample;
+  if (check.representation !== "proxy" || (staged && !staged.links)) return sample;
+  const time: number = productionSecond ?? filmSecond;
+  function excepts(blocker: string): boolean {
+    return check.check === "visibility" && !!check.occlusions?.some((allow): boolean =>
+      allow.blocker === blocker && !!allow.reason.trim() && time >= allow.interval[0] && time < allow.interval[1]);
+  }
+  const target: string | undefined = check.check === "visibility" ? region?.performer : undefined;
   const from: IAutoMovieVector3 = view.camera.position;
   const radius: number = check.check === "visibility" ? 0 : shot.clearance.radius;
   let exception: string | null = null;
   let sweep: IAutoMovieCompilerFilm.ISweep | null = null;
   for (const point of points) {
     const shapes: IAutoMovieEnvironmentCollisionShape[] = candidates(reader.obstacles, from, point, radius,
-      view.performance.shapes, check.check === "visibility" ? region?.performer : undefined);
+      view.performance.shapes, target);
     for (const shape of shapes) {
       const hit: ReturnType<typeof queries.check> = queries.check(request, { from, to: point, radius, shapes: [shape] });
       if (!hit.success) return sample;
       sweep = hit.value;
       if (sweep.type === "uncertain") return { ...sample, sweep, blocker: shape.id };
       if (sweep.type === "clear") continue;
-      const time: number = productionSecond ?? filmSecond;
-      if (check.check === "visibility" && check.occlusions?.some((allow): boolean =>
-        allow.blocker === shape.id && !!allow.reason.trim() && time >= allow.interval[0] && time < allow.interval[1])) {
+      if (excepts(shape.id)) {
         exception = shape.id;
         continue;
       }
       return { ...sample, result: "violated", blocker: shape.id, sweep };
+    }
+    if (!staged) continue;
+    const allowed: Set<string> = new Set();
+    for (;;) {
+      sweep = sweepStagedCamera(staged.links!, view.staged!.sample, {
+        from, to: point, ball: check.check === "visibility" ? "sight" : "camera", allowed,
+        excluded: target === undefined ? -1 : staged.names.bodies.get(target) ?? -1,
+      });
+      if (sweep.type === "clear") break;
+      if (sweep.type === "uncertain") return { ...sample, sweep };
+      if (!excepts(sweep.obstacle)) return { ...sample, result: "violated", blocker: sweep.obstacle, sweep };
+      exception = sweep.obstacle;
+      allowed.add(sweep.obstacle);
     }
   }
   if (check.check === "clearance")

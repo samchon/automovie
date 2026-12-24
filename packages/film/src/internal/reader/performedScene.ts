@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCompilerMotion, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection, IAutoMovieFilmView,
-  IAutoMovieMotionInterval, IAutoMoviePerformanceReader,
+  IAutoMovieCompilerMotion, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection, IAutoMovieMotionInterval,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
@@ -52,7 +52,7 @@ export function performedScene(
       second: value.filmSecond, camera: side ? { ...value, side } : value,
       moved: value.performers.flatMap(({ placement, root }): ISceneReader.ISample["moved"][number][] =>
         placement ? [{ placement, root }] : []),
-      view: (): IFilmResult<Pick<IAutoMovieFilmView, "performance">> => ({ success: true, value: { performance: value } }),
+      view: (): ReturnType<ISceneReader.ISample["view"]> => ({ performance: value }),
       sweep: ({ from, to, radius, obstacles, excluded }): ReturnType<ISceneReader.ISample["sweep"]> =>
         queries.push(request, { from, to, radius, shapes: candidates(obstacles, from, to, radius, value.shapes, excluded) }),
     };

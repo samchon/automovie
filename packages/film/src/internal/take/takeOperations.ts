@@ -6,6 +6,7 @@ import type {
 
 import { refuse } from "../diagnostics/refuse";
 import { ProductionReader } from "../reader/ProductionReader";
+import { playedFrame } from "./playedFrame";
 import { readTake } from "./readTake";
 import { resolveAnchor } from "./resolveAnchor";
 import { takePrefix } from "./takePrefix";
@@ -67,7 +68,7 @@ export function takeOperations(request: IAutoMovieCompilerRequest): Pick<IAutoMo
       const t: number = prior.value.productionSecond;
       if (t > anchor.outputSeconds || (t === anchor.outputSeconds && anchor.side === "before")) break;
       const current: ReturnType<typeof child.frame> = child.frame(i);
-      if (!current.success || !same(prior.value, current.value)) return fail("take-provenance: changed played frame before the join");
+      if (!current.success || !same(playedFrame(prior.value), playedFrame(current.value))) return fail("take-provenance: changed played frame before the join");
     }
     const value: IAutoMovieMotionTake = { ...saved.value, parent: { ...input.parent.file } };
     if (input.saved) {

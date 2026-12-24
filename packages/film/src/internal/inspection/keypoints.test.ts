@@ -43,6 +43,9 @@ test("projects every link of a staged body under its own id, and refuses one tha
   assert.deepEqual(result.value, [
     { joint: "post", x: 0.25, y: 0.5, inFrame: true }, { joint: "arm", x: 0.5, y: 0.25, inFrame: true },
   ]);
+  // A view of a staged scene holds no performer, and its bodies are asked in the same way.
+  const whole: IAutoMovieStagedSample = { ...sample, side: "right", relations: new Int32Array(0) };
+  assert.deepEqual(keypoints({ ...view([]), staged: { motion, sample: whole } }, "post"), result);
   const right: ReturnType<typeof stagedKeypoints> =
     stagedKeypoints(view([]), motion, sample, "post", { left: 0.5, right: 1, top: 0, bottom: 1 });
   assert.ok(right.success);

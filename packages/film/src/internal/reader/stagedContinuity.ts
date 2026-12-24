@@ -1,5 +1,6 @@
 import type {
-  IAutoMovieProductionReader, IAutoMovieResolvedRig, IAutoMovieSequenceShot, IAutoMovieStagedSampleBody,
+  IAutoMovieProductionReader, IAutoMovieResolvedCoordinate, IAutoMovieResolvedRig, IAutoMovieSequenceShot,
+  IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 
 import type { IStagedScene } from "../staged/IStagedScene";
@@ -11,8 +12,9 @@ import { stagedBody } from "../staged/stagedBody";
  * continue.
  *
  * Every link is compared, because a body whose root stays can still jump with a
- * limb. The published change is that of the root, which is what `compared` names. A
- * requirement of one link compares and publishes that link alone.
+ * limb, and `weights` compares every channel. The published change is the greatest
+ * one, with the link or channel that has it. A requirement of one link compares
+ * that link alone.
  */
 export function stagedContinuity(
   previous: IStagedScene,
@@ -22,9 +24,8 @@ export function stagedContinuity(
   { node, component, link, tolerance }: IAutoMovieSequenceShot.IContinuity,
 ): Pick<IAutoMovieProductionReader.IContinuity, "compared" | "part" | "change"> | string {
   if (component === "scale") return `No body of a staging has a scale, so that of "${node}" is not measured.`;
-  // @todo A published result cannot say that channels were compared. The weights
-  // of a body are compared by `compareBodies` once it can.
-  if (component === "weights") return `The ${component} of "${node}" are not compared across a cut.`;
+  if (component === "weights" && link !== undefined)
+    return `The weights of "${node}" belong to the whole body and not to its link "${link}".`;
   const [first, second]: readonly [number | null, number | null] = [stagedBody(previous, node), stagedBody(current, node)];
   if (first === null || second === null) return `"${node}" is no body of the staging ${first === null ? "before" : "after"} the cut.`;
   const [one, two]: readonly [IAutoMovieStagedSampleBody, IAutoMovieStagedSampleBody] =
@@ -33,12 +34,19 @@ export function stagedContinuity(
     return `"${node}" does not exist ${one.type === "absent" ? `at ${before} s before` : `at ${after} s after`} the cut.`;
   const rig: IAutoMovieResolvedRig = previous.motion.bodies[first]!.rig;
   if (rig.digest !== current.motion.bodies[second]!.rig.digest) return `"${node}" has another rig after the cut.`;
-  const only: number | undefined = link === undefined ? undefined : rig.links.findIndex(({ id }): boolean => id === link);
-  if (only === -1) return `"${node}" has no link "${link}".`;
+  if (component === "weights") {
+    const channels: readonly number[] = rig.coordinates.flatMap(({ motion }, i): number[] => motion === "channel" ? [i] : []);
+    if (!channels.length) return `"${node}" has no channel whose weight could be compared.`;
+    const { number, change } = compareBodies(one, two, "values", channels);
+    const { of: part, unit }: IAutoMovieResolvedCoordinate = rig.coordinates[number]!;
+    return change <= tolerance ? { compared: "values", part, change } :
+      `The channel "${node}/${part}" changes by ${change} in the unit "${unit}", more than ${tolerance}.`;
+  }
+  const only: number[] | undefined = link === undefined ? undefined :
+    rig.links.flatMap(({ id }, i): number[] => id === link ? [i] : []);
+  if (only?.length === 0) return `"${node}" has no link "${link}".`;
   const { number, change } = compareBodies(one, two, component, only);
-  if (change > tolerance)
-    return `The ${component} of "${node}/${rig.links[number]!.id}" changes by ${change} ${
-      component === "rotation" ? "radians" : "metres"}, more than ${tolerance}.`;
-  if (only !== undefined) return { compared: "links", part: rig.links[only]!.id, change };
-  return { compared: "root", change: compareBodies(one, two, component, 0).change };
+  const part: string = rig.links[number]!.id;
+  return change <= tolerance ? { compared: "links", part, change } :
+    `The ${component} of "${node}/${part}" changes by ${change} ${component === "rotation" ? "radians" : "metres"}, more than ${tolerance}.`;
 }

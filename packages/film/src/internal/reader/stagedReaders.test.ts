@@ -1,12 +1,14 @@
 import type {
-  IAutoMovieCompilerFilm, IAutoMovieFilmView, IAutoMovieSequenceShot, IAutoMovieShotPredicate, IAutoMovieStagedMotion,
-  IAutoMovieVector3,
+  IAutoMovieCompilerFilm, IAutoMovieFilmView, IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieSequenceShot, IAutoMovieShotPredicate,
+  IAutoMovieStagedMotion, IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IStagedScene } from "../staged/IStagedScene";
 import { existsFrom } from "../test/staged/existsFrom";
+import { pairMotion } from "../test/staged/pairMotion";
 import { postMotion } from "../test/staged/postMotion";
 import { prepareTestScene } from "../test/staged/prepareTestScene";
 import { eventFact } from "./eventFact";
@@ -26,6 +28,14 @@ function scene(motion: IAutoMovieStagedMotion, options: Parameters<typeof prepar
 /** The motion with fields of its first body replaced. */
 function changed(motion: IAutoMovieStagedMotion, fields: Partial<IAutoMovieStagedMotion["bodies"][number]>): IAutoMovieStagedMotion {
   return { ...motion, bodies: motion.bodies.map((body, i) => i ? body : { ...body, ...fields }) };
+}
+
+/** The rig of the first body with fields of its declaration replaced. */
+function rigged({ bodies }: IAutoMovieStagedMotion, fields: Partial<IAutoMovieRig>): IAutoMovieResolvedRig {
+  const rig: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> =
+    AutoMovieKinematicsRigAdmission.admit({ rig: { ...bodies[0]!.rig.rig, ...fields } });
+  assert.ok(rig.success);
+  return rig.value;
 }
 
 /** A post that begins to exist at 2 s. */
@@ -73,32 +83,54 @@ test("a limb that jumps over a cut is found although the root stays", (): void =
   const raised: IAutoMovieStagedMotion = changed(postMotion(ORIGIN, ORIGIN), { still: Float64Array.of(90) });
   const jump: ReturnType<typeof stagedContinuity> = compare(raised, "rotation", 1.04);
   assert.ok(typeof jump === "string" && jump.includes("post/arm") && jump.includes("1.047"), String(jump));
-  assert.deepEqual(compare(raised, "rotation", 1.05), { compared: "root", change: 0 });
-  assert.deepEqual(compare(raised, "translation", 0), { compared: "root", change: 0 });
-  assert.deepEqual(compare(postMotion({ x: 0.25, y: 0, z: 0 }, ORIGIN), "translation", 0.25), { compared: "root", change: 0.25 });
+  const turned: ReturnType<typeof stagedContinuity> = compare(raised, "rotation", 1.05);
+  assert.ok(typeof turned !== "string" && Math.abs(turned.change - Math.PI / 3) < 1e-7);
+  assert.deepEqual([turned.compared, turned.part], ["links", "arm"]);
+  assert.deepEqual(compare(raised, "translation", 0), { compared: "links", part: "post", change: 0 });
+  assert.deepEqual(compare(postMotion({ x: 0.25, y: 0, z: 0 }, ORIGIN), "translation", 0.25), { compared: "links", part: "post", change: 0.25 });
   const [{ rig }] = raised.bodies as readonly [IAutoMovieStagedMotion["bodies"][number]];
   for (const [answer, reason] of [
     [compare(changed(raised, { rig: { ...rig, digest: "another" } }), "rotation", 9), /another rig/u],
     [compare(late(), "rotation", 9), /does not exist at 1 s after/u],
     [compare(changed(raised, { id: "pole" }), "rotation", 9), /no body of the staging after/u],
     [compare(raised, "scale", 9), /has a scale/u],
+    [compare(raised, "weights", 9), /no channel/u],
   ] as const) {
     assert.ok(typeof answer === "string");
     assert.match(answer, reason);
   }
 });
 
-/** Two posts whose knobs of 0.2 m touch at 1.8 s, when the first has come from -4 m to -0.4 m with 2 m/s. */
+test("the weights of a body are its channels, and a joint that turns is none of them", (): void => {
+  const plain: IAutoMovieStagedMotion = postMotion(ORIGIN, ORIGIN);
+  const rig: IAutoMovieResolvedRig = rigged(plain, { channels: [
+    { id: "dim", unit: "share", range: null, rest: 0 }, { id: "glow", unit: "share", range: null, rest: 0 }] });
+  function lit(turn: number, dim: number, glow: number): IStagedScene {
+    return scene(changed(plain, { rig, coordinates: Int32Array.of(-1, -1, -1), still: Float64Array.of(turn, dim, glow) }));
+  }
+  function compare(tolerance: number, link?: string): ReturnType<typeof stagedContinuity> {
+    return stagedContinuity(lit(30, 0, 0.25), lit(90, 0.25, 0.75), 1, 1, { node: "post", component: "weights", tolerance, ...(link ? { link } : {}) });
+  }
+  assert.deepEqual(compare(0.5), { compared: "values", part: "glow", change: 0.5 });
+  const changes: ReturnType<typeof stagedContinuity> = compare(0.4);
+  assert.ok(typeof changes === "string" && changes.includes("post/glow") && changes.includes("0.5"), String(changes));
+  const linked: ReturnType<typeof stagedContinuity> = compare(0.5, "arm");
+  assert.ok(typeof linked === "string" && linked.includes("arm"));
+});
+
+/**
+ * Two posts whose knobs of 0.2 m touch at 1.8 s, when the first has come from -4 m to
+ * -0.4 m with 2 m/s. The first one says that it sounds as metal, the other does not say.
+ */
 function knock(): IAutoMovieStagedMotion {
-  const [first, second]: readonly IAutoMovieStagedMotion[] =
-    [postMotion({ x: -4, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }), postMotion(ORIGIN, ORIGIN)];
-  const { interval } = first!;
+  const coming: IAutoMovieStagedMotion = postMotion({ x: -4, y: 0, z: 0 }, { x: 2, y: 0, z: 0 });
+  const pair: IAutoMovieStagedMotion = pairMotion(
+    changed(coming, { rig: rigged(coming, { materials: [{ id: "wood", acoustic: "metal" }] }) }), postMotion(ORIGIN, ORIGIN), "wall");
   function side(body: number, x: number): IAutoMovieStagedMotion["relations"][number]["a"] {
     return { type: "fixed", body, link: 0, site: -1, transform: { position: { x, y: 0, z: 0 }, rotation: { ...ORIGIN, w: 1 } } };
   }
   return {
-    ...first!, curves: [...first!.curves, ...second!.curves], orders: [{ interval, bodies: Int32Array.of(0, 1) }],
-    bodies: [first!.bodies[0]!, { ...second!.bodies[0]!, id: "wall", placements: [{ type: "free", interval, place: 2, attitude: 3 }] }],
+    ...pair,
     relations: [{ statement: { path: ["knock"], passes: [] }, interval: { start: 1.8, end: 4 }, a: side(0, 0.2), b: side(1, -0.2),
       lead: -1, point: -1, force: -1, moment: -1 }],
     events: [{ kind: "begin", second: 1.8, statement: { path: ["knock"], passes: [] }, bodies: Int32Array.of(0, 1), relation: 0,
@@ -120,6 +152,7 @@ test("a declared contact sounds when and where the bodies meet, as fast as they 
   assert.ok(hit.success);
   assert.equal(hit.value.filmSecond, 1.8);
   assert.ok(Math.abs(hit.value.contact!.impactSpeed - 2) < 1e-9);
+  assert.deepEqual(hit.value.contact!.participants.map(({ subject, material }) => [subject, material]), [["post", "metal"], ["wall", "soft"]]);
   assert.ok(Math.abs(hit.value.distanceMeters - 3) < 1e-9);
   const early: ReturnType<typeof stagedOccurrence> = sound({ kind: "contact", subjects: ["post", "wall"], window: { from: 0, to: 0.5 } });
   assert.ok(!early.success && early.errors[0]!.reason.includes("1.8 s"));

@@ -1,7 +1,4 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieFilmView, IAutoMovieStagedSample,
-} from "@automovie/interface";
+import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieStagedSample } from "@automovie/interface";
 
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { filmQueries } from "../binding/filmQueries";
@@ -29,12 +26,10 @@ export function stagedScene(
         return body.type === "present" ?
           [{ placement: { type: "placement", path, iterations }, root: linkFrame(body, 0) }] : [];
       }),
-      // @todo The film view has no place for the state of a staging. The picture of
-      // every staged scene waits for it.
-      view: (): IFilmResult<Pick<IAutoMovieFilmView, "performance">> => {
-        const [error] = AutoMovieGeometryRefusalOperations.unwritten("film.view of a staged scene", { staging: motion.staging }).errors;
-        return { success: false, value: null, errors: [{ ...error!, kind: "service", segments: ["scene", "staging"] }] };
-      },
+      view: (): ReturnType<ISceneReader.ISample["view"]> => ({
+        performance: { filmSecond: second, performers: [], shapes: [], flights: [], inHand: [], groupContacts: [], effects: [] },
+        staged: { motion, sample: staged },
+      }),
       sweep: ({ from, to, radius, obstacles, excluded }): IFilmResult<IAutoMovieCompilerFilm.ISweep> => {
         const still: IFilmResult<IAutoMovieCompilerFilm.ISweep> =
           queries.push(request, { from, to, radius, shapes: candidates(obstacles, from, to, radius) });

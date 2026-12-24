@@ -17,6 +17,7 @@ import { clonePropagationProfile } from "../sound-planning/clonePropagationProfi
 import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropagation";
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
 import type { ProductionReader } from "./ProductionReader";
+import { isDeclaredEvent } from "./isDeclaredEvent";
 import { occurrenceSound } from "./occurrenceSound";
 
 /** The time of a frame, or null when the frame lies outside the visible part of the play. */
@@ -37,7 +38,7 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   const fps: number = edit.display.rate.numerator / edit.display.rate.denominator;
   const counts: Map<string, Map<string, number>> = new Map();
   for (const event of production.events) {
-    if (event.action || event.cue || event.interaction || event.frame === null) continue;
+    if (event.frame === null || !(event.footfall || isDeclaredEvent(event))) continue;
     let byEvent: Map<string, number> | undefined = counts.get(event.entryId);
     if (byEvent === undefined) {
       byEvent = new Map();
@@ -47,7 +48,7 @@ export function productionSound(production: ProductionReader): IAutoMovieMixFilm
   }
   const ordinals: Map<string, Map<number, Map<string, Map<string, number>>>> = new Map();
   for (const event of production.events) {
-    if (event.action || event.cue || event.interaction || event.frame === null || failures.length) continue;
+    if (event.frame === null || failures.length || !(event.footfall || isDeclaredEvent(event))) continue;
     const { shotId: shot, id } = event;
     const entry: number = production.entryIndex(event.entryId)!;
     const span: ISpan = edit.spans[entry]!;

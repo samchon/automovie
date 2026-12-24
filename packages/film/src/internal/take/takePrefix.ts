@@ -3,6 +3,8 @@ import type { IAutoMovieCompilerFilm, IAutoMovieMotionTakeAnchor, IAutoMovieProd
 import type { IBinding } from "../binding/IBinding";
 import { displayTime } from "../edit-clock/displayTime";
 import type { ProductionReader } from "../reader/ProductionReader";
+import { isDeclaredEvent } from "../reader/isDeclaredEvent";
+import { playedFrame } from "./playedFrame";
 
 export function takePrefix(reader: ProductionReader, anchor: IAutoMovieMotionTakeAnchor): unknown {
   const through: number = anchor.outputSeconds;
@@ -15,6 +17,13 @@ export function takePrefix(reader: ProductionReader, anchor: IAutoMovieMotionTak
   function movement({ performance, staging }: IBinding): object {
     return staging ? { staging: staging.selection } : { performance };
   }
+  // A later change of the staging may renumber the bodies and relations of its motion.
+  function named({ staged, ...event }: IAutoMovieCompilerFilm.IEvent): object {
+    if (!staged) return event;
+    const { relation, bodies, ...happened } = staged;
+    const { motion } = reader.plays.get(event.entryId)!.staged!;
+    return { ...event, staged: { ...happened, bodies: [...bodies].map((body): string => motion.bodies[body]!.id) } };
+  }
   const entries: unknown[] = [];
   for (const span of reader.bound.edit.spans) {
     if (!included(span.entry.activeStart)) break;
@@ -26,8 +35,7 @@ export function takePrefix(reader: ProductionReader, anchor: IAutoMovieMotionTak
     const { events: authored, source, ...shot } = binding.shot;
     const visible: Set<string> = new Set();
     for (const event of events)
-      if (event.entryId === span.entry.entryId && !event.action && !event.cue && !event.interaction && !event.footfall)
-        visible.add(event.id);
+      if (event.entryId === span.entry.entryId && isDeclaredEvent(event)) visible.add(event.id);
     entries.push({ shot, scene: binding.scene, sceneName: binding.sceneName, ...movement(binding),
       environment: binding.environment, events: authored?.filter((event): boolean => visible.has(event.id)),
       entry: span.entry.entryId, start: span.entry.start, activeStart: span.entry.activeStart,
@@ -48,5 +56,5 @@ export function takePrefix(reader: ProductionReader, anchor: IAutoMovieMotionTak
     reader.present(through, "left") : reader.read(through);
   if (!join.success) return null;
   return { sequence: reader.sequenceId, rate: reader.rate, profile: reader.bound.sequence.propagationProfile ?? null,
-    entries, layers, events, picture: join.value.picture };
+    entries, layers, events: events.map(named), picture: playedFrame(join.value).picture };
 }

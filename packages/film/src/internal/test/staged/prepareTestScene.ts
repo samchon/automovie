@@ -6,14 +6,19 @@ import { frameInputs } from "../../camera/frameInputs";
 import type { IStagedScene } from "../../staged/IStagedScene";
 import { prepareStagedScene } from "../../staged/prepareStagedScene";
 
-/** Prepare a compiled motion as the staging of a scene, for a shot whose camera rests and keeps no distance. */
+/**
+ * Prepare a compiled motion as the staging of a scene, for a shot whose camera rests.
+ *
+ * `radius` is what the camera keeps free, metres. Absent, nobody asks for a distance.
+ */
 export function prepareTestScene(motion: IAutoMovieStagedMotion, options: {
   readonly subjects?: readonly unknown[];
   readonly events?: readonly unknown[];
   readonly replaces?: ReadonlyMap<string, IAutoMovieStagingBody.IPlacement>;
   readonly placements?: readonly Pick<IAutoMovieEnvironment.IPlacement, "id" | "path" | "iterations" | "frame">[];
+  readonly radius?: number;
 } = {}): IFilmResult<IStagedScene> {
-  const { subjects = [], events = [], replaces = new Map(), placements = [] } = options;
+  const { subjects = [], events = [], replaces = new Map(), placements = [], radius = null } = options;
   const tolerance: IAutoMovieTolerance = { distance: 5e-3, angle: 0.1, time: 1e-4 };
   const shot: IBinding["shot"] = {
     id: "shot", subjects, events, focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0 },
@@ -24,5 +29,5 @@ export function prepareTestScene(motion: IAutoMovieStagedMotion, options: {
   } as unknown as Parameters<typeof prepareStagedScene>[0];
   return prepareStagedScene(request,
     { shot, staging: { selection: { target: "staging", id: "yard" }, tolerance, replaces } },
-    frameInputs(shot), placements as readonly IAutoMovieEnvironment.IPlacement[], null);
+    frameInputs(shot), placements as readonly IAutoMovieEnvironment.IPlacement[], radius);
 }
