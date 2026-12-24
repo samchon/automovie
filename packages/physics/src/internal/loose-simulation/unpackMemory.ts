@@ -20,7 +20,7 @@ import { readHinge } from "./readHinge";
 const HEAD: number = 10;
 
 /** Numbers of one point at which solids touch. */
-const SPOT: number = 10;
+const SPOT: number = 11;
 
 /** One part with how many points or links it has. */
 interface IAsked {
@@ -115,12 +115,13 @@ export function unpackMemory(
     if (number < cords.length) {
       const { first, count, start, pieces } = cords[number];
       const slots: number = (count + pieces) * solids.length;
-      if (memory.length !== at + 12 * count + 2 * pieces + 4 * slots) return wrong;
+      if (memory.length !== at + 12 * count + 2 * pieces + 5 * slots) return wrong;
       for (const all of [before, past, rates, rest]) all.set(take(3 * count), 3 * first);
       state.lengths.set(take(pieces), start);
       state.pulls.set(take(pieces), start);
       for (const [from, length] of [[first, count], [masses.length + start, pieces]]) state.marks.set(take(length * solids.length), from * solids.length);
       for (const [from, length] of [[first, count], [masses.length + start, pieces]]) state.anchors.set(take(3 * length * solids.length), 3 * from * solids.length);
+      for (const [from, length] of [[first, count], [masses.length + start, pieces]]) state.sunk.set(take(length * solids.length), from * solids.length);
       continue;
     }
     const { first, count, joint, joints: hinges, coordinate, coordinates: own } = groups[number - cords.length];
@@ -135,8 +136,8 @@ export function unpackMemory(
     const touching: number = take(1)[0];
     if (memory.length !== at + SPOT * touching) return wrong;
     for (let spot: number = 0; spot < touching; ++spot) {
-      const [a, b, id, kind, x, y, z, u, v, w] = take(SPOT);
-      spots.push({ a, b, id, kind: SPOTS[kind], slip: [x, y, z], foot: [u, v, w] });
+      const [a, b, id, kind, x, y, z, u, v, w, sunk] = take(SPOT);
+      spots.push({ a, b, id, kind: SPOTS[kind], slip: [x, y, z], foot: [u, v, w], sunk });
     }
   }
   return {

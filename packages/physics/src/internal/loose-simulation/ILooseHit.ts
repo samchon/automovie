@@ -6,7 +6,7 @@ export interface ILooseHit {
   /** The pair. */
   readonly meet: ILooseMeet;
 
-  /** Metres by which both overlap there. */
+  /** Metres by which both overlap there beyond what pushes nothing, or by which a stuck place gave way. */
   readonly depth: number;
 
   /** Newtons on the first solid. The second one gets the opposite. */

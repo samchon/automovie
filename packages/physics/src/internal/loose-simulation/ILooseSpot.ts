@@ -9,8 +9,11 @@ export interface ILooseSpot {
   /** What makes the point, as in {@link ILooseContact}. */
   readonly id: number;
 
-  /** `touches`, `sticks` when both stay together there, or `passes` while one goes through the other. */
-  readonly kind: "touches" | "sticks" | "passes";
+  /**
+   * `touches`, `sticks` when both stay together there, `passes` while one goes through the
+   * other, or `lies` when both overlap by no more than they may and do not press.
+   */
+  readonly kind: "touches" | "sticks" | "passes" | "lies";
 
   /**
    * How far the first has slid against the second without slipping, in the axes of the
@@ -20,4 +23,7 @@ export interface ILooseSpot {
 
   /** Place of a point that sticks in the first, metres. All 0 else. */
   readonly foot: readonly [number, number, number];
+
+  /** Metres by which both overlap there without a push, from the begin or from an impact. */
+  readonly sunk: number;
 }

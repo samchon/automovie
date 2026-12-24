@@ -12,20 +12,24 @@ import { addBlock } from "./addBlock";
 import { addForce } from "./addForce";
 import { addGrips } from "./addGrips";
 import { pushSpring } from "./pushSpring";
+import { pushStuck } from "./pushStuck";
 
 /**
  * Write what solids do to the points and pieces of cords, and these to rigid bodies.
  *
  * Each point is a ball. A piece pushes only by how much deeper it lies than both of its
  * points, so a piece that lies flat adds nothing and one over an edge is held there. The
- * push has no jump between the two cases.
+ * push has no jump between the two cases. What overlapped at the begin of the request pushes
+ * nothing, because it would throw both apart.
  *
  * @param states Thirteen numbers for each rigid body at the present places.
  * @param from The state at the begin of the step.
  * @param frames The link of each solid at the begin and at the end of the step.
  * @param readings Distance of each pair at the present places.
+ * @param length Seconds of the step.
  * @param held Places where something that sticks came in touch in this step, by slot. They
  *   are kept over the rounds.
+ * @param sunk What still overlaps without a push, by slot. It is written.
  */
 export function writeTouches(
   { pieces, masses, carriers, cords, solids }: ILooseCase,
@@ -36,7 +40,9 @@ export function writeTouches(
   from: ILooseState,
   frames: readonly (readonly [Float64Array, Float64Array])[],
   readings: readonly AutoMoviePhysicsClearanceReading.IReading[],
+  length: number,
   held: Map<number, [number, number, number]>,
+  sunk: Map<number, number>,
 ): readonly ILooseTouch[] {
   const depths: Map<number, number> = new Map();
   const inside: Map<number, number> = new Map();
@@ -76,6 +82,9 @@ export function writeTouches(
       const share: number = Math.min(1, Math.max(0, along / whole));
       shares = [1 - share, share];
     }
+    const free: number = Math.max(0, Math.min(from.sunk[slot], depth));
+    if (from.sunk[slot] > 0) sunk.set(slot, free);
+    depth -= free;
     const sticks: boolean = mark === 3 || (rule.kind === "sticks" && depth > 0);
     if (depth <= 0 && !sticks) continue;
 
@@ -91,9 +100,11 @@ export function writeTouches(
       const kept: [number, number, number] = old ?? turnInto(after, 0, spot[0] - after[0], spot[1] - after[1], spot[2] - after[2]);
       held.set(slot, kept);
       const [x, y, z] = readPoint(after, 0, { x: kept[0], y: kept[1], z: kept[2] });
-      const spring = pushSpring([spot[0] - x, spot[1] - y, spot[2] - z], give, Infinity);
+      const begin: readonly number[] = readPoint(before, 0, { x: kept[0], y: kept[1], z: kept[2] });
+      const spring = pushStuck([spot[0] - x, spot[1] - y, spot[2] - z], [0, 1, 2].map((axis) => from.places[3 * item + axis] - begin[axis]), give, masses[item], length);
       for (let axis: number = 0; axis < 3; ++axis) force[axis] = spring.force[axis];
       for (let k: number = 0; k < 9; ++k) stiffness[k] = spring.stiffness[k];
+      depth = Math.sqrt((spot[0] - x) ** 2 + (spot[1] - y) ** 2 + (spot[2] - z) ** 2);
       anchor = kept;
     } else {
       const push: number = middle ? 0 : depth / give;

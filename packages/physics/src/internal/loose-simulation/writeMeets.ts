@@ -13,6 +13,7 @@ import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
 import { addGrips } from "./addGrips";
 import { pushSpring } from "./pushSpring";
+import { pushStuck } from "./pushStuck";
 import { readSpeed } from "./readSpeed";
 
 /** Number of the one point at which something that passes is held back. */
@@ -27,7 +28,9 @@ const EVEN: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 /**
  * Write what solids of rigid bodies and other solids do to each other.
  *
- * At each point both push by the depth over what they give. How far one has slid against the
+ * At each point both push by the depth over what they give. What overlapped at the begin of
+ * the request or in the state of an impact pushes nothing, because it would throw both
+ * apart. How far one has slid against the
  * other is added up from the movements of both at that point. So a ball that rolls has slid
  * by nothing, and a box that rests is held where it is.
  *
@@ -39,11 +42,12 @@ const EVEN: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
  *   the state in which two bodies meet.
  * @param held Where something that sticks came in touch in this step, by pair. It is kept
  *   over the rounds.
+ * @returns What pushes, and the points that overlap without a push.
  * @reference Cundall and Strack, A discrete numerical model for granular assemblies,
  *   Géotechnique 29, 1979: the shear force from the slip that is added up.
  */
 export function writeMeets(
-  { props: { gravity }, solids, distance }: ILooseCase,
+  { props: { gravity }, solids, rigids, distance }: ILooseCase,
   system: ILooseSystem,
   read: readonly ILooseNear[],
   states: Float64Array,
@@ -52,9 +56,10 @@ export function writeMeets(
   length: number,
   opens: boolean,
   held: Map<string, readonly ILooseSpot[]>,
-): readonly ILooseHit[] {
+): { readonly hits: readonly ILooseHit[]; readonly lying: readonly ILooseSpot[] } {
   const weight: number = Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2);
   const hits: ILooseHit[] = [];
+  const lying: ILooseSpot[] = [];
   /** How a place moves with both sides, the first against the second. */
   function gripsAt({ a, b }: ILooseMeet, place: readonly number[]): readonly ILooseGrip[] {
     return [[a, 1], [b, -1]].flatMap(([solid, share]) => {
@@ -92,7 +97,7 @@ export function writeMeets(
       const [x, y, z]: readonly number[] = spring.force.map((one) => -give * one);
       hits.push({
         meet, depth: -gap, force: spring.force, place: centre, normal: [0, 0, 0], strikes: false,
-        spot: { a, b, id: INSIDE, kind: "passes", slip: turnInto(after, 0, x, y, z), foot: [0, 0, 0] },
+        spot: { a, b, id: INSIDE, kind: "passes", slip: turnInto(after, 0, x, y, z), foot: [0, 0, 0], sunk: 0 },
       });
       continue;
     }
@@ -102,35 +107,40 @@ export function writeMeets(
       const own: Float64Array = frames[a][1];
       const spots: readonly ILooseSpot[] = kept.length > 0 ? kept : held.get(key) ?? contacts.filter(({ depth }) => depth > 0).map(({ id, place: [x, y, z] }): ILooseSpot => ({
         a, b, id, kind: "sticks",
-        slip: turnInto(after, 0, x - after[0], y - after[1], z - after[2]), foot: turnInto(own, 0, x - own[0], y - own[1], z - own[2]),
+        slip: turnInto(after, 0, x - after[0], y - after[1], z - after[2]), foot: turnInto(own, 0, x - own[0], y - own[1], z - own[2]), sunk: 0,
       }));
       if (spots.length === 0) continue;
       held.set(key, spots);
       for (const spot of spots) {
         const [one, other]: readonly (readonly [number, number, number])[] = [pointOf(own, spot.foot), pointOf(after, spot.slip)];
-        const spring = pushSpring([one[0] - other[0], one[1] - other[1], one[2] - other[2]], give, Infinity);
+        const way: readonly [number, number, number] = [one[0] - other[0], one[1] - other[1], one[2] - other[2]];
+        const [near, far]: readonly (readonly number[])[] = [pointOf(frames[a][0], spot.foot), pointOf(frames[b][0], spot.slip)];
+        const spring = pushStuck(way, near.map((value, axis) => value - far[axis]), give, rigids[solids[a].rigid].mass, length);
         addGrips(system, gripsAt(meet, one), spring.force, spring.stiffness);
-        hits.push({ meet, depth: -gap, force: spring.force, place: one, normal: [0, 0, 0], strikes: false, spot });
+        hits.push({ meet, depth: Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2), force: spring.force, place: one, normal: [0, 0, 0], strikes: false, spot });
       }
       continue;
     }
 
     for (const contact of contacts) {
       if (contact.depth <= 0) continue;
-      const hit: ILooseHit | null = push(meet, contact, give, kept.find(({ id }) => id === contact.id));
-      if (hit) hits.push(hit);
+      const old: ILooseSpot | undefined = kept.find(({ id }) => id === contact.id);
+      if (old && contact.depth <= old.sunk) lying.push({ ...old, kind: "lies", slip: [0, 0, 0], sunk: contact.depth });
+      else hits.push(push(meet, contact, give, old));
     }
   }
-  return hits;
+  return { hits, lying };
 
-  function push(meet: ILooseMeet, { id, place, normal, depth }: ILooseContact, give: number, old: ILooseSpot | undefined): ILooseHit | null {
+  function push(meet: ILooseMeet, { id, place, normal, depth: whole }: ILooseContact, give: number, old: ILooseSpot | undefined): ILooseHit {
     const { a, b, rule } = meet;
+    const sunk: number = old?.sunk ?? 0;
+    const depth: number = whole - sunk;
     const after: Float64Array = frames[b][1];
     const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => readSpeed(frames[solid][0], place));
     const closes: number = [0, 1, 2].reduce((sum, axis) => sum + normal[axis] * (u[axis] - v[axis]), 0) + weight * length;
-    const strikes: boolean = !old && closes > 0 && closes * closes > 2 * weight * RISES * distance;
+    const strikes: boolean = (!old || old.kind === "lies") && closes > 0 && closes * closes > 2 * weight * RISES * distance;
     if (opens && strikes)
-      return { meet, depth, force: [0, 0, 0], place, normal, strikes, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot: [0, 0, 0] } };
+      return { meet, depth, force: [0, 0, 0], place, normal, strikes, spot: { a, b, id, kind: "touches", slip: [0, 0, 0], foot: [0, 0, 0], sunk: whole } };
 
     const press: number = depth / give;
     const friction: number = rule.friction ?? 0;
@@ -150,7 +160,7 @@ export function writeMeets(
     }
     addGrips(system, gripsAt(meet, place), force, stiffness);
     const [x, y, z]: readonly number[] = spring.force.map((one) => -give * one);
-    return { meet, depth, force, place, normal, strikes, spot: { a, b, id, kind: "touches", slip: turnInto(after, 0, x, y, z), foot: [0, 0, 0] } };
+    return { meet, depth, force, place, normal, strikes, spot: { a, b, id, kind: "touches", slip: turnInto(after, 0, x, y, z), foot: [0, 0, 0], sunk } };
   }
 }
 

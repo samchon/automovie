@@ -50,6 +50,13 @@ const SETTLED: number = 1 / 1_048_576;
 const RATIO: number = 2;
 
 /**
+ * Steps after a jump of the speeds from which on their changes tell an error. The formula
+ * looks back over two places, a speed so belongs to three of them, and the error is read from
+ * three speeds. With fewer steps behind the jump it would measure the jump.
+ */
+const CALM: number = 5;
+
+/**
  * Make one step of everything that is loose: places, attitudes, pulls and touches at its end
  * in one system.
  *
@@ -111,6 +118,8 @@ export function stepLoose(
   const stuck: Map<string, readonly ILooseSpot[]> = new Map();
   let touches: readonly ILooseTouch[] = [];
   let hits: readonly ILooseHit[] = [];
+  let lying: readonly ILooseSpot[] = [];
+  const left: Map<number, number> = new Map();
   let nears: readonly ILooseNear[] = [];
   let holding: readonly ILooseLoad[] = [];
   let turns: Float64Array = from.turns;
@@ -141,11 +150,11 @@ export function stepLoose(
     depth = Math.max(kept.depth, joined.depth);
     const read = readPairs(one, pairs, places, states, end);
     if (!read.success) return read;
-    touches = writeTouches(one, system, pairs, places, states, from, frames, read.value, held);
+    touches = writeTouches(one, system, pairs, places, states, from, frames, read.value, length, held, left);
     const met = readMeets(one, meets, places, states, end);
     if (!met.success) return met;
     nears = met.value;
-    hits = writeMeets(one, system, nears, states, from, frames, length, opens, stuck);
+    ({ hits, lying } = writeMeets(one, system, nears, states, from, frames, length, opens, stuck));
     for (const [point, node] of points.entries())
       if (node >= 0) for (let axis: number = 0; axis < 3; ++axis) system.right[elimination.starts[node] + axis] += system.forces[3 * point + axis];
     if (!eliminateBlocks(elimination, system.values, system.right)) return { success: true, value: change };
@@ -182,6 +191,8 @@ export function stepLoose(
 
   const marks: Uint8Array = new Uint8Array(from.marks.length);
   const anchors: Float64Array = new Float64Array(from.anchors.length);
+  const sunk: Float64Array = new Float64Array(from.sunk.length);
+  for (const [slot, own] of left) sunk[slot] = own;
   const last = readPairs(one, pairs.filter(({ slot }) => from.marks[slot] === 2), places, states, end);
   if (!last.success) return last;
   let waiting: number = 0;
@@ -189,9 +200,9 @@ export function stepLoose(
   for (const { pair, depth: own, anchor } of touches) {
     marks[pair.slot] = pair.rule.kind === "sticks" ? 3 : 1;
     anchors.set(anchor, 3 * pair.slot);
-    if (pair.rule.kind === "meets" && pair.rule.give === null) depth = Math.max(depth, own);
+    if (pair.rule.kind !== "passes" && pair.rule.give === null) depth = Math.max(depth, own);
   }
-  for (const { meet: { rule }, depth: own } of hits) if (rule.kind === "meets" && rule.give === null) depth = Math.max(depth, own);
+  for (const { meet: { rule }, depth: own } of hits) if (rule.kind !== "passes" && rule.give === null) depth = Math.max(depth, own);
 
   const parted: readonly number[] = holds.flatMap(({ breaks, directions }, hold) => {
     if (system.holds[hold] < 0 || breaks === null) return [];
@@ -219,25 +230,26 @@ export function stepLoose(
   sums.clear();
   for (const { meet: { a, b, rule }, force } of hits) if (rule.kind === "sticks" && rule.breaks !== null) gather(a * solids.length + b, force);
   const freed: readonly ILooseMeet[] = meets.filter(({ a, b, rule }) => rule.kind === "sticks" && rule.breaks !== null && sizeOf(a * solids.length + b) > rule.breaks);
-  const spots: readonly ILooseSpot[] = hits.filter(({ meet }) => !freed.includes(meet)).map(({ spot }) => spot);
+  const spots: readonly ILooseSpot[] = [...hits.filter(({ meet }) => !freed.includes(meet)).map(({ spot }) => spot), ...lying];
   const loosed: ReadonlySet<number> = new Set([
     ...nears.filter(({ meet: { a, b }, gap }) => gap <= 0 && from.loosed.has(a * solids.length + b)).map(({ meet: { a, b } }) => a * solids.length + b),
     ...freed.map(({ a, b }) => a * solids.length + b),
   ]);
   function pairsOf(all: readonly ILooseSpot[]): string {
-    return [...new Set(all.map(({ a, b }) => a * solids.length + b))].sort((a, b) => a - b).join();
+    return [...new Set(all.filter(({ kind }) => kind !== "lies").map(({ a, b }) => a * solids.length + b))].sort((a, b) => a - b).join();
   }
 
   const changed: boolean = parted.length > 0 || loosened.length > 0 || freed.length > 0 || pairsOf(spots) !== pairsOf(from.spots)
     || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0));
-  const calm: number = changed || ratio === 0 ? 0 : Math.min(3, from.calm + 1);
+  // A step that looks back over one place has no jump behind it, only a lower order.
+  const calm: number = changed ? 0 : ratio === 0 ? CALM - 2 : Math.min(CALM, from.calm + 1);
   const rates: Float64Array = speeds.map((value, k) => (value - from.speeds[k]) / length);
   const gains: Float64Array = Float64Array.from({ length: 6 * rigids.length }, (_, k) => {
     const at: number = STATE * Math.floor(k / 6) + 7 + (k % 6);
     return (states[at] - from.rigids[at]) / length;
   });
   let error: number = 0;
-  if (!changed && (ratio === 0 || calm >= 2)) {
+  if (!changed && (ratio === 0 || calm === CALM)) {
     const before: number = ratio === 0 ? 0 : from.step;
     error = measureStep(rates, from.rates, length, before, 1);
     for (const number of rigids.keys())
@@ -269,7 +281,7 @@ export function stepLoose(
       way: measureWay(one, listed.value, from, { places, rigids: states }, frames),
       work: round * (elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length) + 100 * (span.pairs.length + span.meets.length),
       state: {
-        ...from, places, speeds, lengths: lasting, pulls, marks, anchors, rates, calm, step: length, parted: gone,
+        ...from, places, speeds, lengths: lasting, pulls, marks, anchors, sunk, rates, calm, step: length, parted: gone,
         before: from.places, past: from.speeds, rigids: states, rigidsBefore: from.rigids, gains, turns, turnsBefore: from.turns, grips, spots, loosed,
         momenta: readMomenta(rigids, states, stop), momentaBefore: from.momenta,
       },

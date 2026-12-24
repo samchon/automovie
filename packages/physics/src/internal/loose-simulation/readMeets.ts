@@ -19,6 +19,10 @@ import { placeLooseLinks } from "./placeLooseLinks";
  * each corner of the convex one is read by itself, because such a surface has no one face
  * and may end below the solid.
  *
+ * An open surface has two sides, and a corner that went through it is near the wrong one. It
+ * lies on the other side than the middle of its solid, and no farther from the surface than
+ * the solid lies deep in it. A corner beside the end of the surface lies farther.
+ *
  * @param places Places of the points of cords.
  * @param states Thirteen numbers for each rigid body.
  * @param near Metres beyond which a pair is left out. Absent, all are read.
@@ -61,11 +65,18 @@ export function readMeets(
       });
       if (!corners.success) return corners;
       const sign: 1 | -1 = head ? -1 : 1;
+      const middle: readonly number[] = [0, 1, 2].map((axis) =>
+        frame[axis] + frame[3 + 3 * axis] * core.centre[0] + frame[4 + 3 * axis] * core.centre[1] + frame[5 + 3 * axis] * core.centre[2]);
       const listed: readonly ILooseContact[] = corners.value.map(({ distance, normal, pointA }, corner): ILooseContact => {
-        const depth: number = core.radius - distance - CORNER;
+        const away: number = distance + CORNER;
+        const through: boolean = away >= 0 && away <= 2 * CORNER - reading.distance
+          && (middle[0] - pointA.x) * normal.x + (middle[1] - pointA.y) * normal.y + (middle[2] - pointA.z) * normal.z < 0;
+        const side: 1 | -1 = through ? -1 : 1;
+        const depth: number = core.radius - side * away;
+        const [x, y, z]: readonly number[] = [side * normal.x, side * normal.y, side * normal.z];
         return {
-          id: 2 * corner, depth, normal: [sign * normal.x, sign * normal.y, sign * normal.z],
-          place: [pointA.x - (depth / 2) * normal.x, pointA.y - (depth / 2) * normal.y, pointA.z - (depth / 2) * normal.z],
+          id: 2 * corner, depth, normal: [sign * x, sign * y, sign * z],
+          place: [pointA.x - (depth / 2) * x, pointA.y - (depth / 2) * y, pointA.z - (depth / 2) * z],
         };
       });
       // The nearest point counts by itself only where no corner is as deep.

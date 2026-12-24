@@ -4,6 +4,7 @@ import { refuseInfluence } from "../influence/refuseInfluence";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseSpan } from "./ILooseSpan";
+import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import { LOOSE } from "./LOOSE";
 import { multiplyTurns } from "./multiplyTurns";
@@ -20,7 +21,8 @@ import { readPairs } from "./readPairs";
  * once apart. The same goes for a pair that passed until now and overlaps.
  *
  * @param begins Whether the request begins here without a state before. Then an overlap that
- *   nobody explained is refused, because nobody knows its side.
+ *   nobody explained is refused, because nobody knows its side. One within the tolerance
+ *   stays and pushes nothing.
  */
 export function turnMarks(
   one: ILooseCase,
@@ -28,7 +30,7 @@ export function turnMarks(
   state: ILooseState,
   second: number,
   begins: boolean,
-): IAutoMovieStagingResult<Pick<ILooseState, "marks" | "spots" | "loosed" | "bonds">> {
+): IAutoMovieStagingResult<Pick<ILooseState, "marks" | "spots" | "loosed" | "bonds" | "sunk">> {
   const { ties, holds, cords, distance, solids, carriers } = one;
   function overlap(gap: number, names: readonly [string, string]): ReturnType<typeof refuseInfluence> {
     return refuseInfluence(LOOSE, "conflict", [second, gap], "parts that are apart at the begin", `${names[0]} and ${names[1]} overlap by ${-gap} metres at second ${second}.`, "Lay them apart, or state that they pass each other.");
@@ -64,20 +66,29 @@ export function turnMarks(
 
   const read = readPairs(one, pairs, state.places, state.rigids, second);
   if (!read.success) return read;
+  const sunk: Float64Array = state.sunk.slice();
+  const depths: Map<string, number> = new Map();
+  for (const [index, { points, solid }] of pairs.entries()) if (points.length === 1) depths.set(`${points[0]}/${solid}`, -read.value[index].distance);
   for (const [index, { slot, points, solid, cord, rule }] of pairs.entries()) {
     const gap: number = read.value[index].distance;
     if (points.some((point) => holders.get(point)?.has(keys[solid]))) marks[slot] = gap > 0 ? 0 : 2;
     else if (marks[slot] === 1 && rule.kind !== "meets") marks[slot] = 0;
     else if (marks[slot] === 3 && rule.kind !== "sticks") marks[slot] = 2;
+    if (marks[slot] === 2 || rule.kind !== "meets") sunk[slot] = 0;
+    else if (begins)
+      // As much as this piece or point would push by, beyond what its ends do.
+      sunk[slot] = Math.max(0, -gap - (points.length > 1 ? Math.max(0, ...points.map((point) => depths.get(`${point}/${solid}`) ?? 0)) : 0));
     if (marks[slot] !== 0 || gap >= -distance || rule.kind === "passes") continue;
     if (begins) return overlap(gap, [namePart(cords[cord].part), namePart(solids[solid].part)]);
     marks[slot] = 2;
+    sunk[slot] = 0;
   }
 
   const met = readMeets(one, meets, state.places, state.rigids, second, distance);
   if (!met.success) return met;
   const loosed: Set<number> = new Set();
-  for (const { meet: { a, b, rule }, gap } of met.value) {
+  const laid: ILooseSpot[] = [];
+  for (const { meet: { a, b, rule }, gap, contacts } of met.value) {
     const pair: number = a * solids.length + b;
     const own: readonly string[] = state.spots.filter((spot) => spot.a === a && spot.b === b).map(({ kind }) => kind);
     const keeps: boolean = held.some(([first, other]) => (first === keys[a] && other === keys[b]) || (first === keys[b] && other === keys[a]));
@@ -86,10 +97,11 @@ export function turnMarks(
     else if (own.length === 0 && gap < -distance) {
       if (begins) return overlap(gap, [namePart(solids[a].part), namePart(solids[b].part)]);
       loosed.add(pair);
-    }
+    } else if (begins && rule.kind === "meets")
+      laid.push(...contacts.filter(({ depth }) => depth > 0).map(({ id, depth }): ILooseSpot => ({ a, b, id, kind: "lies", slip: [0, 0, 0], foot: [0, 0, 0], sunk: depth })));
   }
   const kinds: Record<string, string> = { meets: "touches", sticks: "sticks", passes: "passes" };
-  const spots = state.spots.filter(({ a, b, kind }) =>
-    !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === kind));
-  return { success: true, value: { marks, spots, loosed, bonds } };
+  const spots = [...state.spots, ...laid].filter(({ a, b, kind }) =>
+    !loosed.has(a * solids.length + b) && meets.some((meet) => meet.a === a && meet.b === b && kinds[meet.rule.kind] === (kind === "lies" ? "touches" : kind)));
+  return { success: true, value: { marks, spots, loosed, bonds, sunk } };
 }

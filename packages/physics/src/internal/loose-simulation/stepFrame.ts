@@ -112,6 +112,11 @@ export function stepFrame(
       begin = step.second;
       if (begin === stop) ++turn;
     }
+    // A soft touch swings, and shorter steps would only follow it more closely.
+    if (!fault && depth > DEPTH[0] * distance) {
+      give *= (DEPTH[1] * distance) / depth;
+      continue;
+    }
     const most: number = distance * (end - start);
     if (!fault && !settles && error > most) fault = { value: error, reason: `the steps miss the laws by ${error} metres in ${end - start} seconds, and ${most} are allowed` };
     if (fault) {
@@ -120,11 +125,8 @@ export function stepFrame(
       ++level;
       continue;
     }
-    if (depth > DEPTH[0] * distance) {
-      give *= (DEPTH[1] * distance) / depth;
-      continue;
-    }
+    const lies: number = state.sunk.reduce((deepest, one) => Math.max(deepest, one), Math.max(0, ...state.spots.map(({ sunk }) => sunk)));
     const spare: boolean = level > 0 && error < SPARE * most && steps.every(({ changed, way }) => !changed && way < 1 / 2);
-    return { success: true, value: { start, end, count, states, steps, span, depth, state: { ...state, level: spare ? level - 1 : level, give } } };
+    return { success: true, value: { start, end, count, states, steps, span, depth: depth + lies, state: { ...state, level: spare ? level - 1 : level, give } } };
   }
 }

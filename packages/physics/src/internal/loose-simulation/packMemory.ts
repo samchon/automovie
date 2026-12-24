@@ -18,8 +18,8 @@ import { SPOTS } from "./SPOTS";
  * request it is.
  *
  * Then a cord holds the last place, speed and rate of each point, the place of its rest, the
- * length and the pull of each piece, and for each solid the mark and the anchor of each point
- * and piece.
+ * length and the pull of each piece, and for each solid the mark, the anchor and the free
+ * depth of each point and piece.
  *
  * Rigid bodies hold their states about their centres of mass now and one step before, both
  * momenta, the last gains, the place of their rest, what their joints pull, and the
@@ -52,6 +52,7 @@ export function packMemory(
         ...head, ...points(state.before), ...points(state.past), ...points(state.rates), ...points(state.rest),
         ...state.lengths.subarray(start, start + pieces), ...state.pulls.subarray(start, start + pieces),
         ...slots.map((slot) => state.marks[slot]), ...slots.flatMap((slot) => [...state.anchors.subarray(3 * slot, 3 * slot + 3)]),
+        ...slots.map((slot) => state.sunk[slot]),
       ]),
     };
   });
@@ -78,7 +79,7 @@ export function packMemory(
         ...head, ...take(state.rigids, STATE), ...take(state.rigidsBefore, STATE), ...take(state.momenta, MOMENTA), ...take(state.momentaBefore, MOMENTA),
         ...take(state.gains, 6), ...take(state.rigidsRest, STATE), ...state.pulls.subarray(joined + HELD * joint, joined + HELD * (joint + joints)),
         ...turns(state.turns), ...turns(state.turnsBefore), ...turns(state.grips),
-        loosed.length, ...loosed, spots.length, ...spots.flatMap(({ a, b, id, kind, slip, foot }) => [a, b, id, SPOTS.indexOf(kind), ...slip, ...foot]),
+        loosed.length, ...loosed, spots.length, ...spots.flatMap(({ a, b, id, kind, slip, foot, sunk }) => [a, b, id, SPOTS.indexOf(kind), ...slip, ...foot, sunk]),
       ]),
     };
   })];

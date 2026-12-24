@@ -65,7 +65,7 @@ export interface ILooseState {
   /** Seconds of the last step, or 0 when nothing before counts any more. */
   step: number;
 
-  /** Steps since a touch began or ended, up to three. */
+  /** Steps since a touch began or ended, up to five. */
   calm: number;
 
   /** How often a sixtieth of a second is halved. */
@@ -82,6 +82,9 @@ export interface ILooseState {
 
   /** Where each of them holds to the solid, in the axes of its link, metres. */
   anchors: Float64Array;
+
+  /** Metres by which each of them overlapped the solid at the begin and still does. They push nothing. */
+  sunk: Float64Array;
 
   /** Whether each hold has let go. */
   parted: Uint8Array;
