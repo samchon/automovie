@@ -20,6 +20,8 @@ import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMot
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 
 type IBeat = AutoMovieMotionPassage.ICourse.IBeat;
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -163,7 +165,7 @@ export namespace AutoMovieMotionWalk {
       const [left, comes] = [middle(before), middle(index)];
       const swings: number = ((1 - SHARED) * own) / 2;
       const [half, higher] = lowers === undefined ? [undefined, undefined] : [lowers / 2, lowers + 0.02];
-      const bearing: Required<IPlace> = stood(side === "left" ? "right" : "left", before)[0];
+      const bearing: Required<IPlace> = stood(otherOf(side), before)[0];
       return [
         // From standing the weight goes over the foot that stays before the other one leaves.
         beat(`off${index}`, (index === 1 ? loads : SHARED * own) + waits, index === 1 ? { root: root(left, half, 0.5, side === "left" ? -0.04 : 0.04), sets: "still" } : waits > 0 ? { root: root(between(left, bearing, 0.4), lowers, 1), named: hands(side, true) } : {}),
@@ -271,7 +273,7 @@ export namespace AutoMovieMotionWalk {
         ...marks.flatMap(({ side, to, waits = SHARED * seconds, lift = limbsOf(body).leg(0.055), leans }, index) => [
           ...(index === 0 ? [] : [beat(`off${index + 1}`, waits)]),
           beat(`mid${index + 1}`, swing, { sets: `off${index + 1}`, named: [{ frame: soleOf(side), in: mixed(before(side, index), to), place: { x: 0, y: lift, z: 0 }, spread: SPREADS.sole }] }),
-          beat(`land${index + 1}`, swing, { root: { frame: onPart(body), in: mixed(before(side === "left" ? "right" : "left", index), to, leans), place: { x: 0, z: 0 }, facing: 0, spread: SPREADS.over } }),
+          beat(`land${index + 1}`, swing, { root: { frame: onPart(body), in: mixed(before(otherOf(side), index), to, leans), place: { x: 0, z: 0 }, facing: 0, spread: SPREADS.over } }),
         ]),
       ],
       contacts: [
@@ -405,7 +407,6 @@ const SHARED: number = 0.22;
 /** Degrees that the first step of a way takes along. */
 const SHARP: number = 50;
 const RADIANS: number = Math.PI / 180;
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** The same turn between minus and plus half a whole one. */
 function normal(degrees: number): number {

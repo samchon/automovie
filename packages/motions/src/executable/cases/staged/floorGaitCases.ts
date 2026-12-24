@@ -6,6 +6,9 @@ import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -29,7 +32,6 @@ export function floorGaitCases(): readonly IStagedCase[] {
   return [crawls(), bearCrawls(), inchworm(), crabWalks()];
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const GROUND = onPart("ground", "top");
 const LOOSE = [0, 5] as const;
 const FREE = { left: {}, right: {} } as const;
@@ -98,7 +100,7 @@ function crabWalks(): IStagedCase {
   };
   const bearers: readonly ILimb[] = SIDES.flatMap((side): readonly ILimb[] => [
     { id: `${side} hand`, phase: side === "left" ? 0 : 0.5, stands: (z) => [floorWay.palm(side, limbs.legs({ x: 0.237, z: palms + z }), SPAN)] },
-    { id: `${side} foot`, phase: side === "left" ? 0.5 : 0, stands: (z) => ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, limbs.legs({ z }), SPAN)) },
+    { id: `${side} foot`, phase: side === "left" ? 0.5 : 0, stands: (z) => FOOT_PARTS.map((part) => footing(`${side}${part}`, limbs.legs({ z }), SPAN)) },
   ]);
   return goes("floor-crab-walk", { ...sat, ...down }, [], {
     from: "lifted", count: 1, stride: -STRIDE, bearers, hips: [[0, 0.462, -0.452], [1, 0.462, -0.452 - STRIDE]],
@@ -199,8 +201,6 @@ function swings(act: string, count: number, [first, second]: readonly [readonly 
 
 const FOURS: readonly string[] = SIDES.flatMap((side) => [`${side}Palm`, `${side}Knee`, `${side}ToePads`]);
 const FEET: readonly string[] = SIDES.flatMap((side) => [`${side}Palm`, `${side}ToePads`]);
-
-const ORIGIN = { x: 0, y: 0, z: 0 } as const;
 
 /** The span that `passes` replaces. */
 const SPAN = { from: "begin", to: null, sets: null } as const;

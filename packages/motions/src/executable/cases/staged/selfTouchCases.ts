@@ -12,6 +12,8 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { handAt } from "./handAt";
@@ -78,7 +80,7 @@ function kiss(name: string, side: AutoMovieHumanSide, to: Pick<handAt.IPlace, "o
   const [arrives, dwell, moves, stays, back] = [0.4, 0.25, 0.25, 0.6, 0.5];
   const [kissing, delighted] = [FACES.kiss, { "head.flexion": -6, ...FACES.grin }];
   const [none, first, second] = [{ ...still(kissing), ...still(delighted) }, { ...still(delighted), ...kissing }, { ...still(kissing), ...delighted }];
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(side);
   return standingCase(`gesture-${name}`, 0.3 + arrives + dwell + moves + stays + back + 0.3, () => {
     const [open, ...opened] = fingerBends(side, FINGERS.five);
     const [shut, ...gathered] = fingerBends(side, GATHERED);
@@ -122,7 +124,7 @@ function faces(): readonly IStagedCase[] {
     // The thumb lies on the flank of the own side and the index on the other one.
     ...SIDES.map((side) => touchCase(`gesture-pinch-bridge-${side}`, {
       touches: [{
-        arrives: 0.5, lasts: 1.2, ends: [[`${side}ThumbPad`, flank(side), 45], [`${side}IndexPad`, flank(side === "left" ? "right" : "left"), 45]],
+        arrives: 0.5, lasts: 1.2, ends: [[`${side}ThumbPad`, flank(side), 45], [`${side}IndexPad`, flank(otherOf(side)), 45]],
         fingers: { [side]: { Middle: [55, 70, 40], Ring: [65, 80, 45], Little: [70, 80, 45] } },
       }],
       wears: { "head.flexion": 8, ...FACES.aching },
@@ -171,7 +173,6 @@ function flank(side: AutoMovieHumanSide): IAutoMovieFrameOffset {
   return beside("noseBridge", { x: right * 0.009, y: -0.004, z: 0 }, { x: 0, y: 0, z: -right * Math.SQRT1_2, w: Math.SQRT1_2 });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const UP = { x: 0, y: 1, z: 0 };
 
 /** A hand in the air says the same within ten degrees. */

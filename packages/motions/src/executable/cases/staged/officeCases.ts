@@ -18,6 +18,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -94,7 +95,7 @@ function computer(): IStagedCase {
     seconds: 8, boxes: [workBench()],
     things: () => [laptop(OPENING), lying(AutoMovieArchetypeComputerMouse.create({ location: here(), id: "mouse", kind: "mouse", ...AutoMovieArchetypeComputerMouse.REFERENCE.mouse }), { at: workBench.place(-0.28, 0.55) })],
     does: () => [
-      ...(["left", "right"] as const).map((side) => propAct.shapes(`${side} curves`, BEGIN, side, FINGERS.rounded, 0.4, at(side === "left" ? "press4/end" : "takes mouse/end"))),
+      ...SIDES.map((side) => propAct.shapes(`${side} curves`, BEGIN, side, FINGERS.rounded, 0.4, at(side === "left" ? "press4/end" : "takes mouse/end"))),
       ...keys.map(([key, press, side, digit], index) => {
         const comes: number = index === 3 ? 0.11 : 0.24;
         return propAct.drives({

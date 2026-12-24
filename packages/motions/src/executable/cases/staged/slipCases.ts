@@ -8,6 +8,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -64,7 +66,7 @@ interface ISlip {
 }
 
 function slip(name: string, { side, walks, slides, sinks, back, behind, beats, contacts, leaves, balanced, after, seen: also }: ISlip): IStagedCase {
-  const walk = { steps: walks ? walkWay.along({ points: [{ z: WAY }], step: 0.65, first: side === "left" ? "right" : "left" }) : [], by: "leg", seconds: 0.6 } as const;
+  const walk = { steps: walks ? walkWay.along({ points: [{ z: WAY }], step: 0.65, first: otherOf(side) }) : [], by: "leg", seconds: 0.6 } as const;
   const stood: number = walks ? WAY : 0;
   const before = walkWay.parts(walk);
   const [first, ...others] = before.beats;
@@ -114,7 +116,7 @@ function caught(side: AutoMovieHumanSide, walks: boolean): IStagedCase {
 /** Both feet lose the ground under the body, which comes down on the seat and on both arms behind it. */
 function falls(side: AutoMovieHumanSide, walks: boolean, brace: "palms" | "forearms"): IStagedCase {
   const slides: number = 0.54;
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(side);
   const seat: number = -0.45;
   const behind: number = brace === "palms" ? 0.09 : 0.26;
   const down = (stood: number) => ({ root: hipsAt(-0.88, stood + seat), named: [trunk(stood + seat - behind)] });
@@ -154,8 +156,6 @@ function arms(phase: 0 | 1 | 2 | 3): readonly IAutoMovieMotionPlacing[] {
   const [out, up, ahead] = ([[0.62, 0.69, 0.59], [0.69, 1.07, -0.17], [0.79, 0.09, -0.52], [0.62, -0.34, 0.28]] as const)[phase];
   return SIDES.map((side) => ({ frame: onPart("a", `${side}Palm`), in: onPart("a", "chest"), place: limbs.arms({ x: side === "left" ? out : -out, y: up, z: ahead }), spread: { distance: 0.06, angle: 60 } }));
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Legs of the walk before a slip. */
 const WAY: number = 1.5;

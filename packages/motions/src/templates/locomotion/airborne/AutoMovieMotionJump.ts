@@ -10,6 +10,9 @@ import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { AutoMovieMotionWalk } from "../walking/AutoMovieMotionWalk";
 
 /** A body that stands jumps off both feet, or off one foot after a step, and lands on both. What the hands do is a further act. */
@@ -57,7 +60,7 @@ export namespace AutoMovieMotionJump {
       beat("still", still),
       ...(step === undefined ? [] : [
         beat("loads", 0.35, { root: hipsAt(legs({ x: step.free === "right" ? -0.065 : 0.065, y: -0.022 })), sets: "still" }),
-        beat("passes", 0.18, { named: [footRaised(step.free === "right" ? "left" : "right", legs({ y: 0.11, z: start / 2 }))] }), beat("plants", 0.17, { root: hipsAt(legs({ y: -0.054, z: 0.45 * start })) }),
+        beat("passes", 0.18, { named: [footRaised(otherOf(step.free), legs({ y: 0.11, z: start / 2 }))] }), beat("plants", 0.17, { root: hipsAt(legs({ y: -0.054, z: 0.45 * start })) }),
       ]),
       beat("low", step === undefined ? sinks : 0.14, { root: hipsAt(legs({ y: -dips, z: start - (step === undefined ? 0.8 * dips : 0.054) })), named: [chestAt(legs({ z: start + 0.11 - 0.3 * dips }))], sets: step === undefined ? "still" : null }),
       beat("takeoff", pushes),
@@ -72,7 +75,7 @@ export namespace AutoMovieMotionJump {
       balanced: [{ bodies: [who], from: "begin", to: step === undefined ? "low" : "loads" }, { bodies: [who], from: "stood", to: null }],
       contacts: [
         ...(step === undefined ? [] : [
-          ...PARTS.map((part) => footing(`${bears[0]!}${part}`, {}, { from: "begin", to: "loads", sets: null })), footing(`${step.free}Heel`, {}, { from: "begin", to: "plants", sets: null }), footing(`${step.free}ToePads`, {}, { from: "begin", to: "low", sets: null }),
+          ...FOOT_PARTS.map((part) => footing(`${bears[0]!}${part}`, {}, { from: "begin", to: "loads", sets: null })), footing(`${step.free}Heel`, {}, { from: "begin", to: "plants", sets: null }), footing(`${step.free}ToePads`, {}, { from: "begin", to: "low", sets: null }),
         ]),
         ...bears.flatMap((side) => [footing(`${side}Heel`, legs({ z: start }), { from: stands, to: "low", sets: null }), footing(`${side}ToePads`, legs({ z: start }), { from: stands, to: "takeoff", sets: null })]),
         ...SIDES.map((side) => foothold({ body, stood, part: `${side}Sole`, goes: legs({ z: lands }), span: { from: "land", to: null, sets: side === kicks ? "air" : "takeoff" } })),
@@ -90,6 +93,3 @@ export namespace AutoMovieMotionJump {
 const STILL: number = 0.3;
 const SINKS: number = 0.45;
 const PUSHES: number = 0.3;
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;

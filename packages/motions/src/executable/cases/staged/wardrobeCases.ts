@@ -7,6 +7,10 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -43,14 +47,13 @@ export function wardrobeCases(): readonly IStagedCase[] {
   ];
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const HANGING = [0, 5] as const;
 
 /** The left foot of a sitter is off the ground between two positions. */
 function footOff(from: string, to: string | null): setCase.ISet["contacts"] {
   return [
-    seatWay.bears({ from: "begin", to: null, sets: null }), ...["Heel", "ToePads"].flatMap((part) => [
+    seatWay.bears({ from: "begin", to: null, sets: null }), ...FOOT_PARTS.flatMap((part) => [
       footing(`right${part}`, {}, { from: "begin", to: null, sets: null }), footing(`left${part}`, {}, { from: "begin", to: from, sets: null }), ...(to === null ? [] : [footing(`left${part}`, {}, { from: to, to: null, sets: null })]),
     ]),
   ];
@@ -70,14 +73,14 @@ function sock(way: "on" | "off"): IStagedCase {
   const ankle = ["leftFoot", shifted(onPart("a", "rightKnee"), limbs.legs({ y: 0.05, z: 0.05 }))] as const;
   const free = { left: { fingers: FINGERS.pinched }, right: { fingers: FINGERS.pinched } } as const;
   // Legs in the axes of the foot, whose sole then looks to the right. The left hand is at the instep.
-  const hands = (place: (side: 1 | -1) => IAutoMovieVector3) => SIDES.map((side) => [`${side}IndexPad`, shifted(onPart("a", "leftFoot"), limbs.legs(place(side === "left" ? 1 : -1)))] as const);
+  const hands = (place: (side: 1 | -1) => IAutoMovieVector3) => SIDES.map((side) => [`${side}IndexPad`, shifted(onPart("a", "leftFoot"), limbs.legs(place(outOf(side))))] as const);
   const [toes, heel, shin] = [
     { name: "atToes", meets: hands((side) => ({ x: 0, y: -0.07 + 0.04 * side, z: 0.19 })) }, { name: "atHeel", meets: hands((side) => ({ x: -0.05 * side, y: -0.05, z: -0.02 })) }, { name: "atShin", meets: hands((side) => ({ x: -0.05 * side, y: 0.13, z: 0 })) },
   ];
   const [first, ...others] = way === "on" ? [toes, heel, shin] : [shin, heel, toes];
   // The sole looks to the right, so the left hand has the side of the hem at the instep.
   const hem = (from: IAutoMovieInstantReference, until: IAutoMovieInstantReference | null) => SIDES.map((side) =>
-    propAct.joins(`${side} hand has the hem`, from, { a: onPart("sock", side === "left" ? "right" : "left"), b: onPart("a", `${side}IndexPad`), hold: propAct.ANYHOW, closes: 0.3 }, until));
+    propAct.joins(`${side} hand has the hem`, from, { a: onPart("sock", otherOf(side)), b: onPart("a", `${side}IndexPad`), hold: propAct.ANYHOW, closes: 0.3 }, until));
   const led = way === "on" ? hem(STAGE_START, at("set/atShin")) : hem(at("set/atShin"), null);
   return goesOn(`wardrobe-sock-${way}`, seated(setCase(`wardrobe-sock-${way}`, {
     positions: [

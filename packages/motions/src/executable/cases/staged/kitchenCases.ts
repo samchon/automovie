@@ -10,6 +10,7 @@ import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -44,7 +45,6 @@ const { REFERENCE, create } = AutoMovieArchetypeKitchenUtensil;
 const { loose, lying } = inHand;
 const { ANYHOW, nearly, rounds, steadies } = propAct;
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 const EICHENLAUB = { model: "eichenlaub", gripDiameter: 0.0095 } as const;
 const LONG_KNIFE = { length: 0.32, blade: 0.2, bladeWidth: 0.045, bladeThickness: 0.0025, gripDiameter: 0.0095, mass: 0.18 } as const;

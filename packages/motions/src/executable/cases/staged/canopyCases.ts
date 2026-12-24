@@ -15,6 +15,7 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotionForce";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
@@ -65,8 +66,6 @@ function lands(): IStagedCase {
     ],
   });
 }
-
-const SIDES: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = ["left", "right"];
 
 /** Metres per second of the fall, seconds of it, of the giving knees and of standing up, and metres of the way down. */
 const [SPEED, FALLS, GIVES, RISES] = [4, 2, 0.25, 0.9] as const;

@@ -18,6 +18,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -162,7 +163,6 @@ const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, START);
 const CLOSES: number = 0.8;
 /** Radius of the grip of the bicycle and of the rails. */
 const GRIP: number = 0.0115;
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const WHEELS: readonly string[] = ["frontLeftSpin", "frontRightSpin", "rearLeftSpin", "rearRightSpin"];
 const NEAR = bounded(0.1);
 const TILTS = bounded(35);

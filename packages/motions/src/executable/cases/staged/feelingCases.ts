@@ -10,6 +10,7 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import type { AutoMovieMotionSign } from "../../../templates/expression/expressive/AutoMovieMotionSign";
 import { FACES } from "../../../internal/expression/FACES";
 import { SIGNS } from "../../../internal/sign/SIGNS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
 import type { playRows } from "./playRows";
@@ -72,7 +73,5 @@ function prayers(): readonly IStagedCase[] {
   ];
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const UP = { x: 0, y: 1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };
-

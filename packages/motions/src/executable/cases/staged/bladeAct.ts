@@ -12,6 +12,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -156,7 +157,7 @@ export namespace bladeAct {
    */
   export function line(kind: IKind, from: { readonly x: number; readonly y: number }, mark: IAutoMovieVector3, side: AutoMovieHumanSide = "right"): Pick<IBlow, "back" | "along" | "stands" | "chest"> {
     const { cuts } = REACH[kind];
-    const own: number = side === "left" ? 1 : -1;
+    const own: number = outOf(side);
     const grip: IAutoMovieVector3 = { x: 0.2 * own + 0.12 * from.x, y: 1.28 + 0.3 * from.y, z: 0.3 };
     // The blade is swung back to the side from which it comes, and arrives pointing ahead.
     const source: IAutoMovieVector3 = { x: from.x, y: from.y, z: 0 };

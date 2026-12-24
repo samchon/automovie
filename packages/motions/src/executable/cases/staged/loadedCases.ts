@@ -6,6 +6,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { ballGrip } from "./ballGrip";
 import { barLift as lift } from "./barLift";
@@ -124,7 +126,7 @@ function turkishGetUp(side: AutoMovieHumanSide): IStagedCase {
     ["held", tops, 1], ["returns", { ...tops, hips: limbs.legs({ x: 0.065 * o, y: -0.054, z: -0.065 }), chest: limbs.legs({ x: 0.065 * o, z: 0 }), ...under(0.24, 1.38, 0, hangs), feet: [floorWay.raised(`${free}Foot`, limbs.legs({ y: 0.172, z: -0.323 }))] }, 0.8], ["behind", rising, 0.5], ["lowered", rose, 1.3], ["handed", knelt, 1.4], ["back", swept(bridged), 0.9], ["bridge", bridged, 0.6], ["sat", propped, 1.2], ["bottom", lies, 1.6], ["relax", lies, 0.6],
   ];
   const bears = (part: string, from: string, to: string, sets: string) => ({ ...floorWay.lain(part, { from, to, sets }) });
-  const foot = (z: number, from: string, to: string | null, toesOnly: boolean) => (toesOnly ? [floorWay.tucked(free, limbs.leg(z), { from, to, sets: null })] : ["Heel", "ToePads"].map((part) => footing(`${free}${part}`, limbs.legs({ z }), { from, to, sets: null })));
+  const foot = (z: number, from: string, to: string | null, toesOnly: boolean) => (toesOnly ? [floorWay.tucked(free, limbs.leg(z), { from, to, sets: null })] : FOOT_PARTS.map((part) => footing(`${free}${part}`, limbs.legs({ z }), { from, to, sets: null })));
   return setCase(`loaded-turkish-get-up-${side}`, {
     positions: [...down.positions.map((position) => ({ ...position, hands: { ...position.hands, [side]: { ...(position.hands?.[side] ?? {}), fingers: FINGERS.gripped } } })), ...WAY.map(([name, pose, arrives]): IPosition => ({ ...pose, name, arrives }))],
     contacts: [
@@ -150,7 +152,6 @@ function ballAt(y: sized.ILength, z: sized.ILength): IAutoMovieMotionPlacing {
   return { frame: onPart("ball", "grip"), in: { type: "world" }, place: { x: 0, y, z }, spread: { distance: 0.04, angle: 30 } };
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const CUPPED = onSides({ fingers: FINGERS.cupped });
 
 /** Metres from the middle of the ball to its surface, and ahead to where it lies. */

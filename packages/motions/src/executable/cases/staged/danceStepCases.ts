@@ -5,6 +5,10 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { beat } from "../../../internal/whole-body/beat";
@@ -47,19 +51,19 @@ function stepped(name: string, steps: readonly IStep[]): IStagedCase {
   };
   const over = (side: AutoMovieHumanSide, count: number) => {
     const { x = 0, z = 0 } = placed(side, count);
-    return limbs.legs({ x: x + 0.065 * out(side), y: -0.022, z });
+    return limbs.legs({ x: x + 0.065 * outOf(side), y: -0.022, z });
   };
   return setCase(`exercise-dance-${name}`, {
     positions: [
-      { name: "loads", arrives: 0.3, hips: over(other(steps[0]![0]), 0), arms: SOFT },
+      { name: "loads", arrives: 0.3, hips: over(otherOf(steps[0]![0]), 0), arms: SOFT },
       ...steps.flatMap(([side, x, z], index): readonly setCase.IPosition[] => {
         const [n, from] = [index + 1, placed(side, index)];
         const next: AutoMovieHumanSide = steps[index + 1]?.[0] ?? side;
-        const swings = { [side]: { at: armAt(-12, 45) }, [other(side)]: { at: armAt(22, 55) } };
+        const swings = { [side]: { at: armAt(-12, 45) }, [otherOf(side)]: { at: armAt(22, 55) } };
         return [
-          { name: `passes${n}`, arrives: BEAT * 0.55, hips: over(other(side), index), arms: SOFT, feet: [footRaised(side, limbs.legs({ x: ((from.x ?? 0) + x) / 2, y: 0.054, z: ((from.z ?? 0) + z) / 2 }))] },
+          { name: `passes${n}`, arrives: BEAT * 0.55, hips: over(otherOf(side), index), arms: SOFT, feet: [footRaised(side, limbs.legs({ x: ((from.x ?? 0) + x) / 2, y: 0.054, z: ((from.z ?? 0) + z) / 2 }))] },
           // The weight then goes over the foot that stays for the next step.
-          { name: `beat${n}`, arrives: BEAT * 0.45, hips: index === steps.length - 1 ? limbs.legs({ x: 0, y: -0.011 }) : over(other(next), n), arms: SOFT, hands: swings },
+          { name: `beat${n}`, arrives: BEAT * 0.45, hips: index === steps.length - 1 ? limbs.legs({ x: 0, y: -0.011 }) : over(otherOf(next), n), arms: SOFT, hands: swings },
         ];
       }),
       { name: "stood", arrives: 0.5, hips: {}, arms: [0, 5] },
@@ -68,7 +72,7 @@ function stepped(name: string, steps: readonly IStep[]): IStagedCase {
       const own = steps.flatMap(([foot], index) => (foot === side ? [index] : []));
       // A foot leaves on the beat before its own.
       const leaves = (index: number | undefined): string | null => (index === undefined ? null : index === 0 ? "loads" : `beat${index}`);
-      return PARTS.flatMap((part): readonly IContact[] => [
+      return FOOT_PARTS.flatMap((part): readonly IContact[] => [
         footing(`${side}${part}`, {}, { from: "begin", to: leaves(own[0]), sets: null }),
         ...own.map((index, order) => footing(`${side}${part}`, limbs.legs(placed(side, index + 1)), { from: `beat${index + 1}`, to: leaves(own[order + 1]), sets: null })),
       ]);
@@ -103,7 +107,7 @@ function sways(): IStagedCase {
 function planted(name: string, positions: readonly setCase.IPosition[], also: readonly IAutoMovieStagingStatement[]): IStagedCase {
   return setCase(`exercise-dance-${name}`, {
     positions: [...positions, { name: "stood", arrives: 0.5, hips: {}, arms: [0, 5] }],
-    contacts: SIDES.flatMap((side) => PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), balanced: [{ bodies: ["a"], from: "begin", to: null }],
+    contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), balanced: [{ bodies: ["a"], from: "begin", to: null }],
     also,
   });
 }
@@ -130,7 +134,7 @@ function spin(name: string, arched: boolean): IStagedCase {
         beat("beat3", BEAT / 2, { root: over(0, 0.05), named: [drawn] }), beat("beat4", BEAT, { root: { ...over(0, -0.03), place: limbs.metres({ x: 0, y: limbs.HIPS - 0.03, z: 0 }) } }), beat("stood", 0.4, { root: { ...over(0, 0), place: limbs.metres({ x: 0, y: limbs.HIPS, z: 0 }) } }),
       ],
       contacts: [
-        ...PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "beat4", to: null, sets: null })]),
+        ...FOOT_PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "beat4", to: null, sets: null })]),
         footing("leftHeel", {}, { from: "begin", to: "loads", sets: null }), footing("leftHeel", {}, { from: "beat4", to: null, sets: null }), footing("leftToePads", {}, { from: "begin", to: "loads", sets: null }),
         { ...stanceWay.stays("leftToePads", { from: "loads", to: "beat4", sets: null }, true), a: pads }, footing("leftToePads", {}, { from: "beat4", to: null, sets: null }),
       ],
@@ -143,16 +147,6 @@ function spin(name: string, arched: boolean): IStagedCase {
   });
 }
 
-function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
-  return side === "left" ? "right" : "left";
-}
-
-function out(side: AutoMovieHumanSide): number {
-  return side === "left" ? 1 : -1;
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;
 const COUNTS: readonly number[] = [1, 2, 3, 4];
 const SOFT = [5, 45] as const;
 

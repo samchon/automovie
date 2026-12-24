@@ -5,6 +5,8 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { airWay } from "./airWay";
@@ -26,8 +28,6 @@ export function aerialCases(): readonly IStagedCase[] {
     twists(), wheels(), ...SIDES.map(lands), sinks(), boards(),
   ];
 }
-
-const SIDES: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = ["left", "right"];
 
 /** Metres by which the weight rises, and ahead to the mark. */
 const APEX: number = 0.3;
@@ -65,7 +65,7 @@ function wheels(): IStagedCase {
 
 /** One foot bears the landing, and the other one stays up. */
 function lands(side: AutoMovieHumanSide): IStagedCase {
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(side);
   return jumps(`land-${side}-foot`, { feet: [side], gives: 0.17 },
     // The heel comes down after the ball of the foot.
     seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/land", { least: limbs.leg(0.011) }), seen.past(`${side}Heel`, onPart("ground", "top"), AXES.up, "goes/stood", { least: limbs.leg(-0.01), most: limbs.leg(0.01) }),

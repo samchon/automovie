@@ -25,6 +25,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AutoMovieMotionHeldTool } from "../../../templates/interaction/handling/AutoMovieMotionHeldTool";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -261,8 +262,6 @@ function puts(side: AutoMovieHumanSide, turned: number): IAutoMovieStagingGroup 
     arrives: 0.45, releases: 0.2, opens: null, returns: goesHome({ side }), stays: null, stance: UNSTATED,
   });
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Seconds of standing before the hand sets out. */
 const BEGIN: number = 0.3;

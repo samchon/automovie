@@ -16,6 +16,8 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
 import { AutoMovieMotionPropActs } from "../../../templates/interaction/handling/AutoMovieMotionPropActs";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -62,7 +64,6 @@ interface ILoad {
 
 const HELD: IAutoMovieVector3 = { x: 0, y: 1, z: 0.45 };
 const TOP: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.45 };
-const OTHER = { left: "right", right: "left" } as const;
 
 function bars(mass: number): ILoad {
   return {
@@ -87,7 +88,7 @@ const TRAY: ILoad = {
 
 /** Both hands take the load off the table: the act `lifts`. */
 function lifts({ grip, sinks = 0 }: ILoad, { lead = "right", to = HELD, holds = null }: { readonly lead?: AutoMovieHumanSide; readonly to?: IAutoMovieVector3; readonly holds?: IAutoMovieInstantReference | null } = {}): IAutoMovieStagingGroup {
-  const [first, other] = [lead, OTHER[lead]];
+  const [first, other] = [lead, otherOf(lead)];
   return AutoMovieMotionCarrying.lift({
     id: "lifts", location: here(), from: at(STAGE_START.id, 0.3), support: { a: tableAt.spot(), b: facing(shifted(onPart("load"), { y: -sinks })), clear: 0.05 },
     grip: grip(first), closes: graspOf({ side: first, on: "load" }), others: [{ grip: grip(other), closes: graspOf({ side: other, on: "load" }) }],
@@ -134,7 +135,7 @@ function lowered(lead: AutoMovieHumanSide): IStagedCase {
       lifts(CARTON, { lead, holds: at("sets/leaves") }),
       AutoMovieMotionCarrying.setDown({
         id: "sets", location: here(), from: at("lifts/end"), grip: null, place: { a: tableAt.spot({ x: 0.05 }), b: facing(onPart("load")), clear: 0.04 }, arrives: 0.7, releases: 0.2, opens: null,
-        returns: goesHome({ side: lead }), stays: null, others: [{ grip: null, opens: null, returns: goesHome({ side: OTHER[lead], arrives: 0.6 }) }], stance: UNSTATED,
+        returns: goesHome({ side: lead }), stays: null, others: [{ grip: null, opens: null, returns: goesHome({ side: otherOf(lead), arrives: 0.6 }) }], stance: UNSTATED,
       }),
     ],
   });
@@ -170,7 +171,7 @@ function turned(): IStagedCase {
       AutoMovieMotionCarrying.turn({
         id: "turns", location: here(), from: at("lifts/end"), grips: [], arrives: 2, balanced: ["a", "load"],
         faces: { frame: onPart("a"), in: held(onPart("a"), STAGE_START), facing: 90, spread: { distance: 0.05, angle: 5 } },
-        pivots: (["left", "right"] as const).map((side) => ({ a: facing(held(onPart("a", `${side}ToePads`), STAGE_START)), b: onPart("a", `${side}ToePads`), hold: {} })),
+        pivots: SIDES.map((side) => ({ a: facing(held(onPart("a", `${side}ToePads`), STAGE_START)), b: onPart("a", `${side}ToePads`), hold: {} })),
       }),
       promised("the load has come to the left", here(), at("turns/end"), { type: "distance", from: onPart("a"), to: onPart("load"), along: AXES.left }, { least: 0.3 }),
     ],

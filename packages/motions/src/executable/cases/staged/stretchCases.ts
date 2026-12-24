@@ -5,6 +5,8 @@ import { bounded } from "../../../internal/statement/bounded";
 import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
@@ -84,7 +86,7 @@ function quadriceps(): IStagedCase {
       { ...over, feet: [footRaised("right", limbs.legs({ y: 0.376, z: -0.344 }))], name: "lets", arrives: 0.6 }, { ...over, name: "landed", arrives: 0.5 }, { ...STANDS, name: "rest", arrives: 0.5 },
     ],
     contacts: [
-      ...PARTS.flatMap((part) => [footing(`left${part}`, {}, { from: "begin", to: null, sets: null }), footing(`right${part}`, {}, { from: "begin", to: "shifts", sets: null }), footing(`right${part}`, {}, { from: "landed", to: null, sets: null })]),
+      ...FOOT_PARTS.flatMap((part) => [footing(`left${part}`, {}, { from: "begin", to: null, sets: null }), footing(`right${part}`, {}, { from: "begin", to: "shifts", sets: null }), footing(`right${part}`, {}, { from: "landed", to: null, sets: null })]),
       { a: onPart("a", "rightFootTop"), b: onPart("a", "rightPalm"), hold: tilted(60), from: "posed", to: "released", sets: "shifts" },
     ],
     balanced: ALWAYS, fingers: FINGERS.eased,
@@ -155,7 +157,7 @@ function pnfHamstring(side: AutoMovieHumanSide): IStagedCase {
     ],
     contacts: [
       ...down.contacts, ...["seat", "lowerBack", "upperBack", "headBack"].map((part) => down.on(part, null)),
-      ...SIDES.flatMap((leg) => PARTS.flatMap((part) => leg === side ? [down.on(`${leg}${part}`, "supine"), footing(`${leg}${part}`, {}, { from: "lowered", to: null, sets: "released" })] : [down.on(`${leg}${part}`, null)])),
+      ...SIDES.flatMap((leg) => FOOT_PARTS.flatMap((part) => leg === side ? [down.on(`${leg}${part}`, "supine"), footing(`${leg}${part}`, {}, { from: "lowered", to: null, sets: "released" })] : [down.on(`${leg}${part}`, null)])),
     ],
     balanced: down.balanced,
     also: [
@@ -169,7 +171,7 @@ function pnfHamstring(side: AutoMovieHumanSide): IStagedCase {
 function standing(kind: string, pose: IPose, enter: number, also: ISeen, contacts: readonly IContact[] = []): IStagedCase {
   return setCase(`stretch-${kind}`, {
     positions: [{ ...pose, name: "posed", arrives: enter }, { ...pose, name: "released", arrives: 3 }, { ...STANDS, name: "rest", arrives: 0.8 }],
-    contacts: [...SIDES.flatMap((side) => PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), ...contacts], balanced: ALWAYS, fingers: FINGERS.eased, also,
+    contacts: [...SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), ...contacts], balanced: ALWAYS, fingers: FINGERS.eased, also,
   });
 }
 
@@ -196,15 +198,13 @@ function stepped(
     ],
     contacts: [
       ...way.contacts, ...way.on(left === undefined ? null : "shifts", ["left"]), ...(bears === null ? way.on("rises", ["right"]) : [bears.at({ from: "stance", to: "rises", sets: null })]),
-      ...PARTS.map((part) => footing(`right${part}`, {}, { from: "closed", to: null, sets: null })), ...(left === undefined ? [] : PARTS.map((part) => footing(`left${part}`, {}, { from: "rest", to: null, sets: null }))),
+      ...FOOT_PARTS.map((part) => footing(`right${part}`, {}, { from: "closed", to: null, sets: null })), ...(left === undefined ? [] : FOOT_PARTS.map((part) => footing(`left${part}`, {}, { from: "rest", to: null, sets: null }))),
     ],
     balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: "rises" }, { bodies: ["a"], from: "closed", to: left === undefined ? null : "shifts" }], fingers: FINGERS.eased,
     also: [...also, seen.moved("rightSole", "set/still", "set/closed", { most: limbs.leg(0.032) })],
   });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;
 const HELD = ["set/posed", "set/released"] as const;
 const LOOSE = [0, 5] as const;
 const STANDS: IPose = { hips: {}, arms: LOOSE };

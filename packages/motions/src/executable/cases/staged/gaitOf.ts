@@ -10,6 +10,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 
 /**
  * Even steps of a person who has stood still until then, for an act that takes the steps of
@@ -27,7 +28,7 @@ export function gaitOf({ person = "a", step, seconds, steps, way = 1 }: gaitOf.I
     return { a: facing(shifted(held(sole, STAGE_START), { x: 0, y: 0, z: way * gone * step })), b: sole, hold: LEVEL };
   };
   const beside = (side: AutoMovieHumanSide, gone: number, from: IAutoMovieInstantReference, to: IAutoMovieInstantReference | null): readonly AutoMovieMotionPassage.IContact[] =>
-    PARTS.map((part) => ({ ...on(side, part, gone), from, to }));
+    FOOT_PARTS.map((part) => ({ ...on(side, part, gone), from, to }));
   const foot = (side: AutoMovieHumanSide, phase: number, gone: number): AutoMovieMotionPassage.ISteps.IEnd => {
     // Both parts of the sole come down and leave together.
     const stand = (part: string): AutoMovieMotionPassage.ISteps.IStand => ({ ...on(side, part, gone), from: 1 - STANDS, to: 1, begin: { over: 0, clear: 0.05 }, end: { over: 0, clear: 0.05 } });
@@ -80,8 +81,6 @@ export namespace gaitOf {
     return (steps + 1) * seconds;
   }
 }
-
-const PARTS: readonly string[] = ["Heel", "ToePads"];
 
 /** Share of a pass for which a foot stands, seconds after which the first foot leaves, and metres by which the hips are lower on the way. */
 const STANDS: number = 0.6;

@@ -14,6 +14,7 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -236,5 +237,3 @@ function cuffs(): IStagedCase {
     ],
   });
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

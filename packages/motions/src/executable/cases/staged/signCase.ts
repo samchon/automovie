@@ -7,6 +7,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionSign } from "../../../templates/expression/expressive/AutoMovieMotionSign";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { promised } from "./promised";
 import { standingCase } from "./standingCase";
@@ -21,7 +22,7 @@ export function signCase(name: string, sign: AutoMovieMotionSign.Name | AutoMovi
     AutoMovieMotionSign.give({
       id: "gesture", location: here(), from: at(STAGE_START.id, BEGIN), body: "a", sign, side, stood: STAGE_START, ...(both === undefined ? {} : { both }), ...(times === undefined ? {} : { times }), ...(face === undefined ? {} : { face }),
     }),
-    ...(["left", "right"] as const).filter((one) => !moves(one)).map((one) =>
+    ...SIDES.filter((one) => !moves(one)).map((one) =>
       promised(`the ${one} hand stays`, here(), at("gesture/shown"), { type: "distance", from: held(onPart("a", `${one}Palm`), STAGE_START), to: onPart("a", `${one}Palm`) }, { most: 0.05 })),
     ...also,
   ]);

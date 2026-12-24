@@ -12,6 +12,7 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { footRaised } from "./footRaised";
@@ -214,7 +215,6 @@ function over(moment: string, least: number): readonly IAutoMovieStagingStatemen
   return SIDES.map((side) => promised(`the ${side} hand is over the head at ${moment}`, here(), at(`gesture/${moment}`), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${side}Palm`), along: UP }, { least }));
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const UP = { x: 0, y: 1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };
 

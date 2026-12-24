@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeClinicalMedical } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -14,6 +14,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FEET } from "../../../internal/whole-body/FEET";
 import { AXES } from "./AXES";
 import { CHEST_START } from "./CHEST_START";
 import { FACES } from "../../../internal/expression/FACES";
@@ -52,7 +54,6 @@ export function medicalCases(): readonly IStagedCase[] {
 }
 
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const { REFERENCE, create } = AutoMovieArchetypeClinicalMedical;
 const { loose } = inHand;
 const { nearly, steadies } = propAct;
@@ -174,7 +175,6 @@ function falls(holds: number): Pick<setCase.ISet, "positions" | "contacts" | "ba
 }
 
 const LYING: readonly string[] = ["seat", "lowerBack", "upperBack", "headBack"];
-const FEET: readonly string[] = SIDES.flatMap((side) => [`${side}Heel`, `${side}ToePads`]);
 
 function faints(): IStagedCase {
   const { positions, contacts, balanced } = falls(2);

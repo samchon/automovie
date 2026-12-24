@@ -1,8 +1,8 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
-
 import { at as moment } from "../../../internal/statement/at";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
 import { limbs } from "./limbs";
@@ -11,8 +11,6 @@ import { setCase } from "./setCase";
 import { weightHeld as weight } from "./weightHeld";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Bends down to a barbell, grips it, stands up with it, takes it to where an exercise begins, and does the exercise. */
 export function barLift(name: string, begins: barLift.Begin, moves: readonly setCase.IPosition[], { also, feet = barLift.STANDS, balanced, grip = barLift.GRIP, turn }: barLift.ILift): IStagedCase {
@@ -58,7 +56,7 @@ export namespace barLift {
   }
 
   /** Both feet stay. */
-  export const STANDS: readonly IContact[] = SIDES.flatMap((side) => ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null })));
+  export const STANDS: readonly IContact[] = SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null })));
 
   /** Metres between both hands, ahead to the bar on the ground, and up to the bar on the shoulders and over the head. */
   export const GRIP: number = 0.6;

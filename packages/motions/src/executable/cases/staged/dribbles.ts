@@ -14,6 +14,7 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionJuggling } from "../../../templates/activity/exercise/AutoMovieMotionJuggling";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { ballAct } from "./ballAct";
 import { ballGrip } from "./ballGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -30,7 +31,7 @@ import { propAct } from "./propAct";
  * One bounce takes 0.8 s, of which the ball is a quarter of a second in the hand.
  */
 export function dribbles(side: AutoMovieHumanSide, count: number): readonly IAutoMovieStagingStatement[] {
-  const out: number = side === "left" ? 1 : -1;
+  const out: number = outOf(side);
   const [ball, palm] = [onPart("ball", "grip"), onPart("a", `${side}Palm`)];
   const on: ballGrip.IPlace = { on: ball, radius: ballAct.RADIUS.basketball, up: 90 };
   const palmAt = (share: number, y: number): AutoMovieMotionReach.IRepeat.IPlace =>

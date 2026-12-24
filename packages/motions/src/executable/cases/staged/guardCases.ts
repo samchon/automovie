@@ -4,6 +4,10 @@ import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -40,11 +44,11 @@ interface ISteps {
 }
 
 function going(name: string, { lead = "left", steps, along, metres, hands = true }: ISteps): IStagedCase {
-  const rear: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const rear: AutoMovieHumanSide = otherOf(lead);
   const way = { forward: { x: 0, z: 1 }, back: { x: 0, z: -1 }, left: { x: 1, z: 0 }, right: { x: -1, z: 0 } }[along];
   // The foot on the side of the way goes first, so the feet never cross.
   const first: AutoMovieHumanSide = along === "forward" ? lead : along === "back" ? rear : along;
-  const second: AutoMovieHumanSide = first === "left" ? "right" : "left";
+  const second: AutoMovieHumanSide = otherOf(first);
   const placed = (side: AutoMovieHumanSide, times: number): stanceWay.IFoot => ({ x: way.x * metres * times, z: way.z * metres * times + (side === lead ? STANCE : 0) });
   const between = (side: AutoMovieHumanSide, times: number) => {
     const { x = 0, z = 0 } = placed(side, times - 0.5);
@@ -52,7 +56,7 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
   };
   const root = (times: number, y: number = -0.06) => setCase.hipsAt(limbs.metres({ x: way.x * metres * times, y, z: way.z * metres * times + STANCE / 2 }));
   const each: readonly number[] = Array.from({ length: steps }, (_, index) => index + 1);
-  const out: number = rear === "left" ? 1 : -1;
+  const out: number = outOf(rear);
   const leaves = (side: AutoMovieHumanSide, after: number): string | null => (after >= steps ? null : `${side === first ? "leaves" : "follows"}${after + 1}`);
   return companyCase(name, {
     seconds: 1.8 + 1.2 * steps, persons: [{ id: "a", moves: true }],
@@ -67,7 +71,7 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
           ]),
         ],
         contacts: [
-          ...["Heel", "ToePads"].map((part) => footing(`${lead}${part}`, {}, { from: "begin", to: "loads", sets: null })),
+          ...FOOT_PARTS.map((part) => footing(`${lead}${part}`, {}, { from: "begin", to: "loads", sets: null })),
           stanceWay.placed(lead, inLegs(placed(lead, 0)), { from: "guard", to: leaves(lead, 0), sets: null }, limbs.legOf("a")), stanceWay.placed(rear, {}, { from: "begin", to: leaves(rear, 0), sets: null }),
           ...each.flatMap((n) => [
             stanceWay.placed(first, placed(first, n), { from: `sets${n}`, to: leaves(first, n), sets: null }), stanceWay.placed(second, placed(second, n), { from: `lands${n}`, to: leaves(second, n), sets: null }),
@@ -84,7 +88,6 @@ function going(name: string, { lead = "left", steps, along, metres, hands = true
   });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const WAYS = ["forward", "back", "left", "right"] as const;
 
 /** Metres from one foot to the other one ahead. */

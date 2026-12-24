@@ -17,6 +17,10 @@ import { beat } from "../../../internal/whole-body/beat";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import type { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotionStrike";
 import { AutoMovieMotionThrowing } from "../../../templates/activity/sport/AutoMovieMotionThrowing";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
@@ -31,7 +35,6 @@ import { limbs } from "./limbs";
 import { metBy } from "./metBy";
 import { propAct } from "./propAct";
 import { setCase } from "./setCase";
-import { tumbleWay } from "./tumbleWay";
 
 /**
  * One throw out of a stride for things that differ in the way of the hand, the grip and the release:
@@ -110,11 +113,11 @@ function grenade(side: AutoMovieHumanSide): IStagedCase {
 
 /** The hand goes back over the rear foot, the other foot strides ahead, and trunk and arm follow it over the front leg. */
 function thrown(name: string, side: AutoMovieHumanSide, { declaration, held, grip, fingers, release, back, leaves, stride, seconds, boxes = [], also }: IMissile): IStagedCase {
-  const front: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const front: AutoMovieHumanSide = otherOf(side);
   const own = ({ x, ...place }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: side === "left" ? -x : x, ...place });
   /** Shares of the stride over which the hips are, metres by which they sink, and degrees by which they turn to the throwing side. */
   const over = (share: number, sinks: number, turned: number) => ({
-    root: { ...setCase.hipsAt(limbs.metres({ y: -sinks, z: share * stride })), facing: tumbleWay.out(side) * turned }, named: [setCase.chestAt(limbs.metres({ z: share * stride + 0.12 * (share - 0.25) }))],
+    root: { ...setCase.hipsAt(limbs.metres({ y: -sinks, z: share * stride })), facing: outOf(side) * turned }, named: [setCase.chestAt(limbs.metres({ z: share * stride + 0.12 * (share - 0.25) }))],
   });
   const [winds, steps, leans, runsOut] = [0.7, 0.13, 0.12, 0.5] as const;
   const [first, ...others] = digitBends("a", side, "eased");
@@ -132,7 +135,7 @@ function thrown(name: string, side: AutoMovieHumanSide, { declaration, held, gri
           ],
           contacts: [
             footing(`${side}Heel`, {}, { from: "begin", to: "passes", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: null, sets: null }),
-            ...["Heel", "ToePads"].map((part) => footing(`${front}${part}`, {}, { from: "begin", to: "wound", sets: null })),
+            ...FOOT_PARTS.map((part) => footing(`${front}${part}`, {}, { from: "begin", to: "wound", sets: null })),
             footing(`${front}Heel`, limbs.metres({ z: stride }), { from: "plants", to: null, sets: null }), footing(`${front}ToePads`, limbs.metres({ z: stride }), { from: "gone", to: null, sets: "plants" }),
           ],
           balanced: [{ bodies: ["a"], from: "begin", to: "wound" }, { bodies: ["a"], from: "runsOut", to: null }],
@@ -152,10 +155,9 @@ function inPalm(side: AutoMovieHumanSide, radius: number): IAutoMovieMotionJoin 
 
 /** Metres per second in the axes of the thrower. */
 function speed(side: AutoMovieHumanSide, { x, y, z }: IAutoMovieVector3): AutoMovieMotionStrike.ILaunch["leaves"] {
-  return { type: "speed", in: bodyWish.spot("a", { x: 0, y: 0, z: 0 }), velocity: { linear: { x: tumbleWay.out(side) * x, y, z } }, speedTolerance: 1 };
+  return { type: "speed", in: bodyWish.spot("a", { x: 0, y: 0, z: 0 }), velocity: { linear: { x: outOf(side) * x, y, z } }, speedTolerance: 1 };
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const BODY = onPart("missile", "body");
 
 /** Metres from the middle line of the javelin to its surface. */

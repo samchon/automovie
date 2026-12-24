@@ -4,6 +4,8 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -38,11 +40,11 @@ function braces(kind: "push" | "impact"): IStagedCase {
 
 /** One foot and then the other goes over the kerb without touching it, and one of them always bears. */
 function stepsOver(lead: AutoMovieHumanSide): IStagedCase {
-  const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const trail: AutoMovieHumanSide = otherOf(lead);
   const [height, near, far, over] = [0.1, 0.3, 0.55, 0.18];
   const to = (side: AutoMovieHumanSide, z: number) => ({ x: limbs.leg(side === "left" ? 0.08 : -0.08), y: limbs.leg(-0.03), z });
   const raised = (side: AutoMovieHumanSide) => footRaised(side, { y: over, z: far / 2 + 0.04 });
-  const stood = (side: AutoMovieHumanSide, z: number, from: string, until: string | null) => ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, { z }, { from, to: until, sets: null }));
+  const stood = (side: AutoMovieHumanSide, z: number, from: string, until: string | null) => FOOT_PARTS.map((part) => footing(`${side}${part}`, { z }, { from, to: until, sets: null }));
   return setCase(`standing-step-over-${lead}`, {
     // The front of the kerb looks at the person.
     beside: () => [placeModel({ declaration: AutoMovieArchetypeKerb.create({ location: here(), id: "kerb", kind: "kerb", height }), at: { x: 0, y: 0, z: near + 0.125 }, facing: 180, fixed: true })],
@@ -57,7 +59,7 @@ function stepsOver(lead: AutoMovieHumanSide): IStagedCase {
       footing(`${trail}Heel`, {}, { from: "begin", to: "leadContact", sets: null }), footing(`${trail}ToePads`, {}, { from: "begin", to: "trailToeOff", sets: null }), ...stood(trail, far, "trailContact", null),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "leadToeOff" }, { bodies: ["a"], from: "settled", to: null }],
-    also: [lead, trail].flatMap((side, index) => ["Heel", "ToePads"].map((part) => seen.past(`${side}${part}`, onPart("kerb", "top"), seen.UP, `set/${index === 0 ? "lead" : "trail"} over`, { least: 0.03 }))),
+    also: [lead, trail].flatMap((side, index) => FOOT_PARTS.map((part) => seen.past(`${side}${part}`, onPart("kerb", "top"), seen.UP, `set/${index === 0 ? "lead" : "trail"} over`, { least: 0.03 }))),
   });
 }
 

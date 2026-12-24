@@ -15,6 +15,8 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
 import type { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
@@ -102,7 +104,7 @@ export namespace fightAct {
 
   /** Where the fist of a guard is, before the chest of its own person. */
   export function raised(side: AutoMovieHumanSide, { person = "a", out = 0.11, up = 0.27, ahead = 0.3, arrives = 0.35 }: IRaised = {}): AutoMovieMotionReach.IThrough.IPlace {
-    const sign: number = side === "left" ? 1 : -1;
+    const sign: number = outOf(side);
     return {
       end: onPart(person, `${side}Palm`), arrives, stance: UNSTATED,
       target: shifted(onPart(person, "chest"), limbs.metres({ x: sign * out, y: up, z: ahead }, person), bodyWish.turnTo({ x: -sign, y: 0, z: -0.3 }, { x: 0, y: 1, z: 0.35 })),
@@ -141,4 +143,3 @@ export namespace fightAct {
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

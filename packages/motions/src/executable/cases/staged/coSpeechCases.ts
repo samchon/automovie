@@ -7,6 +7,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionSign } from "../../../templates/expression/expressive/AutoMovieMotionSign";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { IStagedCase } from "./IStagedCase";
 import type { fingerBends } from "./fingerBends";
 import type { handAt } from "./handAt";
@@ -99,7 +100,7 @@ function counting(): readonly IStagedCase[] {
   const begun = ([first, ...others]: readonly handCase.IStroke[]): handCase.IShown["strokes"] => [{ ...first!, arrives: 0.5 }, ...others];
   /** The index of the other hand comes to the tips of the counted one in turn. */
   const tapped = (side: AutoMovieHumanSide, digits: readonly string[]): readonly handCase.IStroke[] => {
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+    const other: AutoMovieHumanSide = otherOf(side);
     return digits.map((digit) => ({
       arrives: 0.2, lasts: 0.3, meets: [[`${other}IndexTip`, onPart("a", `${side}${digit}Tip`)]],
       hands: {

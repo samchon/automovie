@@ -8,6 +8,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
@@ -32,7 +34,6 @@ export function tumblingCases(): readonly IStagedCase[] {
   ];
 }
 
-const SIDES: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = ["left", "right"];
 const MOVES = [{ id: "a", moves: true }] as const;
 const GROUND = onPart("ground", "top");
 
@@ -92,7 +93,7 @@ function vaults(): IStagedCase {
     beat("stood", 0.5, upright(mat, 0, 0.99)),
   ];
   const seconds: number = runWay.lasts({ steps }) + after.reduce((sum, { arrives }) => sum + (typeof arrives === "number" ? arrives : 0), 0);
-  const aside = (side: AutoMovieHumanSide, legs: number): sized.ILength => limbs.leg(tumbleWay.out(side) * legs);
+  const aside = (side: AutoMovieHumanSide, legs: number): sized.ILength => limbs.leg(outOf(side) * legs);
   return companyCase("tumbling-handspring-vault", {
     seconds, persons: MOVES,
     things: () => [

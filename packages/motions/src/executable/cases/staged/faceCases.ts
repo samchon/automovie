@@ -18,6 +18,8 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovieMotionFace";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FACES } from "../../../internal/expression/FACES";
@@ -79,7 +81,7 @@ function skin(): readonly IStagedCase[] {
   return [
     rubs("rub-eyes", "right"), rubs("rub-other-eye", "left"),
     goes("face-apply-cream", { ...palm, sides: ["left", "right"] }, [{ ...cheek, arrives: COMES }, ...skinWay.rubs(cheek, { on: "Cheek", shift: { z: 0.03 } }, 2, 0.6), { ...cheek, arrives: 0.1, lasts: STAYS }], {
-      also: (["left", "right"] as const).map((side) => seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { least: limbs.arm(0.035) }, seen.UP)),
+      also: SIDES.map((side) => seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { least: limbs.arm(0.035) }, seen.UP)),
     }),
     goes("face-blow-nose", { ...palm, tilt: 70 }, [{ on: "nose", arrives: COMES, lasts: STAYS }], { wears: { "head.flexion": 20, ...BREATH_FACES.sniffle } }),
     goes("face-apply-lipstick", { sides: RIGHT, end: "IndexTip", fingers: FINGERS.one, tilt: 60 }, [{ on: "mouth", arrives: COMES }, { on: "mouth", shift: { x: -0.03 }, arrives: 0.225 }, { on: "mouth", arrives: 0.225, lasts: STAYS }]),
@@ -149,7 +151,7 @@ function pinches(fingers: fingerBends.IFingers = FINGERS.pinched, side: AutoMovi
 function watches(): readonly IStagedCase[] {
   const read = (mood: string, wears: AutoMovieHumanSide, hold: number, shows: readonly [seconds: number, hold: number, shown: playRows.IShown] | null): IStagedCase => {
     const reacts: number = shows === null ? 0 : shows[0] + shows[1];
-    const other: AutoMovieHumanSide = wears === "left" ? "right" : "left";
+    const other: AutoMovieHumanSide = otherOf(wears);
     const cuff = (toElbow: number, arrives: number): handCase.IStroke => ({
       arrives, hands: { [wears]: { fingers: FINGERS.eased, at: WRIST }, [other]: { fingers: FINGERS.pinched } },
       // The `+X` of a wrist runs to the left of a body whose arms are stretched out.

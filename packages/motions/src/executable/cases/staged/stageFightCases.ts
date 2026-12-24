@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { shifted } from "../../../internal/statement/shifted";
@@ -7,6 +7,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import type { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { v } from "../../../internal/statement/v";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -48,8 +50,6 @@ interface IQuarrel {
   /** What the other person does then. */
   readonly gives: readonly IAutoMovieStagingStatement[];
 }
-
-const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
 
 /** The right hand of `a` lands on `b`, who gives way. */
 function quarrel(name: string, blows: readonly IBlow[], { together = false, shape = "flat", gives }: IQuarrel): IStagedCase {
@@ -129,7 +129,6 @@ function beside(part: string, off: number): IAutoMovieFrameReference {
   return shifted(fightAct.placeOf(struck(part)), { z: -off });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["right", "left"];
 const BEGIN = at(STAGE_START.id, 0.3);
 
 /** Metres between two who quarrel. */

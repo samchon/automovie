@@ -5,6 +5,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
 import type { handCase } from "./handCase";
@@ -20,8 +22,6 @@ import { tilted } from "../../../internal/whole-body/tilted";
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<setCase.IPosition, "name" | "arrives">;
 type IHands = Pick<setCase.IPosition, "hands" | "meets">;
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /**
  * The person `a` passes the time in an attitude and leaves it again: the act `set`, whose moments
@@ -96,7 +96,7 @@ export namespace idleCase {
         { ...rests, name: "kept", arrives: kept }, ...passing("goes back", upright, leaves), { ...upright, name: "home", arrives: leaves * share },
       ],
       contacts: [
-        ...SIDES.flatMap((side) => ["Heel", "ToePads"].flatMap((part): readonly IContact[] => legs?.sides.includes(side) !== true ? [footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null })] : [
+        ...SIDES.flatMap((side) => FOOT_PARTS.flatMap((part): readonly IContact[] => legs?.sides.includes(side) !== true ? [footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null })] : [
           footing(`${side}${part}`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}${part}`, {}, { from: "home", to: null, sets: null }),
         ])),
         ...(legs?.on ?? []), ...bears,

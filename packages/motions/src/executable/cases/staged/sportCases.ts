@@ -10,6 +10,10 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -41,7 +45,7 @@ export function sportCases(): readonly IStagedCase[] {
 
 /** Off both feet to one side, with both hands ahead, and down on that side of the body. */
 function dives(side: AutoMovieHumanSide): IStagedCase {
-  const [o, other] = [side === "left" ? 1 : -1, side === "left" ? "right" as const : "left" as const];
+  const [o, other] = [outOf(side), otherOf(side)];
   const hands = (x: number, low: number, high: number) => ([[side, low], [other, high]] as const).map(([hand, y]) => ({ frame: onPart("a", `${hand}Palm`), in: { type: "world" }, place: limbs.metres({ x: x * o, y, z: 0.18 }), spread: { distance: 0.08, angle: 60 } }) as const);
   const lies = { root: tumbleWay.rootAt(limbs.metres({ x: 1.42 * o, z: 0 }), limbs.metre(0.17)), named: hands(2.4, 0.12, 0.28), turns: tumbleWay.tips("takeoff", "z", -85 * o) };
   return companyCase(`sport-keeper-dive-${side}`, {
@@ -97,7 +101,7 @@ function starts(): IStagedCase {
   const LINE: number = 0.22;
   const set = { hips: { y: -0.1, z: -0.24 }, chest: { z: 0.06 }, arms: LOOSE, hands: FREE };
   const tips = (side: AutoMovieHumanSide): readonly IContact[] => ["ThumbTip", "IndexTip"].map((tip, index) => ({
-    a: shifted(onPart("ground", "top"), { x: (side === "left" ? 1 : -1) * (0.17 + 0.09 * index), z: LINE }), b: onPart("a", `${side}${tip}`), hold: { ...tilted(180), x: ZERO, y: ZERO, z: ZERO }, from: "folds", to: "gun", sets: "still",
+    a: shifted(onPart("ground", "top"), { x: outOf(side) * (0.17 + 0.09 * index), z: LINE }), b: onPart("a", `${side}${tip}`), hold: { ...tilted(180), x: ZERO, y: ZERO, z: ZERO }, from: "folds", to: "gun", sets: "still",
   }));
   // The ball of the foot presses the lower half of its plate, with the toes down the plate and the heel free behind.
   const presses = (side: AutoMovieHumanSide, plate: "front" | "rear", span: Pick<IContact, "from" | "to" | "sets">): IContact =>
@@ -181,7 +185,7 @@ function vaults(): IStagedCase {
       { name: "closed", arrives: 0.3, hips: { x: 0.02, y: -0.02, z: far }, arms: LOOSE }, { name: "stood", arrives: 0.4, hips: { z: far }, arms: LOOSE },
     ],
     contacts: [
-      ...PARTS.flatMap((part) => [
+      ...FOOT_PARTS.flatMap((part) => [
         footing(`right${part}`, {}, { from: "begin", to: "reaches", sets: null }), footing(`right${part}`, { x: 0.02, y: top, z: 0.56 }, { from: "stepped", to: "landed", sets: "lifts" }), footing(`right${part}`, { z: far }, { from: "closed", to: null, sets: "follows" }),
         footing(`left${part}`, {}, { from: "begin", to: "stepped", sets: null }), footing(`left${part}`, { z: far }, { from: "landed", to: null, sets: "through" }),
       ]),
@@ -206,11 +210,8 @@ function loosened(contact: IContact): IContact {
   return typeof contact.b === "object" && contact.b.type === "body" && contact.b.frame?.endsWith("ToePads") === true ? { ...contact, hold: { ...contact.hold, turnX: OPEN } } : contact;
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
 /** Metres from the front end of the rail to the front plate and from there to the rear one, and degrees by which each leans back. */
 const BLOCKS = { setback: 0.1, spacing: 0.34, angle: 40, rearAngle: 25, plateThickness: 0.02 } as const;
-const PARTS = ["Heel", "ToePads"] as const;
 const LOOSE = [0, 5] as const;
 
 /** The hands go to what they touch. */

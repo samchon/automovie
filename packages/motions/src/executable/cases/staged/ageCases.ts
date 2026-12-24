@@ -11,6 +11,9 @@ import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { bodySeen as seen } from "./bodySeen";
@@ -92,7 +95,7 @@ function sits(): IStagedCase {
 
 /** Three hops on one foot while the other shank is folded behind. */
 function hops(foot: AutoMovieHumanSide, person: "f-small" | "m-tall"): IStagedCase {
-  const other: AutoMovieHumanSide = foot === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(foot);
   const middle: number = foot === "left" ? 0.09 : -0.09;
   const arms = onSides({ at: { out: limbs.arm(0.96), up: limbs.arm(0.03), ahead: limbs.arm(0.09), fingers: { x: 1, y: -0.2, z: 0 }, palm: { x: 0, y: -1, z: 0 } } });
   const folded = (z: number) => footRaised(other, limbs.legs({ y: 0.38, z: z - 0.33 }));
@@ -113,9 +116,9 @@ function hops(foot: AutoMovieHumanSide, person: "f-small" | "m-tall"): IStagedCa
       { hips: limbs.legs({ x: middle, z: 3 * HOP }), arms: HANGING, name: "gathers", arrives: 0.3 }, { hips: limbs.legs({ z: 3 * HOP }), arms: HANGING, name: "stood", arrives: 0.3 },
     ],
     contacts: [
-      ...["Heel", "ToePads"].map((part) => footing(`${other}${part}`, {}, { from: "begin", to: "gather", sets: null })), on("Heel", 0, "begin", "tuck"), on("ToePads", 0, "begin", "leave1"),
+      ...FOOT_PARTS.map((part) => footing(`${other}${part}`, {}, { from: "begin", to: "gather", sets: null })), on("Heel", 0, "begin", "tuck"), on("ToePads", 0, "begin", "leave1"),
       ...[1, 2, 3].map((n) => on("ToePads", n * HOP, `land${n}`, n === 3 ? null : `leave${n + 1}`)), { ...on("Heel", 3 * HOP, "gathers", null), sets: "bent3" },
-      ...["Heel", "ToePads"].map((part) => footing(`${other}${part}`, limbs.legs({ z: 3 * HOP }), { from: "stood", to: null, sets: "gathers" })),
+      ...FOOT_PARTS.map((part) => footing(`${other}${part}`, limbs.legs({ z: 3 * HOP }), { from: "stood", to: null, sets: "gathers" })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "gather" }, { bodies: ["a"], from: "stood", to: null }],
     also: [
@@ -177,8 +180,6 @@ function plops(): IStagedCase {
     also: SIDES.map((side) => seen.past(`${side}Knee`, onPart("a", `${side}UpperLeg`), seen.UP, "set/rests", { least: limbs.leg(0.05) })),
   });
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const HANGING = [0, 5] as const;

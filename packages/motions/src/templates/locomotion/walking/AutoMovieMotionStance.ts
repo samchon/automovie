@@ -16,6 +16,9 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 /**
@@ -128,8 +131,8 @@ export namespace AutoMovieMotionStance {
     const { hipsAt, footRaised, footing } = standsOn({ body, stood });
     const { legs } = limbsOf(body);
     const toes: boolean = by === "toes";
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    const over = hipsAt(legs({ x: (other === "left" ? 1 : -1) * (toes ? 0.05 : 0.1) }));
+    const other: AutoMovieHumanSide = otherOf(side);
+    const over = hipsAt(legs({ x: outOf(other) * (toes ? 0.05 : 0.1) }));
     const each: readonly number[] = Array.from({ length: count }, (_, index) => index);
     const last: string = `${toes ? "tap" : "rested"}${count - 1}`;
     // The joint between foot and toes rises with the whole foot. The toes alone cannot lift it.
@@ -147,15 +150,13 @@ export namespace AutoMovieMotionStance {
         beat("home", settles, { root: hipsAt({}), sets: last }),
       ],
       contacts: [
-        ...PARTS.map((part) => footing(`${other}${part}`, {}, { from: "begin", to: null, sets: null })),
+        ...FOOT_PARTS.map((part) => footing(`${other}${part}`, {}, { from: "begin", to: null, sets: null })),
         ...(toes ? [
           footing(`${side}Heel`, {}, { from: "begin", to: null, sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "over", sets: null }), footing(`${side}ToePads`, {}, { from: last, to: null, sets: null }),
-        ] : PARTS.flatMap((part) => [
+        ] : FOOT_PARTS.flatMap((part) => [
           footing(`${side}${part}`, {}, { from: "begin", to: "over", sets: null }), ...each.map((index) => footing(`${side}${part}`, {}, { from: `tap${index}`, to: index === count - 1 ? null : `rested${index}`, sets: null })),
         ])),
       ],
     });
   }
 }
-
-const PARTS = ["Heel", "ToePads"] as const;

@@ -17,6 +17,7 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -116,7 +117,7 @@ function startled(): IStagedCase {
 function sitsOn(seat: IAutoMovieFrameReference, feet: (side: AutoMovieHumanSide) => IAutoMovieMotionJoin, hand: IAutoMovieMotionJoin): readonly IAutoMovieStagingStatement[] {
   return [
     AutoMovieMotionContact.bear({ id: "a sits", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: [{ a: seat, b: onPart("a", "seat"), hold: placeOnSeat.LEANS }] }),
-    ...(["left", "right"] as const).map((side) => AutoMovieMotionContact.hold({ ...facesOf(feet(side)), id: `${side} foot rests`, location: here(), from: STAGE_START, arrives: 0.3, lead: 1, lasts: null, stance: UNSTATED })),
+    ...SIDES.map((side) => AutoMovieMotionContact.hold({ ...facesOf(feet(side)), id: `${side} foot rests`, location: here(), from: STAGE_START, arrives: 0.3, lead: 1, lasts: null, stance: UNSTATED })),
     ...propAct.steadies("left hand holds on", "left", STAGE_START, hand, 0.3, null),
     seen.moved("leftPalm", "shows/brought", ["shows/brought", "shows/end"], { most: limbs.arm(0.017) }), seen.moved("seat", "shows/brought", ["shows/brought", "shows/end"], { most: limbs.leg(0.01) }),
   ];
@@ -134,7 +135,7 @@ const BEFORE: IAutoMovieFrameReference = shifted(held(onPart("a", "chest"), STAG
 function astride(name: string, from: number): IStagedCase {
   const diameter: number = 0.022225;
   const seat: IAutoMovieFrameReference = onPart("bike", "seat");
-  const legs: readonly IAutoMovieStagingValue[] = ["left", "right"].map((side) => ({ of: `${side}UpperLeg`, axis: "abduction", value: 20 }));
+  const legs: readonly IAutoMovieStagingValue[] = SIDES.map((side) => ({ of: `${side}UpperLeg`, axis: "abduction", value: 20 }));
   return companyCase(name, {
     seconds: from + RAISES + STAYS + BACK + 0.4, persons: [],
     things: (person) => [

@@ -14,6 +14,8 @@ import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { limbs } from "./limbs";
@@ -42,7 +44,7 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
       // Over the place of the push. The leap onto the box has a quarter of a metre to come down.
       const apex: number = box ? BOX + 0.25 : 0.35;
       const [up, down] = [apex, apex - ground].map((height) => Math.sqrt((2 * height) / 9.81)) as [number, number];
-      const free: "left" | "right" = foot === "left" ? "right" : "left";
+      const free: "left" | "right" = otherOf(foot);
       const mark = (x: number): IAutoMovieFrameReference => (box ? shifted(onPart("box", "top"), { x }) : worldAt({ ...MARK, x }));
       const hips = (y: number, z: number): IAutoMovieMotionPlacing => ({ frame: onPart("a"), in: { type: "world" }, place: { x: 0, y, z }, facing: 0, spread: { distance: 0.05, angle: 5 } });
       const beat = (id: string, arrives: number, root: IAutoMovieMotionPlacing | null = null, sets: string | null = null, named: readonly IAutoMovieMotionPlacing[] = []) =>
@@ -67,13 +69,13 @@ function leap(name: string, { foot, box }: { readonly foot: "left" | "right"; re
             contacts: [
               // Both feet bear it down. Then the ball of one foot alone gives the last push.
               stood(`${free}Sole`, "low"), stood(`${free}ToePads`, "low"), stood(`${foot}Sole`, "low"), stood(`${foot}ToePads`, "takeoff"),
-              ...(["left", "right"] as const).map((side) => ({ a: mark(side === "left" ? 0.1 : -0.1), b: onPart("a", `${side}Sole`), from: "touchdown", to: null, sets: null })),
+              ...SIDES.map((side) => ({ a: mark(side === "left" ? 0.1 : -0.1), b: onPart("a", `${side}Sole`), from: "touchdown", to: null, sets: null })),
             ],
           }),
           promised("the other foot is up", here(), { type: "between", from: at("jump/low"), to: at("jump/takeoff"), share: 0.95 },
             { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${free}Sole`), along: UP }, { least: limbs.leg(0.006) }),
           promised("it rises to its height", here(), at("jump/apex"), rises(at("jump/takeoff"), mass), { least: apex - 0.06, most: apex + 0.06 }),
-          ...(["left", "right"] as const).flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) =>
+          ...SIDES.flatMap((side) => [`${side}Sole`, `${side}ToePads`]).map((part) =>
             promised(`${part} is in the air`, here(), at("jump/apex"), { type: "distance", from: onPart("ground", "top"), to: onPart("a", part), along: UP }, { least: limbs.leg(0.022) })),
           promised("it ends standing", here(), at("jump/end"), { type: "distance", from: onPart("ground", "top"), to: onPart("a"), along: UP }, { least: ground + 0.92 * placed.height }),
         ],

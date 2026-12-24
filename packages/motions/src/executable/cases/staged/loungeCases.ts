@@ -16,6 +16,8 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -45,7 +47,6 @@ import { shoulders } from "../../../internal/expression/shoulders";
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
 const { beats, clasped, KEPT, lies, ON_THIGHS, stir } = idleCase;
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /**
  * Moods of somebody who sits, lies on the back, lounges on a sofa, hugs the knees on the ground or
@@ -195,7 +196,7 @@ function curls(): IStagedCase {
 
 /** From a seat on the ground with bent knees: the feet come in, each palm goes round the other shin, and the chin may come to a knee. */
 function hugsKnees(chin: boolean): IStagedCase {
-  const inward = (side: AutoMovieHumanSide) => ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, limbs.legs({ z: -0.11 }), KEPT));
+  const inward = (side: AutoMovieHumanSide) => FOOT_PARTS.map((part) => footing(`${side}${part}`, limbs.legs({ z: -0.11 }), KEPT));
   return satCase(`idle-floor-hug-knees${chin ? "-chin" : ""}`, { on: { x: 0, y: 0, z: 0 }, ahead: 48 }, idleCase.setOf({
     settles: 0.9, leaves: 0.8, lasts: 6.7, balanced: [], bears: [seatWay.bears({ from: "begin", to: null, sets: null }, onPart("ground", "top"))],
     pose: {

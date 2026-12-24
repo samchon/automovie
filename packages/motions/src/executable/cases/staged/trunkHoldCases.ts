@@ -10,6 +10,10 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { FEET } from "../../../internal/whole-body/FEET";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
@@ -33,7 +37,7 @@ function forearmPlank(): IStagedCase {
   const down: floorWay.IWay = floorWay.prone();
   const held: IPose = { hips: limbs.legs({ y: -0.758, z: 0.059 }), chest: limbs.legs({ z: 0.387 }), arms: LOOSE, hands: FLAT, feet: [floorWay.chestUp(limbs.leg(0.29))] };
   const onElbow = (side: AutoMovieHumanSide): IContact => ({
-    ...floorWay.lain(`${side}Elbow`, { from: "props", to: "lies", sets: "prone" }), a: shifted(onPart("ground", "top"), { x: 0.2 * out(side), z: 0.56 }), hold: { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+    ...floorWay.lain(`${side}Elbow`, { from: "props", to: "lies", sets: "prone" }), a: shifted(onPart("ground", "top"), { x: 0.2 * outOf(side), z: 0.56 }), hold: { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
   });
   return setCase("trunk-hold-forearm-plank", {
     positions: [
@@ -77,11 +81,11 @@ function hollowHold(): IStagedCase {
 /** On the back with arms and thighs upright, one arm and the leg of the other side go down until they are just off the ground, and then the other two. */
 function deadBug(side: AutoMovieHumanSide): IStagedCase {
   const down: floorWay.IWay = floorWay.supine();
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(side);
   const thighUp = (leg: AutoMovieHumanSide) => [floorWay.raised(`${leg}LowerLeg`, limbs.legs({ y: 0.581, z: -0.538 })), floorWay.raised(`${leg}Foot`, limbs.legs({ y: 0.581, z: -0.086 }))];
   const ready: IPose = { ...floorWay.lying(), arms: UPRIGHT, hands: onSides({ fingers: FINGERS.flat, at: AHEAD_OF }), feet: [floorWay.chestUp(limbs.leg(0.118)), ...SIDES.flatMap(thighUp)] };
   const crossed = (arm: AutoMovieHumanSide): IPose => {
-    const leg: AutoMovieHumanSide = arm === "left" ? "right" : "left";
+    const leg: AutoMovieHumanSide = otherOf(arm);
     return { ...ready, hands: { ...ready.hands, [arm]: { fingers: FINGERS.flat, at: OVERHEAD } }, feet: [floorWay.chestUp(limbs.leg(0.118)), ...thighUp(arm), floorWay.raised(`${leg}Foot`, limbs.legs({ y: 0.161, z: 0.376 }))] };
   };
   const turns = [{ arm: side, n: 1 }, { arm: other, n: 2 }];
@@ -93,7 +97,7 @@ function deadBug(side: AutoMovieHumanSide): IStagedCase {
     contacts: [...down.contacts, ...BACK.map((part) => down.on(part, null)), ...FEET.map((part) => down.on(part, "supine")).filter(({ from, to }) => from !== to)],
     balanced: down.balanced,
     also: turns.flatMap(({ arm, n }) => {
-      const leg: AutoMovieHumanSide = arm === "left" ? "right" : "left";
+      const leg: AutoMovieHumanSide = otherOf(arm);
       return [
         seen.past(`${arm}Hand`, onPart("ground", "top"), seen.UP, `set/bottom${n}`, { least: 0, most: limbs.arm(0.517) }), seen.past(`${leg}Foot`, onPart("ground", "top"), seen.UP, `set/bottom${n}`, { least: 0, most: limbs.leg(0.268) }),
         seen.bent(`${leg}LowerLeg`, `set/bottom${n}`, -2, 15), seen.bent(`${arm}LowerLeg`, `set/bottom${n}`, 75, 105),
@@ -153,14 +157,8 @@ function benchDip(variant: string, low: NonNullable<setCase.IPosition["hips"]>, 
   });
 }
 
-function out(side: AutoMovieHumanSide): number {
-  return side === "left" ? 1 : -1;
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const TWICE: readonly number[] = [1, 2];
 const BACK: readonly string[] = ["seat", "lowerBack", "upperBack", "headBack"];
-const FEET: readonly string[] = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 const HELD = ["set/plank2", "set/held"] as const;
 
 /** Legs ahead to the heels of a bench dip. */

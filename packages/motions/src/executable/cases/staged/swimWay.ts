@@ -1,5 +1,5 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieStagingPath } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieStagingGroup, IAutoMovieStagingPath } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
@@ -10,6 +10,7 @@ import { placePerson } from "../../../internal/test/staging/placePerson";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { goesWay } from "./goesWay";
 import { handAt } from "./handAt";
 import { propAct } from "./propAct";
@@ -91,5 +92,3 @@ export namespace swimWay {
     return at(STAGE_START.id, begins + (cycle + share) * seconds);
   }
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

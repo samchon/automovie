@@ -14,6 +14,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -105,7 +106,7 @@ function hoes(): IStagedCase {
       AutoMovieMotionContact.hold({
         ...barGrip.join("left", { on: upright(shifted(middle, { y: length / 2 - 0.5 }), "left"), radius }), id: "left holds", location: here(), from: STAGE_START, arrives: 0.8, lead: 1, lasts: null, stance: UNSTATED,
       }),
-      ...(["left", "right"] as const).map((side) => propAct.shapes(`${side} grips`, STAGE_START, side, FINGERS.gripped, 0.8, null)),
+      ...SIDES.map((side) => propAct.shapes(`${side} grips`, STAGE_START, side, FINGERS.gripped, 0.8, null)),
     ],
     end: blade, first: place(0.15, 0.1), hold: propAct.nearly(12), stops: [[place(0.005, 0), 0.4], [place(0.005, -0.2), 0.6], [place(0.1, -0.22), 0.4]],
     also: [seen.moved(blade, "works/arrival0", "works/arrival1", { most: -0.19 }, seen.AHEAD)],

@@ -7,6 +7,9 @@ import { foothold } from "./foothold";
 import { limbsOf } from "./limbsOf";
 import { sized } from "./sized";
 import { standsOn } from "./standsOn";
+import { SIDES } from "./SIDES";
+import { FOOT_PARTS } from "./FOOT_PARTS";
+import { otherOf } from "./otherOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type ISpan = Pick<IContact, "from" | "to" | "sets">;
@@ -23,7 +26,7 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
   const into = (stance: stanceWays.IStance): stanceWays.IWay => {
     const { first = "right", pose } = stance;
     const kept: Pick<stanceWays.IPose, "arms" | "hands"> = { arms: pose.arms, ...(pose.hands === undefined ? {} : { hands: pose.hands }) };
-    const moving: readonly AutoMovieHumanSide[] = [first, OTHER[first]].filter((side) => stance[side] !== undefined);
+    const moving: readonly AutoMovieHumanSide[] = [first, otherOf(first)].filter((side) => stance[side] !== undefined);
     /** The hips over a foot, which stands where it did or where it went. */
     const over = (side: AutoMovieHumanSide, went: boolean) => {
       const { x = 0, z = 0 }: foothold.IGoes = went ? stance[side] ?? {} : {};
@@ -33,19 +36,19 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
     const leaving = (index: number): string => (index === 0 ? "loads" : arrival(index - 1));
     return {
       positions: moving.length === 0 ? [{ ...pose, name: "stance", arrives: 0.8 }] : [
-        { name: "loads", arrives: 0.35, ...over(OTHER[moving[0]!], false), ...kept },
+        { name: "loads", arrives: 0.35, ...over(otherOf(moving[0]!), false), ...kept },
         ...moving.flatMap((side, index) => {
           const { x = 0, z = 0 } = stance[side]!;
           return [
-            { name: `lift${index}`, arrives: 0.3, ...over(OTHER[side], index > 0), ...kept, feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.054), z: sized.times(z, 0.5) })] },
+            { name: `lift${index}`, arrives: 0.3, ...over(otherOf(side), index > 0), ...kept, feet: [footRaised(side, { x: sized.times(x, 0.5), y: leg(0.054), z: sized.times(z, 0.5) })] },
             index === moving.length - 1 ? { ...pose, name: "stance", arrives: 0.3 } : { name: arrival(index), arrives: 0.3, ...over(side, true), ...kept },
           ];
         }),
       ],
-      contacts: moving.flatMap((side, index) => PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: leaving(index), sets: null }))),
+      contacts: moving.flatMap((side, index) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: leaving(index), sets: null }))),
       on: (to, sides = SIDES) => sides.flatMap((side) => moving.includes(side)
         ? [placed(side, stance[side]!, { from: arrival(moving.indexOf(side)), to, sets: null })]
-        : PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to, sets: null }))),
+        : FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to, sets: null }))),
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: moving.length === 0 ? "stance" : "loads" }],
     };
   };
@@ -65,7 +68,7 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
         { name: "plants", arrives: swings / 2, ...hips(0.45, sized.times(sinks, -1)) }, { name: "over", arrives: bears, ...hips(share, sized.times(sinks, -1)) },
       ],
       contacts: [
-        ...PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: "loads", sets: null })), placed(side, to, { from: "plants", to: null, sets: null }),
+        ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: "loads", sets: null })), placed(side, to, { from: "plants", to: null, sets: null }),
         // The heel behind comes up as the weight goes over the foot ahead.
         footing(`${other}Heel`, {}, { from: "begin", to: "plants", sets: null }), footing(`${other}ToePads`, {}, { from: "begin", to: null, sets: null }),
       ],
@@ -128,7 +131,3 @@ export namespace stanceWays {
     readonly share?: number;
   }
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const OTHER = { left: "right", right: "left" } as const;
-const PARTS = ["Heel", "ToePads"] as const;

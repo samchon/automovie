@@ -7,6 +7,7 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
@@ -25,7 +26,7 @@ export function headGestureCases(): readonly IStagedCase[] {
     signCase("head-gesture-nod-thoughtful", "nodThoughtful", { also: [playRows("lips", 0.3, [[0, pair({ mouthPress: 0 })], [0.225, lips], [0.675, lips], [0.3, pair({ mouthPress: 0 })]]), bows()] }),
     // The trunk goes with it.
     signCase("head-gesture-nod-emphatic", "nodEmphatic", { also: [bows()] }),
-    ...(["left", "right"] as const).map((side): IStagedCase => signCase(`head-gesture-shake-${side}`, "shake", {
+    ...SIDES.map((side): IStagedCase => signCase(`head-gesture-shake-${side}`, "shake", {
       side,
       // It turns about the neck and does not lie over to a shoulder.
       also: [watches(), promised("it stays upright", here(), at("gesture/shown"), { type: "angle", a: { type: "world" }, axisA: UP, b: onPart("a", "head"), axisB: UP }, { most: 1 })],

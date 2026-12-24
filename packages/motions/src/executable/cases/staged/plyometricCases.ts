@@ -7,6 +7,9 @@ import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
@@ -36,7 +39,7 @@ export function plyometricCases(): readonly IStagedCase[] {
 
 /** Onto a box, up to a stand there, and down one foot after the other. */
 function boxJump(side: AutoMovieHumanSide): IStagedCase {
-  const [out, last] = [side === "left" ? 1 : -1, side === "left" ? "right" : "left"] as const;
+  const [out, last] = [outOf(side), otherOf(side)] as const;
   const clears = (foot: AutoMovieHumanSide) => [footRaised(foot, { y: BOX + 0.08, z: 0.28 })];
   const lowered = { hips: limbs.legs({ x: -0.043 * out, y: 0.022, z: 0.28 }), arms: HANGING } as const;
   const on = (foot: AutoMovieHumanSide, n: number, to: string): IContact =>
@@ -150,7 +153,6 @@ function seen(n: number, [least, most]: readonly [number, number]): readonly IAu
   ]);
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const TWICE: readonly number[] = [1, 2];
 const UPWARD = { x: 0, y: 1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };

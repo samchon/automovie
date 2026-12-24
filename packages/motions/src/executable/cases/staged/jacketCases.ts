@@ -8,6 +8,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -34,7 +35,6 @@ export function jacketCases(): readonly IStagedCase[] {
   ];
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const TURNED: companyCase.IPerson = { id: "b", at: { x: 0, y: 0, z: 0.45 } };
 

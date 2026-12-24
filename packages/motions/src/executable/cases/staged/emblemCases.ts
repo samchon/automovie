@@ -15,6 +15,7 @@ import { AutoMovieMotionSign } from "../../../templates/expression/expressive/Au
 import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { handCase } from "./handCase";
@@ -90,7 +91,7 @@ function binoculars(): IStagedCase {
     strokes: [{ arrives: 0.7, lasts: 2.4, hands: { left: tube, right: tube } }],
     also: [
       playRows("searches", 1, [[0, level], [0.6, { "neck.twist": 12, "head.twist": 12 }], [1.1, { "neck.twist": -12, "head.twist": -12 }], [0.6, level]]),
-      ...(["left", "right"] as const).map((side) => promised(`the ${side} hand is before the eye`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Palm`), along: { x: 0, y: 0, z: 1 } }, { least: limbs.arm(0.138) })),
+      ...SIDES.map((side) => promised(`the ${side} hand is before the eye`, here(), at("gesture/stroke0"), { type: "distance", from: onPart("a", "crown"), to: onPart("a", `${side}Palm`), along: { x: 0, y: 0, z: 1 } }, { least: limbs.arm(0.138) })),
     ],
   });
 }
@@ -152,7 +153,7 @@ function spelling(): IStagedCase {
 
 /** A palm comes to a wall that is not there, stays on it and goes away. */
 function walls(): readonly IStagedCase[] {
-  return (["left", "right"] as const).map((side) => handCase(`expressive-mime-wall-${side}`, {
+  return SIDES.map((side) => handCase(`expressive-mime-wall-${side}`, {
     back: 0.8, strokes: [{ arrives: 0.8, lasts: 1, hands: { [side]: { fingers: FINGERS.flat, at: { from: "world", out: limbs.leg(0.194), up: limbs.leg(1.527), ahead: limbs.leg(0.366), fingers: UP, palm: AHEAD } } } }],
   }));
 }

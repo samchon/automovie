@@ -16,6 +16,7 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AutoMovieMotionSelectiveSetDown } from "../../../templates/interaction/handling/AutoMovieMotionSelectiveSetDown";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -145,7 +146,7 @@ function threaded(): IStagedCase {
 
 /** The first block goes under the outer digits, and the free ones carry the second one to its mark. */
 function selected(side: AutoMovieHumanSide, digits: NonNullable<graspOf.IHand["digits"]>): IStagedCase {
-  const [out, top] = [side === "left" ? 1 : -1, 0.75];
+  const [out, top] = [outOf(side), 0.75];
   const half: IAutoMovieVector3 = { x: 0.015, y: 0.01, z: 0.015 };
   const lies = (x: number): IAutoMovieVector3 => ({ x: x * out, y: top, z: 0.45 });
   const takesOff = (id: string, from: IAutoMovieVector3, up: number) => ({

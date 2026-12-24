@@ -24,6 +24,8 @@ import { AutoMovieMotionForce } from "../../../primitives/outside/AutoMovieMotio
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionMount } from "../../../templates/carrier/AutoMovieMotionMount";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -226,7 +228,7 @@ function towed(): IStagedCase {
         ends: [bears("leftHeel"), bears("leftToePads"), bears("rightHeel"), bears("rightToePads")],
       }),
       ...closes(),
-      ...(["left", "right"] as const).map((side) => AutoMovieMotionContact.hold({
+      ...SIDES.map((side) => AutoMovieMotionContact.hold({
         ...barGrip.join(side, { on: bar, radius: 0.015, x: side === "left" ? 0.1 : -0.1 }), id: `${side} hand holds the bar`, location: here(), from: STAGE_START, lead: 0, lasts: null, stance: UNSTATED,
       })),
       propAct.keeps("the bar is before the chest", STAGE_START, propAct.comes(bar, onPart("a", "chest"), 0.8, { x: SLACK, y: bounded(0.2), z: { type: "bounded", least: 0.3, most: 0.55 }, turnX: OPEN, turnY: OPEN, turnZ: OPEN })),
@@ -241,7 +243,7 @@ function skated(): IStagedCase {
   const [half, speed, wide, seconds] = [0.04, 1.5, 0.26, 5] as const;
   const [first, second, takes] = [0.4, 2.1, 1.5] as const;
   const goes = (side: AutoMovieHumanSide, pushes: number) => {
-    const sign: number = side === "left" ? 1 : -1;
+    const sign: number = outOf(side);
     const mark = (when: number, out: number = 0, behind: number = 0, turned: number = 0, up: number = 0): goesWay.IMark =>
       ({ at: when, place: { x: sign * out, y: up - half, z: speed * when - behind }, turned: turnedBy("y", sign * turned), ...(out === 0 ? { speed } : {}) });
     return goesWay(`${side}Skate`, facing(held(onPart("a", `${side}Sole`), STAGE_START)), [mark(0), mark(pushes), mark(pushes + 0.7, wide, 0.18, 20), mark(pushes + 1.1, 0.12, 0.12, 8, 0.05), mark(pushes + takes), mark(seconds)]);
@@ -249,7 +251,7 @@ function skated(): IStagedCase {
   const apart = (along: IAutoMovieVector3) => ({ type: "distance", from: onPart("a", "rightSole"), to: onPart("a", "leftSole"), along }) as const;
   return companyCase("riding-roller-skates", {
     seconds, persons: [{ id: "a", at: { x: 0, y: 2 * half, z: -4 }, moves: true }],
-    boxes: (["left", "right"] as const).map((side) => stick.loose(placeBox({ id: `${side}Skate`, half: { x: 0.04, y: half, z: 0.15 }, mass: 1.2, at: { x: 0, y: half, z: 0 } }))),
+    boxes: SIDES.map((side) => stick.loose(placeBox({ id: `${side}Skate`, half: { x: 0.04, y: half, z: 0.15 }, mass: 1.2, at: { x: 0, y: half, z: 0 } }))),
     does: () => [
       goes("left", first), goes("right", second),
       AutoMovieMotionContact.bear({
@@ -273,7 +275,7 @@ function sits(seat: IAutoMovieFrameReference, lasts: IAutoMovieInstantReference 
 
 /** Both hands close and stay so. */
 function closes(): readonly IAutoMovieStagingStatement[] {
-  return (["left", "right"] as const).map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.gripped, 0.8, null));
+  return SIDES.map((side) => propAct.shapes(`${side} closes`, STAGE_START, side, FINGERS.gripped, 0.8, null));
 }
 
 /** A palm on its grip, face to face. */
@@ -318,7 +320,7 @@ const FRAME = { seatWidth: 0.3, seatDepth: 0.35, gripDiameter: 0.022225, forkRis
 const MACHINE_GRIP: number = FRAME.gripDiameter / 2;
 /** Seconds and metres of a stride, and their number. */
 const TROT = { period: 0.75, stride: 2.4, passes: 5 } as const;
-const ASTRIDE: readonly IAutoMovieStagingValue[] = ["left", "right"].map((side) => ({ of: `${side}UpperLeg`, axis: "abduction", value: 20 }));
+const ASTRIDE: readonly IAutoMovieStagingValue[] = SIDES.map((side) => ({ of: `${side}UpperLeg`, axis: "abduction", value: 20 }));
 const SLACK = bounded(0.08);
 const LEVEL: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: bounded(15), turnY: bounded(20), turnZ: bounded(15) };
 /** A hoof turns over its toe as the leg goes back. */

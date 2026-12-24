@@ -8,6 +8,9 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { airWay } from "./airWay";
@@ -35,14 +38,13 @@ export function gymnasticsCases(): readonly IStagedCase[] {
   return [handstand(), salto("front", 1), salto("back", -0.7), dive()];
 }
 
-const SIDES: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = ["left", "right"];
 const GROUND = onPart("ground", "top");
 
 /** Both hands come down ahead of a foot, one leg and then the other one goes up, and the body stands on the hands for two seconds. */
 function handstand(): IStagedCase {
   const [lead, other, hands, holds] = ["left", "right", 1.05, 2] as const;
   const middle = (z: number) => ({ x: 0, z });
-  const aside = (side: AutoMovieHumanSide, metres: number, z: number) => ({ x: tumbleWay.out(side) * metres, z });
+  const aside = (side: AutoMovieHumanSide, metres: number, z: number) => ({ x: outOf(side) * metres, z });
   const up = SIDES.map((side) => tumbleWay.foot(side, aside(side, 0.07, hands), 1.98));
   const stands = { root: tumbleWay.rootAt(middle(hands), 1.08, 0.04) } as const;
   const [first, ...others] = [
@@ -58,7 +60,7 @@ function handstand(): IStagedCase {
       AutoMovieMotionPassage.course({
         id: "tumbles", location: here(), from: STAGE_START, beats: [first!, ...others], balanced: [{ bodies: ["a"], from: "begin", to: "ready" }, { bodies: ["a"], from: "inverted", to: "held" }, { bodies: ["a"], from: "stood", to: null }],
         contacts: [
-          ...PARTS.map((part) => footing(`${lead}${part}`, {}, { from: "begin", to: "ready", sets: null })), footing(`${other}Heel`, {}, { from: "begin", to: "ready", sets: null }), footing(`${other}ToePads`, {}, { from: "begin", to: "kick", sets: null }),
+          ...FOOT_PARTS.map((part) => footing(`${lead}${part}`, {}, { from: "begin", to: "ready", sets: null })), footing(`${other}Heel`, {}, { from: "begin", to: "ready", sets: null }), footing(`${other}ToePads`, {}, { from: "begin", to: "kick", sets: null }),
           tumbleWay.sole(lead, lead1, 0, { from: "kick", to: "handsDown", sets: null }), ...SIDES.map((side) => tumbleWay.palm(side, aside(side, 0.21, hands), { from: "handsDown", to: "release", sets: "steps" }, 0)),
           // It comes down the way it went up: first the foot that left last.
           tumbleWay.sole(lead, lead1, 0, { from: "release", to: null, sets: "held" }), tumbleWay.sole(other, aside(other, 0.1, 0.5), 0, { from: "stood", to: null, sets: "release" }),
@@ -124,5 +126,3 @@ function dive(): IStagedCase {
     ],
   });
 }
-
-const PARTS = ["Heel", "ToePads"] as const;

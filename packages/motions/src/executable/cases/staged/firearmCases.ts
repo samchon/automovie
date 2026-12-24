@@ -18,6 +18,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMotionShooting";
 import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovieMotionFace";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -161,7 +162,7 @@ function givesUp(name: string, place: IAutoMovieVector3, palm: IAutoMovieVector3
     seconds: 3,
     does: () => [
       propAct.brings("gives up", BEGIN, [raised("left"), raised("right")], 1.2), propAct.home(at("gives up/end"), "left"), propAct.home(at("gives up/end")),
-      ...(["left", "right"] as const).map((side) => propAct.shapes(`${side} opens`, BEGIN, side, FINGERS.flat, 0.4, at("gives up/end"))), ...shows,
+      ...SIDES.map((side) => propAct.shapes(`${side} opens`, BEGIN, side, FINGERS.flat, 0.4, at("gives up/end"))), ...shows,
     ],
   });
 }

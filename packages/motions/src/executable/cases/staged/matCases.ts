@@ -11,6 +11,9 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { FEET } from "../../../internal/whole-body/FEET";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
@@ -191,7 +194,7 @@ function sitUp(): IStagedCase {
 function bicycleCrunch(): IStagedCase {
   const down: floorWay.IWay = floorWay.supine();
   const turned = (side: AutoMovieHumanSide): IPose => {
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+    const other: AutoMovieHumanSide = otherOf(side);
     return {
       hips: limbs.legs({ y: -0.882, z: -0.538 }), chest: limbs.legs({ z: -0.828 }), arms: LOOSE, hands: onSides({ fingers: FINGERS.eased, at: BEHIND_HEAD }),
       feet: [
@@ -206,7 +209,7 @@ function bicycleCrunch(): IStagedCase {
     contacts: [...down.contacts, ...["seat", "lowerBack"].map((part) => down.on(part, null)), ...["upperBack", "headBack", ...FEET].map((part) => down.on(part, "supine")).filter(({ from, to }) => from !== to)],
     balanced: down.balanced,
     also: turns.flatMap(({ side, name }) => {
-      const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+      const other: AutoMovieHumanSide = otherOf(side);
       return [
         seen.past(`${other}UpperArm`, `${side}UpperArm`, seen.UP, `set/${name}`, { least: limbs.leg(0.108) }), seen.past(`${other}LowerLeg`, `${side}LowerLeg`, seen.AHEAD, `set/${name}`, { least: limbs.leg(0.108) }),
         ...SIDES.map((leg) => seen.past(`${leg}Foot`, GROUND_TOP, seen.UP, `set/${name}`, { least: limbs.leg(0.13) })),
@@ -245,7 +248,7 @@ function gluteBridge(): IStagedCase {
 function russianTwist(): IStagedCase {
   const down: floorWay.IWay = floorWay.seated();
   const turned = (side: AutoMovieHumanSide): IPose => {
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+    const other: AutoMovieHumanSide = otherOf(side);
     return {
       hips: limbs.legs({ y: -0.882, z: -0.538 }), chest: limbs.legs({ z: -0.699 }), arms: LOOSE, hands: onSides({ fingers: FINGERS.eased, at: { ...limbs.reach(0.069, 0, 0.603), fingers: { x: 0, y: 0, z: 1 }, palm: { x: -1, y: 0, z: 0 } } }),
       feet: [floorWay.raised(`${other}UpperArm`, limbs.legs({ z: -0.656 })), floorWay.raised(`${side}UpperArm`, limbs.legs({ z: -0.925 }))],
@@ -254,7 +257,7 @@ function russianTwist(): IStagedCase {
   const turns = TWICE.flatMap((n) => SIDES.map((side) => ({ side, name: `${side}${n}` })));
   return onFloor("mat-russianTwist", down, ["seat", ...FEET], turns.map(({ side, name }) => ({ ...turned(side), name, arrives: 0.7 })), {
     also: [
-      ...turns.map(({ side, name }) => seen.past(`${side === "left" ? "right" : "left"}UpperArm`, `${side}UpperArm`, seen.AHEAD, `set/${name}`, { least: limbs.leg(0.108) })),
+      ...turns.map(({ side, name }) => seen.past(`${otherOf(side)}UpperArm`, `${side}UpperArm`, seen.AHEAD, `set/${name}`, { least: limbs.leg(0.108) })),
       ...TWICE.map((n) => seen.moved(onPart("a"), `set/left${n}`, `set/right${n}`, { most: limbs.leg(0.032) })),
     ],
   });
@@ -264,7 +267,7 @@ function russianTwist(): IStagedCase {
 function birdDog(): IStagedCase {
   const down: floorWay.IWay = floorWay.fours();
   const rests: IPose = floorWay.allFours();
-  const reaches = TWICE.flatMap((n) => (["right", "left"] as const).map((hand) => ({ hand, foot: hand === "left" ? "right" as const : "left" as const, out: `${hand}Out${n}`, held: `${hand}Held${n}`, back: `${hand}Back${n}` })));
+  const reaches = TWICE.flatMap((n) => (["right", "left"] as const).map((hand) => ({ hand, foot: otherOf(hand), out: `${hand}Out${n}`, held: `${hand}Held${n}`, back: `${hand}Back${n}` })));
   // Which part is off the ground from which position to which one.
   const away = (part: string): readonly (readonly [string, string])[] => reaches.flatMap(({ hand, foot, back }, index) =>
     part === `${hand}Palm` || part.startsWith(foot) && !part.endsWith("Palm") ? [[index === 0 ? "fours" : reaches[index - 1]!.back, back] as const] : []);
@@ -329,11 +332,9 @@ function onBench(side: AutoMovieHumanSide, x: number): IAutoMovieFrameReference 
   return shifted(onPart("bench", "top"), { z: side === "left" ? x : -x }, turnedBy("y", -90));
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const TWICE: readonly number[] = [1, 2];
 const HELD = ["set/sided", "set/held"] as const;
 const BEARS: readonly string[] = ["leftPalm", "rightPalm", "leftToePads", "rightToePads"];
-const FEET: readonly string[] = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 const LAIN: readonly string[] = ["seat", "lowerBack", "upperBack", "headBack"];
 const GROUND_TOP: IAutoMovieFrameReference = onPart("ground", "top");
 const FREE = { left: {}, right: {} } as const;

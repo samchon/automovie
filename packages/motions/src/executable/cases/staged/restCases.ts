@@ -11,6 +11,10 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -126,7 +130,7 @@ function akimbo(): readonly IStagedCase[] {
     const hipped = { ...pose, arms: HANGING, hands: onSides({ fingers: FINGERS.eased }), meets: SIDES.map((side) => onHip(side, thumbs)) } as const;
     return setCase(`rest-hands-on-hips-${name}`, {
       positions: [{ ...hipped, name: "stroke", arrives }, { ...hipped, name: "leaves", arrives: lasts }, ...(back === null ? [] : [{ name: "home", arrives: back, hips: {}, arms: HANGING }])],
-      contacts: SIDES.flatMap((side) => PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), balanced: [{ bodies: ["a"], from: "begin", to: null }],
+      contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))), balanced: [{ bodies: ["a"], from: "begin", to: null }],
       also: [worn(wears, arrives, lasts, back), ...hipsSeen(thumbs), ...also],
     });
   };
@@ -211,14 +215,14 @@ function apart(name: string, { out, load, arrives, lasts, back }: IApart, shown:
   const over = { hips: limbs.legs({ x: -0.08 }), arms: HANGING } as const;
   const lifted = { ...over, hands: passes === undefined ? undefined : onSides({ at: passes }), feet: [footRaised("left", limbs.legs({ x: out / 2, y: 0.05 }))] } as const;
   const stand = { ...shown, hips: limbs.legs({ x: out / 2, y: -0.01 }), arms: HANGING } as const;
-  const left = (x: number, span: Pick<ReturnType<typeof footing>, "from" | "to">) => PARTS.map((part) => footing(`left${part}`, limbs.legs({ x }), { ...span, sets: null }));
+  const left = (x: number, span: Pick<ReturnType<typeof footing>, "from" | "to">) => FOOT_PARTS.map((part) => footing(`left${part}`, limbs.legs({ x }), { ...span, sets: null }));
   return setCase(name, {
     positions: [
       { ...over, name: "loaded", arrives: load }, { ...lifted, name: "lifts", arrives: arrives / 2 }, { ...stand, name: "stroke", arrives: arrives / 2 }, { ...stand, name: "leaves", arrives: lasts },
       { ...over, name: "released", arrives: load }, { ...lifted, name: "returns", arrives: back / 2 }, { ...over, name: "back", arrives: back / 2 }, { name: "home", arrives: 0.3, hips: {}, arms: HANGING },
     ],
     contacts: [
-      ...PARTS.map((part) => footing(`right${part}`, {}, { from: "begin", to: null, sets: null })),
+      ...FOOT_PARTS.map((part) => footing(`right${part}`, {}, { from: "begin", to: null, sets: null })),
       ...left(0, { from: "begin", to: "loaded" }), ...left(out, { from: "stroke", to: "released" }), ...left(0, { from: "back", to: null }),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: null }], also,
@@ -239,7 +243,7 @@ function hipsSeen(thumbs: "back" | "ahead"): readonly IAutoMovieStagingStatement
 }
 
 function elbowOut(side: AutoMovieHumanSide, when: IAutoMovieInstantReference | IAutoMovieStagingInterval, least: number = 0.05): IAutoMovieStagingStatement {
-  return promised(`the ${side} elbow stands out`, here(), when, { type: "distance", from: onPart("a", `${side}Palm`), to: onPart("a", `${side}Elbow`), along: { x: side === "left" ? 1 : -1, y: 0, z: 0 } }, { least });
+  return promised(`the ${side} elbow stands out`, here(), when, { type: "distance", from: onPart("a", `${side}Palm`), to: onPart("a", `${side}Elbow`), along: { x: outOf(side), y: 0, z: 0 } }, { least });
 }
 
 /** An end of a hand on a site of the own skin. */
@@ -252,12 +256,6 @@ function turned(share: number): playRows.IShown {
   return { "neck.twist": 8 * share, "head.twist": 14 * share };
 }
 
-function otherOf(side: AutoMovieHumanSide): AutoMovieHumanSide {
-  return side === "left" ? "right" : "left";
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;
 const HANGING = [0, 5] as const;
 const AHEAD = { x: 0, y: 0, z: 1 };
 

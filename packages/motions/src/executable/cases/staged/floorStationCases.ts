@@ -1,6 +1,6 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
-
 import { onPart } from "../../../internal/statement/onPart";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { bodySeen as seen } from "./bodySeen";
@@ -35,7 +35,7 @@ function burpee(): IStagedCase {
     contacts: SIDES.flatMap((side) => [
       floorWay.palm(side, limbs.legs({ x: 0.237, z: 0.538 }), { from: "palms1", to: "tuck1", sets: "still" }), footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "palms1", sets: null }),
       floorWay.tucked(side, limbs.leg(BACK), { from: "plank1", to: "press1", sets: null }), footing(`${side}ToePads`, {}, { from: "tuck1", to: "takeoff1", sets: null }),
-      ...["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, { from: "landed1", to: null, sets: null })),
+      ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "landed1", to: null, sets: null })),
     ]),
     balanced: [{ bodies: ["a"], from: "begin", to: "palms1" }, { bodies: ["a"], from: "stood", to: null }],
     also: [
@@ -62,7 +62,6 @@ function holds(kind: "plank" | "downwardDog"): IStagedCase {
   });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const LOOSE = [0, 5] as const;
 const UP = [170, 5] as const;
 const FREE = { left: {}, right: {} } as const;

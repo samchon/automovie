@@ -14,6 +14,9 @@ import type { floorWays } from "./floorWays";
 import { limbsOf } from "./limbsOf";
 import { standsOn } from "./standsOn";
 import { tilted } from "./tilted";
+import { SIDES } from "./SIDES";
+import { otherOf } from "./otherOf";
+import { outOf } from "./outOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type IPose = Omit<kneelWays.IPosition, "name" | "arrives">;
@@ -57,8 +60,8 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
    * until `kept`. When it rises, it stands again at `rest`.
    */
   const kneel = ({ side, on, leans = 0, braced = true, seconds, rises = false }: kneelWays.IKneel): kneelWays.IWay => {
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-    const out: number = outward(side);
+    const other: AutoMovieHumanSide = otherOf(side);
+    const out: number = outOf(side);
     const arms = [leans, 5] as const;
     const above: IPose = { hips: legs({ x: -0.075 * out }), arms: HANGING };
     const apart: IPose = { hips: legs({ y: -0.13, z: -0.39 }), arms: HANGING };
@@ -76,7 +79,7 @@ export function kneelWays({ body, stood, ground }: kneelWays.IWho) {
     const ends: string = hold === 0 ? "settled" : "kept";
     const knelt = (one: AutoMovieHumanSide, from: string, sets: string, toes: string): readonly IContact[] => [
       { ...footing(`${one}ToePads`, legs({ z: -BACK }), { from: toes, to: rises ? "up" : null, sets: null }), hold: TUCKED },
-      { a: shifted(ground, legs({ x: 0.1 * outward(one), z: KNEE })), b: onPart(body, `${one}Knee`), hold: tilted(35), from, to: rises ? ends : null, sets },
+      { a: shifted(ground, legs({ x: 0.1 * outOf(one), z: KNEE })), b: onPart(body, `${one}Knee`), hold: tilted(35), from, to: rises ? ends : null, sets },
     ];
     return {
       positions: [
@@ -171,11 +174,6 @@ const LOWS = {
   deep: { hips: { y: -0.525, z: 0 }, chest: { z: 0.11 }, flat: false },
 } as const;
 
-function outward(side: AutoMovieHumanSide): number {
-  return side === "left" ? 1 : -1;
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const HANGING = [0, 5] as const;
 
 /** Seconds of the first shift of the weight, and of each of the three beats in which the second knee follows. */

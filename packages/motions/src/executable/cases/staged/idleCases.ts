@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeWall } from "@automovie/archetypes";
-import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -8,6 +7,7 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FACES } from "../../../internal/expression/FACES";
@@ -27,7 +27,6 @@ import { tilted } from "../../../internal/whole-body/tilted";
 import { shoulders } from "../../../internal/expression/shoulders";
 
 const { beats, clasped, CROSSED, KEPT, lies, stir } = idleCase;
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /**
  * Moods of somebody who stands and waits, who is cold, and who leans on a wall or a counter.

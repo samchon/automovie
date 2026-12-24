@@ -15,6 +15,10 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionReaction } from "../../../templates/expression/reaction/AutoMovieMotionReaction";
 import { AutoMovieMotionFloor } from "../../../templates/locomotion/floor/AutoMovieMotionFloor";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { BREATH_FACES } from "./BREATH_FACES";
 import type { IStagedCase } from "./IStagedCase";
@@ -46,14 +50,11 @@ export function reactionCases(): readonly IStagedCase[] {
       // The trunk follows the hand that has it.
       gives(`reaction-grabbed-${label}`, "pulled", { x: -away.x, y: 0, z: -away.z }),
     ]),
-    ...SIDES.flatMap((side) => [turnsHead(`reaction-give-head-toward-${side}`, side), turnsHead(`reaction-give-head-away-${side}`, OTHER[side]), turnsHead(`reaction-slapped-${side}`, OTHER[side], true)]),
+    ...SIDES.flatMap((side) => [turnsHead(`reaction-give-head-toward-${side}`, side), turnsHead(`reaction-give-head-away-${side}`, otherOf(side)), turnsHead(`reaction-slapped-${side}`, otherOf(side), true)]),
     gives("reaction-give-trunk-ahead", "pulled", AXES.ahead), gives("reaction-give-trunk-back", "pulled", AXES.back), gives("reaction-duck", "duck", AXES.ahead), gives("reaction-brace", "brace", AXES.ahead),
     gives("reaction-balance-recovery", "rocked", AXES.back), gives("reaction-perturbed", "rocked", AXES.ahead), falls("reaction-knockdown", "back"), falls("reaction-knockdown-gets-up", "back", true), falls("reaction-dive-for-cover", "front"), thrown(),
   ];
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const OTHER = { left: "right", right: "left" } as const;
 
 /** Where a threat comes from, and the way from it. The second one stands to the left. */
 const THREATS: readonly (readonly [label: string, away: IAutoMovieVector3])[] = [["ahead", AXES.back], ["side", AXES.right]];
@@ -84,7 +85,7 @@ function gives(name: string, how: AutoMovieMotionReaction.Name, way: IAutoMovieV
 
 /** The face goes to one side, and the crown with it, over a trunk that stays. */
 function turnsHead(name: string, side: AutoMovieHumanSide, hurts: boolean = false): IStagedCase {
-  const sign: number = tumbleWay.out(side);
+  const sign: number = outOf(side);
   return signCase(name, "struckAside", { side, ...(hurts ? { face: BREATH_FACES.pain } : {}), also: [
     seen.turned("head", { type: "world" }, "gesture/begin", { least: -3, most: 3 }), seen.turned("head", { type: "world" }, "gesture/shown", { least: 24 * sign - 5, most: 24 * sign + 5 }), seen.turned("head", { type: "world" }, "gesture/end", { least: -3, most: 3 }),
     seen.moved("crown", "gesture/begin", "gesture/shown", { least: limbs.leg(0.011) }, side === "left" ? AXES.left : AXES.right), seen.moved("hips", "gesture/begin", "gesture/shown", { most: limbs.leg(0.021) }),
@@ -138,7 +139,7 @@ function thrown(): IStagedCase {
           beat("falls", falls, { root: hipsAt(0.95, -0.2), turns: tumbleWay.tips("over", "x", 210) }), beat("struck", strikes, { root: hipsAt(1.4), turns: tumbleWay.tips("falls", "x", 270) }), beat("lies", rests, { root: hipsAt(1.4) }),
         ],
         contacts: [
-          ...SIDES.flatMap((side) => ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, { from: "begin", to: part === "Heel" ? "still" : "loaded", sets: null }))),
+          ...SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: part === "Heel" ? "still" : "loaded", sets: null }))),
           { a: onPart("b", "lowerBack"), b: onPart("a", "abdomen"), hold: { x: OPEN, y: { type: "held", value: 0 }, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, from: "loaded", to: "over", sets: "still" },
           ...["seat", "lowerBack", "upperBack"].map(lain),
         ],

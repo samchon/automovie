@@ -6,6 +6,7 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { v } from "../../../internal/statement/v";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
@@ -111,10 +112,6 @@ function baseballHit(): IStagedCase {
       seen.past(strike, "rightUpperArm", seen.UP, "hit/turn", { least: 0.1 }), seen.apart(onPart("bat", "supportGrip"), "leftPalm", "hit/contact", { most: HANDLE + 0.02 }), GRASS,
     ],
   });
-}
-
-function v(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
 }
 
 const AHEAD: IAutoMovieVector3 = v(0, 0, 1);

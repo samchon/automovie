@@ -10,6 +10,10 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -48,7 +52,6 @@ interface IRim {
   readonly thing: () => IPlacedModel;
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const LOOSE = [0, 5] as const;
 const FREE = { left: {}, right: {} } as const;
 const REACHED = [175, 5] as const;
@@ -75,10 +78,6 @@ const BRANCH: IRim = {
   }),
 };
 
-function out(side: AutoMovieHumanSide): number {
-  return side === "left" ? 1 : -1;
-}
-
 /** Up on the toes, and long under the rim with the feet off the ground, some metres to the left. */
 const TIPTOE: IPose = { hips: { y: 0.05, z: 0.03 }, arms: REACHED };
 function hung(x: number = 0): IPose {
@@ -93,7 +92,7 @@ function stood(): readonly IContact[] {
 }
 
 function holds(rim: IRim, side: AutoMovieHumanSide, span: ISpan, x: number = 0): IContact {
-  return barGrip.touch(side, { on: rim.on, radius: rim.radius, x: x + WIDE * out(side) }, span);
+  return barGrip.touch(side, { on: rim.on, radius: rim.radius, x: x + WIDE * outOf(side) }, span);
 }
 
 const BALANCED: setCase.ISet["balanced"] = [{ bodies: ["a"], from: "begin", to: "reaches" }];
@@ -108,7 +107,7 @@ function hangs(): IStagedCase {
 
 /** One hand goes along the rim, the body after it, and the other hand after both. */
 function shimmies(lead: AutoMovieHumanSide): IStagedCase {
-  const [other, goes] = [lead === "left" ? "right" : "left", 0.2 * out(lead)] as const;
+  const [other, goes] = [otherOf(lead), 0.2 * outOf(lead)] as const;
   return setCase(`climb-ledge-shimmy-${lead}`, {
     beside: () => [PIPE.thing()], balanced: BALANCED,
     positions: [
@@ -143,14 +142,14 @@ const SLAB = { thick: 0.2, deep: 1.2, gap: 0.06 } as const;
 
 /** Up over the rim onto straight arms, one foot and the other one onto the slab behind it, and only then the hands let go. */
 function climbsOver(name: string, lead: AutoMovieHumanSide, crouches: boolean): IStagedCase {
-  const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(lead);
   const [feet, top] = [AHEAD + SLAB.gap + 0.28, HIGH - 0.0155] as const;
   // The hips stay behind the hands until both feet are up there.
   const folded: IPose = { hips: { y: 1.37, z: -0.05 }, chest: { z: 0.16 }, arms: LOOSE, hands: GRIPPED };
   const low: IPose = { hips: { y: top - 0.47, z: feet - 0.1 }, chest: { z: feet + 0.1 }, arms: [40, 10] };
   const last: IPose = crouches ? low : { hips: { y: top, z: feet - 0.04 }, arms: LOOSE };
   // The edge looks at who hangs there, so its axes run the other way.
-  const steps = (side: AutoMovieHumanSide, from: string, sets: string): IContact => tumbleWay.sole(side, { x: -0.14 * out(side), z: -0.28 }, 180, { from, to: null, sets }, onPart("landing", "top"));
+  const steps = (side: AutoMovieHumanSide, from: string, sets: string): IContact => tumbleWay.sole(side, { x: -0.14 * outOf(side), z: -0.28 }, 180, { from, to: null, sets }, onPart("landing", "top"));
   return setCase(name, {
     beside: () => [
       PIPE.thing(), placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "landing", kind: "low", height: SLAB.thick, length: 2, thickness: SLAB.deep, mass: 1150 }), at: { x: 0, y: top - SLAB.thick, z: AHEAD + SLAB.gap + SLAB.deep / 2 }, facing: 180, fixed: true }),
@@ -172,22 +171,22 @@ const STILL: string = "set/still";
 
 /** Both palms and a knee go onto a knee-high wall, the other foot between them, and the body stands up on it. */
 function scrambles(name: string, knee: AutoMovieHumanSide): IStagedCase {
-  const other: AutoMovieHumanSide = knee === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(knee);
   const [height, away, deep] = [0.5, 0.4, 1] as const;
   const top: IAutoMovieFrameReference = onPart("ledge", "top");
   /** A place on the wall, metres to the left and in from its edge, which looks at the person. */
-  const on = (side: AutoMovieHumanSide, x: number, inward: number) => ({ x: -x * out(side), z: -inward });
+  const on = (side: AutoMovieHumanSide, x: number, inward: number) => ({ x: -x * outOf(side), z: -inward });
   const raised = (side: AutoMovieHumanSide): IAutoMovieMotionPlacing => footRaised(side, { y: height + 0.12, z: away - 0.05 });
   const low: IPose = { hips: { y: height - 0.46, z: 0.54 }, chest: { z: 0.72 }, arms: LOOSE, hands: FREE };
   return setCase(name, {
     beside: () => [placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "ledge", kind: "low", height, length: 1.4, thickness: deep, mass: 1600 }), at: { x: 0, y: 0, z: away + deep / 2 }, facing: 180, fixed: true })],
     positions: [
-      { hips: { y: -0.12, z: 0.1 }, chest: { z: 0.42 }, arms: LOOSE, hands: FREE, name: "palms", arrives: 0.7 }, { hips: { x: 0.05 * out(other), y: -0.02, z: 0.2 }, chest: { z: 0.52 }, arms: LOOSE, hands: FREE, name: "lifts", arrives: 0.4, feet: [floorWay.raised(`${knee}LowerLeg`, { y: height + 0.13, z: away - 0.02 })] },
+      { hips: { y: -0.12, z: 0.1 }, chest: { z: 0.42 }, arms: LOOSE, hands: FREE, name: "palms", arrives: 0.7 }, { hips: { x: 0.05 * outOf(other), y: -0.02, z: 0.2 }, chest: { z: 0.52 }, arms: LOOSE, hands: FREE, name: "lifts", arrives: 0.4, feet: [floorWay.raised(`${knee}LowerLeg`, { y: height + 0.13, z: away - 0.02 })] },
       { hips: { y: -0.02, z: 0.42 }, chest: { z: 0.7 }, arms: LOOSE, hands: FREE, name: "knee", arrives: 0.4 }, { hips: { y: 0, z: 0.45 }, chest: { z: 0.72 }, arms: LOOSE, hands: FREE, name: "swings", arrives: 0.4, feet: [raised(other)] }, { hips: { y: 0.02, z: 0.5 }, chest: { z: 0.72 }, arms: LOOSE, hands: FREE, name: "step", arrives: 0.35 },
       { ...low, name: "follows", arrives: 0.35, feet: [raised(knee)] }, { ...low, name: "feet", arrives: 0.3 }, { ...low, arms: [40, 10], name: "freed", arrives: 0.4, hands: EASED }, { hips: { y: height, z: away + 0.18 }, arms: LOOSE, name: "risen", arrives: 0.7 }, { hips: { y: height, z: away + 0.18 }, arms: LOOSE, name: "kept", arrives: 0.3 },
     ],
     contacts: [
-      ...["Heel", "ToePads"].map((part) => footing(`${knee}${part}`, {}, { from: "begin", to: "palms", sets: null })), footing(`${other}Heel`, {}, { from: "begin", to: "palms", sets: null }), footing(`${other}ToePads`, {}, { from: "begin", to: "knee", sets: null }),
+      ...FOOT_PARTS.map((part) => footing(`${knee}${part}`, {}, { from: "begin", to: "palms", sets: null })), footing(`${other}Heel`, {}, { from: "begin", to: "palms", sets: null }), footing(`${other}ToePads`, {}, { from: "begin", to: "knee", sets: null }),
       ...SIDES.map((side) => tumbleWay.palm(side, on(side, 0.24, 0.3), { from: "palms", to: "feet", sets: "still" }, 180, top)),
       { a: shifted(top, on(knee, 0.09, 0.12)), b: onPart("a", `${knee}Knee`), hold: { ...tilted(45), x: ZERO, y: ZERO, z: ZERO }, from: "knee", to: "step", sets: null },
       tumbleWay.sole(other, on(other, 0.1, 0.22), 180, { from: "step", to: null, sets: null }, top), tumbleWay.sole(knee, on(knee, 0.1, 0.22), 180, { from: "feet", to: null, sets: null }, top),
@@ -213,8 +212,8 @@ function slidesOff(): IStagedCase {
       { hips: { y: -0.02, z: inset + 0.14 }, chest: { z: inset + 0.3 }, arms: LOOSE, hands: FREE, name: "lands", arrives: 0.3 }, { hips: { y: 0.93 - height - 0.11, z: feet - seat - 0.03 }, arms: LOOSE, name: "stood", arrives: 0.7 }, { hips: { y: 0.93 - height - 0.11, z: feet - seat - 0.03 }, arms: LOOSE, name: "kept", arrives: 0.3 },
     ],
     contacts: [
-      { a: top, b: onPart("a", "seat"), hold: { ...tilted(50), x: { type: "open" }, y: ZERO, z: { type: "open" } }, from: "begin", to: "lands", sets: null }, ...SIDES.map((side) => tumbleWay.palm(side, { x: 0.27 * out(side), z: -0.1 }, { from: "braced", to: "lands", sets: "still" }, 0, top)),
-      ...SIDES.map((side) => tumbleWay.sole(side, { x: 0.1 * out(side), z: feet }, 0, { from: "lands", to: null, sets: "slides" })),
+      { a: top, b: onPart("a", "seat"), hold: { ...tilted(50), x: { type: "open" }, y: ZERO, z: { type: "open" } }, from: "begin", to: "lands", sets: null }, ...SIDES.map((side) => tumbleWay.palm(side, { x: 0.27 * outOf(side), z: -0.1 }, { from: "braced", to: "lands", sets: "still" }, 0, top)),
+      ...SIDES.map((side) => tumbleWay.sole(side, { x: 0.1 * outOf(side), z: feet }, 0, { from: "lands", to: null, sets: "slides" })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "braced" }, { bodies: ["a"], from: "stood", to: null }],
     also: [seen.past("seat", top, seen.UP, "set/braced", { least: -0.01, most: 0.03 }), seen.past("seat", top, seen.UP, "set/kept", { least: 0.1 }), seen.leans("hips", "neck", seen.UP, "set/kept", { most: 15 })],

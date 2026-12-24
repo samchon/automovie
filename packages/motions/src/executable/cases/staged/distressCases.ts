@@ -10,6 +10,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { BREATH_FACES } from "./BREATH_FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -261,7 +262,6 @@ function flank(site: string, side: AutoMovieHumanSide, down: number, out: number
   return { type: "offset", from: onPart("a", site), by: { position: { x: right * out, y: -0.05, z: down }, rotation: { x: 0, y: 0, z: -right * Math.SQRT1_2, w: Math.SQRT1_2 } } };
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const UP = { x: 0, y: 1, z: 0 };
 
 /** Seconds between the breath in and the breath out of a sigh. */

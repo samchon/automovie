@@ -1,6 +1,5 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
-
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
 import { goesOn } from "./goesOn";
@@ -63,4 +62,3 @@ const HANGING = [0, 5] as const;
 
 /** Further acts lead both hands. */
 const FREE: NonNullable<setCase.IPosition["hands"]> = { left: {}, right: {} };
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

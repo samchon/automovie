@@ -18,6 +18,7 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
@@ -39,7 +40,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
 export function borneCases(): readonly IStagedCase[] {
   return [
     borne("social-act-lift-child", { holds: [palm("left", "rightRibs"), palm("right", "leftRibs")], at: before({ y: 0.12, z: 0.27 }), bends: legs(20, 30) }),
-    ...(["left", "right"] as const).map((side) => borne(side === "left" ? "social-act-hip-carry" : "social-act-hip-carry-right", onHip(side))),
+    ...SIDES.map((side) => borne(side === "left" ? "social-act-hip-carry" : "social-act-hip-carry-right", onHip(side))),
     borne("social-act-hip-carry-walk", { ...onHip("left"), walks: { step: 0.36, steps: 6, seconds: 0.5 } }),
     // Across the shoulders, face down, with the head to the left of the bearer.
     borne("social-rescue-over-shoulder", {
@@ -173,7 +174,7 @@ function dragged(): IStagedCase {
       AutoMovieMotionPassage.steps({ ...gaitOf(gait), id: "drags", location: here(), from: at("holds/closed") }),
       // The hips hang low before the bearer, and the trunk leans on them.
       AutoMovieMotionReach.bring({ id: "leans", location: here(), from: at("holds/closed"), end: hips, target: shifted(onPart("a"), { y: -0.35, z: 0.42 }, turnedBy("x", -35)), hold: { turnX: LEVEL, turnY: LEVEL, turnZ: LEVEL }, arrives: 0.6, stays: null, stance: UNSTATED }),
-      ...(["left", "right"] as const).map((side) => AutoMovieMotionContact.rest({
+      ...SIDES.map((side) => AutoMovieMotionContact.rest({
         id: `${side} heel trails`, location: here(), from: at("holds/closed"), arrives: 0, lasts: null, a: onPart("ground", "top"), b: onPart("b", `${side}Heel`), hold: { x: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, stance: UNSTATED,
       })),
       promised("the other one comes along", here(), at("drags/end"), { type: "distance", from: held(hips, STAGE_START), to: hips, along: AXES.back }, { least: 1 }),

@@ -14,6 +14,9 @@ import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMot
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -95,7 +98,7 @@ export namespace AutoMovieMotionDance {
       const half: number = airs(index) / 2;
       const sole = onPart(body, `${side}Sole`);
       return [
-        beat(`off ${name}`, comes - 2 * half - last, index === 0 ? { root: over(OTHER[side], { ...hips(0), rises: -0.02 }), sets: "begin" } : {}),
+        beat(`off ${name}`, comes - 2 * half - last, index === 0 ? { root: over(otherOf(side), { ...hips(0), rises: -0.02 }), sets: "begin" } : {}),
         beat(`mid ${name}`, half, {
           sets: `off ${name}`,
           named: [{ frame: sole, in: wayFrom(facing(held(sole, stoodAt ?? start.from)), { x: between(before.x, to.x), z: between(before.z, to.z) }), place: { x: 0, y: leg(lift), z: 0 }, spread: SPREADS.sole }],
@@ -111,7 +114,7 @@ export namespace AutoMovieMotionDance {
         const own = falls.flatMap(({ side: foot, name, ball = false }, index) => (foot === side ? [{ name, ball, index }] : []));
         const leaves = (order: number): string | null => (own[order] === undefined ? null : `off ${own[order]!.name}`);
         return [
-          ...PARTS.map((part) => touches(side, part, {}, { from: "begin", to: leaves(0), sets: null })),
+          ...FOOT_PARTS.map((part) => touches(side, part, {}, { from: "begin", to: leaves(0), sets: null })),
           ...own.flatMap(({ name, ball, index }, order): readonly IContact[] => {
             const foot: IPlace = footAfter(falls, side, index + 1);
             return [
@@ -165,7 +168,7 @@ export namespace AutoMovieMotionDance {
         }).flat(),
         beat("stood", 0.4, hips(0, 0)),
       ],
-      contacts: SIDES.flatMap((side) => PARTS.filter((part) => !free.includes(`${side}${part}`)).map((part) => touches(side, part, {}, { from: "begin", to: null, sets: null }))),
+      contacts: SIDES.flatMap((side) => FOOT_PARTS.filter((part) => !free.includes(`${side}${part}`)).map((part) => touches(side, part, {}, { from: "begin", to: null, sets: null }))),
     });
   }
 
@@ -198,10 +201,6 @@ function floorOf(body: IAutoMovieMotionBody, by: AutoMovieMotionDance.ISteps["by
 function between(a: number = 0, b: number = 0): number {
   return (a + b) / 2;
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const OTHER = { left: "right", right: "left" } as const;
-const PARTS = ["Heel", "ToePads"] as const;
 
 /** Share of the time between two footfalls for which the foot is in the air, and the most seconds of it. */
 const SHARE: number = 0.85;

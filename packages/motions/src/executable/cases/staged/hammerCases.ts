@@ -12,6 +12,9 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionThrowing } from "../../../templates/activity/sport/AutoMovieMotionThrowing";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
@@ -35,8 +38,8 @@ export function hammerCases(): readonly IStagedCase[] {
 }
 
 function turns(name: string, pivot: AutoMovieHumanSide, count: number, throws: boolean = false): IStagedCase {
-  const free: AutoMovieHumanSide = pivot === "left" ? "right" : "left";
-  const way: number = pivot === "left" ? 1 : -1;
+  const free: AutoMovieHumanSide = otherOf(pivot);
+  const way: number = outOf(pivot);
   const each: readonly number[] = Array.from({ length: count }, (_, index) => index + 1);
   /** Metres that the feet have gone after some turns: what the heel and then the ball leave behind. */
   const gone = (turned: number) => ({ x: 0.08 * way * turned, z: -0.38 * turned });
@@ -115,7 +118,6 @@ function halved(degrees: number): number {
   return degrees - 360 * Math.round(degrees / 360);
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const SINKS: number = -0.16;
 
 /** Metres from the middle line of the handle to its surface, and from the thrower to the head of the hammer. */

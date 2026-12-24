@@ -13,6 +13,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { IStagedCase } from "./IStagedCase";
 import { aidWay } from "./aidWay";
 import { beat } from "../../../internal/whole-body/beat";
@@ -45,7 +47,7 @@ export function aidWalkCases(): readonly IStagedCase[] {
 
 /** Pairs of steps, the second foot beside the first, each of which waits until the aid stands. */
 function paired(count: number, first: AutoMovieHumanSide): readonly walkWay.IStep[] {
-  const other: AutoMovieHumanSide = first === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(first);
   return Array.from({ length: count }, (_, index) => index + 1).flatMap((n) => [{ side: first, z: n * STEP, waits: MOVES }, { side: other, z: n * STEP }]);
 }
 
@@ -182,7 +184,6 @@ function rolled(sits: boolean): IStagedCase {
   });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const CRUTCHES: readonly string[] = ["leftCrutch", "rightCrutch"];
 const ROUNDS: readonly number[] = [0, 1, 2, 3, 4];
 

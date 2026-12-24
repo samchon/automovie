@@ -12,6 +12,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { placeSitter } from "./placeSitter";
@@ -102,13 +104,12 @@ function seat(side: "driver" | "passenger") {
   return { a: inCar.cushion(side), b: onPart("a", "seat"), hold: { ...keptFrom(STAGE_START), turnX: { type: "open" } } } as const;
 }
 function sole(side: AutoMovieHumanSide) {
-  return ["Heel", "ToePads"].map((part) => ({ a: onPart("car", "driverLeftRest"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) }));
+  return FOOT_PARTS.map((part) => ({ a: onPart("car", "driverLeftRest"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) }));
 }
 function borne(id: string, lasts: IAutoMovieInstantReference | null, balanced: readonly string[], [first, ...others]: readonly AutoMovieMotionContact.IBear["ends"][number][]): IAutoMovieStagingGroup {
   return AutoMovieMotionContact.bear({ id, location: here(), from: STAGE_START, lasts, balanced, pose: UNSTATED, ends: [first!, ...others] });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 /** Metres from the front edge of the cushion back to the hip point of the seat. */
 const HIP: number = 0.38;
 /** Hands that hang would be inside the door and the console. */

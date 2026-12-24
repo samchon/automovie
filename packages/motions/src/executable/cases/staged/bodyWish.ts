@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
+import { AutoMovieGeometryRotationOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieQuaternion, IAutoMovieStagingGoal, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN_PLACE } from "../../../internal/statement/OPEN_PLACE";
@@ -10,6 +10,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
 import { turnedBy } from "../../../internal/statement/turnedBy";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { limbs } from "./limbs";
 
 /**
@@ -45,7 +46,7 @@ export namespace bodyWish {
 
   /** The turn that brings `+Y` to a direction and `+Z` as near as it can to a second one. */
   export function turnTo(normal: IAutoMovieVector3, along: IAutoMovieVector3 = across(normal)): IAutoMovieQuaternion {
-    return AutoMovieGeometryRotationOperations.aimPlane(Y, Z, unit(normal), unit(along), 0);
+    return AutoMovieGeometryRotationOperations.aimPlane(Y, Z, AutoMovieGeometryVector3.normalize(normal), AutoMovieGeometryVector3.normalize(along), 0);
   }
 
   /** A part turns to the left of where the person looks at the begin, about the upright. */
@@ -79,11 +80,6 @@ export namespace bodyWish {
     return Math.abs(y) < 0.9 ? Y : Z;
   }
 
-  function unit({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
-    const length: number = Math.hypot(x, y, z);
-    return { x: x / length, y: y / length, z: z / length };
-  }
-
   function exact(value: number) {
     return { type: "held", value } as const;
   }
@@ -93,6 +89,5 @@ export namespace bodyWish {
   }
 }
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

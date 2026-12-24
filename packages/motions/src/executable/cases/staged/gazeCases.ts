@@ -14,6 +14,7 @@ import { placePerson } from "../../../internal/test/staging/placePerson";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { promised } from "./promised";
@@ -139,7 +140,6 @@ function aside({ x, z }: IAutoMovieVector3, degrees: number): IAutoMovieFrameOff
   return worldAt({ x: x + way.x, y: way.y, z: z + way.z });
 }
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 

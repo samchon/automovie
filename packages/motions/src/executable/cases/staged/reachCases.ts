@@ -15,6 +15,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -152,7 +153,6 @@ function fromChest(by: IAutoMovieVector3, body: string = "a"): IAutoMovieFrameRe
   return shifted(held(onPart(body, "chest"), STAGE_START), by);
 }
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const NEAR: IAutoMovieFrameReference = fromChest({ x: -0.2, y: -0.1, z: 0.45 });
 const PALM = onPart("a", "rightPalm");
 const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

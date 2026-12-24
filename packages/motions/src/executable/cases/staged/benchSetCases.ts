@@ -13,6 +13,10 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { FEET } from "../../../internal/whole-body/FEET";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
@@ -92,7 +96,7 @@ function dumbbellPress(incline: number): IStagedCase {
   const low: handAt.IPlace = { out: 0.44, up: 0.12 + 0.2 * sin, ahead: 0.2 * cos, fingers: upright, palm: toFeet };
   return pairSet(`bench-set-dumbbell-press-${incline}`, incline, top, low, (n) => SIDES.flatMap((side) => [
     seen.leans(`${side}UpperArm`, `${side}Hand`, seen.UP, `set/top${n}`, { most: 22 }), seen.bent(`${side}LowerArm`, `set/top${n}`, -2, 25), ...[`set/top${n}`, `set/bottom${n}`].map((when) => seen.leans(`${side}LowerArm`, `${side}Hand`, seen.UP, when, { most: 25 })),
-    seen.past(`${side}Palm`, "sternum", { x: side === "left" ? 1 : -1, y: 0, z: 0 }, `set/bottom${n}`, { least: 0.12 }), seen.moved(`${side}Palm`, `set/bottom${n}`, `set/top${n}`, { least: 0.3 }, seen.UP),
+    seen.past(`${side}Palm`, "sternum", { x: outOf(side), y: 0, z: 0 }, `set/bottom${n}`, { least: 0.12 }), seen.moved(`${side}Palm`, `set/bottom${n}`, `set/top${n}`, { least: 0.3 }, seen.UP),
   ]));
 }
 
@@ -120,7 +124,7 @@ function supportedRow(side: AutoMovieHumanSide): IStagedCase {
       ...TWICE.flatMap((n) => [{ ...high, name: `top${n}`, arrives: TEMPO.up }, { ...high, name: `held${n}`, arrives: TEMPO.pause }, { ...low, name: `bottom${n}`, arrives: TEMPO.down }, { ...low, name: `rest${n}`, arrives: TEMPO.stop }]),
     ],
     contacts: [
-      ...["Heel", "ToePads"].flatMap((part) => [footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }), footing(`${other}${part}`, {}, { from: "begin", to: "props", sets: null })]),
+      ...FOOT_PARTS.flatMap((part) => [footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }), footing(`${other}${part}`, {}, { from: "begin", to: "props", sets: null })]),
       floorWay.palm(other, { x: -0.02, z: 0.17 }, { from: "props", to: null, sets: "still" }, onPart("bench", "top")),
       { a: shifted(onPart("bench", "top"), { x: 0.1 * o, z: -0.38 }), b: onPart("a", `${other}Knee`), hold: { ...tilted(40), x: ZERO, y: ZERO, z: ZERO }, from: "ready", to: null, sets: null },
       // The lower leg lies along the pad behind the knee.
@@ -205,7 +209,7 @@ function lain({ incline, grip, load }: ILain, bar: (y: number, z: number) => Pic
       { ...lap, name: "sits", arrives: 1.1 }, { ...lying(incline ?? 0), hands: GRIPPED, feet: [floorWay.chestUp(chestOf(incline ?? 0)), ...(onChest.feet ?? [])], name: "lies", arrives: 1.1 },
     ],
     contacts: [
-      ...SIDES.flatMap((side) => ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
+      ...SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
       pad("seat", { from: "sits", to: null, sets: grip === undefined ? "still" : "stands" }), pad("lowerBack", { from: "lies", to: null, sets: "sits" }), pad("upperBack", { from: "lies", to: null, sets: "sits" }),
       ...(grip === undefined ? [] : SIDES.map((side) => weight.onBarbell(side, { from: "bends", to: null, sets: "still" }))),
     ],
@@ -251,9 +255,7 @@ function gripOf(side: AutoMovieHumanSide): seen.IPart {
   return onPart("bar", side === "left" ? "gripLeft" : "gripRight");
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const TWICE: readonly number[] = [1, 2];
-const FEET: readonly string[] = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 const TEMPO = { down: 1.4, stop: 0.3, up: 1.1, pause: 0.4 } as const;
 
 /** Metres by which the hips go down onto the bench and back to its seat, and up to a chest that lies level. */

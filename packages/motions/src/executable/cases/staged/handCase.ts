@@ -8,6 +8,7 @@ import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionGesture } from "../../../templates/expression/expressive/AutoMovieMotionGesture";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { handAt } from "./handAt";
@@ -109,8 +110,6 @@ export namespace handCase {
 function palmOf(side: AutoMovieHumanSide): IAutoMovieFrameReference {
   return onPart("a", `${side}Palm`);
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Seconds of standing before the gesture. */
 const BEGIN: number = 0.3;

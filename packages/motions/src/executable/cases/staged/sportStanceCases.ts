@@ -1,11 +1,13 @@
 import { AutoMovieArchetypeBaseballBat, AutoMovieArchetypeRacket } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieModelDeclaration, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieModelDeclaration, IAutoMovieQuaternion, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { v } from "../../../internal/statement/v";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -73,7 +75,7 @@ function addressed(name: string, { model, grip, other, radii: [right, left], wid
       ...propAct.steadies("left hand closes", "left", at(STAGE_START.id, 0.3), barGrip.join("left", { on: support, radius: left, turn: 180 }), 0.6, null),
       propAct.keeps("comes ready", at("goes/loads"), propAct.comes(tool, bodyWish.spot("a", place, turn), at("goes/over"), NEARLY)), bodyWish.turns("the chest turns", "a", "chest", { at: at("goes/over"), from: at("goes/loads") }, chest),
       seen.past("leftSole", "rightSole", seen.LEFT, READY, { least: limbs.metre(width - 0.03), most: limbs.metre(width + 0.03) }), seen.apart(support, "leftPalm", READY, { most: left + 0.02 }), seen.moved("hips", "goes/still", "goes/over", { most: 0.03 - sinks }, seen.UP),
-      ...["left", "right"].map((side) => seen.bent(`${side}LowerLeg`, READY, 10, 80)), ...shows,
+      ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, READY, 10, 80)), ...shows,
     ],
   });
 }
@@ -99,11 +101,6 @@ function splitStep(): IStagedCase {
   });
 }
 
-function v(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const READY: string = "goes/over";
 
 /** Seconds in the air, and legs by which each foot comes down farther out. */

@@ -7,6 +7,8 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { barLift as lift } from "./barLift";
@@ -100,7 +102,7 @@ function fromGround(kind: string, loaded: boolean): IStagedCase {
   ];
   // The feet fly for a moment and land a little wider.
   const feet: readonly IContact[] = SIDES.flatMap((side) => [
-    ...["Heel", "ToePads"].map((part): IContact => stanceWay.stays(`${side}${part}`, { from: "begin", to: part === "Heel" ? "power" : "extended", sets: null })),
+    ...FOOT_PARTS.map((part): IContact => stanceWay.stays(`${side}${part}`, { from: "begin", to: part === "Heel" ? "power" : "extended", sets: null })),
     stanceWay.placed(side, { x: side === "left" ? 0.05 : -0.05 }, { from: "received", to: null, sets: null }),
   ]);
   const hand = (side: AutoMovieHumanSide): seen.IPart => (loaded ? gripOf(side) : `${side}Palm`);
@@ -177,7 +179,6 @@ function hinged(when: string): ISeen {
   return [seen.past("neck", "hips", seen.AHEAD, when, { least: 0.3 }), ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, when, 5, 35))];
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const TWICE: readonly number[] = [1, 2];
 const HANDLE: number = 0.034;
 

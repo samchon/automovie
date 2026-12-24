@@ -18,6 +18,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -53,7 +54,6 @@ export function everydayCases(): readonly IStagedCase[] {
   ];
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const LOOSE = [0, 5] as const;
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const WEIGHT = [{ bodies: ["a"], from: "begin", to: null }] as const;

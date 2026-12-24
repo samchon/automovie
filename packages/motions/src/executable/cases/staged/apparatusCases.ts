@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeClimbingRope, AutoMovieArchetypeDoubleScull, AutoMovieArchetypePullUpBar } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { ZERO } from "../../../internal/statement/ZERO";
 import { at } from "../../../internal/statement/at";
@@ -18,6 +18,8 @@ import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovie
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionGrip } from "../../../templates/interaction/handling/AutoMovieMotionGrip";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { barGrip } from "./barGrip";
@@ -51,9 +53,7 @@ export function apparatusCases(): readonly IStagedCase[] {
   return [trampoline(), ropeSwing(), handOverHand(), doubleScull()];
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const GRAVITY: number = 9.81;
-const out = tumbleWay.out;
 
 /** Two jumps on a small trampoline, the second one higher. The bed follows the soles down and back up. */
 function trampoline(): IStagedCase {
@@ -118,7 +118,7 @@ function ropeSwing(): IStagedCase {
   /** The body on the rope, with both legs ahead. */
   const hung = (degrees: number) => {
     const [root, foot] = [hangs(degrees, hips, behind), hangs(degrees, hips + 0.62, behind - 0.55)];
-    return { root: tumbleWay.rootAt({ x: 0, z: root.z }, root.y, 0.1), named: SIDES.map((side) => tumbleWay.foot(side, { x: 0.08 * out(side), z: foot.z }, foot.y)) };
+    return { root: tumbleWay.rootAt({ x: 0, z: root.z }, root.y, 0.1), named: SIDES.map((side) => tumbleWay.foot(side, { x: 0.08 * outOf(side), z: foot.z }, foot.y)) };
   };
   const lands: number = 2.6;
   const there = (y: number, z: number, sets: string | null = null) => ({ root: setCase.hipsAt({ y: y - high, z: lands - stands + z }), named: [setCase.chestAt({ z: lands - stands + 0.04 })], sets });
@@ -141,7 +141,7 @@ function ropeSwing(): IStagedCase {
           ...SIDES.flatMap((side) => [footing(`${side}Heel`, {}, { from: "begin", to: "grips", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "leaves", sets: null })]),
           // Both thumbs lie up the rope.
           ...SIDES.map((side) => barGrip.touch(side, { on: line, radius: 0.019, x: rope.length / 2 - hands[side], turn: side === "left" ? 180 : 0 }, { from: "grips", to: "releases", sets: "still" })),
-          ...SIDES.map((side) => tumbleWay.sole(side, { x: 0.1 * out(side), z: lands }, 0, { from: "lands", to: null, sets: "releases" })),
+          ...SIDES.map((side) => tumbleWay.sole(side, { x: 0.1 * outOf(side), z: lands }, 0, { from: "lands", to: null, sets: "releases" })),
         ],
         balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "stood", to: null }],
       }),

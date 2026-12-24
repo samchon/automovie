@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameReference } from "@automovie/interface";
+import type { IAutoMovieFrameReference } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -7,6 +7,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { footing } from "./footing";
 import { limbs } from "./limbs";
@@ -72,7 +74,7 @@ export namespace seatWay {
 
   /** Both feet stay where they are to the end. */
   export function feet(): readonly IContact[] {
-    return SIDES.flatMap((side) => ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null })));
+    return SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null })));
   }
 
   /** The case with the seat behind the person who stands. */
@@ -88,5 +90,4 @@ export namespace seatWay {
   }
 
   const LOOSE = [0, 5] as const;
-  const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 }

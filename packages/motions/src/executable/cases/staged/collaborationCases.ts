@@ -24,6 +24,8 @@ import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotion
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionCollaboration } from "../../../templates/interaction/social/AutoMovieMotionCollaboration";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -53,8 +55,6 @@ import { tableAt } from "./tableAt";
 export function collaborationCases(): readonly IStagedCase[] {
   return [passedAlong(), throughDoor(), drawnBack(), hauledUp(), shielded(35), shielded(0), tugged()];
 }
-
-const SIDES = ["left", "right"] as const;
 
 /** Metres of the top of both piles and of the radius of a pail's handle. */
 const PILE: number = 0.75;
@@ -151,7 +151,7 @@ function drawnBack(): IStagedCase {
   const [ahead, comes, lunge, yank] = [0.9, 0.35, 0.4, 0.8];
   const back = { step: comes / 2, seconds: yank / 3, steps: 2, way: -1, person: "b" } as const;
   const toe = (part: string, z: number, from: string, to: string | null, sets: string | null) => footing(part, { z }, { from, to, sets });
-  const foot = (side: AutoMovieHumanSide) => ["Heel", "ToePads"].map((part) => `${side}${part}`);
+  const foot = (side: AutoMovieHumanSide) => FOOT_PARTS.map((part) => `${side}${part}`);
   const hips = onPart("b");
   return companyCase("collaboration-pull-back", {
     seconds: 4, persons: [{ id: "a", moves: true }, { id: "b", at: { x: 0, y: 0, z: ahead }, moves: true }],

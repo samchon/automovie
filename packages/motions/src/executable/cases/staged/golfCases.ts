@@ -9,6 +9,8 @@ import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { v } from "../../../internal/statement/v";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
@@ -81,7 +83,7 @@ function address(): IStagedCase {
       ...stands({ ...BALL, x: behind.x + ballAct.RADIUS.golf }), propAct.leads("waggles", at("goes/over"), FACE, [back, there, back, there], propAct.ANYHOW),
       ...["goes/over", "waggles/arrival1", "waggles/arrival3"].map((when) => seen.apart(FACE, bodyWish.spot("a", behind), when, { most: 0.05 })), ...["waggles/arrival0", "waggles/arrival2"].map((when) => seen.moved(FACE, "goes/over", when, { most: -0.1 }, seen.LEFT)),
       // The hands hang under the shoulders of a trunk that leans by 25 to 45 degrees.
-      seen.leans("hips", "neck", seen.UP, "goes/over", { least: 25, most: 45 }), ...(["left", "right"] as const).map((side) => seen.past(`${side}Hand`, `${side}UpperArm`, seen.AHEAD, "goes/over", { least: limbs.arm(-0.172), most: limbs.arm(0.258) })),
+      seen.leans("hips", "neck", seen.UP, "goes/over", { least: 25, most: 45 }), ...SIDES.map((side) => seen.past(`${side}Hand`, `${side}UpperArm`, seen.AHEAD, "goes/over", { least: limbs.arm(-0.172), most: limbs.arm(0.258) })),
       seen.past("leftSole", "rightSole", seen.LEFT, "goes/plants", { least: limbs.leg(0.441), most: limbs.leg(0.505) }), ...onGrass(),
     ],
   });
@@ -118,10 +120,6 @@ function clubOf(kind: "driver" | "putter"): IPlacedModel {
 /** The sole of the club may brush the grass, and the ball bounces on it. */
 function onGrass(): readonly IAutoMovieStagingStatement[] {
   return [metBy(["club"], ["ground"], { type: "pass" }), metBy(["ball"], ["ground"], { type: "solid" })];
-}
-
-function v(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
 }
 
 const [FACE, GRIP] = [onPart("club", "face"), onPart("club", "primaryGrip")];

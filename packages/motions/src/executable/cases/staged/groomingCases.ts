@@ -14,6 +14,8 @@ import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -51,7 +53,6 @@ export function groomingCases(): readonly IStagedCase[] {
   ];
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** Seconds until a hand is where it works, and back. */
@@ -197,12 +198,11 @@ function washesFace(): IStagedCase {
 /** The shoulders-wide ends of a towel are taken from a table and drawn to and fro over the hair five times. */
 function towels(): IStagedCase {
   const [width, length, height, near] = [0.5, 0.3, 0.752, 0.3];
-  const outward = (side: AutoMovieHumanSide): number => (side === "left" ? 1 : -1);
-  const back = (side: AutoMovieHumanSide) => worldAt({ x: (outward(side) * width) / 2, y: height + 0.01, z: near });
+  const back = (side: AutoMovieHumanSide) => worldAt({ x: (outOf(side) * width) / 2, y: height + 0.01, z: near });
   // The higher hand is the one that draws. The palm looks to the head and the fingers point up.
   const drawn = (side: AutoMovieHumanSide, way: number): IAutoMovieFrameOffset => {
     const far: boolean = way % 2 === (side === "left" ? 0 : 1);
-    return outAt({ x: outward(side) * (far ? 0.22 : 0.14), y: far ? 1.82 : 1.76, z: 0.04 }, { x: outward(side), y: 0.4, z: 0 }, AXES.up);
+    return outAt({ x: outOf(side) * (far ? 0.22 : 0.14), y: far ? 1.82 : 1.76, z: 0.04 }, { x: outOf(side), y: 0.4, z: 0 }, AXES.up);
   };
   return companyCase("grooming-towel-hair", {
     seconds: 6.8, boxes: [tableAt({ x: 0, y: 0.75, z: 0.66 }, { x: 0.6, z: 0.4 }), softThing.cloth({ id: "towel", width, length, density: 0.45, bend: 3.5e-5, at: { x: 0, y: height, z: near + length / 2 } })],

@@ -22,6 +22,8 @@ import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMot
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AutoMovieMotionSign } from "../expressive/AutoMovieMotionSign";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
@@ -170,7 +172,7 @@ export namespace AutoMovieMotionReaction {
         const own: readonly number[] = steps.flatMap((step, index) => (step.side === side ? [index] : []));
         const leaves = (order: number): string | null => (own[order] === undefined ? null : leaving(own[order]));
         return [
-          ...PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: leaves(0), sets: null })),
+          ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: leaves(0), sets: null })),
           ...own.map((index, order) => placed(side, along(steps[index]!.goes), { from: `caught${index}`, to: leaves(order + 1), sets: null })),
         ];
       }),
@@ -228,11 +230,8 @@ export namespace AutoMovieMotionReaction {
 /** Both feet where they stood, until a beat or to the end. */
 function stands(who: standsOn.IStanding, to: string | null): readonly IContact[] {
   const { footing } = standsOn(who);
-  return SIDES.flatMap((side) => PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to, sets: null })));
+  return SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to, sets: null })));
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;
 
 /** Seconds until somebody answers what they did not expect. */
 const NOTICES: number = 0.16;

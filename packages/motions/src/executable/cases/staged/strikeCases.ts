@@ -2,6 +2,9 @@ import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieStagingSta
 
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { v } from "../../../internal/statement/v";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -62,7 +65,6 @@ interface IBlow {
   readonly spins?: boolean;
 }
 
-const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
 const STRAIGHT = v(0, 0.05, 1);
 const site = (name: string) => (side: AutoMovieHumanSide): IAutoMovieFrameReference => onPart("a", `${side}${name}`);
 
@@ -108,7 +110,7 @@ function struck(name: string, stated: IBlow, lead: AutoMovieHumanSide): IStagedC
   const { faces = [0.4 * chest[0], 0.4 * chest[1]] } = stated;
   const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(lead === "left" ? x : -x, y, z);
   const degrees = ([a, b]: readonly [number, number]): readonly [number, number] => (lead === "left" ? [a, b] : [-a, -b]);
-  const side: AutoMovieHumanSide = stated.own === "lead" ? lead : opposite(lead);
+  const side: AutoMovieHumanSide = stated.own === "lead" ? lead : otherOf(lead);
   const on: string = lead === "left" ? stated.on : stated.on.startsWith("left") ? stated.on.replace("left", "right") : stated.on.replace("right", "left");
   const end = stated.end(side);
   // A head, a knee and a foot leave the chest and both fists where they are.
@@ -191,11 +193,7 @@ function jumping(): IStagedCase {
     does: () => [
       jumpWay({ flight: 0.5, ahead: 0.54, kicks: "left" }), ...fightAct.guards({ arrives: at("goes/low") }),
       ...fightAct.blows({ from: at("goes/takeoff"), end: onPart("a", "leftHeel"), on: onPart("b", "abdomen"), back: v(0, -0.15, -0.5), along: STRAIGHT, speed: 6, preparation: 0.09, delivery: at("goes/air") }),
-      ...(["left", "right"] as const).map((side) => liftedAt(side, "blow/contact")),
+      ...SIDES.map((side) => liftedAt(side, "blow/contact")),
     ],
   });
-}
-
-function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
-  return side === "left" ? "right" : "left";
 }

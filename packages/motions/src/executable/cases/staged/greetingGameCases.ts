@@ -14,6 +14,7 @@ import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMov
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
@@ -46,7 +47,6 @@ type IBeat = AutoMovieMotionSocial.ISecretHandshake.IBeat;
 const PEOPLE = ["a", "b"] as const;
 const FACING: readonly companyCase.IPerson[] = [{ id: "a" }, { id: "b", at: { x: 0, y: 0, z: 0.55 }, facing: 180 }];
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const OTHER = { left: "right", right: "left" } as const;
 
 /** The hands of both that go home. */
 function homes(sides: readonly AutoMovieHumanSide[], arrives: number): readonly AutoMovieMotionReach.IThrough.IPlace[] {
@@ -95,7 +95,7 @@ function secret(side: AutoMovieHumanSide): IStagedCase {
 /** A slap, a clasp that draws both together, and two pats with the free hands. */
 function dapped(side: AutoMovieHumanSide): IStagedCase {
   const [grasp, pull, count, cycle] = [0.3, 0.3, 2, 0.4];
-  const free: AutoMovieHumanSide = OTHER[side];
+  const free: AutoMovieHumanSide = otherOf(side);
   const drawn = PEOPLE.map((person): AutoMovieMotionReach.IThrough.IPlace => {
     const chest = onPart(person, "chest");
     return { end: chest, target: shifted(held(chest, STAGE_START), { y: -0.01, z: 0.09 }), arrives: grasp + pull, stance: UNSTATED };

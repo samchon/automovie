@@ -12,6 +12,8 @@ import { FACES } from "../../../internal/expression/FACES";
 import { facing } from "../../../internal/statement/facing";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import type { fingerBends } from "./fingerBends";
@@ -71,7 +73,7 @@ function quiet(): readonly IStagedCase[] {
     walkCase("timid", {
       ...timid, wide: -0.02, hands: swings([3, 20, 2]), wears: { ...FACES.worried, "chest.flexion": 8, "neck.flexion": 6 },
       also: ([[1, "left"], [4, "right"]] as const).flatMap(([foot, side]): readonly IAutoMovieStagingStatement[] => {
-        const [begins, sign] = [walkCase.landsAt(timid, foot), side === "left" ? 1 : -1];
+        const [begins, sign] = [walkCase.landsAt(timid, foot), outOf(side)];
         const turned: playRows.IShown = { "neck.twist": 12 * sign, "head.twist": 18 * sign };
         return [
           playRows(`turns ${side}`, begins, [[0, LEVEL], [0.2, turned], [0.25, turned], [0.25, LEVEL]]),
@@ -187,7 +189,6 @@ function heelsUp(): readonly IAutoMovieStagingStatement[] {
   return SIDES.map((side) => promised(`the ${side} heel stays up`, here(), during(at("walk/land1"), at("walk/land4")), { type: "distance", from: onPart("ground", "top"), to: onPart("a", `${side}Heel`), along: UP }, { least: limbs.leg(0.011) }));
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const UP = { x: 0, y: 1, z: 0 };
 const LEVEL: playRows.IShown = { "neck.twist": 0, "head.twist": 0 };
 const FACELESS: playRows.IShown = { mouthStretchLeft: 0, mouthStretchRight: 0, noseSneerLeft: 0, noseSneerRight: 0 };

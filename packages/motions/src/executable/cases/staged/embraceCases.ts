@@ -13,6 +13,8 @@ import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMot
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionSocial } from "../../../templates/interaction/social/AutoMovieMotionSocial";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
@@ -47,7 +49,7 @@ type IPerson = "a" | "b";
 const PEOPLE = ["a", "b"] as const;
 const OTHER = { a: "b", b: "a" } as const;
 const BEGIN = at(STAGE_START.id, 0.3);
-const HOMES: readonly AutoMovieMotionReach.IThrough.IPlace[] = PEOPLE.flatMap((person) => (["left", "right"] as const).map((side) => goesHome({ person, side, arrives: 0.6 })));
+const HOMES: readonly AutoMovieMotionReach.IThrough.IPlace[] = PEOPLE.flatMap((person) => SIDES.map((side) => goesHome({ person, side, arrives: 0.6 })));
 
 /** An end of one person on the skin of the other one. Nothing closes on it. */
 function on(person: IPerson, end: string, site: string, tilt?: number): IGrip {
@@ -142,7 +144,7 @@ function rubbed(count: number, seconds: number): IPat {
 /** Each lays one palm on the shoulder of the other one that is before it. */
 function clasps(): readonly IStagedCase[] {
   const clasped = (side: AutoMovieHumanSide): IStagedCase => hugged(`social-shoulderClasp${side === "right" ? "" : "-left"}`, {
-    apart: 0.5, arrives: 0.5, lasts: 0.8, holds: [on("a", `${side}Palm`, `${side === "right" ? "left" : "right"}ShoulderTop`), on("b", `${side}Palm`, `${side === "right" ? "left" : "right"}ShoulderTop`)],
+    apart: 0.5, arrives: 0.5, lasts: 0.8, holds: [on("a", `${side}Palm`, `${otherOf(side)}ShoulderTop`), on("b", `${side}Palm`, `${otherOf(side)}ShoulderTop`)],
   });
   return [clasped("right"), clasped("left")];
 }
@@ -151,7 +153,7 @@ function clasps(): readonly IStagedCase[] {
 function handholds(): readonly IStagedCase[] {
   type IHolds = { readonly side?: AutoMovieHumanSide; readonly shift?: IAutoMovieFrameOffset.IShift; readonly closes?: "at once" | "later" | "never"; readonly digits?: Parameters<typeof graspOf>[0]["digits"]; readonly also?: () => readonly IAutoMovieStagingStatement[] };
   const joined = (name: string, { side = "right", shift, closes = "at once", digits, also = () => [] }: IHolds): IStagedCase => {
-    const given: AutoMovieHumanSide = side === "right" ? "left" : "right";
+    const given: AutoMovieHumanSide = otherOf(side);
     const grip = palmsMeet(onPart("a", `${side}Palm`), shifted(onPart("b", `${given}Palm`), shift), "along", 35);
     const grasps = [graspOf({ side, on: "b", open: "eased", ...(digits === undefined ? {} : { digits }) }), graspOf({ person: "b", side: given, on: "a", open: "eased", ...(digits === undefined ? {} : { digits }) })];
     return companyCase(name, {

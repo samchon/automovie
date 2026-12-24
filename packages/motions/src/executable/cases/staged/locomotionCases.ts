@@ -6,6 +6,7 @@ import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
@@ -102,5 +103,3 @@ function stopped(): IStagedCase {
   const steps = walkWay.then(two, [{ ...first!, waits: 0.9 }, ...others]);
   return travelled("route-with-stop", { steps, seconds: 0.6 }, () => [seen.moved(onPart("a"), "goes/begin", `goes/land${two.length}`, { least: limbs.leg(2.05), most: limbs.leg(2.25) }, seen.AHEAD)]);
 }
-
-const SIDES = ["left", "right"] as const;

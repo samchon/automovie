@@ -6,6 +6,8 @@ import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { chairArms } from "./chairArms";
@@ -75,8 +77,8 @@ function mounts(): IStagedCase {
     ],
     contacts: [
       seatWay.bears({ from: "seatContact", to: null, sets: "lowers" }, onPart("stool", "seat")),
-      ...(["left", "right"] as const).flatMap((side) => [
-        ...["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, { from: "begin", to: side === "left" ? "sits" : "left up", sets: null })),
+      ...SIDES.flatMap((side) => [
+        ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: side === "left" ? "sits" : "left up", sets: null })),
         { a: onPart("stool", `${side}Footrest`), b: onPart("a", `${side}Sole`), hold: tilted(40), from: side === "left" ? "left up" : "seated", to: null, sets: null },
       ]),
     ],
@@ -94,8 +96,8 @@ function crosses(): IStagedCase {
       { ...rests, meets: [ankle], name: "ankleRelease", arrives: 1.5 }, { ...rests, feet: [footRaised("right", limbs.legs({ y: 0.38, z: 0.11 }))], name: "comes down", arrives: 0.45 }, { ...rests, name: "footDown", arrives: 0.5 },
     ],
     contacts: [
-      seatWay.bears({ from: "begin", to: null, sets: null }), ...["Heel", "ToePads"].map((part) => footing(`left${part}`, {}, { from: "begin", to: null, sets: null })),
-      ...["Heel", "ToePads"].flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "footDown", to: null, sets: null })]),
+      seatWay.bears({ from: "begin", to: null, sets: null }), ...FOOT_PARTS.map((part) => footing(`left${part}`, {}, { from: "begin", to: null, sets: null })),
+      ...FOOT_PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "footDown", to: null, sets: null })]),
     ],
     balanced: [],
     also: [seen.past("rightKnee", onPart("a", "rightUpperLeg"), { x: -1, y: 0, z: 0 }, "set/ankleContact", { least: limbs.leg(0.11) })],

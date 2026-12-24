@@ -8,6 +8,7 @@ import { during } from "../../../internal/statement/during";
 import { here } from "../../../internal/test/here";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -91,7 +92,7 @@ export namespace rollWay {
 
   /** One shoulder lies under the other one. */
   export function onSide(side: "left" | "right", when: seen.IWhen): IAutoMovieStagingStatement {
-    return seen.past(`${side === "left" ? "right" : "left"}UpperArm`, `${side}UpperArm`, seen.UP, when, { least: 0.2 });
+    return seen.past(`${otherOf(side)}UpperArm`, `${side}UpperArm`, seen.UP, when, { least: 0.2 });
   }
 }
 

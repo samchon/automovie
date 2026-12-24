@@ -18,6 +18,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionShooting } from "../../../templates/archery/AutoMovieMotionShooting";
 import { AutoMovieMotionFace } from "../../../templates/everyday/tasks/AutoMovieMotionFace";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -85,7 +86,7 @@ function presented(name: string, side: AutoMovieHumanSide): IStagedCase {
     seconds: 2.6, persons: [placed(soldier)], things: () => [rifle(soldier, COCKED)],
     does: () => [
       ...hasRifle(soldier), jointKept("rifle", "trigger", 0), jointKept("rifle", "cock", COCKED), brought(soldier, AIM, "raises", BEGIN, 1.2), ...pointed(soldier, "raises/shown", 0),
-      seen.apart(onPart("rifle", "butt"), `${side}UpperArm`, "raises/shown", { most: 0.14 }), seen.apart(onPart("rifle", "foreEnd"), `${OTHER[side]}Palm`, "raises/shown", { most: 0.05 }),
+      seen.apart(onPart("rifle", "butt"), `${side}UpperArm`, "raises/shown", { most: 0.14 }), seen.apart(onPart("rifle", "foreEnd"), `${otherOf(side)}Palm`, "raises/shown", { most: 0.05 }),
     ],
   });
 }
@@ -180,13 +181,13 @@ function hasRifle({ person, rifle: thing, side }: ISoldier): readonly IAutoMovie
   return [
     inHand.holds(thing, barGrip.join(side, { person, on: shifted(onPart(thing, "grip"), undefined, turnedBy("x", side === "right" ? 65 : -65)), radius: 0.018, turn: side === "right" ? 0 : 180, hold: "firm" })),
     // The index is left to the trigger, and the thumb to the cock.
-    closes(side, ["Index", "Thumb"]), closes(OTHER[side], []),
+    closes(side, ["Index", "Thumb"]), closes(otherOf(side), []),
   ];
 }
 
 /** The other hand under the fore-end, the thumb toward the muzzle. */
 function supports({ person, rifle: thing, side }: ISoldier): AutoMovieMotionFace.IPresent["helps"][number] {
-  const hand: AutoMovieHumanSide = OTHER[side];
+  const hand: AutoMovieHumanSide = otherOf(side);
   return { ...barGrip.join(hand, { person, on: onPart(thing, "foreEnd"), radius: 0.02, turn: hand === "left" ? 180 : 0 }), lead: 1 };
 }
 
@@ -232,7 +233,6 @@ function ball(id: string): IPlacedModel {
 }
 
 const BEGIN = at(STAGE_START.id, 0.3);
-const OTHER = { left: "right", right: "left" } as const;
 
 /** Metres from the middle of the body to the butt and from the ground to the shoulder, and degrees by which the body is turned from the mark. */
 const SHOULDER = { x: 0.15, y: 1.45 } as const;

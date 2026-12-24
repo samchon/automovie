@@ -19,6 +19,8 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -97,7 +99,7 @@ function painted(): IStagedCase {
         ],
       }),
       looks("appraises", at("backs/back"), canvas, 1.6), AutoMovieMotionPosture.show({ id: "tilts", location: here(), from: at("backs/back"), bends: [{ coordinate: { body: "a", of: "head", axis: "abduction" }, value: 8, spread: 3 }], arrives: 0.5, lasts: 1.2 }),
-      ...(["left", "right"] as const).map((side) => seen.moved(`${side}Sole`, "backs/begin", "backs/stood", { most: limbs.leg(0.021) })), seen.past("leftEar", "rightEar", AXES.down, "tilts/arrival", { least: limbs.leg(0.011) }),
+      ...SIDES.map((side) => seen.moved(`${side}Sole`, "backs/begin", "backs/stood", { most: limbs.leg(0.021) })), seen.past("leftEar", "rightEar", AXES.down, "tilts/arrival", { least: limbs.leg(0.011) }),
     ],
   });
 }
@@ -110,7 +112,7 @@ const [OUT, IN] = [0.06, 0.052] as const;
 function thrown(): IStagedCase {
   /** A surface of each hand beside the axis, which it looks toward or away from. */
   const both = (end: string, beside: number, up: number, arrives: number, looks: 1 | -1, fingers: { readonly y: number; readonly z: number }, sides: readonly AutoMovieHumanSide[] = SIDES) => sides.map((side) => {
-    const out: number = side === "left" ? 1 : -1;
+    const out: number = outOf(side);
     return propAct.comes(onPart("a", `${side}${end}`), outAt({ x: out * beside, y: TOP + up, z: AXIS }, { x: looks * out, y: 0, z: 0 }, { x: 0, ...fingers }), arrives, propAct.nearly(30));
   });
   const passes = (id: string, from: IAutoMovieInstantReference, ...stops: readonly (readonly ReturnType<typeof propAct.comes>[])[]): readonly IAutoMovieStagingGroup[] => SIDES.map((side, index) => {
@@ -276,8 +278,6 @@ function measured(): IStagedCase {
     ],
   });
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Metres from the ground to the top of the clay's wall before it is drawn up. */
 const TOP: number = 0.53;

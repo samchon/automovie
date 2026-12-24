@@ -4,6 +4,7 @@ import { held } from "../../../internal/statement/held";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { limbs } from "./limbs";
@@ -18,7 +19,7 @@ export function evadeCases(): readonly IStagedCase[] {
       positions: [LEANS, BACK], contacts: stanceWay.into({ pose: { hips: {}, arms: LOOSE } }).on(null), balanced: [{ bodies: ["a"], from: "begin", to: null }], also: leaned("set/still"),
     }),
     dodge("evade-dodge", "right"), dodge("evade-dodge-turning", "right", { turn: 30 }), dodge("evade-dodge-left", "left"), dodge("evade-dodge-left-turning", "left", { turn: -30 }),
-    ...(["left", "right"] as const).map((side) => dodge(`evade-dodge-guarded-${side}`, side, { guarded: true })),
+    ...SIDES.map((side) => dodge(`evade-dodge-guarded-${side}`, side, { guarded: true })),
     dodge("evade-startle-to-dodge", "right", { before: [
       { name: "startle", arrives: 0.2, hips: limbs.legs({ y: -0.054, z: -0.065 }), chest: { z: 0 }, arms: LOOSE, hands: FACE }, { name: "eased", arrives: 0.4, hips: {}, arms: LOOSE },
       { name: "flinch", arrives: 0.2, hips: limbs.legs({ y: -0.032, z: -0.043 }), chest: { z: 0 }, arms: LOOSE, hands: onSides({ fingers: FINGERS.fist, at: { ...limbs.reach(0.207, 0.345, 0.414), fingers: UPWARD, palm: INWARD } }) }, { name: "again", arrives: 0.4, hips: {}, arms: LOOSE },
@@ -67,5 +68,4 @@ function dodge(name: string, side: AutoMovieHumanSide, { turn = 0, guarded = fal
   });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const FAR: number = 0.323;

@@ -11,6 +11,10 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { v } from "../../../internal/statement/v";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
@@ -65,8 +69,6 @@ interface IBlow extends Pick<fightAct.IBlow, "end" | "back" | "along" | "chest">
   readonly hand?: AutoMovieHumanSide;
   readonly kicks?: AutoMovieHumanSide;
 }
-
-const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
 
 const JAB: IBlow = { end: fightAct.knuckles("left"), hand: "left", distance: 1.02, back: v(0.08, -0.06, -0.45), along: v(0, 0.05, 1), speed: 6, drives: 0.14, chest: [-12, -35], faces: [-5, -14] };
 const CROSS: IBlow = { end: fightAct.knuckles("right"), hand: "right", distance: 1.08, back: v(-0.12, -0.06, -0.5), along: v(0, 0.05, 1), speed: 8, drives: 0.14, chest: [-25, 40], faces: [-10, 16] };
@@ -123,11 +125,11 @@ function defence(name: string, { blow, on, hands, shape = "fist", answers: [firs
 /** One foot leaves the ground with the answer and is down again behind it, while the other one bears the person `b`. */
 function bearsOn(lifts: AutoMovieHumanSide): readonly IAutoMovieStagingStatement[] {
   const stands = (id: string, side: AutoMovieHumanSide, from: ReturnType<typeof at>, lasts: ReturnType<typeof at> | null) => {
-    const [heel, toes] = (["Heel", "ToePads"] as const).map((part) => ({ a: onPart("ground", "top"), b: own(`${side}${part}`), hold: keptFrom(STAGE_START) }));
+    const [heel, toes] = FOOT_PARTS.map((part) => ({ a: onPart("ground", "top"), b: own(`${side}${part}`), hold: keptFrom(STAGE_START) }));
     return AutoMovieMotionContact.bear({ id, location: here(), from, lasts, balanced: [], pose: UNSTATED, ends: [heel!, toes!] });
   };
   return [
-    stands("b bears", lifts === "left" ? "right" : "left", at(STAGE_START.id, 0), null), stands("b waits", lifts, at(STAGE_START.id, 0), at("defend/read")), stands("b is down", lifts, at("defend/end"), null),
+    stands("b bears", otherOf(lifts), at(STAGE_START.id, 0), null), stands("b waits", lifts, at(STAGE_START.id, 0), at("defend/read")), stands("b is down", lifts, at("defend/end"), null),
     // The weight goes over the foot that bears before the other one leaves.
     bodyWish.goes("the weight goes over", "b", undefined, { at: at("defend/read"), from: at("goes/guard") }, { x: lifts === "left" ? -0.08 : 0.08 }),
   ];
@@ -154,5 +156,3 @@ function headGoes(along: IAutoMovieVector3, least: number): IAutoMovieStagingSta
 function own(part: string) {
   return onPart("b", part);
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

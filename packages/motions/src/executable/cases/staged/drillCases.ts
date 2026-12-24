@@ -11,6 +11,10 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionWorkout } from "../../../templates/activity/exercise/AutoMovieMotionWorkout";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { footRaised } from "./footRaised";
@@ -74,7 +78,7 @@ function kneeRaise(side: AutoMovieHumanSide): IStagedCase {
   const [count, reach, hold] = [2, 1, 0.3];
   const over: number = side === "left" ? -0.086 : 0.086;
   const each: readonly number[] = Array.from({ length: count }, (_, index) => index + 1);
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(side);
   const hangs = { hips: limbs.legs({ x: over }), arms: [0, 5] } as const;
   const raised = [footRaised(side, limbs.legs({ y: 0.462, z: 0.452 }))];
   return setCase(`drill-kneeRaise-${side}`, {
@@ -86,8 +90,8 @@ function kneeRaise(side: AutoMovieHumanSide): IStagedCase {
       { name: "rest", arrives: 0.4, hips: {}, arms: [0, 5] },
     ],
     contacts: [
-      ...PARTS.map((part) => footing(`${other}${part}`, {}, { from: "begin", to: null, sets: null })),
-      ...PARTS.flatMap((part) => [
+      ...FOOT_PARTS.map((part) => footing(`${other}${part}`, {}, { from: "begin", to: null, sets: null })),
+      ...FOOT_PARTS.flatMap((part) => [
         footing(`${side}${part}`, {}, { from: "begin", to: "loaded", sets: null }),
         // It touches the ground between two of them.
         ...each.map((n) => footing(`${side}${part}`, {}, { from: `stood${n}`, to: n === count ? null : `ready${n}`, sets: null })),
@@ -120,8 +124,8 @@ function quadStretch(side: AutoMovieHumanSide): IStagedCase {
  * The knee folds by 140 degrees, so the sole comes to the thigh a little above the other knee.
  */
 function treePose(side: AutoMovieHumanSide): IStagedCase {
-  const out: number = side === "left" ? 1 : -1;
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const out: number = outOf(side);
+  const other: AutoMovieHumanSide = otherOf(side);
   const hip = onPart("a", `${side}UpperLeg`);
   return onOneLeg(`drill-treePose-${side}`, side, {
     hips: limbs.legs({ x: -0.086 * out }), arms: [0, 5], hands: onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.172, 1.31, 0.052), fingers: UP, palm: { x: -1, y: 0, z: 0 } } }),
@@ -140,7 +144,7 @@ function onOneLeg(name: string, side: AutoMovieHumanSide, pose: Omit<setCase.IPo
   readonly stands?: Pick<setCase.ISet["contacts"][number], "a" | "b" | "hold">;
   readonly also: setCase.ISet["also"];
 }): IStagedCase {
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(side);
   const hangs = { hips: limbs.legs({ x: side === "left" ? -0.086 : 0.086 }), arms: [0, 5] } as const;
   return setCase(name, {
     positions: [
@@ -148,7 +152,7 @@ function onOneLeg(name: string, side: AutoMovieHumanSide, pose: Omit<setCase.IPo
       { ...hangs, name: "stood", arrives: 1 }, { name: "rest", arrives: 0.4, hips: {}, arms: [0, 5] },
     ],
     contacts: [
-      ...PARTS.flatMap((part) => [
+      ...FOOT_PARTS.flatMap((part) => [
         footing(`${other}${part}`, {}, { from: "begin", to: null, sets: null }), footing(`${side}${part}`, {}, { from: "begin", to: "loaded", sets: null }),
         footing(`${side}${part}`, {}, { from: "stood", to: null, sets: stands === undefined ? null : "leaves" }),
       ]),
@@ -161,7 +165,7 @@ function onOneLeg(name: string, side: AutoMovieHumanSide, pose: Omit<setCase.IPo
 
 /** The straight arm lies across the chest, and the other palm draws it there by the elbow. */
 function shoulderStretch(side: AutoMovieHumanSide): IStagedCase {
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(side);
   return handCase(`drill-shoulderStretch-${side}`, {
     back: 1,
     strokes: [{
@@ -179,7 +183,7 @@ function shoulderStretch(side: AutoMovieHumanSide): IStagedCase {
 function sideStretch(side: AutoMovieHumanSide): IStagedCase {
   const [reach, hold, back] = [1, 2, 1];
   // A positive abduction bends to the right.
-  const away: number = side === "right" ? -1 : 1;
+  const away: number = outOf(side);
   const bent: playRows.IShown = { "spine.abduction": 12 * away, "chest.abduction": 9 * away };
   const head = onPart("a", "head");
   return handCase(`drill-sideStretch-${side}`, {
@@ -206,8 +210,6 @@ function neckStretch(side: AutoMovieHumanSide): IStagedCase {
   ]);
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;
 const UP = { x: 0, y: 1, z: 0 };
 
 /** Fingers that hook over a foot behind the body. */

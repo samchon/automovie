@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -8,6 +9,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionStriking } from "../../../templates/activity/striking/AutoMovieMotionStriking";
+import { v } from "../../../internal/statement/v";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bladeAct } from "./bladeAct";
@@ -50,8 +52,6 @@ export function bladeCases(): readonly IStagedCase[] {
     thrust("blade-knifeStab", { kind: "knife", on: v(-0.1, 1.2, 0.68) }), stabOverhand(),
   ];
 }
-
-const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
 
 /** Marks at the height of the breast before the right shoulder, for an edge, for a point, and for something short. */
 const MARK: IAutoMovieVector3 = v(-0.15, 1.2, 0.9);
@@ -99,7 +99,7 @@ function guard(name: string, stated: IGuard, side: AutoMovieHumanSide, quick: bo
     does: () => [
       ...bladeAct.held({ thing: "sword", side }), ...bladeAct.guards({ ...stands, arrives: quick ? 0.35 : 0.7, lasts: 0.5 }), propAct.home(at("guard/end"), side),
       // The blade points where the name says, and the point stays there.
-      seen.past(POINT, GRIP, unit(stands.blade), ["guard/arrival", "guard/end"], { least: 0.7 }), seen.moved(POINT, "guard/arrival", "guard/end", { most: 0.05 }),
+      seen.past(POINT, GRIP, AutoMovieGeometryVector3.normalize(stands.blade), ["guard/arrival", "guard/end"], { least: 0.7 }), seen.moved(POINT, "guard/arrival", "guard/end", { most: 0.05 }),
     ],
   });
 }
@@ -274,11 +274,6 @@ function stabOverhand(): IStagedCase {
       seen.moved(onPart("knife", "tip"), "blow/turn", "blow/contact", { most: -0.1 }, seen.UP), seen.past(onPart("knife", "grip"), onPart("knife", "tip"), seen.UP, "blow/contact", { least: 0.1 }),
     ],
   });
-}
-
-function unit({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
-  const length: number = Math.hypot(x, y, z);
-  return v(x / length, y / length, z / length);
 }
 
 const BEGIN = at(STAGE_START.id, 0.3);

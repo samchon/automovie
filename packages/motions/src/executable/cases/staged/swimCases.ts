@@ -5,6 +5,7 @@ import { held } from "../../../internal/statement/held";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
@@ -28,7 +29,6 @@ export function swimCases(): readonly IStagedCase[] {
 }
 
 const { SURFACE, WATER } = swimWay;
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Entry, reach, catch, pull, push, exit and the way over the water of the left arm of a front crawl. */
 const CRAWL: readonly [swimWay.IStroke, ...swimWay.IStroke[]] = [

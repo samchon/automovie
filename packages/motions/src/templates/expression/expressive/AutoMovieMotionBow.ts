@@ -15,6 +15,9 @@ import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMotionBody";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { AutoMovieMotionWalk } from "../../locomotion/walking/AutoMovieMotionWalk";
 
 /** A body that lowers itself before somebody over feet that bear it. What the hands and the head do is a further act. */
@@ -51,7 +54,7 @@ export namespace AutoMovieMotionBow {
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
       beats: [beat("still", still), beat("low", lowers, { ...down, sets: "still" }), beat("left", stays, down), beat("risen", rises, { root: hipsAt({}), named: [chestAt({})] })],
-      contacts: SIDES.flatMap((side) => PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
+      contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
     });
   }
 
@@ -80,7 +83,7 @@ export namespace AutoMovieMotionBow {
     const stood = stoodAt ?? start.from;
     const { hipsAt, footing } = standsOn({ body, stood });
     const { legs } = limbsOf(body);
-    const front: AutoMovieHumanSide = behind === "left" ? "right" : "left";
+    const front: AutoMovieHumanSide = otherOf(behind);
     const low = hipsAt(legs({ y: -sinks }));
     // The outward normal of a sole looks down, so its +X goes to the right.
     const toes = onPart(body, `${behind}ToePads`);
@@ -91,14 +94,14 @@ export namespace AutoMovieMotionBow {
         beat("risen", rises, { root: hipsAt({}) }), beat("home", steps), beat("settled", 0.3, { root: hipsAt({}) }),
       ],
       contacts: [
-        ...PARTS.map((part) => footing(`${front}${part}`, {}, { from: "begin", to: null, sets: null })),
-        ...PARTS.map((part) => footing(`${behind}${part}`, {}, { from: "begin", to: "still", sets: null })),
+        ...FOOT_PARTS.map((part) => footing(`${front}${part}`, {}, { from: "begin", to: null, sets: null })),
+        ...FOOT_PARTS.map((part) => footing(`${behind}${part}`, {}, { from: "begin", to: "still", sets: null })),
         // Behind it stands on its toes alone, and its heel may rise.
         {
           a: facing(shifted(held(toes, stood), legs({ x: behind === "right" ? -across : across, z: -back }))), b: toes,
           hold: { x: ZERO, y: ZERO, z: ZERO, turnX: OPEN, turnY: bounded(15), turnZ: bounded(15) }, from: "placed", to: "risen", sets: "still",
         },
-        ...PARTS.map((part) => footing(`${behind}${part}`, {}, { from: "home", to: null, sets: "risen" })),
+        ...FOOT_PARTS.map((part) => footing(`${behind}${part}`, {}, { from: "home", to: null, sets: "risen" })),
       ],
     });
   }
@@ -106,6 +109,3 @@ export namespace AutoMovieMotionBow {
 
 /** Legs by which the hips go back for each degree, so that the weight stays over the feet. Chosen. */
 const BEHIND: number = 0.0019;
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;

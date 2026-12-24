@@ -11,6 +11,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import type { handAt } from "./handAt";
@@ -173,8 +174,6 @@ interface ITurn {
   readonly start: number;
   readonly end: number;
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 const PLACES = {
   a: { at: { x: 0, y: 0, z: 0 } },

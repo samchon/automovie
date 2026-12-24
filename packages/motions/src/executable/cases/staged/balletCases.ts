@@ -7,6 +7,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -101,7 +103,7 @@ function pirouette(name: string, side: AutoMovieHumanSide, turns: number): IStag
     beat(`home${index + 1}`, quarter, { root: over(270, 0.06), named: [drawn, faces(340)] }), beat(`round${index + 1}`, quarter, { root: over(0, 0.06), named: [drawn, faces(0)] }),
   ]).flat();
   const ends: string = `round${turns}`;
-  const flat = (foot: string, from: string, to: string | null) => PARTS.map((part) => footing(`${foot}${part}`, {}, { from, to, sets: null }));
+  const flat = (foot: string, from: string, to: string | null) => FOOT_PARTS.map((part) => footing(`${foot}${part}`, {}, { from, to, sets: null }));
   const spins: number = quarter * (4 * turns + 0.5);
   return handCase(`dance-ballet-pirouette${name}`, {
     back: 0.7,
@@ -142,7 +144,7 @@ function arabesque(): IStagedCase {
       { name: "loads", arrives: 0.4, hips: over, ...placed(LOW) }, { name: "brushes", arrives: 0.4, hips: over, ...lines, feet: [behind(0.06, -0.35)] }, { ...up, name: "poise", arrives: 1 }, { ...up, name: "held", arrives: 1.6 },
       { name: "lowers", arrives: 0.9, hips: over, ...placed(LOW), feet: [footRaised("right", limbs.legs({ y: 0.054, z: -0.108 }))] }, { name: "stood", arrives: 0.4, hips: {}, ...placed(LOW) },
     ],
-    contacts: PARTS.flatMap((part) => [footing(`left${part}`, {}, { from: "begin", to: null, sets: null }), footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "stood", to: null, sets: null })]),
+    contacts: FOOT_PARTS.flatMap((part) => [footing(`left${part}`, {}, { from: "begin", to: null, sets: null }), footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`right${part}`, {}, { from: "stood", to: null, sets: null })]),
     balanced: [{ bodies: ["a"], from: "begin", to: null }],
     also: [
       seen.past("rightFoot", "abdomen", AXES.back, ["set/poise", "set/held"], { least: limbs.leg(0.538) }), seen.leans("rightUpperLeg", "rightFoot", AXES.down, ["set/poise", "set/held"], { least: 60, most: 90 }), seen.bent("leftLowerLeg", ["set/poise", "set/held"], -5, 12),
@@ -152,11 +154,7 @@ function arabesque(): IStagedCase {
   });
 }
 
-
 /** Degrees from -180 to 180. */
 function turnedTo(degrees: number): number {
   return degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees;
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;

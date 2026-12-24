@@ -17,6 +17,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
@@ -90,7 +91,7 @@ function chord(on: "lap" | "strap"): IStagedCase {
 
 /** Two bars, an open chord and then a bar chord at the fifth fret. */
 function song(name: string, style: "strum" | "fingerpick", { playing = "right", stands = false }: { readonly playing?: AutoMovieHumanSide; readonly stands?: boolean } = {}): IStagedCase {
-  const frets: AutoMovieHumanSide = playing === "right" ? "left" : "right";
+  const frets: AutoMovieHumanSide = otherOf(playing);
   const beat: number = 60 / 90;
   const [open, barred, change] = [LEAD, LEAD + 4 * beat, 0.25];
   const chords: INotes = Object.fromEntries(([

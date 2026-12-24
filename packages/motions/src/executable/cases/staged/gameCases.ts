@@ -17,6 +17,8 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotionStrike";
 import { AutoMovieMotionThrowing } from "../../../templates/activity/sport/AutoMovieMotionThrowing";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -123,7 +125,7 @@ function riffled(): IStagedCase {
   const cut: number = 0.07;
   const halves = { left: "leftHalf", right: "rightHalf" } as const;
   /** A place at the near inner corner of a half, some metres over the table. The `+X` of a half looks ahead, and its `+Z` to the right. */
-  const corner = (side: AutoMovieHumanSide, up: number) => shifted(onPart("deck", halves[side]), { x: 0.01 - DECK.cardLength / 2, y: up, z: ((side === "left" ? 1 : -1) * DECK.cardWidth) / 2 });
+  const corner = (side: AutoMovieHumanSide, up: number) => shifted(onPart("deck", halves[side]), { x: 0.01 - DECK.cardLength / 2, y: up, z: (outOf(side) * DECK.cardWidth) / 2 });
   const over = (side: AutoMovieHumanSide) => gripOf({ side, on: onPart("deck", halves[side]), at: { x: 0.01, y: 0, z: 0 }, fingers: { x: 1, y: 0, z: 0 }, hold: propAct.within(15) });
   const [riffles, opens, closes] = [0.7, 0.5, 0.5] as const;
   const seconds: number = 2 * (opens + riffles + closes);
@@ -134,7 +136,7 @@ function riffled(): IStagedCase {
       jointKept("deck", "cut", 0, { until: at("cuts/contact") }), jointKept("deck", "cut", 0, { from: at("cuts/end") }),
       propAct.drives({ id: "cuts", from: BEGIN, join: propAct.worked(over("right")), joint: ["deck", "cut"], arrives: 0.8, values: [[cut, opens], [cut, riffles], [0, closes], [cut, opens], [cut, riffles], [0, closes]], lasts: 0 }),
       ...propAct.steadies("steadies", "left", BEGIN, over("left"), 0.8, "cuts/end"), propAct.home(at("cuts/end")),
-      ...(["left", "right"] as const).map((side) => propAct.leads(`${side} thumb`, at("cuts/contact"), onPart("a", `${side}ThumbPad`), [[corner(side, 0.01), opens], [corner(side, 0), riffles], [corner(side, 0.01), closes + opens], [corner(side, 0), riffles]], propAct.ANYHOW)),
+      ...SIDES.map((side) => propAct.leads(`${side} thumb`, at("cuts/contact"), onPart("a", `${side}ThumbPad`), [[corner(side, 0.01), opens], [corner(side, 0), riffles], [corner(side, 0.01), closes + opens], [corner(side, 0), riffles]], propAct.ANYHOW)),
       looks(onPart("deck", "leftHalf")),
       ...[0, 3].map((value) => seen.moved(onPart("deck", "rightHalf"), value === 0 ? "cuts/contact" : "cuts/value2", `cuts/value${value}`, { least: cut - 0.002 }, AXES.right)), seen.moved(onPart("deck", "rightHalf"), "cuts/contact", "cuts/value2", { most: 0.001 }),
       seen.moved(onPart("deck", "leftHalf"), "cuts/contact", "cuts/end", { most: 0.001 }),
@@ -167,7 +169,7 @@ function squared(): IStagedCase {
   /** The deck upright with its backs to the player, some metres over the table. */
   const upright = (metres: number) => shifted(worldAt({ x: 0, y: TOP + DECK.cardLength / 2 + metres, z: 0.45 }), undefined, turnedBy("x", -90));
   const beside = (side: AutoMovieHumanSide) => {
-    const out: number = side === "left" ? 1 : -1;
+    const out: number = outOf(side);
     return gripOf({ side, on: onPart("deck"), at: { x: (out * DECK.cardWidth) / 2, y: 0.008, z: 0 }, out: { x: out, y: 0, z: 0 } });
   };
   const [above, edge] = [upright(0.04), upright(0)];
@@ -177,7 +179,7 @@ function squared(): IStagedCase {
       jointKept("deck", "fanPivot", 0), jointKept("deck", "cut", 0),
       propAct.takes({ id: "takes", from: BEGIN, thing: "deck", grip: beside("right"), lies: workBench.spot(0, 0.45), arrives: 0.7, clear: 0.02, holds: at("puts/leaves") }), ...propAct.steadies("steadies", "left", BEGIN, beside("left"), 0.7, "puts/leaves"),
       propAct.leads("taps", at("takes/lifts"), onPart("deck"), [[above, 0.5], [edge, 0.15], [above, 0.15], [edge, 0.15], [above, 0.2]], propAct.within(2)), propAct.puts({ id: "puts", from: at("taps/end"), thing: "deck", on: workBench.spot(0, 0.45), arrives: 0.5, clear: 0.02 }), looks(onPart("deck")),
-      ...[1, 3].map((tap) => seen.moved(onPart("deck"), `taps/arrival${tap - 1}`, `taps/arrival${tap}`, { least: 0.039 }, AXES.down)), ...(["left", "right"] as const).map((side) => seen.apart(onPart("deck"), `${side}Palm`, "puts/end", { least: 0.1 })),
+      ...[1, 3].map((tap) => seen.moved(onPart("deck"), `taps/arrival${tap - 1}`, `taps/arrival${tap}`, { least: 0.039 }, AXES.down)), ...SIDES.map((side) => seen.apart(onPart("deck"), `${side}Palm`, "puts/end", { least: 0.1 })),
     ],
   });
 }

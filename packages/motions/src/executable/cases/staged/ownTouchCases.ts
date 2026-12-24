@@ -6,6 +6,7 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -54,8 +55,6 @@ function blown(side: AutoMovieHumanSide): IStagedCase {
     promised("the kiss goes ahead", here(), at("blows/sent"), { type: "distance", from: onPart("a", "mouth"), to: onPart("a", `${side}Palm`), along: AXES.ahead }, { least: limbs.arm(0.345) }),
   ]);
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["right", "left"];
 
 /** Seconds of standing before the hand sets out. */
 const BEGIN: number = 0.3;

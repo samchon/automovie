@@ -17,6 +17,7 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionFingerActs } from "../../../templates/interaction/handling/AutoMovieMotionFingerActs";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { companyCase } from "./companyCase";
@@ -194,8 +195,6 @@ function behind(id: string, side: AutoMovieHumanSide): IAutoMovieMotionJoin {
   const across: number = side === "left" ? 0.8 : -0.8;
   return gripOf({ side, on: onPart(id), at: { x: 0, y: 0.045, z: -0.004 }, out: AXES.back, fingers: { x: across, y: 0.6, z: 0 }, before: { y: 0.004, z: 0.03 } });
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Seconds before the hands set out, to the first key, from key to key and on a key. */
 const BEGIN: number = 0.3;

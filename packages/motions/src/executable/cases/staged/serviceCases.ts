@@ -15,6 +15,8 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -46,7 +48,6 @@ export function serviceCases(): readonly IStagedCase[] {
 
 const { TOP } = workBench;
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const OTHER = { left: "right", right: "left" } as const;
 const ROUND = { digits: ["Thumb", "Index", "Middle", "Ring"], open: "rounded" } as const;
 const { loose, lying } = inHand;
 const { SQUARE, nearly, steadies, within } = propAct;
@@ -182,7 +183,7 @@ const CARRY = { high: { x: 0.32, y: 0.12, z: 0.2 }, low: { x: 0.24, y: 0.28, z: 
 
 /** A tray is carried level to a table, and the other hand puts its glass there or an empty glass on it. */
 function serves(name: string, side: AutoMovieHumanSide, height: keyof typeof CARRY): IStagedCase {
-  const [out, other, high] = [side === "left" ? 1 : -1, OTHER[side], 0.74];
+  const [out, other, high] = [outOf(side), otherOf(side), 0.74];
   const gait = { step: 0.5, steps: 5, seconds: 0.55 } as const;
   const { x, y, z } = CARRY[height];
   const spot: IAutoMovieVector3 = { x: -0.2 * out, y: high, z: 2.52 };

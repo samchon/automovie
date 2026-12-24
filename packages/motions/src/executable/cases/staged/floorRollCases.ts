@@ -5,6 +5,8 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
@@ -100,7 +102,7 @@ function overHead(way: "forward" | "backward"): IStagedCase {
     id: "rolls", location: here(), from: STAGE_START, beats: [ready!, ...others], balanced: [{ bodies: ["a"], from: "begin", to: "ready" }, { bodies: ["a"], from: last, to: null }],
     contacts: [
       ...SIDES.flatMap((side) => [
-        tumbleWay.sole(side, { x: 0.1 * tumbleWay.out(side), z: z(0) }, 0, span("stands", "pushed")), tumbleWay.sole(side, { x: 0.1 * tumbleWay.out(side), z: z(far) }, 0, span("crouched", "risen")), tumbleWay.palm(side, { x: 0.24 * tumbleWay.out(side), z: z(0.42) }, span("tucked", "over"), 0),
+        tumbleWay.sole(side, { x: 0.1 * outOf(side), z: z(0) }, 0, span("stands", "pushed")), tumbleWay.sole(side, { x: 0.1 * outOf(side), z: z(far) }, 0, span("crouched", "risen")), tumbleWay.palm(side, { x: 0.24 * outOf(side), z: z(0.42) }, span("tucked", "over"), 0),
       ]),
       ...REGIONS.map(([part, from, to]): IContact => {
         const when = span(from, to);
@@ -118,7 +120,6 @@ function overHead(way: "forward" | "backward"): IStagedCase {
   });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const GROUND: IAutoMovieFrameReference = onPart("ground", "top");
 const RESTS: number = 0.5;
 const READY: number = 0.3;

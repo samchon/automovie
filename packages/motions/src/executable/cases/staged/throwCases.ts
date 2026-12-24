@@ -7,6 +7,8 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
@@ -72,7 +74,7 @@ function windmill(side: AutoMovieHumanSide): IStagedCase {
   return companyCase(`throw-object-windmill${side === "left" ? "-left" : ""}`, {
     seconds: 3.6, persons: [{ id: "a", moves: true }], things: () => [ballAct.ball("handball")],
     does: () => [
-      strideWay({ side: side === "left" ? "right" : "left", to: limbs.metres({ z: 0.62 }), loads: 0.55, swings: 0.45 }), inHand.holds("ball", held, at("throw/release")), propAct.shapes("fingers hold", STAGE_START, side, FINGERS.rounded, 0.2, at("throw/release")),
+      strideWay({ side: otherOf(side), to: limbs.metres({ z: 0.62 }), loads: 0.55, swings: 0.45 }), inHand.holds("ball", held, at("throw/release")), propAct.shapes("fingers hold", STAGE_START, side, FINGERS.rounded, 0.2, at("throw/release")),
       propAct.passes("circles", at("goes/still"), [passed({ x: 0.2, y: 1.4, z: 0.55 }, 0.5), passed({ x: 0.22, y: 1.98, z: 0.1 }, 0.3)]),
       ...ballAct.throws({
         from: at("circles/arrival1"), kind: "handball", held: true, hands: [{ side, lies }], release: { x: 0.24 * out, y: 0.86, z: 0.3 }, back: { x: 0.05 * out, y: 0.5, z: -0.75 }, leaves: { speed: aimedUp(6, 20) },
@@ -99,7 +101,7 @@ function alone(name: string, style: "overarm" | "underarm", side: AutoMovieHuman
 /** The other foot steps ahead, and the arm comes when it stands. */
 function strided(side: AutoMovieHumanSide, stride: number): IStagedCase {
   const { release, back, ...way } = thrown("overarm", side);
-  const foot = side === "left" ? "right" : "left";
+  const foot = otherOf(side);
   return companyCase(`throw-stride${side === "left" ? "-left" : ""}`, {
     seconds: 3.4, persons: [{ id: "a", moves: true }], things: () => [ballAct.ball("handball")],
     does: () => [
@@ -196,13 +198,8 @@ function swung(style: keyof typeof STYLES, side: AutoMovieHumanSide): readonly I
   }
 }
 
-
 function partner(distance: number): companyCase.IPerson {
   return { id: "b", at: { x: 0, y: 0, z: distance }, facing: 180 };
-}
-
-function outOf(side: AutoMovieHumanSide): number {
-  return side === "left" ? 1 : -1;
 }
 
 /** Metres over the ground at which a ball is met, before the chest by so much. */

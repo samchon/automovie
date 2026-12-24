@@ -1,9 +1,9 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
-
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { kneelWays } from "../../../internal/whole-body/kneelWays";
 import { FACES } from "../../../internal/expression/FACES";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { IStagedCase } from "./IStagedCase";
 import { legSeen } from "./legSeen";
 import { playRows } from "./playRows";
@@ -41,14 +41,13 @@ function kneel(name: string, way: kneelWays.IKneel, wears?: playRows.IShown): IS
   return setCase(name, {
     ...WAYS.kneel(way), also: [
       // The other foot stands before its knee.
-      legSeen.levelThigh(way.side === "left" ? "right" : "left", "set/down", 15), ...(way.on === "heels" ? SIDES.map((leg) => legSeen.bent(leg, "set/settled", ...DEEP)) : []),
+      legSeen.levelThigh(otherOf(way.side), "set/down", 15), ...(way.on === "heels" ? SIDES.map((leg) => legSeen.bent(leg, "set/settled", ...DEEP)) : []),
       ...(wears === undefined ? [] : [playRows("wears", setCase.BEGIN + down, [[0, still(wears)], [settled, wears], [way.seconds.hold, wears]])]),
     ],
   });
 }
 
 const WAYS = kneelWays({ body: "a", stood: STAGE_START, ground: onPart("ground", "top") });
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Degrees of a knee that is folded as far as it goes. A deep squat needs 140, and this joint ends at 139.8. */
 const DEEP = [139, 140] as const;

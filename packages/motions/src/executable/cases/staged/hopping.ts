@@ -1,4 +1,4 @@
-import type { AutoMovieHumanSide, IAutoMovieFrameMass, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieFrameMass, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -6,6 +6,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionJump } from "../../../templates/locomotion/airborne/AutoMovieMotionJump";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { promised } from "./promised";
 
 /** The person `a` jumps on the spot in the act `hop`, and what is promised of it. */
@@ -34,5 +35,4 @@ export namespace hopping {
   }
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const UP = { x: 0, y: 1, z: 0 };

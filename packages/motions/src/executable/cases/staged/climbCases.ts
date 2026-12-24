@@ -9,6 +9,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -35,7 +37,6 @@ export function climbCases(): readonly IStagedCase[] {
 }
 
 const SPAN = { from: "begin", to: null, sets: null } as const;
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const LIMBS: readonly gripWay.Limb[] = ["leftHand", "rightHand", "leftFoot", "rightFoot"];
 
 /** Metres from rung to rung, and half the thickness of a rung and of a rail. */
@@ -66,7 +67,7 @@ function stepped(side: AutoMovieHumanSide, rung: number): gripWay.IHold {
 
 /** The foot where it stood at the begin. */
 function stood(side: AutoMovieHumanSide): gripWay.IHold {
-  return ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, SPAN));
+  return FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, SPAN));
 }
 
 /** The hips a leg over where the feet are between the rungs, some legs away from the ladder. */

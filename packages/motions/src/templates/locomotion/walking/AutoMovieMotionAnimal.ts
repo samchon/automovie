@@ -18,6 +18,7 @@ import { beat } from "../../../internal/whole-body/beat";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { AutoMovieMotionLegs } from "./AutoMovieMotionLegs";
 
 /**
@@ -149,7 +150,6 @@ function valuesOf(bends: Readonly<Record<string, number>>): [IAutoMovieStagingVa
   return [first!, ...others];
 }
 
-const ORIGIN = { x: 0, y: 0, z: 0 } as const;
 const GRAVITY: number = 9.81;
 
 /** On what bears it, wherever it comes to lie. */

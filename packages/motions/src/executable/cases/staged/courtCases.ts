@@ -1,6 +1,6 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
 import { AutoMovieArchetypeBasketballHoop } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -16,6 +16,10 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionCourt } from "../../../templates/activity/sport/AutoMovieMotionCourt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { v } from "../../../internal/statement/v";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { barGrip } from "./barGrip";
@@ -76,8 +80,8 @@ function shot(name: string, side: AutoMovieHumanSide, { jump, release: [x, y, z]
   /** Whether the wrist turns over after the ball. */
   readonly follows: boolean;
 }): IStagedCase {
-  const out: number = side === "left" ? 1 : -1;
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const out: number = outOf(side);
+  const other: AutoMovieHumanSide = otherOf(side);
   const [palm, guides] = [`${side}Palm`, `${other}Palm`];
   return companyCase(named(name, side), {
     seconds: 3.8, persons: [{ id: "a", moves: true }], things: () => [ballAct.ball("basketball")],
@@ -178,11 +182,6 @@ function named(kind: string, side: AutoMovieHumanSide): string {
   return `${kind}${side === "left" ? "-left" : ""}`;
 }
 
-function v(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["right", "left"];
 const BALL = onPart("ball", "grip");
 const GROUND = metBy(["ball"], ["ground"], { type: "solid" });
 

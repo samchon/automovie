@@ -12,6 +12,11 @@ import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { barGrip } from "./barGrip";
@@ -45,7 +50,7 @@ function aSkip(lead: AutoMovieHumanSide): IStagedCase {
   const turns = [lead, otherOf(lead)];
   return setCase(`conditioning-a-skip-${lead}`, {
     positions: turns.flatMap((side): readonly setCase.IPosition[] => {
-      const [n, x]: readonly [string, number] = [named(side), 0.07 * outward(otherOf(side))];
+      const [n, x]: readonly [string, number] = [named(side), 0.07 * outOf(otherOf(side))];
       const knee = (rise: number): IPose["feet"] => [floorWay.raised(`${side}LowerLeg`, limbs.metres({ y: 0.865 + rise, z: 0.42 })), floorWay.raised(`${side}Foot`, limbs.metres({ y: 0.44 + rise, z: 0.35 }))];
       const arms: Pick<IPose, "arms" | "hands"> = { arms: LOOSE, hands: { [side]: { fingers: FINGERS.eased, at: armAt(-20, 90) }, [otherOf(side)]: { fingers: FINGERS.eased, at: armAt(45, 90) } } };
       return [
@@ -58,10 +63,10 @@ function aSkip(lead: AutoMovieHumanSide): IStagedCase {
       const [n, other, since]: readonly [string, AutoMovieHumanSide, string] = [named(side), otherOf(side), index === 0 ? "begin" : `down${named(lead)}`];
       const until: string | null = index === 0 ? `down${n}` : null;
       return [
-        ...(index === 0 ? PARTS.map((part) => footing(`${side}${part}`, {}, { from: since, to: "still", sets: null })) : []),
+        ...(index === 0 ? FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: since, to: "still", sets: null })) : []),
         footing(`${other}Heel`, {}, { from: since, to: `loaded${n}`, sets: null }), footing(`${other}ToePads`, {}, { from: since, to: `takeoff${n}`, sets: null }),
         footing(`${other}ToePads`, {}, { from: `landed${n}`, to: until, sets: null }), footing(`${other}Heel`, {}, { from: `absorbed${n}`, to: until, sets: `landed${n}` }),
-        ...(index === 0 ? [] : PARTS.map((part) => footing(`${side}${part}`, {}, { from: `down${n}`, to: null, sets: null }))),
+        ...(index === 0 ? [] : FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: `down${n}`, to: null, sets: null }))),
       ];
     }),
     balanced: [{ bodies: ["a"], from: `down${named(otherOf(lead))}`, to: null }],
@@ -122,7 +127,7 @@ function rowing(): IStagedCase {
       ...TWICE.flatMap((n) => [{ ...driven, name: `legsEnd${n}`, arrives: 0.6 }, { ...finished, name: `finish${n}`, arrives: 0.4 }, { ...away, name: `handsAway${n}`, arrives: 0.4 }, { ...caught, name: n === 1 ? "catch2" : "returned", arrives: 0.8 }]),
     ],
     contacts: [
-      saddle("seat"), ...PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "still", sets: null }), footing(`left${part}`, {}, { from: "begin", to: "rightOn", sets: null })]),
+      saddle("seat"), ...FOOT_PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "still", sets: null }), footing(`left${part}`, {}, { from: "begin", to: "rightOn", sets: null })]),
       ...SIDES.flatMap((side): readonly IContact[] => [
         { a: onPart("machine", `${side}Foot`), b: onPart("a", `${side}Sole`), from: `${side}On`, to: null, sets: null }, barGrip.touch(side, { on: onPart("machine", `${side}Grip`), radius: 0.016 }, { from: "catch1", to: null, sets: "leftOn" }),
       ]),
@@ -159,7 +164,7 @@ function jumpRope(): IStagedCase {
       { hips: limbs.metres({ y: -0.06, z: -0.04 }), ...pose, sets: "landed3", name: "absorbed", arrives: 0.15 }, { hips: {}, ...pose, name: "stood", arrives: 0.4 },
     ],
     contacts: [
-      ...SIDES.flatMap((side) => PARTS.flatMap((part) => [...THRICE.map((n) => rest(`${side}${part}`, n)), footing(`${side}${part}`, {}, { from: "landed3", to: null, sets: null })])),
+      ...SIDES.flatMap((side) => FOOT_PARTS.flatMap((part) => [...THRICE.map((n) => rest(`${side}${part}`, n)), footing(`${side}${part}`, {}, { from: "landed3", to: null, sets: null })])),
       // The left hand holds the rope from the begin, and the right one takes its other end.
       barGrip.touch("right", { on: onPart("rope", "rightGrip"), radius: 0.01, hold: "firm" }, { from: "takes", to: null, sets: "still" }),
     ],
@@ -192,24 +197,13 @@ function saddle(site: string): IContact {
   return { ...seatWay.bears({ from: "begin", to: null, sets: null }, onPart("machine", site)), hold: { x: KEPT, y: ZERO, z: KEPT, turnX: bounded(50), turnY: bounded(8), turnZ: bounded(30) } };
 }
 
-function otherOf(side: AutoMovieHumanSide): AutoMovieHumanSide {
-  return side === "left" ? "right" : "left";
-}
-
-function outward(side: AutoMovieHumanSide): number {
-  return side === "left" ? 1 : -1;
-}
-
 /** The side as the end of a name. */
 function named(side: AutoMovieHumanSide): string {
   return side === "left" ? "Left" : "Right";
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;
 const TWICE: readonly number[] = [1, 2];
 const THRICE: readonly number[] = [1, 2, 3];
-const ORIGIN = { x: 0, y: 0, z: 0 } as const;
 
 /** Seconds in the air of one skip, and metres that they lift the body. */
 const HOP: number = 0.19;

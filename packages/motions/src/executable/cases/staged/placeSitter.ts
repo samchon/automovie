@@ -6,6 +6,7 @@ import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { assure } from "../../../internal/test/staging/assure";
 import { placePerson } from "../../../internal/test/staging/placePerson";
 import { turnedBy } from "../../../internal/statement/turnedBy";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 
 /**
  * A person of the measured population who sits upright with hanging arms, the shanks upright and
@@ -42,7 +43,7 @@ export function placeSitter(props: Pick<Parameters<typeof placePerson>[0], "id" 
   const rises: number = sole + shank - (on.y - under.y + hip.y);
   assure(Math.abs(rises) < thigh, `the feet of ${person} do not come to ${sole} m from a seat at ${on.y} m`);
   const flexion: number = (Math.acos(-rises / thigh) * 180) / Math.PI;
-  const bent: readonly IAutoMovieStagingValue[] = (["left", "right"] as const).flatMap((side) => [
+  const bent: readonly IAutoMovieStagingValue[] = SIDES.flatMap((side) => [
     // The feet turn back by the lean of the shanks, so the soles are level.
     { of: `${side}UpperLeg`, axis: "flexion", value: flexion }, { of: `${side}LowerLeg`, axis: "flexion", value: flexion - ahead }, { of: `${side}Foot`, axis: "flexion", value: -ahead },
   ]);

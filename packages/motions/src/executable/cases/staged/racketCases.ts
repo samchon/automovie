@@ -1,3 +1,4 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import { AutoMovieArchetypeRacket, AutoMovieArchetypeShuttlecock } from "@automovie/archetypes";
 import type { AutoMovieHumanSide, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
@@ -7,6 +8,10 @@ import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { v } from "../../../internal/statement/v";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
@@ -63,26 +68,24 @@ interface IStroke {
   readonly shows: (side: AutoMovieHumanSide) => readonly IAutoMovieStagingStatement[];
 }
 
-const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
-
 const [FACE, GRIP] = [onPart("racket", "face"), onPart("racket", "grip")];
-const outOf = (side: AutoMovieHumanSide): IAutoMovieVector3 => v(side === "left" ? 1 : -1, 0, 0);
+const sideward = (side: AutoMovieHumanSide): IAutoMovieVector3 => v(outOf(side), 0, 0);
 
 /** The racket drops behind the back, meets the ball over the head and ends low across the body. */
 const overhead: IStroke["shows"] = (side) => [
   seen.past(FACE, GRIP, seen.UP, "hit/turn", { most: -0.2 }), seen.past(GRIP, "crown", seen.UP, "hit/contact", { least: 0.05 }), seen.past(FACE, GRIP, seen.UP, "hit/contact", { least: 0.3 }),
-  seen.past("sternum", GRIP, outOf(side), "hit/finish", { least: 0.05 }), seen.past("sternum", GRIP, seen.UP, "hit/finish", { least: 0.05 }),
+  seen.past("sternum", GRIP, sideward(side), "hit/finish", { least: 0.05 }), seen.past("sternum", GRIP, seen.UP, "hit/finish", { least: 0.05 }),
 ];
 
 /** The ball is met beside the body and before it, and the racket comes up across the body. */
 const beside: IStroke["shows"] = (side) => [
-  seen.past(FACE, `${side}UpperLeg`, outOf(side), "hit/contact", { least: 0.3 }), seen.past(FACE, `${side}UpperLeg`, seen.AHEAD, "hit/contact", { least: 0.1 }), seen.past(FACE, "sternum", seen.UP, "hit/contact", { most: 0 }),
-  seen.moved(FACE, "hit/contact", "hit/finish", { least: 0.3 }, seen.UP), seen.past("sternum", GRIP, outOf(side), "hit/finish", { least: -0.1 }),
+  seen.past(FACE, `${side}UpperLeg`, sideward(side), "hit/contact", { least: 0.3 }), seen.past(FACE, `${side}UpperLeg`, seen.AHEAD, "hit/contact", { least: 0.1 }), seen.past(FACE, "sternum", seen.UP, "hit/contact", { most: 0 }),
+  seen.moved(FACE, "hit/contact", "hit/finish", { least: 0.3 }, seen.UP), seen.past("sternum", GRIP, sideward(side), "hit/finish", { least: -0.1 }),
 ];
 
 /** One foot stands ahead of the other one as the ball is met. */
 const stepped = (own: boolean, least: number): IStroke["shows"] => (side) => {
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(side);
   return [seen.past(`${own ? side : other}Sole`, `${own ? other : side}Sole`, seen.AHEAD, "hit/contact", { least })];
 };
 
@@ -106,7 +109,7 @@ const STROKES = {
     racket: "tennis", meets: v(0.6, 1.05, 0.62), toward: v(0, 0.12, 1), speed: 11, back: v(0.4, 1.12, -0.4), through: v(-0.7, 1.4, 0.65), backhand: true,
     faces: [v(-0.6, 0.2, -0.7), v(0, 0, -1), v(0.3, 0, -1)], heads: [v(0.3, 0.2, -0.93), v(1, -0.1, 0.2), v(-0.9, 0.35, 0.2)], chest: [70, 40, 0], step: { own: true, z: 0.35, sinks: 0.07 }, delivery: 0.26,
     shows: together((side) => [
-      seen.past("sternum", FACE, outOf(side), "hit/contact", { least: 0.3 }), seen.past(FACE, "sternum", seen.AHEAD, "hit/contact", { least: 0.2 }), seen.past(FACE, "sternum", outOf(side), "hit/finish", { least: 0.2 }),
+      seen.past("sternum", FACE, sideward(side), "hit/contact", { least: 0.3 }), seen.past(FACE, "sternum", seen.AHEAD, "hit/contact", { least: 0.2 }), seen.past(FACE, "sternum", sideward(side), "hit/finish", { least: 0.2 }),
       // The back of the hand leads.
       seen.past(`${side}Hand`, `${side}Palm`, seen.AHEAD, "hit/contact", { least: limbs.arm(0.009) }),
     ], stepped(true, 0.2)),
@@ -138,7 +141,7 @@ const STROKES = {
     faces: [v(0.3, -0.4, 0.8), v(0, 0.1, 1), v(-0.7, -0.2, -0.6)], heads: [v(0, 0.75, -0.66), v(-0.85, -0.35, 0.3), v(0.6, 0.6, -0.5)], chest: [-55, 0, 45], step: { own: false, z: 0.55, sinks: 0.18 }, delivery: 0.26,
     // Down from over the ball, which is met at the height of the knee.
     shows: together(beside, stepped(false, 0.4), (side) => [
-      seen.past(FACE, `${side === "left" ? "right" : "left"}Knee`, seen.UP, "hit/contact", { least: -0.25, most: 0.25 }), seen.moved(FACE, "hit/turn", "hit/contact", { most: -0.3 }, seen.UP),
+      seen.past(FACE, `${otherOf(side)}Knee`, seen.UP, "hit/contact", { least: -0.25, most: 0.25 }), seen.moved(FACE, "hit/turn", "hit/contact", { most: -0.3 }, seen.UP),
     ]),
   },
   padelGlassReturn: {
@@ -152,14 +155,10 @@ function stroke(name: string, stated: IStroke, side: AutoMovieHumanSide): IStage
   const { racket, speed, step, delivery, serves = false, backhand = false, shows } = stated;
   const mirrored = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => v(side === "left" ? -x : x, y, z);
   const degrees = (value: number): number => (side === "left" ? -value : value);
-  const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const unit = (way: IAutoMovieVector3): IAutoMovieVector3 => {
-    const length: number = Math.hypot(way.x, way.y, way.z);
-    return v(way.x / length, way.y / length, way.z / length);
-  };
-  const [meets, toward] = [mirrored(stated.meets), unit(mirrored(stated.toward))];
+  const other: AutoMovieHumanSide = otherOf(side);
+  const [meets, toward] = [mirrored(stated.meets), AutoMovieGeometryVector3.normalize(mirrored(stated.toward))];
   const [kind, size] = [RACKETS[racket].ball, RACKETS[racket].thickness];
-  const stood = (index: 0 | 1 | 2) => hitAct.gripTurn(unit(mirrored(stated.faces[index])), unit(mirrored(stated.heads[index])));
+  const stood = (index: 0 | 1 | 2) => hitAct.gripTurn(AutoMovieGeometryVector3.normalize(mirrored(stated.faces[index])), AutoMovieGeometryVector3.normalize(mirrored(stated.heads[index])));
   const ball: hitAct.IStruck = { body: "ball", frame: onPart("ball", "grip"), radius: (kind === "shuttle" ? CORK : ballAct.RADIUS[kind]) + (backhand ? size : 0) };
   return companyCase(name, {
     seconds: 4.2, persons: [{ id: "a", moves: step !== null }], things: () => [racketOf(racket), kind === "shuttle" ? shuttle() : ballAct.ball(kind)],
@@ -205,5 +204,3 @@ function shuttle(): IPlacedModel {
 
 /** Metres from the middle of the cork to its nose. */
 const CORK: number = 0.013;
-
-const SIDES: readonly AutoMovieHumanSide[] = ["right", "left"];

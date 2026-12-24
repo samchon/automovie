@@ -8,6 +8,9 @@ import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "../../../internal/whole-body/beat";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { limbs } from "./limbs";
@@ -23,7 +26,7 @@ import { stanceWay } from "./stanceWay";
  * `winds`, and behind `drives` come `draws`, `lands` and `stands` instead.
  */
 export function fightWay({ lead, kicks = null, switches = false, winds = 0.35, drives, faces, push = 0.1, sinks = 0.07 }: fightWay.IWay): IAutoMovieStagingGroup {
-  const rear: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const rear: AutoMovieHumanSide = otherOf(lead);
   const [front, behind]: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = switches ? [rear, lead] : [lead, rear];
   const root = (x: number, y: number, z: number, degrees: number): IAutoMovieMotionPlacing => ({ ...setCase.hipsAt(limbs.metres({ x, y, z })), facing: Math.atan2(Math.sin(degrees * RADIANS), Math.cos(degrees * RADIANS)) / RADIANS });
   const pivots = (side: AutoMovieHumanSide, from: string, to: string | null): AutoMovieMotionPassage.ICourse.IContact => ({
@@ -31,14 +34,14 @@ export function fightWay({ lead, kicks = null, switches = false, winds = 0.35, d
   });
   const middle = STANCE / 2;
   const support: AutoMovieHumanSide | null = kicks === null ? null : kicks === front ? behind : front;
-  const over = support === null ? { x: 0, z: middle } : { x: 0.07 * out(support), z: (support === front ? STANCE : 0) + 0.04 };
+  const over = support === null ? { x: 0, z: middle } : { x: 0.07 * outOf(support), z: (support === front ? STANCE : 0) + 0.04 };
   const leaves: string = switches ? "hops" : support === null ? "" : "bears";
   /** Where a foot stands from the guard on. */
   const at0 = (side: AutoMovieHumanSide): stanceWay.IFoot => (side === front ? { z: limbs.inLegs(STANCE) } : { z: 0 });
   return AutoMovieMotionPassage.course({
     id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "loads" }],
     beats: [
-      beat("still", 0.3), beat("loads", 0.3, { root: root(0.06 * out(rear), -0.02, 0, 0), sets: "still" }), beat("passes", 0.12, { named: [footRaised(lead, limbs.metres({ y: 0.05, z: middle }))] }), beat("guard", 0.18, { root: root(0, -0.06, middle, 0) }),
+      beat("still", 0.3), beat("loads", 0.3, { root: root(0.06 * outOf(rear), -0.02, 0, 0), sets: "still" }), beat("passes", 0.12, { named: [footRaised(lead, limbs.metres({ y: 0.05, z: middle }))] }), beat("guard", 0.18, { root: root(0, -0.06, middle, 0) }),
       ...(switches ? [beat("hops", 0.12, { root: root(0, -0.07, middle, 0) }), beat("swapped", 0.14, { root: root(0, -0.08, middle, 0) })] : []),
       ...(support === null ? [
         beat("winds", winds, { root: root(0, -sinks, middle - 0.03, faces[0]) }), beat("drives", drives, { root: root(0, -0.07, middle + push, faces[1]) }), beat("settles", 0.5, { root: root(0, -0.06, middle, 0) }),
@@ -49,7 +52,7 @@ export function fightWay({ lead, kicks = null, switches = false, winds = 0.35, d
       ]),
     ],
     contacts: [
-      ...["Heel", "ToePads"].map((part) => footing(`${lead}${part}`, {}, { from: "begin", to: "loads", sets: null })), footing(`${rear}Heel`, {}, { from: "begin", to: "guard", sets: null }),
+      ...FOOT_PARTS.map((part) => footing(`${lead}${part}`, {}, { from: "begin", to: "loads", sets: null })), footing(`${rear}Heel`, {}, { from: "begin", to: "guard", sets: null }),
       stanceWay.placed(lead, { z: limbs.inLegs(STANCE) }, { from: "guard", to: leaves === "" ? null : leaves, sets: null }, LEG), pivots(rear, "begin", support === rear && !switches || leaves === "" ? null : leaves),
       ...(switches ? [stanceWay.placed(front, at0(front), { from: "swapped", to: "bears", sets: "hops" }, LEG), stanceWay.placed(behind, at0(behind), { from: "swapped", to: "bears", sets: "hops" }, LEG)] : []),
       // The foot that bears turns on its ball.
@@ -87,7 +90,3 @@ const LEG = limbs.legOf("a");
 /** Metres from one foot to the other one ahead, as `limbs.metres` counts them. */
 const STANCE: number = 0.32;
 const RADIANS: number = Math.PI / 180;
-
-function out(side: AutoMovieHumanSide): number {
-  return side === "left" ? 1 : -1;
-}

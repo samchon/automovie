@@ -4,6 +4,7 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "../../../internal/whole-body/beat";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { limbs } from "./limbs";
@@ -19,7 +20,6 @@ export function lungeWay({ side, metres, returns, sinks }: lungeWay.ILunge): IAu
   const [other, out] = side === "left" ? (["right", 1] as const) : (["left", -1] as const);
   const [moving, bearing] = returns ? ([side, other] as const) : ([other, side] as const);
   const ends: number = returns ? 0 : metres;
-  const PARTS = ["Heel", "ToePads"] as const;
   return AutoMovieMotionPassage.course({
     id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: "stands", to: null }],
     beats: [
@@ -29,7 +29,7 @@ export function lungeWay({ side, metres, returns, sinks }: lungeWay.ILunge): IAu
       beat("stands", 0.4, { root: setCase.hipsAt(limbs.metres({ z: ends })) }),
     ],
     contacts: [
-      ...PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: "loads", sets: null })), stanceWay.placed(side, { z: limbs.inLegs(metres) }, { from: "plants", to: returns ? "follows" : null, sets: null }, limbs.legOf("a")),
+      ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: "loads", sets: null })), stanceWay.placed(side, { z: limbs.inLegs(metres) }, { from: "plants", to: returns ? "follows" : null, sets: null }, limbs.legOf("a")),
       // The heel behind comes up in a long lunge, and the toes stay.
       footing(`${other}Heel`, {}, { from: "begin", to: "passes", sets: null }), footing(`${other}ToePads`, {}, { from: "begin", to: returns ? null : "follows", sets: null }),
       stanceWay.placed(moving, { z: limbs.inLegs(ends) }, { from: "lands", to: null, sets: null }, limbs.legOf("a")), ...(returns ? [footing(`${bearing}Heel`, {}, { from: "lands", to: null, sets: "follows" })] : []),

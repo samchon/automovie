@@ -7,6 +7,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { beat } from "../../../internal/whole-body/beat";
@@ -122,11 +124,10 @@ function walked(style: walkCase.IStyle, footed: (index: number) => AutoMovieHuma
   const along = directed(style);
   // Feet that go sideways do not cross, so the second one of a pair closes up to the first.
   const gone = (index: number): number => (index <= 0 ? 0 : way === "left" ? Math.ceil(Math.min(index, steps) / 2) : Math.min(index, steps - 1)) * step;
-  const outward = (side: AutoMovieHumanSide): number => (side === "left" ? 1 : -1);
   /** Metres to the left and ahead of where the foot stood at the begin. */
   const placed = (index: number): { readonly x: number; readonly z: number } => {
     const [left, ahead] = strays[index - 1] ?? [0, 0];
-    return { x: gone(index) * along.x + left + (index <= 0 ? 0 : outward(footed(index)) * wide), z: gone(index) * along.z + ahead };
+    return { x: gone(index) * along.x + left + (index <= 0 ? 0 : outOf(footed(index)) * wide), z: gone(index) * along.z + ahead };
   };
   const root = held(onPart("a"), STAGE_START);
   const low: number = rises - 0.015 - 0.11 * step * step;
@@ -140,12 +141,12 @@ function walked(style: walkCase.IStyle, footed: (index: number) => AutoMovieHuma
   const passing = (index: number): IAutoMovieMotionPlacing => {
     const side: AutoMovieHumanSide = footed(index);
     const [from, to] = [placed(index - 2), placed(index)];
-    return footRaised(side, { x: (from.x + to.x) / 2 + outward(side) * passes, y: lift, z: (from.z + to.z) / 2 });
+    return footRaised(side, { x: (from.x + to.x) / 2 + outOf(side) * passes, y: lift, z: (from.z + to.z) / 2 });
   };
   // Ahead and aside the heel lands first and the toes leave last. Backward it is the other way round.
   const [first, second] = way === "back" ? ["ToePads", "Heel"] : ["Heel", "ToePads"];
   const stands = (index: number, part: string, from: string, to: string | null, sets: string | null): AutoMovieMotionPassage.ICourse.IContact =>
-    footing(`${footed(index)}${part}`, { ...placed(index), turn: index <= 0 ? 0 : outward(footed(index)) * toes }, { from, to, sets });
+    footing(`${footed(index)}${part}`, { ...placed(index), turn: index <= 0 ? 0 : outOf(footed(index)) * toes }, { from, to, sets });
   /** The two contacts of one foot between its landing and its leaving. */
   const borne = (index: number): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
     const leaves: string | null = index >= steps - 1 ? null : `off${index + 2}`;
@@ -175,8 +176,6 @@ function walked(style: walkCase.IStyle, footed: (index: number) => AutoMovieHuma
 function directed({ way = "ahead" }: Pick<walkCase.IStyle, "way">): { readonly x: number; readonly y: number; readonly z: number } {
   return way === "left" ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: way === "back" ? -1 : 1 };
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Seconds in which the weight leaves the first foot, of the stand at the end, and in which a bearing comes and goes. */
 const LOAD: number = 0.35;

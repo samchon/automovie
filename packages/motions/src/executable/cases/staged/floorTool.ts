@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBroom, AutoMovieArchetypeMop } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -8,6 +8,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { barGrip } from "./barGrip";
 import { inHand } from "./inHand";
 import { propAct } from "./propAct";
@@ -60,8 +61,6 @@ export namespace floorTool {
     return worldAt({ x, y: upper * Math.cos(angle), z: z - upper * Math.sin(angle) });
   }
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Metres from the middle line of the shaft to its surface. */
 const RADIUS: number = 0.0125;

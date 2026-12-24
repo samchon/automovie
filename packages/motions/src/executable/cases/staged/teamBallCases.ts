@@ -12,6 +12,11 @@ import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { v } from "../../../internal/statement/v";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
@@ -135,7 +140,7 @@ function authored(): IStagedCase {
       { ...low, name: "ready", arrives: 0.4 }, { ...low, name: "strokeStart", arrives: 0.05 }, { ...high, name: "stroke", arrives: 0.15 }, { ...high, name: "strokeEnd", arrives: 0.2 }, { ...high, name: "relax", arrives: 0.1 },
       { name: "home", arrives: 0.6, hips: {}, arms: [0, 5] },
     ],
-    contacts: SIDES.flatMap((side) => ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
+    contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
     also: SIDES.flatMap((side) => [seen.past(`${side}Hand`, "crown", seen.UP, "set/stroke", { least: 0 }), seen.past(`${side}Hand`, `${side}UpperArm`, seen.AHEAD, "set/stroke", { least: 0 })]),
   });
 }
@@ -244,19 +249,14 @@ function middleOf(parts: readonly string[]): IAutoMovieFrameReference {
 
 /** Numbers for one hand: `place` counts to its own side, and `turned` to the left for the right hand. */
 function sidedOf(side: AutoMovieHumanSide) {
-  const out: number = side === "left" ? 1 : -1;
-  return { out, other: side === "left" ? "right" as const : "left" as const, place: (x: number, y: number, z: number): IAutoMovieVector3 => v(x * out, y, z), turned: (degrees: number): number => -out * degrees };
+  const out: number = outOf(side);
+  return { out, other: otherOf(side), place: (x: number, y: number, z: number): IAutoMovieVector3 => v(x * out, y, z), turned: (degrees: number): number => -out * degrees };
 }
 
 function named(kind: string, side: AutoMovieHumanSide): string {
   return `sport-ball-${kind}${side === "left" ? "-left" : ""}`;
 }
 
-function v(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const BALL = onPart("ball", "grip");
 const GROUND = metBy(["ball"], ["ground"], { type: "solid" });
 

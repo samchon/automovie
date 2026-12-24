@@ -16,6 +16,10 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -63,7 +67,6 @@ export function ritualCases(): readonly IStagedCase[] {
   ];
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const LOOSE = [0, 5] as const;
 const FREE = { left: {}, right: {} } as const;
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
@@ -85,7 +88,7 @@ function crossed(name: string, positions: readonly setCase.IPosition[], also: re
   return setCase(name, {
     positions: [...down.positions, { ...CROSSED, name: "crossed", arrives: 1 }, ...positions],
     contacts: [
-      ...down.contacts, down.on("seat", null), ...SIDES.flatMap((side) => ["Heel", "ToePads"].map((part) => down.on(`${side}${part}`, "seated"))).filter(({ from, to }) => from !== to),
+      ...down.contacts, down.on("seat", null), ...SIDES.flatMap((side) => FOOT_PARTS.map((part) => down.on(`${side}${part}`, "seated"))).filter(({ from, to }) => from !== to),
       // The outer edge of each foot lies on the ground.
       ...SIDES.map((side): IContact => ({ a: onPart("ground", "top"), b: onPart("a", `${side}Heel`), hold: { x: OPEN, y: ZERO, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN }, from: "crossed", to: null, sets: "seated" })), ...contacts,
     ],
@@ -126,8 +129,8 @@ function meditations(): readonly IStagedCase[] {
 
 /** A long stance over one bent knee, with the arms overhead or level, and back again. */
 function warrior(kind: "one" | "two", front: AutoMovieHumanSide): IStagedCase {
-  const rear: AutoMovieHumanSide = front === "left" ? "right" : "left";
-  const out: number = front === "left" ? 1 : -1;
+  const rear: AutoMovieHumanSide = otherOf(front);
+  const out: number = outOf(front);
   const [stride, turn] = kind === "one" ? [0.99, 45] : [1.04, 80];
   // Over a front knee of 85 degrees and a straight rear leg.
   const sunk = kind === "one" ? { y: -0.313, z: 0.681 } : { y: -0.335, z: 0.698 };
@@ -145,7 +148,7 @@ function warrior(kind: "one" | "two", front: AutoMovieHumanSide): IStagedCase {
       { name: `${side}Loads`, arrives: 0.35, hips: limbs.legs({ x: over }), arms: LOOSE }, { name: `${side}Lifts`, arrives: 0.3, hips: limbs.legs({ x: over, y: -0.02 }), arms: LOOSE, feet: [footRaised(side, limbs.legs({ y: 0.05, z: z / 2 }))] }, { name: `${side}Home`, arrives: 0.3, hips: limbs.legs({ x: over / 2 }), arms: LOOSE },
     ];
   };
-  const home = (side: AutoMovieHumanSide): readonly IContact[] => ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, { from: `${side}Home`, to: null, sets: null }));
+  const home = (side: AutoMovieHumanSide): readonly IContact[] => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: `${side}Home`, to: null, sets: null }));
   const spent: number = setCase.BEGIN + way.positions.reduce((sum, { arrives }) => sum + arrives, 0);
   const HELD = ["set/posed", "set/kept"] as const;
   return setCase(`ritual-warrior-${kind}`, {
@@ -175,7 +178,7 @@ function tree(on: "thigh" | "shank"): IStagedCase {
       { ...braced, name: "lowered", arrives: 1 }, { ...over, name: "drops", arrives: 0.3, feet: [footRaised("left", limbs.legs({ y: 0.11 }))] }, { ...over, name: "landed", arrives: 0.3 }, { name: "rests", arrives: 0.4, hips: {}, arms: LOOSE },
     ],
     contacts: [
-      ...["Heel", "ToePads"].flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: null, sets: null }), footing(`left${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`left${part}`, {}, { from: "landed", to: null, sets: null })]),
+      ...FOOT_PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: null, sets: null }), footing(`left${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`left${part}`, {}, { from: "landed", to: null, sets: null })]),
       { a: shifted(onPart("a", "rightThighInner"), limbs.legs({ z: on === "thigh" ? 0 : -0.4 })), b: onPart("a", "leftSole"), hold: { x: SOME, y: ZERO, z: SOME, ...tilted(50) }, from: "braced", to: "lowered", sets: "lifts" },
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: null }],

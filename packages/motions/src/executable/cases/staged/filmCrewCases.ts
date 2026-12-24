@@ -16,6 +16,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionCarrying } from "../../../templates/interaction/carrying/AutoMovieMotionCarrying";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -145,7 +146,7 @@ function boomedOnWay(): IStagedCase {
     seconds: 0.6 + goesAlong.lasts(walk) + 0.8, persons: [{ id: "a", at: { x: 0.7, y: 0, z: 0 }, facing: -90, moves: true }], things: () => [inHand.placed(pole({ x: 0, y: 0, z: 0 }))],
     does: () => [
       inHand.holds("boom", has("right")), AutoMovieMotionContact.hold({ ...has("left"), id: "left holds", location: here(), from: STAGE_START, lead: 0, lasts: null, stance: UNSTATED }),
-      ...(["left", "right"] as const).map((side) => handShown({ side, shape: "gripped", from: STAGE_START, lasts: null })),
+      ...SIDES.map((side) => handShown({ side, shape: "gripped", from: STAGE_START, lasts: null })),
       propAct.leads("aims", STAGE_START, onPart("boom"), [[aimed(gone(0), near), 0], [aimed(gone(0.45), near), 1.7], [aimed(gone(1.4), far), 1.7]]),
       standsUntil("a", at("walks/begin")), goesAlong({ id: "walks", from: at(STAGE_START.id, 0.6), ...walk }),
       ...heard("aims/arrival1", near), ...heard("aims/arrival2", far), seen.moved("sternum", "walks/begin", "walks/end", { least: limbs.leg(1.398) }, AXES.right),

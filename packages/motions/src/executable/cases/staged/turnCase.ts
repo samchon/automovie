@@ -8,6 +8,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { footing } from "./footing";
@@ -41,7 +43,7 @@ export function turnCase(name: string, { steps, hands, wears, back, also = [] }:
         const own = steps.flatMap(([foot, degrees], index) => (foot === side ? [{ degrees, index }] : []));
         const leaves = (index: number | undefined): string | null => (index === undefined ? null : index === 0 ? "loaded" : `land${index}`);
         return [
-          ...["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, { from: "begin", to: leaves(own[0]?.index), sets: null })),
+          ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: leaves(own[0]?.index), sets: null })),
           ...own.map(({ degrees, index }, order) => ({ a: under(side, degrees), b: onPart("a", `${side}Sole`), hold: FLAT, from: `land${index + 1}`, to: leaves(own[order + 1]?.index), sets: null })),
         ];
       }),
@@ -80,6 +82,5 @@ function under(side: AutoMovieHumanSide, degrees: number): IAutoMovieFrameRefere
   return shifted(shifted({ type: "world" }, undefined, turnedBy("y", degrees)), { x: limbs.stance(side === "left" ? 0.5 : -0.5), z: limbs.leg(0.045) });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const nearly = bounded(10);
 const FLAT: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO, turnX: nearly, turnY: nearly, turnZ: nearly };

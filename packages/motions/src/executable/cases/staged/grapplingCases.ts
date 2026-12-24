@@ -14,6 +14,7 @@ import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMov
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionHostage } from "../../../templates/interaction/grappling/AutoMovieMotionHostage";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -94,7 +95,7 @@ function clinches(): readonly IStagedCase[] {
 /** From behind, a forearm lies across the throat and the other palm on the back of the head. */
 function headlocks(): readonly IStagedCase[] {
   return (["right", "left"] as const).map((side) => clinched(`grappling-headlock-from-behind${side === "right" ? "" : "-left"}`,
-    [on(`${side}Forearm`, "throat"), on(`${side === "right" ? "left" : "right"}Palm`, "headBack")], 2, { arrives: 0.5, behind: true, also: () => [draws("b", "chest", { z: 0.04 }, 1)] }));
+    [on(`${side}Forearm`, "throat"), on(`${otherOf(side)}Palm`, "headBack")], 2, { arrives: 0.5, behind: true, also: () => [draws("b", "chest", { z: 0.04 }, 1)] }));
 }
 
 /** The hand closes on the head and draws it, or lets go of it upward with a tuft. */

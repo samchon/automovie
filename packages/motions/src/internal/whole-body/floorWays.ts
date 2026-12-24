@@ -13,6 +13,8 @@ import { limbsOf } from "./limbsOf";
 import { sized } from "./sized";
 import { standsOn } from "./standsOn";
 import { tilted } from "./tilted";
+import { SIDES } from "./SIDES";
+import { outOf } from "./outOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 type ISpan = Pick<IContact, "from" | "to" | "sets">;
@@ -42,7 +44,7 @@ export function floorWays({ body, stood, act, ground, lay }: floorWays.IWho) {
 
   /** A palm with its fingers ahead on the ground, or beside another level site. */
   const palm = (side: AutoMovieHumanSide, { x = 0, z = 0 }: sized.IShift, span: ISpan, on: IAutoMovieFrameReference = ground): IContact =>
-    ({ a: shifted(on, { x: sized.times(x, side === "left" ? 1 : -1), z }), b: onPart(body, `${side}Palm`), hold: PALM, ...span });
+    ({ a: shifted(on, { x: sized.times(x, outOf(side)), z }), b: onPart(body, `${side}Palm`), hold: PALM, ...span });
 
   /** The ball of a foot on the ground with the heel up over it, so far ahead of where it stood at the begin. */
   const tucked = (side: AutoMovieHumanSide, z: sized.ILength, span: ISpan): IContact => ({ ...footing(`${side}ToePads`, { z }, span), hold: TUCKED });
@@ -245,7 +247,6 @@ function sideOf(part: string): AutoMovieHumanSide {
   return part.startsWith("left") ? "left" : "right";
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const BACKS: readonly string[] = ["upperBack", "headBack"];
 const FRONTS: readonly string[] = ["abdomen", "sternum"];
 

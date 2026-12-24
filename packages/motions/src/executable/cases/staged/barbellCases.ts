@@ -3,6 +3,10 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 import { onPart } from "../../../internal/statement/onPart";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { barLift as lift } from "./barLift";
 import { bodySeen as seen } from "./bodySeen";
@@ -79,7 +83,7 @@ function dumbbellThruster(): IStagedCase {
 /** The bar goes up close to the body, led by the elbows. */
 function uprightRow(to: string, { bar, elbow }: { readonly bar: number; readonly elbow: number }, [least, most]: readonly [number, number]): IStagedCase {
   const grip: number = 0.3;
-  const top = { hips: {}, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, limbs.metre(bar), limbs.metre(0.17)), ...SIDES.map((side) => floorWay.raised(`${side}LowerArm`, limbs.metres({ x: 0.43 * out(side), y: elbow })))] } as const;
+  const top = { hips: {}, arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, limbs.metre(bar), limbs.metre(0.17)), ...SIDES.map((side) => floorWay.raised(`${side}LowerArm`, limbs.metres({ x: 0.43 * outOf(side), y: elbow })))] } as const;
   const low = { ...HANG, feet: [weight.barAt(grip, limbs.metre(0.86), limbs.metre(0.14))] } as const;
   return lift(`barbell-upright-row-${to}`, "thighs", TWICE.flatMap((n) => [
     { ...top, name: `top${n}`, arrives: 1.2 }, { ...top, name: `held${n}`, arrives: 0.5 }, { ...low, name: `bottom${n}`, arrives: 1.4 }, { ...low, name: `rest${n}`, arrives: 0.3 },
@@ -100,10 +104,10 @@ function sumoDeadlift(): IStagedCase {
   const [grip, wide, turn]: readonly [number, number, number] = [0.44, 0.36, 42];
   const up = { hips: limbs.metres({ y: -0.045 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, limbs.metre(0.82), limbs.metre(0.13))] } as const;
   const down = {
-    hips: limbs.metres({ y: -0.46, z: -0.27 }), chest: limbs.metres({ z: -0.03 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, weight.DISC, AHEAD), ...SIDES.map((side) => floorWay.raised(`${side}LowerLeg`, limbs.metres({ x: 0.33 * out(side), y: 0.47 })))],
+    hips: limbs.metres({ y: -0.46, z: -0.27 }), chest: limbs.metres({ z: -0.03 }), arms: LOOSE, hands: GRIPPED, feet: [weight.barAt(grip, weight.DISC, AHEAD), ...SIDES.map((side) => floorWay.raised(`${side}LowerLeg`, limbs.metres({ x: 0.33 * outOf(side), y: 0.47 })))],
   } as const;
-  const wideFoot = (side: AutoMovieHumanSide, span: Pick<IContact, "from" | "to" | "sets">): IContact => stanceWay.placed(side, { x: (wide - 0.09) * out(side), turn: turn * out(side) }, span);
-  const stepping = (side: AutoMovieHumanSide) => ({ hips: limbs.metres({ x: -0.06 * out(side), y: -0.02 }), arms: LOOSE, feet: [footRaised(side, limbs.metres({ x: 0.12 * out(side), y: 0.05 }))] }) as const;
+  const wideFoot = (side: AutoMovieHumanSide, span: Pick<IContact, "from" | "to" | "sets">): IContact => stanceWay.placed(side, { x: (wide - 0.09) * outOf(side), turn: turn * outOf(side) }, span);
+  const stepping = (side: AutoMovieHumanSide) => ({ hips: limbs.metres({ x: -0.06 * outOf(side), y: -0.02 }), arms: LOOSE, feet: [footRaised(side, limbs.metres({ x: 0.12 * outOf(side), y: 0.05 }))] }) as const;
   return setCase("barbell-sumo-deadlift", {
     positions: [
       { name: "loads", arrives: 0.4, hips: limbs.metres({ x: 0.07 }), arms: LOOSE }, { ...stepping("right"), name: "rightOut", arrives: 0.3 }, { name: "rightSet", arrives: 0.3, hips: limbs.metres({ x: -0.2, y: -0.03 }), arms: LOOSE },
@@ -112,7 +116,7 @@ function sumoDeadlift(): IStagedCase {
       ...TWICE.flatMap((n) => [{ ...down, name: `bottom${n}`, arrives: 1.4 }, { ...down, name: `held${n}`, arrives: 0.3 }, { ...up, name: `top${n}`, arrives: 1.2 }, { ...up, name: `rest${n}`, arrives: 0.5 }]),
     ],
     contacts: [
-      ...PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`left${part}`, {}, { from: "begin", to: "rightSet", sets: null })]),
+      ...FOOT_PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`left${part}`, {}, { from: "begin", to: "rightSet", sets: null })]),
       wideFoot("right", { from: "rightSet", to: null, sets: null }), wideFoot("left", { from: "wide", to: null, sets: null }), ...SIDES.map((side) => weight.onBarbell(side, { from: "bends", to: null, sets: "wide" })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: "wide", to: "grips" }, { bodies: ["a", "bar"], from: "grips", to: null }],
@@ -174,7 +178,7 @@ function jerked(n: number, lead: AutoMovieHumanSide): readonly IPosition[] {
   const steps = ({ feet, ...pose }: ReturnType<typeof under>, side: AutoMovieHumanSide, z: number) => ({ ...pose, feet: [...feet, footRaised(side, limbs.metres({ y: 0.06, z }))] });
   return [
     dip, drive, { ...under(-0.16, -0.02), name: `landed${n}`, arrives: 0.3, sets: `drive${n}` }, { ...under(-0.16, -0.02), name: `split${n}`, arrives: 0.4 },
-    { ...steps(under(-0.13, -0.14), lead, FRONT / 2), name: `back${n}`, arrives: 0.3 }, { ...under(-0.1, -0.12), name: `backed${n}`, arrives: 0.3 }, { ...steps(under(-0.03, -0.02), lead === "left" ? "right" : "left", REAR / 2), name: `in${n}`, arrives: 0.3 },
+    { ...steps(under(-0.13, -0.14), lead, FRONT / 2), name: `back${n}`, arrives: 0.3 }, { ...under(-0.1, -0.12), name: `backed${n}`, arrives: 0.3 }, { ...steps(under(-0.03, -0.02), otherOf(lead), REAR / 2), name: `in${n}`, arrives: 0.3 },
     { ...OVER, name: `top${n}`, arrives: 0.3 },
   ];
 }
@@ -199,7 +203,7 @@ function splitFeet(lead: AutoMovieHumanSide, hops: readonly (readonly [leaves: s
         from = hop[1];
       }
       stood(`drive${n}`, `drive${n}`);
-      if (ahead) parts.push(...PARTS.map((part) => footing(`${side}${part}`, { z: FRONT }, { from: `landed${n}`, to: `split${n}`, sets: null })));
+      if (ahead) parts.push(...FOOT_PARTS.map((part) => footing(`${side}${part}`, { z: FRONT }, { from: `landed${n}`, to: `split${n}`, sets: null })));
       else parts.push(floorWay.tucked(side, REAR, { from: `landed${n}`, to: `backed${n}`, sets: null }));
       from = ahead ? `backed${n}` : `top${n}`;
     }
@@ -209,7 +213,7 @@ function splitFeet(lead: AutoMovieHumanSide, hops: readonly (readonly [leaves: s
 }
 
 function splitSeen(n: number, lead: AutoMovieHumanSide): NonNullable<setCase.ISet["also"]> {
-  const rear: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const rear: AutoMovieHumanSide = otherOf(lead);
   return [
     ...onShoulders(`set/dip${n}`), ...overhead(`set/split${n}`), ...overhead(`set/top${n}`), seen.past(`${lead}Sole`, `${rear}Sole`, seen.AHEAD, `set/split${n}`, { least: limbs.leg(0.431) }), seen.past(`${lead}Sole`, `${rear}Sole`, seen.AHEAD, `set/top${n}`, { least: limbs.leg(-0.064), most: limbs.leg(0.064) }),
     seen.bent(`${lead}LowerLeg`, `set/split${n}`, 45, 100), seen.bent(`${rear}LowerLeg`, `set/split${n}`, 10, 70), seen.leans("hips", "neck", seen.UP, `set/split${n}`, { most: 18 }),
@@ -235,13 +239,7 @@ function gripOf(side: AutoMovieHumanSide): seen.IPart {
   return onPart("bar", side === "left" ? "gripLeft" : "gripRight");
 }
 
-function out(side: AutoMovieHumanSide): number {
-  return side === "left" ? 1 : -1;
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const TWICE: readonly number[] = [1, 2];
-const PARTS = ["Heel", "ToePads"] as const;
 
 /** Metres by which the feet of a jerk land ahead and behind. */
 const FRONT: number = 0.35;

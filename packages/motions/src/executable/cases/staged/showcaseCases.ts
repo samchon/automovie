@@ -14,6 +14,7 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -116,7 +117,7 @@ function posed(name: string, { turn, back, hips, wears, meets = [], hands = {}, 
       ...(steps ? [{ name: "unloads", arrives: 0.35, hips: limbs.legs({ x: -0.065, y: -0.022 }), arms }, { name: "returns", arrives: 0.3, hips: limbs.legs({ x: -0.065, y: -0.022 }), arms, feet: [lifted] }] : []),
       { name: "home", arrives: steps ? 0.35 : 0.8, hips: {}, arms: [0, 5] },
     ],
-    contacts: ["Heel", "ToePads"].flatMap((part) => [
+    contacts: FOOT_PARTS.flatMap((part) => [
       footing(`right${part}`, {}, { from: "begin", to: null, sets: null }),
       ...(steps ? [
         footing(`left${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`left${part}`, limbs.legs({ z: -back }), { from: "posed", to: "unloads", sets: null }), footing(`left${part}`, {}, { from: "home", to: null, sets: null }),

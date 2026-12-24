@@ -3,6 +3,7 @@ import type { AutoMovieHumanSide, IAutoMovieDirections } from "@automovie/interf
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import type { IShown } from "../expression/IShown";
 import type { IFingers } from "../whole-body/IFingers";
+import { otherOf } from "../whole-body/otherOf";
 
 /**
  * A sign of the hands or the head: where it stands, and where it goes to and back from.
@@ -118,7 +119,7 @@ export namespace ISign {
 
   /** The name of a part for the side that leads. */
   export function named(name: string, side: AutoMovieHumanSide): string {
-    const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
+    const other: AutoMovieHumanSide = otherOf(side);
     return name.replace(/^lead(?=[A-Z])/, side).replace(/^other(?=[A-Z])/, other);
   }
 }

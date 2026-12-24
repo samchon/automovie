@@ -18,6 +18,8 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -125,7 +127,7 @@ function transferred(way: "out" | "in"): IStagedCase {
   const [leaves, comes] = way === "out" ? [CHAIR, DINING] : [DINING, CHAIR];
   /** Between both seats, where the feet stand for it. */
   const stands = (side: AutoMovieHumanSide): IAutoMovieFrameReference => ({ type: "projected", from: shifted({ type: "world" }, { x: side === "left" ? 0.38 : 0.16, y: 0.1, z: 0.64 }), onto: ["ground"] });
-  const rests = (side: AutoMovieHumanSide, to: string): readonly IContact[] => PARTS.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
+  const rests = (side: AutoMovieHumanSide, to: string): readonly IContact[] => FOOT_PARTS.map((part) => ({ a: onPart("ground", "top"), b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START), from: "begin", to, sets: null }));
   const planted = (side: AutoMovieHumanSide, from: string): IContact => ({ a: stands(side), b: onPart("a", `${side}Sole`), hold: LEVEL, from, to: null, sets: null });
   const raised = (side: AutoMovieHumanSide): IAutoMovieMotionPlacing => ({ frame: onPart("a", `${side}Sole`), in: stands(side), place: { x: way === "out" ? -0.1 : 0.1, y: 0.05, z: 0 }, spread: { distance: 0.06, angle: 25 } });
   return companyCase(`wheelchair-transfer-${way}`, {
@@ -205,8 +207,6 @@ function chair(fixed: boolean): IPlacedModel {
 }
 
 const BEGIN = at(STAGE_START.id, 0.3);
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;
 const OPENED = [{ of: "leftArmRelease", value: 0.1 }, { of: "footplateHingeLeft", value: 90 }, { of: "footplateHingeRight", value: 90 }] as const;
 /** Radius of the wheels, and the metres between both tyres. */
 const WHEEL: number = 0.305;

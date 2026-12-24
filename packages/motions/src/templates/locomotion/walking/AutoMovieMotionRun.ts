@@ -18,6 +18,9 @@ import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMot
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 /**
@@ -101,8 +104,8 @@ export namespace AutoMovieMotionRun {
       return { frame: onPart(person), in: wayFrom(held(onPart(person), stood), { x: x + (ahead * (next.x - x)) / far, z: z + (ahead * (next.z - z)) / far }), place: { x: 0, y: limbs.leg(y), z: 0 }, facing: turn, spread: SPREADS.going };
     };
     /** The arm of the foot that pushes swings ahead, and the other one back. */
-    const hands = (step: number): readonly IAutoMovieMotionPlacing[] => (["left", "right"] as const).filter((side) => swings(side, step)).map((side) => {
-      const out: number = side === "left" ? 1 : -1;
+    const hands = (step: number): readonly IAutoMovieMotionPlacing[] => SIDES.filter((side) => swings(side, step)).map((side) => {
+      const out: number = outOf(side);
       return { frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbs.arms(side === footed(step - 1) ? { x: 0.24 * out, y: 0.12, z: 0.55 } : { x: 0.47 * out, y: -0.36, z: -0.34 }), spread: SPREADS.hand };
     });
     const passes = (index: number): IAutoMovieMotionPlacing => {
@@ -112,7 +115,7 @@ export namespace AutoMovieMotionRun {
     };
     const on = (index: number, side: AutoMovieHumanSide, from: string, to: string | null, middle: string | null): readonly AutoMovieMotionPassage.ICourse.IContact[] => {
       const { x, z, turn } = placeOf(index);
-      return ["Heel", "ToePads"].filter((part) => heels || part !== "Heel").map((part) =>
+      return FOOT_PARTS.filter((part) => heels || part !== "Heel").map((part) =>
         foothold({ body: person, stood, part: `${side}${part}`, goes: { ...limbs.ways(by, { x, z }), turn }, about: "body", span: { from, to: part === "Heel" ? middle : to, sets: null } }));
     };
     const each: readonly number[] = steps.map((_, index) => index + 1);
@@ -179,5 +182,5 @@ const HALTS = { slows: 0.2, closes: 0.25, stands: 0.55 } as const;
 
 /** Both hands beside the hips. */
 function hang(person: IAutoMovieMotionBody): readonly IAutoMovieMotionPlacing[] {
-  return (["left", "right"] as const).map((side) => ({ frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbsOf(person).arms({ x: side === "left" ? 0.41 : -0.41, y: -0.67, z: 0.07 }), spread: SPREADS.hand }));
+  return SIDES.map((side) => ({ frame: onPart(person, `${side}Palm`), in: onPart(person, "chest"), place: limbsOf(person).arms({ x: side === "left" ? 0.41 : -0.41, y: -0.67, z: 0.07 }), spread: SPREADS.hand }));
 }

@@ -12,6 +12,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
@@ -42,7 +43,6 @@ export function bedCases(): readonly IStagedCase[] {
   return [wakes(), pullsUp(), covers()];
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const HEIGHT: number = 0.39;
 const SURFACE: IAutoMovieFrameReference = onPart("bed", "top");
 

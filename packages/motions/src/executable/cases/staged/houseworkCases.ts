@@ -17,6 +17,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -57,7 +59,6 @@ export function houseworkCases(): readonly IStagedCase[] {
 const { ANYHOW, nearly, steadies, within, worked } = propAct;
 const { TOP } = workBench;
 const { loose, lying } = inHand;
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 const grips = (side: AutoMovieHumanSide, from: IAutoMovieInstantReference = STAGE_START, until: string | null = null): IAutoMovieStagingStatement =>
   propAct.shapes(`${side} grips`, from, side, FINGERS.gripped, 0.3, until === null ? null : at(until));
@@ -162,7 +163,7 @@ function makesBed(): IStagedCase {
         ];
       }),
       ...SIDES.map((side) => {
-        const sign: number = side === "left" ? 1 : -1;
+        const sign: number = outOf(side);
         const [inner, outer] = [sign * 0.14, sign * 0.34];
         return propAct.slides({
           id: `${side} smooths`, from: at(`${side} draws/arrival2`), on: outAt({ x: 0, y: BED + 0.002, z: edge }, AXES.up, AXES.ahead), end: onPart("a", `${side}Palm`), arrives: 0.5, tilt: 15,

@@ -6,6 +6,7 @@ import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { excavatorPose } from "../../../internal/test/staging/excavatorPose";
 import { placeExcavator } from "../../../internal/test/staging/placeExcavator";
 import { placeModel } from "../../../internal/test/staging/placeModel";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { GROUND } from "./GROUND";
 import type { IStagedCase } from "./IStagedCase";
 import { movedCase } from "./movedCase";
@@ -42,8 +43,6 @@ export function vehicleCases(): readonly IStagedCase[] {
     digs(),
   ];
 }
-
-const ORIGIN = { x: 0, y: 0, z: 0 } as const;
 
 /** Degrees of the arm that is wound down to its catch, and of the windlass, which has turned fifteen times as far. */
 const COCKED: number = -32;

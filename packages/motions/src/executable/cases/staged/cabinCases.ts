@@ -20,6 +20,7 @@ import { AutoMovieMotionVehicleCabin } from "../../../templates/carrier/AutoMovi
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { beat } from "../../../internal/whole-body/beat";
@@ -98,11 +99,11 @@ function belts(): readonly IStagedCase[] {
   const belted = (shown: IStagedCase, from: keyof typeof DRAWN, to: keyof typeof DRAWN): IStagedCase => goesOn(shown.name, shown, { seconds: 0, boxes: [webbing(from)], does: () => runs(from, to) });
   return [
     belted(inCar("cabin-belt-fasten", {
-      seconds: 4.2, bears: BOTH, things: () => [tongue()],
+      seconds: 4.2, bears: SIDES, things: () => [tongue()],
       does: () => [held("tongue hangs", guide, slot, at("takes/end")), takes(0.8, AXES.back), puts({ a: buckle, b: tip, clear: 0.05 }, 0.75), passes],
     }), "hangs", "latched"),
     belted(inCar("cabin-belt-unfasten", {
-      seconds: 4.6, bears: BOTH, things: () => [tongue()],
+      seconds: 4.6, bears: SIDES, things: () => [tongue()],
       does: () => [
         held("tongue is latched", buckle, tip, at("releases/value0")), takes(0.6, AXES.back),
         propAct.shapes("thumb is out", inCar.BEGIN, "left", FINGERS.thumbUp, 0.4, 1.2),
@@ -144,7 +145,7 @@ function starts(): readonly IStagedCase[] {
 /** The thumb pushes the pad in the middle of the wheel, which comes back with it. */
 function honk(): IStagedCase {
   return inCar("cabin-honk", {
-    seconds: 2.2, bears: BOTH, does: () => [
+    seconds: 2.2, bears: SIDES, does: () => [
       ...wheelHeld("left"), propAct.shapes("thumb is out", inCar.BEGIN, "right", FINGERS.thumbUp, 0.3, null),
       pressed("honks", inCar.BEGIN, "hornPad", "rightThumbPad", 0.6, [[0.004, 0.08], [0.004, 0.12], [0, 0.08]]), propAct.home(at("honks/end")),
     ],
@@ -154,7 +155,7 @@ function honk(): IStagedCase {
 /** The left hand lifts the stalk until it stays. */
 function signal(): IStagedCase {
   return inCar("cabin-signal-up", {
-    seconds: 2.4, bears: BOTH, does: () => [
+    seconds: 2.4, bears: SIDES, does: () => [
       ...wheelHeld("right"), propAct.shapes("pinches", inCar.BEGIN, "left", FINGERS.pinched, 0.4, null),
       propAct.drives({ id: "signals", from: inCar.BEGIN, joint: ["car", "turnSignalStalk"], arrives: 0.6, values: [[-8, 0.2]], lasts: 0.1, join: pinched("left", onPart("car", "turnSignalGrip")) }),
       inCar.stays("turnSignalStalk", -8, at("signals/end")), propAct.home(at("signals/end"), "left"),
@@ -165,7 +166,7 @@ function signal(): IStagedCase {
 /** The lever comes up under the hand and stays, and goes down again. */
 function parkingBrakes(): readonly IStagedCase[] {
   const pulled = (name: string, [from, to]: readonly [number, number]): IStagedCase => inCar(`cabin-parking-brake-${name}`, {
-    seconds: 2.9, bears: BOTH, car: [{ of: "parkingBrake", value: from }], does: () => [
+    seconds: 2.9, bears: SIDES, car: [{ of: "parkingBrake", value: from }], does: () => [
       ...wheelHeld("left"), inCar.waits("parkingBrake", from, at("pulls/contact")),
       propAct.drives({
         id: "pulls", from: inCar.BEGIN, joint: ["car", "parkingBrake"], arrives: 0.6, values: [[to, 0.5]], lasts: 0.15,
@@ -210,7 +211,7 @@ function reverse(): IStagedCase {
   const back = { "spine.twist": -20, "chest.twist": -25, "neck.twist": -35 } as const;
   const ahead = { "spine.twist": 0, "chest.twist": 0, "neck.twist": 0 } as const;
   return inCar("cabin-reverse", {
-    seconds: 5.4, bears: BOTH, does: () => [
+    seconds: 5.4, bears: SIDES, does: () => [
       playRows("looks back", 0.3, [[0, ahead], [1, back], [3, back], [1, ahead]]), propAct.shapes("left closes", inCar.BEGIN, "left", FINGERS.gripped, 0.8, null),
       AutoMovieMotionVehicleCabin.operate({
         id: "backs", location: here(), from: inCar.BEGIN, bearings: [], returns: [goesHome({ arrives: 0.8 })],
@@ -265,6 +266,5 @@ function tongue(): IPlacedModel {
   return inHand.placed(placeModel({ declaration: AutoMovieArchetypeSeatbeltTongue.create({ location: here(), id: "tongue", ...AutoMovieArchetypeSeatbeltTongue.REFERENCE }, 1), at: { x: 0, y: 0, z: 0 } }));
 }
 
-const BOTH: readonly AutoMovieHumanSide[] = ["left", "right"];
 /** Metres from the middle line of the rim to its surface. */
 const RIM: number = 0.015;

@@ -9,6 +9,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
@@ -132,10 +134,10 @@ function goesDown(): IStagedCase {
       { hips: limbs.legs({ x: side, y: -0.882, z: -0.484 }), chest: limbs.legs({ x: side, z: -0.731 }), arms: [30, 5], name: "rolls", arrives: 0.7, feet: SIDES.map((which) => footRaised(which, limbs.legs({ x: side - 0.032, y: 0.269, z: -0.215 }))) }, { ...lying, name: "lain", arrives: 0.7 }, { ...lying, name: "held", arrives: 1 },
     ],
     contacts: [
-      ...["Heel", "ToePads"].map((part) => footing(`left${part}`, {}, { from: "begin", to: "loads", sets: null })), footing("rightHeel", {}, { from: "begin", to: "knee", sets: null }), footing("rightToePads", {}, { from: "begin", to: "palms", sets: null }),
+      ...FOOT_PARTS.map((part) => footing(`left${part}`, {}, { from: "begin", to: "loads", sets: null })), footing("rightHeel", {}, { from: "begin", to: "knee", sets: null }), footing("rightToePads", {}, { from: "begin", to: "palms", sets: null }),
       ...tucked("left", "back"), ...tucked("right", "hands"), ...SIDES.map((which) => floorWay.palm(which, limbs.legs({ x: 0.194, z: 0.14 }), { from: "palms", to: "hip", sets: "knee" })),
       floorWay.lain("leftHip", { from: "hip", to: "rolls", sets: "hands" }), floorWay.lain("seat", { from: "rolls", to: null, sets: "hip" }), floorWay.lain("lowerBack", { from: "rolls", to: null, sets: "hip" }),
-      ...["upperBack", "headBack"].map((part) => floorWay.lain(part, { from: "lain", to: null, sets: "rolls" })), ...SIDES.flatMap((which) => ["Heel", "ToePads"].map((part) => footing(`${which}${part}`, limbs.legs({ x: side, z: 0.022 }), { from: "lain", to: null, sets: null }))),
+      ...["upperBack", "headBack"].map((part) => floorWay.lain(part, { from: "lain", to: null, sets: "rolls" })), ...SIDES.flatMap((which) => FOOT_PARTS.map((part) => footing(`${which}${part}`, limbs.legs({ x: side, z: 0.022 }), { from: "lain", to: null, sets: null }))),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "loads" }, { bodies: ["a"], from: "knee", to: "palms" }],
     also: [seen.past("rightUpperLeg", "leftUpperLeg", seen.UP, "set/hip", { least: limbs.leg(0.022) }), rollWay.level(["set/lain", "set/held"]), rollWay.faces("up", ["set/lain", "set/held"])],
@@ -215,7 +217,6 @@ function stands(when: string): IAutoMovieStagingStatement {
   return seen.leans("hips", "neck", seen.UP, when, { most: 15 });
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const GROUND: IAutoMovieFrameReference = onPart("ground", "top");
 const FOURS: readonly string[] = SIDES.flatMap((side) => [`${side}Palm`, `${side}Knee`, `${side}ToePads`]);
 const LOOSE = [0, 5] as const;

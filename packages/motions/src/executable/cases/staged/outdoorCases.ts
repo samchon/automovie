@@ -13,6 +13,9 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -48,7 +51,6 @@ export function outdoorCases(): readonly IStagedCase[] {
 }
 
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const { loose, lying } = inHand;
 const { ANYHOW, nearly, steadies, within } = propAct;
 const HANGING = [0, 5] as const;
@@ -76,7 +78,7 @@ function digs(): IStagedCase {
   const stops: readonly propAct.IStop[] = moments.flatMap((): readonly propAct.IStop[] => [[set, 0.9], [set, 0.5], [sunk, 0.5], [sunk, 0.5], [pried, 0.7], [lifted, 0.9], [swung, 0.8], [tipped, 0.4], [tipped, 0.3]]);
   const twists = moments.flatMap((): readonly playRows.IRow[] => [[4, { "chest.twist": 0 }], [0.8, { "chest.twist": 30 }], [0.7, { "chest.twist": 30 }]]);
   // The right foot leaves the ground before each tread and comes back after it.
-  const stood = (from: string, to: string | null): AutoMovieMotionPassage.ICourse["contacts"] => ["Heel", "ToePads"].map((part) => footing(`right${part}`, {}, { from, to, sets: null }));
+  const stood = (from: string, to: string | null): AutoMovieMotionPassage.ICourse["contacts"] => FOOT_PARTS.map((part) => footing(`right${part}`, {}, { from, to, sets: null }));
   const shown: IStagedCase = setCase("digs", {
     positions: [{ ...digging, name: "grips", arrives: 0.8, hips: {} }, ...scoop(1), ...scoop(2), { ...digging, name: "stood", arrives: 0.9, hips: {} }],
     contacts: [
@@ -109,7 +111,7 @@ function plants(): IStagedCase {
   const scoop = (x: number, y: number, z: number, out: IAutoMovieVector3, tip: IAutoMovieVector3): IAutoMovieFrameReference => outAt({ x, y, z: bed + z }, out, tip);
   const hold = nearly(20);
   const drawn = (side: AutoMovieHumanSide): readonly IAutoMovieStagingStatement[] => {
-    const out: number = side === "left" ? 1 : -1;
+    const out: number = outOf(side);
     const palm = (x: number, y: number): IAutoMovieFrameReference => outAt({ x: out * x, y, z: bed }, { x: -out * 0.5, y: -0.87, z: 0 }, AXES.ahead);
     return [
       propAct.shapes(`${side} cups`, at("sets/end"), side, FINGERS.cupped, 0.4, at(`${side} firms/arrival2`)), propAct.leads(`${side} firms`, at("sets/end"), onPart("a", `${side}Palm`), [[palm(0.18, 0.04), 0.4], [palm(0.08, 0.04), 0.7], [palm(0.08, 0.02), 0.4]], nearly(25)),

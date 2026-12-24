@@ -8,6 +8,8 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { placeSitter } from "./placeSitter";
 
 /**
@@ -40,9 +42,9 @@ export namespace placeOnSeat {
 
   /** Both parts of each sole where they are at the begin. */
   export function soles(floors: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieFrameReference>>>): readonly IAutoMovieMotionJoin[] {
-    return (["left", "right"] as const).flatMap((side) => {
+    return SIDES.flatMap((side) => {
       const floor: IAutoMovieFrameReference | undefined = floors[side];
-      return floor === undefined ? [] : ["Heel", "ToePads"].map((part) => ({ a: floor, b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) }));
+      return floor === undefined ? [] : FOOT_PARTS.map((part) => ({ a: floor, b: onPart("a", `${side}${part}`), hold: keptFrom(STAGE_START) }));
     });
   }
 

@@ -14,6 +14,7 @@ import type { AutoMovieMotionSign } from "../../../templates/expression/expressi
 import { SIGNS } from "../../../internal/sign/SIGNS";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import type { handAt } from "./handAt";
 import { handCase } from "./handCase";
@@ -48,7 +49,7 @@ function cheers(): readonly IStagedCase[] {
   const up = fists({ ...limbs.reach(0.414, 0.879, 0.121), fingers: UP, palm: { x: -0.5, y: 0, z: 1 } });
   const down = fists({ ...limbs.reach(0.466, 0.517, 0.207), fingers: UP, palm: { x: -0.5, y: 0, z: 1 } });
   const wears: playRows.IShown = { ...FACES.grin, "chest.flexion": -6, "head.flexion": -8 };
-  const over = (moment: string) => ["left", "right"].map((side) => promised(`the ${side} fist is over the head`, here(), at(`gesture/${moment}`), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${side}Palm`), along: UP }, { least: limbs.arm(0.259) }));
+  const over = (moment: string) => SIDES.map((side) => promised(`the ${side} fist is over the head`, here(), at(`gesture/${moment}`), { type: "distance", from: onPart("a", "head"), to: onPart("a", `${side}Palm`), along: UP }, { least: limbs.arm(0.259) }));
   const flies: number = hopping.airtime(0.08);
   return [
     signCase("gesture-cheer-bouncing", "cheer", { also: [dips([[0.7, 0], [0.19, 0.05], [0.19, 0], [0.19, 0.05], [0.19, 0]]), ...over("shown")] }),

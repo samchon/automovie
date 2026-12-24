@@ -7,6 +7,7 @@ import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { AutoMovieMotionTouch } from "../../../templates/interaction/touch/AutoMovieMotionTouch";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import type { IStagedCase } from "./IStagedCase";
 import { fingerBends } from "./fingerBends";
 import { playRows } from "./playRows";
@@ -101,8 +102,6 @@ export namespace touchCase {
 function sideOf(end: string): AutoMovieHumanSide {
   return end.startsWith("left") ? "left" : "right";
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Seconds of standing before the first touch sets out. */
 const BEGIN: number = 0.3;

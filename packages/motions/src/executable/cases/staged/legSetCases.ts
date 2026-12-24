@@ -9,6 +9,10 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { armAt } from "./armAt";
 import { bodySeen as seen } from "./bodySeen";
@@ -59,7 +63,7 @@ function lunge(name: string, sides: readonly AutoMovieHumanSide[], twists: boole
   return setCase(name, {
     positions: [
       ...sides.flatMap((side, index): readonly setCase.IPosition[] => {
-        const [n, o] = [index + 1, out(side)];
+        const [n, o] = [index + 1, outOf(side)];
         const over = limbs.legs({ x: -0.075 * o, y: -0.011 });
         const swing: IPose = { hips: { ...over, ...limbs.legs({ y: -0.032, z: 0.054 }) }, arms: HANGS, feet: [footRaised(side, limbs.legs({ y: 0.065, z: STRIDE / 2 }))] };
         const low: IPose = {
@@ -79,7 +83,7 @@ function lunge(name: string, sides: readonly AutoMovieHumanSide[], twists: boole
       sides.forEach((side, index) => {
         const n: number = index + 1;
         if (foot === side) {
-          parts.push(ends("Heel", since.heel, `load${n}`), ends("ToePads", since.toes, `load${n}`), ...PARTS.map((part) => footing(`${foot}${part}`, limbs.legs({ z: STRIDE }), { from: `down${n}`, to: `pushed${n}`, sets: null })));
+          parts.push(ends("Heel", since.heel, `load${n}`), ends("ToePads", since.toes, `load${n}`), ...FOOT_PARTS.map((part) => footing(`${foot}${part}`, limbs.legs({ z: STRIDE }), { from: `down${n}`, to: `pushed${n}`, sets: null })));
           [since.heel, since.toes] = [`top${n}`, `top${n}`];
         } else {
           // The rear foot stays on its ball while its heel is up.
@@ -110,7 +114,7 @@ function splitSquat(): IStagedCase {
       { ...swing, name: "in", arrives: 0.3 }, { hips: over, arms: HANGS, name: "home", arrives: 0.3 }, { hips: {}, arms: HANGS, name: "stood", arrives: 0.4 },
     ],
     contacts: [
-      ...stood("left", "begin", "load"), ...PARTS.map((part) => footing(`left${part}`, limbs.legs({ z: STRIDE }), { from: "apart", to: "rest3", sets: null })), ...stood("left", "home", null),
+      ...stood("left", "begin", "load"), ...FOOT_PARTS.map((part) => footing(`left${part}`, limbs.legs({ z: STRIDE }), { from: "apart", to: "rest3", sets: null })), ...stood("left", "home", null),
       footing("rightHeel", {}, { from: "begin", to: "out", sets: null }), footing("rightHeel", {}, { from: "in", to: null, sets: null }), footing("rightToePads", {}, { from: "begin", to: null, sets: null }),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "load" }, { bodies: ["a"], from: "apart", to: "rest3" }, { bodies: ["a"], from: "home", to: null }],
@@ -121,14 +125,14 @@ function splitSquat(): IStagedCase {
 /** The legs come up in turn, `side` first, and the arm of the other side goes ahead with each. */
 function marching(name: string, side: AutoMovieHumanSide, foot: footing.IShift, shows: (raised: AutoMovieHumanSide, when: string) => ISeen): IStagedCase {
   const raised = (n: number): AutoMovieHumanSide => ((n % 2 === 1) === (side === "left") ? "left" : "right");
-  const over = (n: number): footing.IShift => limbs.legs({ x: -0.065 * out(raised(n)), y: -0.011 });
+  const over = (n: number): footing.IShift => limbs.legs({ x: -0.065 * outOf(raised(n)), y: -0.011 });
   return setCase(name, {
     positions: [
       { hips: over(1), arms: HANGS, name: "load", arrives: 0.4 },
       ...THRICE.flatMap((n): readonly setCase.IPosition[] => {
         const leg: AutoMovieHumanSide = raised(n);
         return [
-          { hips: over(n), arms: HANGS, feet: [floorWay.raised(`${leg}Foot`, foot)], hands: { [other(leg)]: { at: armAt(35, 85) }, [leg]: { at: armAt(-25, 75) } }, name: `top${n}`, arrives: 0.35 }, { hips: n === 3 ? {} : limbs.legs({ y: -0.011 }), arms: [0, 60], name: `bottom${n}`, arrives: 0.35 },
+          { hips: over(n), arms: HANGS, feet: [floorWay.raised(`${leg}Foot`, foot)], hands: { [otherOf(leg)]: { at: armAt(35, 85) }, [leg]: { at: armAt(-25, 75) } }, name: `top${n}`, arrives: 0.35 }, { hips: n === 3 ? {} : limbs.legs({ y: -0.011 }), arms: [0, 60], name: `bottom${n}`, arrives: 0.35 },
           ...(n === 3 ? [] : [{ hips: over(n + 1), arms: [0, 60] as const, name: `rest${n}`, arrives: 0.1 }]),
         ];
       }),
@@ -144,7 +148,7 @@ function marching(name: string, side: AutoMovieHumanSide, foot: footing.IShift, 
       return [...parts, ...stood(leg, since, null)];
     }),
     balanced: [{ bodies: ["a"], from: "begin", to: "load" }, { bodies: ["a"], from: "bottom3", to: null }],
-    also: THRICE.flatMap((n) => [...shows(raised(n), `set/top${n}`), seen.past(`${raised(n)}Foot`, onPart("ground", "top"), seen.UP, `set/top${n}`, { least: limbs.leg(0.162) }), seen.past(`${other(raised(n))}Palm`, `${raised(n)}Palm`, seen.AHEAD, `set/top${n}`, { least: limbs.arm(0.345) })]),
+    also: THRICE.flatMap((n) => [...shows(raised(n), `set/top${n}`), seen.past(`${raised(n)}Foot`, onPart("ground", "top"), seen.UP, `set/top${n}`, { least: limbs.leg(0.162) }), seen.past(`${otherOf(raised(n))}Palm`, `${raised(n)}Palm`, seen.AHEAD, `set/top${n}`, { least: limbs.arm(0.345) })]),
   });
 }
 
@@ -152,7 +156,7 @@ function marching(name: string, side: AutoMovieHumanSide, foot: footing.IShift, 
 function jumpingJack(): IStagedCase {
   const overhead = onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(0.483, 1.259, 0.034), fingers: { x: -0.2, y: 1, z: 0 }, palm: { x: -1, y: -0.2, z: 0 } } });
   const wide = onSides({ fingers: FINGERS.flat, at: { ...limbs.reach(1.31, 0.345, 0.034), fingers: { x: 1, y: 0, z: 0 }, palm: { x: 0, y: -1, z: 0 } } });
-  const feet = (x: number, y: number) => SIDES.map((side) => footRaised(side, limbs.legs({ x: x * out(side), y })));
+  const feet = (x: number, y: number) => SIDES.map((side) => footRaised(side, limbs.legs({ x: x * outOf(side), y })));
   return setCase("exercise-jumping-jack", {
     positions: [
       ...THRICE.flatMap((n): readonly setCase.IPosition[] => [
@@ -162,9 +166,9 @@ function jumpingJack(): IStagedCase {
         { hips: limbs.legs({ y: -0.054 }), arms: HANGS, sets: `landIn${n}`, name: `closed${n}`, arrives: 0.2 }, { hips: {}, arms: HANGS, name: `top${n}`, arrives: 0.25 },
       ]),
     ],
-    contacts: SIDES.flatMap((side) => PARTS.flatMap((part) => [
+    contacts: SIDES.flatMap((side) => FOOT_PARTS.flatMap((part) => [
       ...THRICE.flatMap((n) => [
-        footing(`${side}${part}`, {}, { from: n === 1 ? "begin" : `landIn${n - 1}`, to: `takeoffOut${n}`, sets: null }), footing(`${side}${part}`, limbs.legs({ x: 0.258 * out(side) }), { from: `landOut${n}`, to: `takeoffIn${n}`, sets: null }),
+        footing(`${side}${part}`, {}, { from: n === 1 ? "begin" : `landIn${n - 1}`, to: `takeoffOut${n}`, sets: null }), footing(`${side}${part}`, limbs.legs({ x: 0.258 * outOf(side) }), { from: `landOut${n}`, to: `takeoffIn${n}`, sets: null }),
       ]),
       footing(`${side}${part}`, {}, { from: "landIn3", to: null, sets: null }),
     ])),
@@ -210,7 +214,7 @@ function mountainPose(name: string, enters: number, opened: boolean): IStagedCas
 }
 
 function stood(side: AutoMovieHumanSide, from: string, to: string | null): readonly IContact[] {
-  return PARTS.map((part) => footing(`${side}${part}`, {}, { from, to, sets: null }));
+  return FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from, to, sets: null }));
 }
 
 function levelled(side: AutoMovieHumanSide, when: seen.IWhen): ISeen {
@@ -219,19 +223,9 @@ function levelled(side: AutoMovieHumanSide, when: seen.IWhen): ISeen {
 
 /** The front thigh is level, both knees are bent, and the feet are far apart. */
 function lunged(lead: AutoMovieHumanSide, when: string): ISeen {
-  return [...levelled(lead, when), seen.bent(`${lead}LowerLeg`, when, 70, 108), seen.bent(`${other(lead)}LowerLeg`, when, 70, 115), seen.past(`${lead}Sole`, `${other(lead)}Sole`, seen.AHEAD, when, { least: limbs.leg(0.431) })];
+  return [...levelled(lead, when), seen.bent(`${lead}LowerLeg`, when, 70, 108), seen.bent(`${otherOf(lead)}LowerLeg`, when, 70, 115), seen.past(`${lead}Sole`, `${otherOf(lead)}Sole`, seen.AHEAD, when, { least: limbs.leg(0.431) })];
 }
 
-function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
-  return side === "left" ? "right" : "left";
-}
-
-function out(side: AutoMovieHumanSide): number {
-  return side === "left" ? 1 : -1;
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;
 const THRICE: readonly number[] = [1, 2, 3];
 const HANGS = [0, 5] as const;
 const KEPT = { type: "kept", at: at("set/seated") } as const;

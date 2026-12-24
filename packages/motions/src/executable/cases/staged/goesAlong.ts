@@ -11,6 +11,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "../../../internal/whole-body/beat";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 
 /**
  * A person who stands walks some steps and stands again, whatever the hands do meanwhile.
@@ -32,7 +33,7 @@ export function goesAlong({ person = "a", id, from, way = { z: 1 }, step, steps,
     const sole = onPart(person, `${footed(index)}Sole`);
     return { frame: sole, in: facing(held(sole, STAGE_START)), place: { ...along((gone(index - 2) + gone(index)) / 2), y: 0.05 }, spread: { distance: 0.03, angle: 20 } };
   };
-  const stands = (index: number): readonly AutoMovieMotionPassage.ICourse.IContact[] => ["Heel", "ToePads"].map((part) => {
+  const stands = (index: number): readonly AutoMovieMotionPassage.ICourse.IContact[] => FOOT_PARTS.map((part) => {
     const sole = onPart(person, `${footed(index)}${part}`);
     const { x, z } = along(gone(index));
     return {

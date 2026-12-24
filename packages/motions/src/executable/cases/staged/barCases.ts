@@ -7,6 +7,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { asPerson } from "./asPerson";
 import { barGrip } from "./barGrip";
@@ -127,7 +129,7 @@ function invertedRow(): IStagedCase {
     ],
     contacts: [
       ...down.contacts, down.on("seat", "planted"), ...SIDES.flatMap((side) => [down.on(`${side}Heel`, "leans"), down.on(`${side}ToePads`, "leans"), footing(`${side}Heel`, { z: 0.36 }, { from: "planted", to: null, sets: null })]),
-      ...SIDES.map((side) => barGrip.touch(side, { on: onPart(APPARATUS, "bar"), radius: THICK / 2, x: 0.3 * out(side) }, { from: "leans", to: "sits", sets: "seated" })),
+      ...SIDES.map((side) => barGrip.touch(side, { on: onPart(APPARATUS, "bar"), radius: THICK / 2, x: 0.3 * outOf(side) }, { from: "leans", to: "sits", sets: "seated" })),
       floorWay.lain("seat", { from: "sits", to: null, sets: "bottom2" }), ...["lowerBack", "upperBack", "headBack"].map((part) => floorWay.lain(part, { from: "lies", to: null, sets: "sits" })),
     ],
     balanced: down.balanced, beside: () => [pullUpBar(0.76, -0.8)],
@@ -188,7 +190,7 @@ function supported(name: string, moves: readonly setCase.IPosition[], also: NonN
 
 /** A gym bar that the hands hold some metres apart. */
 function gym(width: number, { turn, height = HEIGHT }: { readonly turn?: number | undefined; readonly height?: number | undefined } = {}): IHold {
-  return { on: (side) => ({ on: onPart(APPARATUS, "bar"), radius: THICK / 2, x: (width / 2) * out(side), ...(turn === undefined ? {} : { turn }) }), beside: () => [pullUpBar(height, BAR)] };
+  return { on: (side) => ({ on: onPart(APPARATUS, "bar"), radius: THICK / 2, x: (width / 2) * outOf(side), ...(turn === undefined ? {} : { turn }) }), beside: () => [pullUpBar(height, BAR)] };
 }
 
 function pullUpBar(height: number, z: number): IPlacedModel {
@@ -213,12 +215,7 @@ function sided(name: string, side: AutoMovieHumanSide): string {
   return `${name}${side === "left" ? "Left" : "Right"}`;
 }
 
-function out(side: AutoMovieHumanSide): number {
-  return side === "left" ? 1 : -1;
-}
-
 const APPARATUS: string = "apparatus";
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const TWICE: readonly number[] = [1, 2];
 
 /** Metres from the ground to the bar, from the feet ahead to it, and from the hip to the ankle. */

@@ -11,6 +11,9 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { outOf } from "../../../internal/whole-body/outOf";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
@@ -141,7 +144,7 @@ function legPress(): IStagedCase {
     ],
     contacts: [
       seat(), back("leans"), plated("right", "rightOn"), plated("left", "leftOn"),
-      ...["Heel", "ToePads"].flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "leans", sets: null }), footing(`left${part}`, {}, { from: "begin", to: "rightOn", sets: null })]),
+      ...FOOT_PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "leans", sets: null }), footing(`left${part}`, {}, { from: "begin", to: "rightOn", sets: null })]),
       // The thumbs are ahead.
       ...both((side) => [barGrip.touch(side, { on: onPart("machine", `${side}Hold`), radius: HOLD / 2, turn: side === "left" ? 180 : 0 }, { from: "leans", to: null, sets: "still" })]),
     ],
@@ -264,7 +267,7 @@ function back(from: string): IContact {
 }
 
 function stands(from: string): readonly IContact[] {
-  return both((side) => ["Heel", "ToePads"].map((part) => footing(`${side}${part}`, {}, { from, to: null, sets: null })));
+  return both((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from, to: null, sets: null })));
 }
 
 /** Both hands over the handle, with the thumbs to each other. */
@@ -303,11 +306,11 @@ function placed(declaration: IAutoMovieModelDeclaration, ahead: number, facing: 
 }
 
 function both<T>(of: (side: AutoMovieHumanSide) => readonly T[]): readonly T[] {
-  return (["left", "right"] as const).flatMap(of);
+  return SIDES.flatMap(of);
 }
 
 function outward(side: AutoMovieHumanSide) {
-  return { x: side === "left" ? 1 : -1, y: 0, z: 0 };
+  return { x: outOf(side), y: 0, z: 0 };
 }
 
 function radians(degrees: number): number {

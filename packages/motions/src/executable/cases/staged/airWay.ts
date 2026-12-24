@@ -9,6 +9,7 @@ import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMot
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { armAt } from "./armAt";
 import { beat } from "../../../internal/whole-body/beat";
@@ -145,7 +146,6 @@ export namespace airWay {
   }
 }
 
-const SIDES: readonly [AutoMovieHumanSide, AutoMovieHumanSide] = ["left", "right"];
 const MASS = { type: "mass", bodies: ["a"] } as const;
 const GRAVITY: number = 9.81;
 

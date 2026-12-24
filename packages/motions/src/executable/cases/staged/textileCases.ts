@@ -11,6 +11,8 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
@@ -36,7 +38,6 @@ export function textileCases(): readonly IStagedCase[] {
 }
 
 const { TOP } = workBench;
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 
 /** Metres to the left, up from the bench and ahead, and the seconds since the place before. */
@@ -49,7 +50,7 @@ function takesAlong(id: string, side: AutoMovieHumanSide, site: IAutoMovieFrameR
   return takesMatter({ id, side, site, from, until, fingers, places: stops.map(([x, up, z, when]) => [worldAt({ x, y: TOP + up, z }), when]) });
 }
 
-const own = (side: AutoMovieHumanSide): 1 | -1 => (side === "left" ? 1 : -1);
+const own = (side: AutoMovieHumanSide): 1 | -1 => outOf(side);
 /** Ahead and to the middle, so that one hand leaves room for the other one. */
 const inward = (side: AutoMovieHumanSide): IAutoMovieVector3 => ({ x: -own(side) * Math.SQRT1_2, y: 0, z: Math.SQRT1_2 });
 const cornerOf = (thing: string, row: "near" | "far", side: AutoMovieHumanSide): IAutoMovieFrameReference => onPart(thing, `${row}${side === "left" ? "Left" : "Right"}`);

@@ -23,6 +23,9 @@ import type { IAutoMovieMotionBody } from "../../../primitives/act/IAutoMovieMot
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AutoMovieMotionGrip } from "../../interaction/handling/AutoMovieMotionGrip";
 import { AutoMovieMotionAttention } from "../../interaction/social/AutoMovieMotionAttention";
 import { AutoMovieMotionGesture } from "./AutoMovieMotionGesture";
@@ -297,7 +300,7 @@ function skin(body: IAutoMovieMotionBody, side: AutoMovieHumanSide, { on, clear,
 }
 
 function sideOf(role: Role, side: AutoMovieHumanSide): AutoMovieHumanSide {
-  return role === "lead" ? side : side === "left" ? "right" : "left";
+  return role === "lead" ? side : otherOf(side);
 }
 
 /** The joints and the face through all signs and back to rest. */
@@ -332,11 +335,10 @@ interface IBent extends Pick<IAutoMovieMotionStart, "location"> {
 function bends(shows: IShown, side: AutoMovieHumanSide, share: number): IShown {
   return Object.fromEntries(Object.entries(shows).map(([key, degrees]) => {
     const sided: boolean = /^(lead|other)[A-Z]/.test(key) || !/\.(twist|abduction)$/.test(key);
-    return [Sign.named(key, side), degrees * share * (sided || side === "left" ? 1 : -1)];
+    return [Sign.named(key, side), degrees * share * (sided ? 1 : outOf(side))];
   }));
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const UP = { x: 0, y: 1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };
 

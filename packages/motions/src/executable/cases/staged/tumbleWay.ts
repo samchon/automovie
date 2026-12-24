@@ -12,6 +12,9 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { beat } from "../../../internal/whole-body/beat";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { limbs } from "./limbs";
 import type { sized } from "../../../internal/whole-body/sized";
 
@@ -86,11 +89,11 @@ export namespace tumbleWay {
 
   /** Over the side of the lead: hand, hand, foot, foot. It ends as it began, `ASIDE` legs aside. */
   export function cartwheel({ x, z, lead, tag = "" }: IStart): ISkill {
-    const other: AutoMovieHumanSide = OTHER[lead];
-    const gone = (far: number) => ({ x: x + out(lead) * far, z });
+    const other: AutoMovieHumanSide = otherOf(lead);
+    const gone = (far: number) => ({ x: x + outOf(lead) * far, z });
     const beside = (far: number): IPlace => inLegs(gone(far));
     const over = (name: string, seconds: number, far: number, high: number, degrees: number, before: string, feet: readonly IAutoMovieMotionPlacing[] = []): IBeat =>
-      beat(name + tag, seconds, { root: goesOver(gone(far), high), named: feet, turns: tips(before + tag, "z", -out(lead) * degrees) });
+      beat(name + tag, seconds, { root: goesOver(gone(far), high), named: feet, turns: tips(before + tag, "z", -outOf(lead) * degrees) });
     return {
       beats: [
         // The first foot steps to the side, and the body leans after it.
@@ -113,30 +116,30 @@ export namespace tumbleWay {
 
   /** Ahead over both hands and off them again. A round-off turns half round over the hands and looks back at the end, and a handspring looks on. */
   export function springs(kind: "roundOff" | "frontHandspring", { x, z, lead, tag = "" }: IStart): ISkill {
-    const other: AutoMovieHumanSide = OTHER[lead];
+    const other: AutoMovieHumanSide = otherOf(lead);
     const turned: boolean = kind === "roundOff";
     const gone = (far: number, aside: number = 0) => ({ x: x + aside, z: z + far });
     const ahead = (far: number, aside: number = 0): IPlace => inLegs(gone(far, aside));
     // The side of the lead goes ahead, so the body turns to the other side.
-    const twist = (degrees: number): number => (turned ? -out(lead) * degrees : 0);
+    const twist = (degrees: number): number => (turned ? -outOf(lead) * degrees : 0);
     const over = (name: string, seconds: number, far: number, high: number, [degrees, round]: readonly [number, number], before: string, feet: readonly IAutoMovieMotionPlacing[] = []): IBeat =>
       beat(name + tag, seconds, { root: goesOver(gone(far), high), named: feet, turns: tips(before + tag, "x", degrees, twist(round)) });
     const bears: ISpan = { from: `handsDown${tag}`, to: `release${tag}`, sets: `steps${tag}` };
     return {
       beats: [
-        beat(`ready${tag}`, READY, { root: standsOver(gone(0, -0.055 * out(lead)), 0.99) }), beat(`steps${tag}`, 0.25, { named: [foot(lead, ahead(0.27, 0.11 * out(lead)), limbs.leg(0.085))], sets: `ready${tag}` }), over("kick", 0.25, 0.45, 0.92, [40, 0], "steps"),
-        over("handsDown", 0.3, 0.67, 0.88, [110, 45], "kick", [foot(other, ahead(0.11, 0.11 * out(other)), limbs.leg(1.56))]), over("inverted", 0.26, 1.16, 1.14, [180, 90], "handsDown", SIDES.map((side) => foot(side, ahead(1.1, 0.085 * out(side)), limbs.leg(2.1)))),
+        beat(`ready${tag}`, READY, { root: standsOver(gone(0, -0.055 * outOf(lead)), 0.99) }), beat(`steps${tag}`, 0.25, { named: [foot(lead, ahead(0.27, 0.11 * outOf(lead)), limbs.leg(0.085))], sets: `ready${tag}` }), over("kick", 0.25, 0.45, 0.92, [40, 0], "steps"),
+        over("handsDown", 0.3, 0.67, 0.88, [110, 45], "kick", [foot(other, ahead(0.11, 0.11 * outOf(other)), limbs.leg(1.56))]), over("inverted", 0.26, 1.16, 1.14, [180, 90], "handsDown", SIDES.map((side) => foot(side, ahead(1.1, 0.085 * outOf(side)), limbs.leg(2.1)))),
         // Both hands push off when the body is past them.
         over("release", 0.16, 1.53, 1.18, [220, 150], "inverted"), beat(`feetDown${tag}`, 0.34, { turns: tips(`release${tag}`, "x", turned ? 370 : 345, twist(180)) }),
         beat(`absorbed${tag}`, 0.25, { root: standsOver(gone(AHEAD + (turned ? 0.09 : -0.09)), 0.84, twist(180)), sets: `feetDown${tag}` }),
       ],
       contacts: [
-        sole(lead, ahead(0.56, 0.11 * out(lead)), 0, { from: `kick${tag}`, to: `handsDown${tag}`, sets: null }),
-        ...(turned ? [palm(lead, ahead(1.08, 0.055 * out(lead)), bears, twist(60)), palm(other, ahead(1.33, 0.055 * out(lead)), bears, twist(100))] : SIDES.map((side) => palm(side, ahead(1.2, 0.22 * out(side)), bears, 0))),
+        sole(lead, ahead(0.56, 0.11 * outOf(lead)), 0, { from: `kick${tag}`, to: `handsDown${tag}`, sets: null }),
+        ...(turned ? [palm(lead, ahead(1.08, 0.055 * outOf(lead)), bears, twist(60)), palm(other, ahead(1.33, 0.055 * outOf(lead)), bears, twist(100))] : SIDES.map((side) => palm(side, ahead(1.2, 0.22 * outOf(side)), bears, 0))),
       ],
       leaves: { left: lead === "left" ? `ready${tag}` : `kick${tag}`, right: lead === "right" ? `ready${tag}` : `kick${tag}` }, ends: { ...gone(AHEAD), turn: twist(180) },
       // Who lands turned has the left foot where the right one would be.
-      stands: (side, to) => sole(side, ahead(AHEAD, (turned ? -0.11 : 0.11) * out(side)), twist(180), { from: `feetDown${tag}`, to, sets: `release${tag}` }),
+      stands: (side, to) => sole(side, ahead(AHEAD, (turned ? -0.11 : 0.11) * outOf(side)), twist(180), { from: `feetDown${tag}`, to, sets: `release${tag}` }),
     };
   }
 
@@ -196,14 +199,8 @@ export namespace tumbleWay {
     return { a: shifted(on, { x, z }, turnedBy("y", turn)), b: onPart("a", `${side}Sole`), hold: { ...PLACED, turnX: bounded(30), turnY: bounded(35), turnZ: bounded(15) }, ...span };
   }
 
-  /** Left is out to `+X` for somebody who faces `+Z`. */
-  export function out(side: AutoMovieHumanSide): number {
-    return side === "left" ? 1 : -1;
-  }
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const OTHER = { left: "right", right: "left" } as const;
 const KEPT = { type: "kept", at: STAGE_START } as const;
 const STOOD: IAutoMovieFrameReference = held(onPart("a"), STAGE_START);
 const PLACED: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };

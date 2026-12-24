@@ -15,6 +15,9 @@ import type { IAutoMovieMotionJoin } from "../../primitives/act/IAutoMovieMotion
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
+import { FOOT_PARTS } from "../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../internal/whole-body/otherOf";
+import { outOf } from "../../internal/whole-body/outOf";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -67,7 +70,7 @@ export namespace AutoMovieMotionMount {
     const { body, on, side, holds, step, rests, clears, seconds = step === null ? 2.8 : 4, ...start } = props;
     const { footing } = standsOn({ body, stood: start.from });
     const { raised, passes } = placesOf(props);
-    const stands = (which: AutoMovieHumanSide, to: string | null): readonly IContact[] => PARTS.map((part) => footing(`${which}${part}`, {}, { from: "begin", to, sets: null }));
+    const stands = (which: AutoMovieHumanSide, to: string | null): readonly IContact[] => FOOT_PARTS.map((part) => footing(`${which}${part}`, {}, { from: "begin", to, sets: null }));
     const share: number = step === null ? 0.61 * seconds : 0.4 * seconds;
     return AutoMovieMotionPassage.course({
       ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: step === null ? null : "holds" }],
@@ -108,7 +111,7 @@ export namespace AutoMovieMotionMount {
     const { raised, passes } = placesOf(props);
     const other: AutoMovieHumanSide = otherOf(side);
     /** The ground beside the seat, so many legs out and ahead of its middle. */
-    const beside = (out: number, ahead: number): IAutoMovieFrameReference => ({ type: "projected", from: shifted(on, { x: leg(signOf(side) * out), z: leg(ahead) }), onto });
+    const beside = (out: number, ahead: number): IAutoMovieFrameReference => ({ type: "projected", from: shifted(on, { x: leg(outOf(side) * out), z: leg(ahead) }), onto });
     const lands = (which: AutoMovieHumanSide, ahead: number, from: string, sets: string | null): IContact => ({ a: beside(0.42, ahead), b: onPart(body, `${which}Sole`), hold: LEVEL, from, to: null, sets });
     const last: string = step === null ? "down" : "lands";
     return AutoMovieMotionPassage.course({
@@ -122,7 +125,7 @@ export namespace AutoMovieMotionMount {
         ...holds.map((hold): IContact => ({ ...hold, from: "begin", to: last, sets: null })),
         { a: on, b: onPart(body, "seat"), hold: SEATED, from: "begin", to: "rises", sets: null }, { ...rests, from: "begin", to: "rises", sets: null },
         lands(other, step === null ? -0.3 : -0.12, "down", null),
-        ...(step === null ? PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null })) : [{ ...step, from: "begin", to: "down", sets: null }, lands(side, 0.12, "lands", "down")]),
+        ...(step === null ? FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null })) : [{ ...step, from: "begin", to: "down", sets: null }, lands(side, 0.12, "lands", "down")]),
       ],
     });
   }
@@ -131,7 +134,7 @@ export namespace AutoMovieMotionMount {
 /** The hips over a foot that bears high, and the far sole on its way behind the seat, on the near side and beyond. */
 function placesOf({ body, on, side }: Pick<AutoMovieMotionMount.IAstride, "body" | "on" | "side">) {
   const { leg } = limbsOf(body);
-  const sign: 1 | -1 = signOf(side);
+  const sign: 1 | -1 = outOf(side);
   return {
     raised: { frame: onPart(body), in: on, place: { x: leg(0.22 * sign), y: leg(0.25), z: 0 }, spread: SPREADS.over } satisfies IAutoMovieMotionPlacing,
     passes: (where: "behind" | "beyond", clears: number = 0.13): IAutoMovieMotionPlacing => ({
@@ -140,15 +143,6 @@ function placesOf({ body, on, side }: Pick<AutoMovieMotionMount.IAstride, "body"
   };
 }
 
-function signOf(side: AutoMovieHumanSide): 1 | -1 {
-  return side === "left" ? 1 : -1;
-}
-
-function otherOf(side: AutoMovieHumanSide): AutoMovieHumanSide {
-  return side === "left" ? "right" : "left";
-}
-
-const PARTS = ["Heel", "ToePads"] as const;
 /** The pelvis tips over the seat bones as the trunk leans. */
 const SEATED: IAutoMovieDirections = { ...tilted(50), x: bounded(0.05), y: ZERO, z: bounded(0.05), turnY: bounded(20) };
 /** A foot that comes down flat, turned as the hip lets it. */

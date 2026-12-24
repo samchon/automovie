@@ -3,6 +3,7 @@ import type { AutoMovieHumanSide, IAutoMovieFrameOffset } from "@automovie/inter
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
+import { SIDES } from "../../../internal/whole-body/SIDES";
 import { signCase } from "./signCase";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
@@ -94,6 +95,5 @@ function raises(): readonly IStagedCase[] {
   ];
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const UP = { x: 0, y: 1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };

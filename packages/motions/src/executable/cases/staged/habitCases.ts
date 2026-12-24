@@ -12,6 +12,8 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AXES } from "./AXES";
 import { FACES } from "../../../internal/expression/FACES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { comesTo } from "./comesTo";
@@ -46,7 +48,6 @@ export function habitCases(): readonly IStagedCase[] {
   ];
 }
 
-const BOTH: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** The index goes from the temple over the ear and down behind it. The head tilts away from one hand. */
 function tucks(): readonly IStagedCase[] {
@@ -57,7 +58,7 @@ function tucks(): readonly IStagedCase[] {
     wears: { "head.abduction": sides.length === 2 ? 0 : sides[0] === "right" ? tilts : -tilts, ...face },
     also: sides.map((side) => seen.past(`${side}IndexPad`, `${side}Ear`, seen.UP, "gesture/stroke1", { least: 0 })),
   });
-  return [tuck("practical", ["right"], 6, [0.3, 0.2, 0], {}), tuck("shy", ["left"], 10, [0.45, 0.35, 0.3], FACES.sheepish), tuck("flirtatious", BOTH, 8, [0.6, 0.5, 0.4], FACES.sly)];
+  return [tuck("practical", ["right"], 6, [0.3, 0.2, 0], {}), tuck("shy", ["left"], 10, [0.45, 0.35, 0.3], FACES.sheepish), tuck("flirtatious", SIDES, 8, [0.6, 0.5, 0.4], FACES.sly)];
 }
 
 /** The head dips and is thrown up and round. */
@@ -81,7 +82,7 @@ function brushes(): readonly IStagedCase[] {
       wears: { "head.flexion": nod, ...face },
     });
   };
-  return [brush("casual", ["right"], -6, [0.45, 0, 0.4, 0], {}), brush("stressed", BOTH, 10, [0.4, 0.9, 0.5, 0.6], FACES.aching), brush("grooming", ["left"], -10, [0.7, 0, 0.6, 0], FACES.smile)];
+  return [brush("casual", ["right"], -6, [0.45, 0, 0.4, 0], {}), brush("stressed", SIDES, 10, [0.4, 0.9, 0.5, 0.6], FACES.aching), brush("grooming", ["left"], -10, [0.7, 0, 0.6, 0], FACES.smile)];
 }
 
 /** A tail of hair is gathered, wound about by the other hand and drawn apart. */
@@ -142,7 +143,7 @@ function collars(): readonly IStagedCase[] {
       strokes: [
         { arrives: 0.45, lasts: 0.1, hands: onSides({ fingers: GATHERING, at: { ...LAPEL, up: limbs.arm(0.14) } }) }, { arrives: 0.25, lasts: 0.3, hands: onSides({ fingers: GATHERING, at: { ...LAPEL, out: limbs.arm(0.11), up: limbs.arm(0.09) } }) },
       ],
-      wears: { "head.flexion": -6, ...FACES.determined }, also: BOTH.map((side) => seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { most: limbs.arm(-0.035) }, seen.UP)),
+      wears: { "head.flexion": -6, ...FACES.determined }, also: SIDES.map((side) => seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { most: limbs.arm(-0.035) }, seen.UP)),
     }),
   ];
 }
@@ -191,20 +192,19 @@ function necklace(): IStagedCase {
 
 /** Each sleeve is folded twice from the wrist toward the elbow by the other hand. */
 function sleeves(): IStagedCase {
-  const other = { left: "right", right: "left" } as const;
   const shown: handAt.IPlace = { out: limbs.arm(0.12), up: limbs.arm(-0.14), ahead: limbs.arm(0.57), fingers: { x: -0.5, y: 0.2, z: 1 }, palm: { x: -0.3, y: 1, z: 0 } };
   const folds = (arm: AutoMovieHumanSide): readonly handCase.IStroke[] => {
     // Arms from the wrist toward the elbow, and the seconds of the way there.
     const on = ([up, arrives]: readonly [number, number]): handCase.IStroke => ({
-      arrives, hands: { [arm]: { fingers: FINGERS.eased, at: shown }, [other[arm]]: { fingers: FINGERS.pinched } },
-      meets: [[`${other[arm]}IndexPad`, facing(shifted(onPart("a", `${arm}Wrist`), limbs.arms({ y: 0.02, x: arm === "left" ? -up : up }))), tilted(70)]],
+      arrives, hands: { [arm]: { fingers: FINGERS.eased, at: shown }, [otherOf(arm)]: { fingers: FINGERS.pinched } },
+      meets: [[`${otherOf(arm)}IndexPad`, facing(shifted(onPart("a", `${arm}Wrist`), limbs.arms({ y: 0.02, x: arm === "left" ? -up : up }))), tilted(70)]],
     });
     return [on([0.02, 0.5]), on([0.12, 0.5]), on([0.12, 0.3]), on([0.26, 0.5])];
   };
   const [first, ...others] = [...folds("left"), ...folds("right")];
   return handCase("habit-roll-sleeves", {
     strokes: [first!, ...others], wears: { "head.flexion": 14, ...FACES.determined },
-    also: [["left", 3], ["right", 7]].map(([arm, n]) => seen.apart(`${other[arm as AutoMovieHumanSide]}IndexPad`, `${arm}Wrist`, `gesture/stroke${n}`, { least: limbs.arm(0.21) })),
+    also: [["left", 3], ["right", 7]].map(([arm, n]) => seen.apart(`${otherOf(arm as AutoMovieHumanSide)}IndexPad`, `${arm}Wrist`, `gesture/stroke${n}`, { least: limbs.arm(0.21) })),
   });
 }
 
@@ -220,7 +220,7 @@ function coats(): readonly IStagedCase[] {
     handCase("habit-pull-coat-closed", { back: null, strokes: [{ arrives: 0.45, hands: open }, { arrives: 0.4, lasts: 1.6, hands: shut }], wears: { ...squint, "head.flexion": 10 }, also: crossed }),
     handCase("habit-pop-collar", {
       strokes: [{ arrives: 0.45, hands: collar(0) }, { arrives: 0.3, hands: collar(0.07) }, { arrives: 0.35, hands: open }, { arrives: 0.4, lasts: 1.2, hands: shut }], back: 0.6, wears: { ...squint, "head.flexion": 8 },
-      also: BOTH.map((side) => seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { least: limbs.arm(0.069) }, seen.UP)),
+      also: SIDES.map((side) => seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { least: limbs.arm(0.069) }, seen.UP)),
     }),
   ];
 }
@@ -241,7 +241,7 @@ function dusts(): readonly IStagedCase[] {
   };
   const body = (name: string, lists: readonly (readonly skinWay.IStop[])[], wears: playRows.IShown): IStagedCase => {
     const [first, ...others] = lists.flat();
-    return handCase(`habit-dust-${name}`, { strokes: skinWay.through({ sides: BOTH, end: "Palm", fingers: FINGERS.flat, tilt: 60 }, [first!, ...others]), back: 0.4, ...(Object.keys(wears).length === 0 ? {} : { wears }) });
+    return handCase(`habit-dust-${name}`, { strokes: skinWay.through({ sides: SIDES, end: "Palm", fingers: FINGERS.flat, tilt: 60 }, [first!, ...others]), back: 0.4, ...(Object.keys(wears).length === 0 ? {} : { wears }) });
   };
   return [
     shoulder("smugShoulder", 0.5, { "head.flexion": -5, ...FACES.sly }), shoulder("shoulder", 0.4, { "head.flexion": 0 }),
@@ -277,8 +277,8 @@ function pockets(): readonly IStagedCase[] {
   };
   const stays = [{ arrives: 0.3, lasts: 0.8 }] as const;
   return [
-    ...(["trouserFront", "trouserBack", "coat", "hoodieKangaroo"] as const).map((kind) => pocketed(`habit-pockets-${kind}`, kind, BOTH, stays, {
-      also: BOTH.map((side) => (kind === "hoodieKangaroo" ? seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { least: limbs.arm(0.09) }) : seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { most: limbs.arm(-0.1) }, seen.UP))),
+    ...(["trouserFront", "trouserBack", "coat", "hoodieKangaroo"] as const).map((kind) => pocketed(`habit-pockets-${kind}`, kind, SIDES, stays, {
+      also: SIDES.map((side) => (kind === "hoodieKangaroo" ? seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { least: limbs.arm(0.09) }) : seen.moved(`${side}Palm`, "gesture/stroke0", "gesture/stroke1", { most: limbs.arm(-0.1) }, seen.UP))),
     })),
     pocketed("habit-hands-out-of-pockets", "trouserFront", ["right"], [{ arrives: 0.3, lasts: 0.3 }], { also: [seen.moved("rightPalm", "gesture/stroke1", "gesture/stroke2", { least: limbs.arm(0.1) }, seen.UP)] }),
     pocketed("habit-rummage-pocket", "trouserFront", ["left"], [{ arrives: 0.3 }, ...Array.from({ length: 6 }, () => ({ arrives: 0.2 })), { arrives: 0.2, lasts: 0.4 }], {}, limbs.arm(-0.57)),
@@ -340,7 +340,7 @@ function shades(): readonly IStagedCase[] {
       strokes: [{ arrives: 0.3, lasts: 0.9, hands: { right: { fingers: FINGERS.five, at: { from: "head", out: limbs.arm(0.1), up: limbs.arm(0.23), ahead: limbs.arm(0.63), fingers: { x: -0.4, y: 1, z: 0 }, palm: { x: 0, y: 0.1, z: 1 } } } } }], wears: { ...wince, "neck.twist": 25 },
       also: [seen.past("rightPalm", "forehead", seen.AHEAD, "gesture/stroke0", { least: limbs.arm(0.26) })],
     }),
-    handCase("habit-cover-ears", { strokes: skinWay.through({ sides: BOTH, end: "Palm", fingers: FINGERS.flat, tilt: 40 }, [{ on: "Ear", arrives: 0.3, lasts: 1.2 }]), back: 0.6, wears: { ...wince, "head.flexion": 12, "chest.flexion": 10, ...shoulders({ up: 8 }) } }),
+    handCase("habit-cover-ears", { strokes: skinWay.through({ sides: SIDES, end: "Palm", fingers: FINGERS.flat, tilt: 40 }, [{ on: "Ear", arrives: 0.3, lasts: 1.2 }]), back: 0.6, wears: { ...wince, "head.flexion": 12, "chest.flexion": 10, ...shoulders({ up: 8 }) } }),
   ];
 }
 

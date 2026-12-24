@@ -20,6 +20,7 @@ import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotion
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
 import { AutoMovieMotionThrowing } from "../../../templates/activity/sport/AutoMovieMotionThrowing";
 import type { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { bodySeen as seen } from "./bodySeen";
 import { bodyWish } from "./bodyWish";
 import { digitBends } from "./digitBends";
@@ -228,7 +229,6 @@ export namespace ballAct {
   }
 }
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const MIDDLE: IAutoMovieDirections = { x: ZERO, y: ZERO, z: ZERO };
 const LIES: IAutoMovieDirections = { ...MIDDLE, turnX: bounded(10), turnY: { type: "open" }, turnZ: bounded(10) };
 const LEVEL: IAutoMovieDirections = { turnX: bounded(10), turnY: bounded(10), turnZ: bounded(10) };

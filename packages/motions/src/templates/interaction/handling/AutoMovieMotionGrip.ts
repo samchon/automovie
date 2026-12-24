@@ -28,6 +28,8 @@ import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMot
 import type { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
 
@@ -192,7 +194,7 @@ export namespace AutoMovieMotionGrip {
 
   /** A target for a surface of a hand. It is stated for the hand that acts and mirrored for the other one. */
   export function placeFor({ body, side, from = "chest", surface = "Palm", out, up, ahead, fingers, palm }: IPlace): IAutoMovieFrameOffset {
-    const sign: number = side === "left" ? 1 : -1;
+    const sign: number = outOf(side);
     const sided = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: sign * x, y, z });
     const flat = squareTo(sided(fingers), sided(palm));
     // The tip of a digit points along its +Y, and its +Z looks away from the palm.
@@ -234,7 +236,6 @@ function closedOn({ body, side, radius }: AutoMovieMotionGrip.IBar): IAutoMovieF
 }
 
 const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 

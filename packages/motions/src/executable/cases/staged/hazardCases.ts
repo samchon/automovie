@@ -15,6 +15,8 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import { AXES } from "./AXES";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { IStagedCase } from "./IStagedCase";
@@ -113,10 +115,10 @@ function steppedBack(lead: AutoMovieHumanSide): IStagedCase {
   const place = { x: -0.26, z: -0.34, turn: TURN };
   const toward: IAutoMovieFrameReference = worldAt(FRIGHT);
   return wayCase(`hazard-startled-step-${lead}`, {
-    rest: 1.8, goes: wayCase.walks({ steps: [{ ...place, side: lead }, { ...place, side: lead === "left" ? "right" : "left" }], by: "leg", seconds: 0.32, loads: 0.12, leans: -0.045, arms: null }),
+    rest: 1.8, goes: wayCase.walks({ steps: [{ ...place, side: lead }, { ...place, side: otherOf(lead) }], by: "leg", seconds: 0.32, loads: 0.12, leans: -0.045, arms: null }),
     also: () => [
       ...flinches(at("goes/still")), ...looks("fright", at("goes/still"), toward, 0.45, null), ...watches("the fright", toward, "goes/land2"),
-      seen.moved(`${lead}Sole`, "goes/still", "goes/land1", { least: limbs.leg(0.32) }), seen.moved(`${lead === "left" ? "right" : "left"}Sole`, "goes/still", "goes/land1", { most: limbs.leg(0.043) }),
+      seen.moved(`${lead}Sole`, "goes/still", "goes/land1", { least: limbs.leg(0.32) }), seen.moved(`${otherOf(lead)}Sole`, "goes/still", "goes/land1", { most: limbs.leg(0.043) }),
     ],
   });
 }
@@ -151,7 +153,7 @@ function puddle(z: number, half: number, along: number): IPlacedModel {
 
 /** One long stride over half a metre of water, from two short steps or out of a walk, and on. */
 function strides(lead: AutoMovieHumanSide, walks: boolean): IStagedCase {
-  const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const other: AutoMovieHumanSide = otherOf(lead);
   const [middle, half] = [walks ? 3.1 : 1.1, 0.25];
   const near: readonly number[] = walks ? [0.45, 1, 1.55, 2.1, middle - 0.5] : [0.28, middle - 0.5];
   const far: readonly number[] = [middle + 0.48, middle + 1, middle + 1.55, middle + 2.05, middle + 2.5, middle + 2.5];
@@ -231,8 +233,6 @@ function phoned(): readonly IAutoMovieStagingStatement[] {
     ...watches("the phone", screen, "reads head/arrival"), ...watches("the tread", tread, "checks head/arrival"), ...watches("the phone again", screen, "reads on head/arrival"),
   ];
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Metres from the middle line of a handle of the box to its surface. */
 const HANDLE: number = 0.018;

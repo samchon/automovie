@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeHighJump, AutoMovieArchetypeLandingMat } from "@automovie/archetypes";
-import type { AutoMovieHumanSide, IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { valuesOf } from "../../../internal/expression/valuesOf";
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -11,6 +11,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { outOf } from "../../../internal/whole-body/outOf";
 import { AXES } from "./AXES";
 import type { IStagedCase } from "./IStagedCase";
 import { beat } from "../../../internal/whole-body/beat";
@@ -136,7 +138,7 @@ function knee(): IAutoMovieMotionPlacing {
 /** Both palms some arms over the chest and ahead of it. */
 function arms(up: number, ahead: number): readonly IAutoMovieMotionPlacing[] {
   return SIDES.map((side) => ({
-    frame: onPart("a", `${side}Palm`), in: onPart("a", "chest"), place: limbs.arms({ x: tumbleWay.out(side) * 0.4, y: up, z: ahead }), spread: { distance: 0.08, angle: 45 },
+    frame: onPart("a", `${side}Palm`), in: onPart("a", "chest"), place: limbs.arms({ x: outOf(side) * 0.4, y: up, z: ahead }), spread: { distance: 0.08, angle: 45 },
   }));
 }
 
@@ -145,8 +147,6 @@ function bent(seconds: number, trunk: playRows.IShown, legs: playRows.IShown): A
   const both: playRows.IShown = Object.fromEntries(SIDES.flatMap((side) => Object.entries(legs).map(([joint, degrees]) => [`${side}${joint}`, degrees])));
   return [{ body: "a", pace: { type: "keyed" }, ramp: seconds, keys: [{ before: 0, values: valuesOf("a", { ...trunk, ...both }) }] }];
 }
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Chosen loads on a tenth of a square metre: a person who lies on it sinks in by about 12 cm. */
 const FOAM = { area: 0.1, readings: [{ load: 175, depth: 0.12 }, { load: 400, depth: 0.25 }], greatest: 0.5, source: "Chosen, not measured." } as const;

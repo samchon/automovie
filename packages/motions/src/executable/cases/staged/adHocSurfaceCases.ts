@@ -12,6 +12,9 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { SIDES } from "../../../internal/whole-body/SIDES";
+import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
+import { otherOf } from "../../../internal/whole-body/otherOf";
 import type { IStagedCase } from "./IStagedCase";
 import { bodySeen as seen } from "./bodySeen";
 import { footRaised } from "./footRaised";
@@ -40,7 +43,7 @@ export function adHocSurfaceCases(): readonly IStagedCase[] {
   return [
     squeezed(true), squeezed(false),
     perched("braceedge", { meets: SIDES.map(braces) }), perched("elbowsonknees", { meets: SIDES.map((side) => rests(`${side}Elbow`, `${side}Knee`)), ahead: 0.24 }),
-    perched("armscrossed", { meets: SIDES.map((side) => rests(`${side}Palm`, `${other(side)}UpperArmOuter`)) }), perched("pockets", { meets: IN_POCKETS }),
+    perched("armscrossed", { meets: SIDES.map((side) => rests(`${side}Palm`, `${otherOf(side)}UpperArmOuter`)) }), perched("pockets", { meets: IN_POCKETS }),
     perched("placed", { meets: [braces("left"), rests("rightPalm", "rightKnee")], ahead: 0.12 }),
     perched("edge", { meets: IN_POCKETS, ahead: 0.02, leans: [seen.AHEAD, 4] }), perched("casual", { meets: IN_POCKETS, ahead: 0.08, leans: [seen.AHEAD, 15] }),
     perched("side-left", { meets: IN_POCKETS, aside: 0.054, leans: [seen.LEFT, 10] }), perched("side-right", { meets: IN_POCKETS, aside: -0.08, leans: [seen.LEFT, -15] }),
@@ -92,9 +95,9 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
   const far: number = crosses === "right" ? 1 : -1;
   const place = { x: crosses === undefined ? 0 : far * 0.22 - (crosses === "left" ? 0.09 : -0.09), z: 0.1 } as const;
   const feet = (side: AutoMovieHumanSide): readonly AutoMovieMotionPassage.ICourse.IContact[] => side !== crosses
-    ? PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))
+    ? FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))
     : [
-      ...PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: "seated", sets: null })),
+      ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: "seated", sets: null })),
       stanceWay.placed(side, place, { from: "rested", to: stays ? null : "rise", sets: "seated" }), ...(stays ? [] : [stanceWay.placed(side, {}, { from: "gathered", to: null, sets: "rise" })]),
     ];
   const positions: readonly IPosition[] = [
@@ -115,7 +118,7 @@ function perched(name: string, { meets, ahead = 0.02, aside = 0, leans, crosses,
       seen.past("seat", worldAt({ x: 0, y: LEDGE, z: 0 }), seen.UP, ["set/contact", "set/rise"], { least: -0.03, most: 0.03 }),
       ...meets.map(([end, on]) => promised(`the ${end} rests`, here(), during(at("set/rested"), at("set/rise")), { type: "distance", from: on, to: onPart("a", end) }, { most: 0.04 })),
       ...(leans === undefined ? [] : [leaning(...leans)]),
-      ...(crosses === undefined ? [] : [seen.past(`${crosses}Heel`, `${other(crosses)}Heel`, seen.LEFT, ["set/rested", "set/rise"], far === 1 ? { least: 0.02 } : { most: -0.02 })]),
+      ...(crosses === undefined ? [] : [seen.past(`${crosses}Heel`, `${otherOf(crosses)}Heel`, seen.LEFT, ["set/rested", "set/rise"], far === 1 ? { least: 0.02 } : { most: -0.02 })]),
     ],
   });
 }
@@ -127,7 +130,7 @@ function leaning(along: typeof seen.LEFT, degrees: number): IAutoMovieStagingSta
 
 /** One foot goes up on a box ahead of its own hip. The body bends over a forearm on the thigh or stays upright. */
 function propped(foot: AutoMovieHumanSide, bends: boolean): IStagedCase {
-  const stands: AutoMovieHumanSide = other(foot);
+  const stands: AutoMovieHumanSide = otherOf(foot);
   const over = { x: stands === "left" ? 0.07 : -0.07, y: -0.02 };
   const rest: Omit<IPosition, "name" | "arrives"> = bends
     ? { hips: { x: over.x / 2, y: -0.07, z: 0.02 }, chest: { x: foot === "left" ? 0.02 : -0.02, z: 0.26 }, arms: LOOSE, hands: { [foot]: {} }, meets: [rests(`${foot}Forearm`, `${foot}ThighFront`)] }
@@ -140,8 +143,8 @@ function propped(foot: AutoMovieHumanSide, bends: boolean): IStagedCase {
       { name: "lowers", arrives: 0.35, hips: over, arms: LOOSE, feet: up }, { name: "down", arrives: 0.4, hips: over, arms: LOOSE }, { name: "stood", arrives: 0.4, hips: {}, arms: LOOSE },
     ],
     contacts: [
-      ...PARTS.map((part) => footing(`${stands}${part}`, {}, { from: "begin", to: null, sets: null })),
-      ...PARTS.flatMap((part) => [
+      ...FOOT_PARTS.map((part) => footing(`${stands}${part}`, {}, { from: "begin", to: null, sets: null })),
+      ...FOOT_PARTS.flatMap((part) => [
         footing(`${foot}${part}`, {}, { from: "begin", to: "loads", sets: null }), footing(`${foot}${part}`, { y: BOX, z: 0.31 }, { from: "placed", to: "leaves", sets: "lifts" }), footing(`${foot}${part}`, {}, { from: "down", to: null, sets: "lowers" }),
       ]),
     ],
@@ -165,12 +168,6 @@ function braces(side: AutoMovieHumanSide): IMeets[number] {
   return [`${side}Palm`, facing(place), tilted(30)];
 }
 
-function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
-  return side === "left" ? "right" : "left";
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const PARTS = ["Heel", "ToePads"] as const;
 const LOOSE = [0, 5] as const;
 
 /** The hands go to what they touch. */

@@ -9,6 +9,8 @@ import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionStrike } from "../../../primitives/target/AutoMovieMotionStrike";
 import { AutoMovieMotionThrowing } from "../../../templates/activity/sport/AutoMovieMotionThrowing";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
+import { outOf } from "../../../internal/whole-body/outOf";
+import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import type { IStagedCase } from "./IStagedCase";
 import { ballAct } from "./ballAct";
 import { bodySeen as seen } from "./bodySeen";
@@ -30,7 +32,7 @@ export function dartCases(): readonly IStagedCase[] {
 
 /** The hand turns before the face, and the forearm swings ahead over an elbow that stays up. */
 function thrown(side: AutoMovieHumanSide): IStagedCase {
-  const out: number = side === "left" ? 1 : -1;
+  const out: number = outOf(side);
   return dart(side, side, {
     windup: { type: "place", release: bodyWish.spot("a", { ...RELEASE, x: RELEASE.x * out }), turn: limbs.metres({ x: -0.02 * out, y: 0.03, z: -0.28 }) },
     shows: [
@@ -51,7 +53,7 @@ function authored(): IStagedCase {
 
 function dart(name: string, side: AutoMovieHumanSide, { windup, shows }: { readonly windup: AutoMovieMotionStrike.ILaunch["windup"]; readonly shows: readonly IAutoMovieStagingStatement[] }): IStagedCase {
   const [first, ...others] = digitBends("a", side, "eased");
-  const out: number = side === "left" ? 1 : -1;
+  const out: number = outOf(side);
   const { start: _, ...stick } = placeBox({ id: "dart", half: { x: 0.003, y: 0.003, z: LONG }, mass: 0.024, at: ORIGIN });
   return companyCase(`darts-throw-${name}`, {
     seconds: 2.6, boxes: [stick, placeBox({ id: "board", half: { x: 0.225, y: 0.225, z: 0.02 }, mass: null, at: { ...BULL, z: BULL.z + 0.02 } })],
@@ -69,7 +71,6 @@ function dart(name: string, side: AutoMovieHumanSide, { windup, shows }: { reado
   });
 }
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const DART = onPart("dart", "middle");
 
 /** The middle of the board, and that of the dart as it leaves the right hand. */
