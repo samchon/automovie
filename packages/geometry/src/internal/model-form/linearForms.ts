@@ -109,13 +109,13 @@ export function linearForms(
     ];
   }
   if (shape.vanish) {
-    if (shape.length || shape.rim || shape.scale || shape.clear || typeof shape.radius === "object" ||
+    if (shape.length || shape.rim || shape.clear || typeof shape.radius === "object" ||
       (shape.section === undefined) === (shape.radius === undefined))
       throw new RangeError("Only a fixed-profile bar can vanish");
     if (!height) return [];
   }
-  if (shape.clear || shape.scale)
-    throw new RangeError("A strut chain requires clearance or floor resolution");
+  if (shape.clear)
+    throw new RangeError("A strut is moved clear before it is drawn");
   let profile = shape.section ?? shape.radius;
   if (typeof profile === "object" && "density" in profile) {
     if (profile.mass === undefined || profile.mass <= 0 || profile.density <= 0 ||

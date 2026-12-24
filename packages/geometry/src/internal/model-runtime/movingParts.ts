@@ -21,37 +21,18 @@ export function movingParts(
   for (const [root, { shape }] of elements) {
     const link = links.get(root);
     const clear = shape.type === "strut" ? shape.clear : link?.clear;
-    const stand = link?.parent.stands;
-    if (!clear && !stand) continue;
-    const at = !link
-      ? [...path(root), "shape", "clear"]
-      : [...linkPath(link), ...(clear ? ["clear"] : ["parent", "stands"])];
-    const members = issues.attempt("model.assembly", at, () =>
-      gather(root, link, clear, stand),
-    );
+    if (!clear) continue;
+    const at = link ? [...linkPath(link), "clear"] : [...path(root), "shape", "clear"];
+    const members = issues.attempt("model.assembly", at, () => gather(root, clear));
     if (!members) continue;
     for (const id of members) owner.set(id, root);
     groups.set(root, [...members].slice(1));
   }
   return { owner, groups };
 
-  function gather(
-    root: string, link: IAutoMovieModelConnection | undefined, clear: IAutoMovieModelConnection["clear"],
-    stand: IAutoMovieModelAnchor["stands"],
-  ): Set<string> {
-    if (stand && (clear || link!.parent.part !== null))
-      throw new RangeError(`Ambiguous floor placement of ${root}`);
+  function gather(root: string, clear: IAutoMovieModelConnection.IClear): Set<string> {
     const members = new Set([root]);
-    if (stand) {
-      let id = modelPartName(stand.part)!;
-      while (id !== root) {
-        const parent = links.get(id)?.parent;
-        if (!parent || parent.part === null || members.has(id))
-          throw new RangeError(`Floor point ${id} must hang from ${root}`);
-        members.add(id);
-        id = modelPartName(parent.part)!;
-      }
-    } else for (const id of clear!.with ?? []) {
+    for (const id of clear.with ?? []) {
       if (!elements.has(id) || members.has(id))
         throw new RangeError(`Missing or repeated moving member ${id}`);
       members.add(id);
@@ -79,7 +60,7 @@ export function movingParts(
     function attached(at: IAutoMovieModelAnchor): void {
       const name = modelPartName(at.part);
       if (!name || !members.has(name) || at.contact || at.touch || at.cast || at.nearest || at.until ||
-        at.stands || (at.spread && "to" in at.spread) ||
+        (at.spread && "to" in at.spread) ||
         (at.facing?.along &&
           typeof at.facing.along === "object" &&
           "to" in at.facing.along))

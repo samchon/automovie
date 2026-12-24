@@ -30,7 +30,7 @@ import { measureQuadruped } from "./measureQuadruped";
  * hindquarters meet under the back at the line of the hip joints, and the trunk
  * is the root.
  *
- * Spread the parts, connections and joints into the animal's declaration beside
+ * Spread the parts, connections, unknown measures, equations and joints into the animal's declaration beside
  * its own, and take `entity` and the physics' `shares` over as they stand.
  *
  * Its bones are named, one trunk with four limbs, a neck, a head and a tail.
@@ -38,7 +38,7 @@ import { measureQuadruped } from "./measureQuadruped";
 export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Required<
   Pick<
     IAutoMovieModelDeclaration<AutoMovieArchetypeQuadrupedBody.Bone>,
-    "parts" | "connections" | "joints" | "entity"
+    "parts" | "connections" | "unknowns" | "equations" | "joints" | "entity"
   >
 > &
   Pick<IAutoMovieModelPhysics, "shares"> {
@@ -242,13 +242,13 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
       },
     ),
   ];
-  for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS)
-    parts.push(
-      ...declareQuadrupedLimb(limb, body, withers, {
-        x: scaled(QUADRUPED_LIMB_PLACES[limb].across, track),
-        z: QUADRUPED_LIMB_PLACES[limb].end === "fore" ? middle : behind,
-      }),
-    );
+  const limbs = AutoMovieArchetypeQuadrupedBody.LIMBS.map((limb) =>
+    declareQuadrupedLimb(limb, body, withers, {
+      x: scaled(QUADRUPED_LIMB_PLACES[limb].across, track),
+      z: QUADRUPED_LIMB_PLACES[limb].end === "fore" ? middle : behind,
+    }),
+  );
+  parts.push(...limbs.flatMap((limb) => limb.parts));
   const head = declareQuadrupedHead(body, withers);
   parts.push(...head.parts, declareQuadrupedSkin(props));
   return {
@@ -266,6 +266,8 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
       },
       ...head.connections,
     ],
+    unknowns: limbs.flatMap(({ unknowns }) => unknowns),
+    equations: limbs.flatMap(({ equations }) => equations),
     joints: declareQuadrupedJoints(props),
     entity: declareQuadrupedEntity(body, props.muzzleRadius),
     ...(mass === undefined

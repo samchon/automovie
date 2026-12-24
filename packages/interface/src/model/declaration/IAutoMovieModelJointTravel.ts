@@ -65,11 +65,11 @@ export interface IAutoMovieModelJointTravel<
   rides?: Id | null;
 
   /**
-   * What a `hinge` that carries one round straight bar along its `+X`, a limb,
-   * is made of, so that the wind bends it. The compiler measures the length
-   * and radius from the bar, a `strut` declared from `{ part: null, contact:
-   * <this id> }` to `{ part: null, contact: <this id>, reach: { x } }` and
-   * nothing more, so it starts at the hinge along its `+X` by construction.
+   * What the parts that a turning joint carries out along its `+X` are made of, such
+   * as a limb, a mast or a blade, so that they spring and the wind bends them. The
+   * compiler measures their length from the joint to their far end, and the section
+   * from their volume and how it lies about their middle, so a tube, a board and a
+   * round bar each bend as they are. They count as evenly thick along their length.
    */
   beam?: IAutoMovieModelJointTravel.IBeam;
 }

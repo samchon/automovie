@@ -13,6 +13,7 @@ import { MODEL_ANCHOR_FIELD } from "../model-fields/MODEL_ANCHOR_FIELD";
 import { MODEL_BEND_FIELD } from "../model-fields/MODEL_BEND_FIELD";
 import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
+import { MODEL_EQUATION_FIELD } from "../model-fields/MODEL_EQUATION_FIELD";
 import { MODEL_FORMING_FIELD } from "../model-fields/MODEL_FORMING_FIELD";
 import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
@@ -61,7 +62,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   const paths: Map<object, Path> = new Map();
   for (
     const field of
-    ["bends", "connections", "formings", "fragments", "joints", "lights", "lines", "outputs", "sites"] as const
+    ["bends", "connections", "equations", "formings", "fragments", "joints", "lights", "lines", "outputs", "sites", "unknowns"] as const
   )
     for (const [i, node] of (input[field] ?? []).entries())
       paths.set(node, [field, input.indices?.[field]?.[i] ?? i]);
@@ -191,6 +192,7 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
       physics,
       fragments: externals(input.fragments, MODEL_FRAGMENT_FIELD),
       lines: externals(input.lines, MODEL_LINE_FIELD),
+      ...(input.equations && { equations: externals(input.equations, MODEL_EQUATION_FIELD) }),
       ...(input.bends && { bends: externals(input.bends, MODEL_BEND_FIELD) }),
       ...(input.formings && { formings: externals(input.formings, MODEL_FORMING_FIELD) }),
       ...(input.lights && { lights: externals(input.lights, MODEL_LIGHT_FIELD) }),

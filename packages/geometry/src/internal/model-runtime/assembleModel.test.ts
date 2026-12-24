@@ -36,15 +36,17 @@ function compile(input: IModelInput): IModelRecord {
 
 test("a hanging pole declared before its panel raises both while a later connection verifies closure", (): void => {
   const fixture: IModelInput = { ...panel, joints: [], sites: [],
+    unknowns: [{ id: "top", min: 0, max: 10 }],
+    equations: [{ type: "on", of: { part: "pole", align: { y: "min" } }, plane: { part: null } }],
     parts: [{ id: "pole", shape: { type: "cylinder", height: 3, radius: 0.1 } }, ...panel.parts],
     connections: [
-      { parent: { part: null, stands: { part: "pole", align: { y: "min" } } },
+      { parent: { part: null, moves: [{ by: "top", slide: { x: 0, y: 1, z: 0 } }] },
         child: { part: "leaf", align: { y: "max" } } },
       { parent: { part: "leaf", align: { y: "max" } }, child: { part: "pole", align: { y: "max" } } },
       { parent: { part: null }, child: { part: "pole", align: { y: "min" } } },
     ],
   };
-  for (const part of compile(fixture).model.parts) assert.equal(part.transform!.translation.y, 1.5);
+  for (const part of compile(fixture).model.parts) assert.ok(nclose(part.transform!.translation.y, 1.5, 1e-14));
   for (const parent of [{ part: null, offset: { y: 0.01 } }, { part: null, turn: { z: 5 } }]) {
     const result = modelAttempt("model.assembly", () => compile({ ...fixture, connections: [
       ...fixture.connections.slice(0, 2), { parent, child: fixture.connections[2]!.child },
@@ -1220,13 +1222,16 @@ test("drop and rise supply one normal speed ratio to the assembly and its moving
 
 test("one scale grounds a slanted sole and excludes the hemispheres from the anchor span", (): void => {
   const record = compile({ ...panel, connections: [], sites: [], entity: { effectors: [] },
+    unknowns: [{ id: "scale", min: 0.1, max: 10, start: 1 }],
+    equations: [{ type: "on", of: { part: "b", align: { y: "max", z: "max" } }, plane: { part: null } }],
     parts: [
       { id: "a", density: 0, shape: { type: "strut", round: true, radius: 0.1,
         from: { part: null, offset: { y: 2.06 } },
-        to: { part: null, offset: { y: 2.06 }, axes: "model", reach: { y: -0.6 } },
-        scale: { chain: ["a", "b"], floor: true } } },
+        to: { part: null, offset: { y: 2.06 }, axes: "model",
+          moves: [{ by: "scale", slide: { x: 0, y: -0.6, z: 0 } }] } } },
       { id: "b", shape: { type: "strut", radius: 0.1, from: { part: "a", align: { y: "max" } },
-        to: { part: "a", align: { y: "max" }, axes: "model", reach: { y: -0.4, z: 0.3 } } } },
+        to: { part: "a", align: { y: "max" }, axes: "model",
+          moves: [{ by: "scale", slide: { x: 0, y: -0.4, z: 0.3 } }] } } },
     ],
     joints: [{ id: "a", kind: "ball", at: { part: "a", align: { y: "min" } }, carries: ["a"],
       lateral: { x: 1, y: 0, z: 0 }, rides: null,

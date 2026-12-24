@@ -56,6 +56,8 @@ export function modelAnchor(
   measure?: (length: number, aperture: number) => void,
   /** Hears of what is wrong in a named part whose anchor still answers. */
   tell?: (part: string, reason: string) => void,
+  /** The value of a measure that the model finds by itself. */
+  unknown?: (id: string) => number,
 ): IAutoMovieTransform {
   const name: string | null = modelPartName(anchor.part);
   const placed: IModelPlacement | undefined = name === null
@@ -210,7 +212,7 @@ export function modelAnchor(
   } else if (anchor.touch) {
     frame = floorContact(frame, forms, resolve(anchor.touch.about), anchor.touch.most,
       tell && name !== null ? (reason) => tell(name, reason) : undefined);
-  } else if (anchor.station || anchor.stands)
+  } else if (anchor.station)
     throw new RangeError("The requested anchor needs a resolved section or surface");
   let position: IAutoMovieVector3 = add(
     frame.translation,
@@ -259,13 +261,26 @@ export function modelAnchor(
       }
     }
   }
-  const axes: IAutoMovieQuaternion = anchor.axes === "model"
+  let axes: IAutoMovieQuaternion = anchor.axes === "model"
     ? identity().rotation
     : frame.rotation;
   if (anchor.offset)
     position =
       add(position, rotateVector(axes, { x: 0, y: 0, z: 0, ...anchor.offset }));
-  let rotation: IAutoMovieQuaternion = anchor.reach ? axes : frame.rotation;
+  let turned: boolean = !!anchor.reach;
+  for (const move of anchor.moves ?? []) {
+    if (!unknown) throw new RangeError("No unknown measure can be read here");
+    const value: number = unknown(move.by);
+    if ("slide" in move) {
+      position = add(position, rotateVector(axes, scale(move.slide, value)));
+      continue;
+    }
+    if (dot(move.turn, move.turn) <= 0)
+      throw new RangeError("A turn by an unknown measure needs an axis");
+    axes = multiply(axes, prepareAxisAngle(normalize(move.turn))(value));
+    turned = true;
+  }
+  let rotation: IAutoMovieQuaternion = turned ? axes : frame.rotation;
   if (anchor.turn)
     rotation =
       multiply(axes, prepareFromEuler()({ x: 0, y: 0, z: 0, ...anchor.turn, order: "XYZ" }));
@@ -306,6 +321,6 @@ export function modelAnchor(
   return of(position, rotation);
 
   function resolve(input: IAutoMovieModelAnchor): IAutoMovieTransform {
-    return modelAnchor(input, part, contact, all, copy, undefined, tell);
+    return modelAnchor(input, part, contact, all, copy, undefined, tell, unknown);
   }
 }

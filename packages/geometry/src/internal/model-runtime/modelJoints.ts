@@ -281,7 +281,7 @@ export function modelJoints(
         range,
       });
       const branch = beam &&
-        issues.attempt("model.assembly", [...path, "beam"], () => jointBeam(input, joint, beam));
+        issues.attempt("model.assembly", [...path, "beam"], () => jointBeam(layout.placed, joint, frame, beam));
       affordances.push({
         ...spec,
         frame,

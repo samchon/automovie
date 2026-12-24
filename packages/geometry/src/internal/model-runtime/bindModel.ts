@@ -9,6 +9,7 @@ import type {
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelEntity,
+  IAutoMovieModelEquation,
   IAutoMovieModelForming,
   IAutoMovieModelFragment,
   IAutoMovieModelJoint,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieModelRepeat,
   IAutoMovieModelRig,
   IAutoMovieModelSite,
+  IAutoMovieModelUnknown,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -34,6 +36,7 @@ import { MODEL_BEND_FIELD } from "../model-fields/MODEL_BEND_FIELD";
 import { MODEL_CONNECTION_FIELD } from "../model-fields/MODEL_CONNECTION_FIELD";
 import { MODEL_ELEMENT_FIELD } from "../model-fields/MODEL_ELEMENT_FIELD";
 import { MODEL_ENTITY_FIELD } from "../model-fields/MODEL_ENTITY_FIELD";
+import { MODEL_EQUATION_FIELD } from "../model-fields/MODEL_EQUATION_FIELD";
 import { MODEL_FORMING_FIELD } from "../model-fields/MODEL_FORMING_FIELD";
 import { MODEL_FRAGMENT_FIELD } from "../model-fields/MODEL_FRAGMENT_FIELD";
 import { MODEL_JOINT_FIELD } from "../model-fields/MODEL_JOINT_FIELD";
@@ -44,6 +47,7 @@ import { MODEL_PHYSICS_FIELD } from "../model-fields/MODEL_PHYSICS_FIELD";
 import { MODEL_RELATION_FIELD } from "../model-fields/MODEL_RELATION_FIELD";
 import { MODEL_REPEAT_FIELD } from "../model-fields/MODEL_REPEAT_FIELD";
 import { MODEL_SITE_FIELD } from "../model-fields/MODEL_SITE_FIELD";
+import { MODEL_UNKNOWN_FIELD } from "../model-fields/MODEL_UNKNOWN_FIELD";
 import type { ModelField } from "../model-fields/ModelField";
 import { modelFieldsOf } from "../model-fields/modelFieldsOf";
 import { readModelField } from "../model-fields/readModelField";
@@ -88,6 +92,8 @@ export function bindModel(
   const lights = member.field("lights")?.value;
   const formings = member.field("formings")?.value;
   const outputs = member.field("outputs")?.value;
+  const unknowns = member.field("unknowns")?.value;
+  const equations = member.field("equations")?.value;
   const correction = member.field("correction")?.value;
   const physics = member.field("physics")?.value;
   if (mount === undefined && member.field("attachment")?.value)
@@ -140,6 +146,8 @@ export function bindModel(
       MODEL_LINE_FIELD,
       member.field("lines")?.value,
     ),
+    ...(unknowns && { unknowns: list<IAutoMovieModelUnknown>("unknowns", MODEL_UNKNOWN_FIELD, unknowns) }),
+    ...(equations && { equations: list<IAutoMovieModelEquation>("equations", MODEL_EQUATION_FIELD, equations) }),
     ...(formings && { formings: list<IAutoMovieModelForming>("formings", MODEL_FORMING_FIELD, formings) }),
     ...(lights && { lights: list<IAutoMovieModelLight>("lights", MODEL_LIGHT_FIELD, lights) }),
     ...(outputs && { outputs: list<IAutoMovieModelOutput>("outputs", MODEL_OUTPUT_FIELD, outputs) }),

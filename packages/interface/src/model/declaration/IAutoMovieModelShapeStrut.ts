@@ -42,7 +42,7 @@ export interface IAutoMovieModelShapeStrut {
    * between a barbell's hand and collar when the grip reaches the collar. A
    * group of its mass goes on without it. Any other part, site, line or
    * connection that names it is left out then, with a finding. Takes a `radius` in metres or a
-   * `section`, without `length`, `rim`, `scale` or `clear`.
+   * `section`, without `length`, `rim` or `clear`.
    */
   vanish?: true;
 
@@ -55,9 +55,6 @@ export interface IAutoMovieModelShapeStrut {
    * round bar of a stated `radius`.
    */
   rim?: "from" | "to";
-
-  /** Stretches a chain of bars that hangs from this one to the floor. */
-  scale?: IAutoMovieModelShapeStrut.IScale;
 
   /**
    * Moves the bar, once its anchors have laid it, along a direction until it
@@ -100,24 +97,6 @@ export namespace IAutoMovieModelShapeStrut {
      * @exclusiveMinimum 0
      */
     minimum?: number;
-  }
-
-  /**
-   * One factor for the lengths of a chain, as a source rig's limb is fitted to a
-   * body whose hip stands at a stated height. Thicknesses stay as stated.
-   */
-  export interface IScale {
-    /**
-     * The bars of the chain from this one down, each hanging from the one before
-     * it.
-     *
-     * @minItems 1
-     * @uniqueItems
-     */
-    chain: readonly string[];
-
-    /** The lowest point of the last bar lies on the floor. */
-    floor: true;
   }
 
   /** A bar's length by its own thickness. */

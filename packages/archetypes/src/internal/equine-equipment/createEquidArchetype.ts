@@ -195,6 +195,8 @@ export function createEquidArchetype(
       ...animal.connections,
       ...forms.flatMap(({ connections }) => connections ?? []),
     ],
+    unknowns: animal.unknowns,
+    equations: animal.equations,
     joints,
     sites: touching(sites),
     lines: forms.flatMap(({ lines }) => lines ?? []),

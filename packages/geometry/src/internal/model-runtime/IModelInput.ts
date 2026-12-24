@@ -8,6 +8,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelEntity,
+  IAutoMovieModelEquation,
   IAutoMovieModelForming,
   IAutoMovieModelFragment,
   IAutoMovieModelJoint,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieModelRepeat,
   IAutoMovieModelRig,
   IAutoMovieModelSite,
+  IAutoMovieModelUnknown,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -36,6 +38,7 @@ export interface IModelInput extends IModelDraw {
   readonly indices?: Readonly<Partial<Record<
     | "bends"
     | "connections"
+    | "equations"
     | "formings"
     | "fragments"
     | "joints"
@@ -44,7 +47,8 @@ export interface IModelInput extends IModelDraw {
     | "outputs"
     | "relations"
     | "repeats"
-    | "sites",
+    | "sites"
+    | "unknowns",
     readonly number[]
   >>>;
   /** Parts that could not be read, with the finding that says why. */
@@ -54,6 +58,8 @@ export interface IModelInput extends IModelDraw {
   /** Child products by declaration ordinal, before repeat expansion. */
   readonly assemblies?: Readonly<Record<number, IModelRecord>>;
   readonly connections: readonly IAutoMovieModelConnection[];
+  readonly unknowns?: readonly IAutoMovieModelUnknown[];
+  readonly equations?: readonly IAutoMovieModelEquation[];
   readonly joints: readonly IAutoMovieModelJoint[];
   readonly repeats?: readonly IAutoMovieModelRepeat[];
   readonly bends?: readonly IAutoMovieModelBend[];

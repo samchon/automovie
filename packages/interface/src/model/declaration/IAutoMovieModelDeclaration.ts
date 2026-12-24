@@ -18,6 +18,7 @@ import type { IAutoMovieModelElement } from "./IAutoMovieModelElement";
 import type { IAutoMovieModelEllipseComplement } from "./IAutoMovieModelEllipseComplement";
 import type { IAutoMovieModelEllipseRadius } from "./IAutoMovieModelEllipseRadius";
 import type { IAutoMovieModelEntity } from "./IAutoMovieModelEntity";
+import type { IAutoMovieModelEquation } from "./IAutoMovieModelEquation";
 import type { IAutoMovieModelForming } from "./IAutoMovieModelForming";
 import type { IAutoMovieModelFragment } from "./IAutoMovieModelFragment";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
@@ -28,6 +29,7 @@ import type { IAutoMovieModelRelation } from "./IAutoMovieModelRelation";
 import type { IAutoMovieModelRepeat } from "./IAutoMovieModelRepeat";
 import type { IAutoMovieModelRig } from "./IAutoMovieModelRig";
 import type { IAutoMovieModelSite } from "./IAutoMovieModelSite";
+import type { IAutoMovieModelUnknown } from "./IAutoMovieModelUnknown";
 
 /**
  * Everything a family states about one model, as plain data. The model compiler
@@ -96,6 +98,12 @@ export interface IAutoMovieModelDeclaration<
 
   /** How the parts meet. */
   connections?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>[];
+
+  /** The measures that the model finds by itself. */
+  unknowns?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelUnknown, Dimension>[];
+
+  /** What its places satisfy, which decides the `unknowns`. */
+  equations?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelEquation, Dimension>[];
 
   /** The joints at rest. */
   joints?: readonly IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Id>, Dimension>[];

@@ -98,6 +98,8 @@ export function createDogArchetype(
       connections: [...skeleton.connections, ...(ears?.connections ?? []), ...(lead?.connections ?? [])].map(
         (connection) => ({ ...connection, when }),
       ),
+      unknowns: skeleton.unknowns.map((unknown) => ({ ...unknown, when })),
+      equations: skeleton.equations.map((equation) => ({ ...equation, when })),
       joints: skeleton.joints,
       entity: skeleton.entity,
       sites: lead?.sites,
@@ -174,6 +176,8 @@ export function createDogArchetype(
     },
     parts: variants.flatMap(({ parts }) => parts),
     connections: variants.flatMap(({ connections }) => connections),
+    unknowns: variants.flatMap(({ unknowns }) => unknowns),
+    equations: variants.flatMap(({ equations }) => equations),
     joints: rig.joints,
     entity: rig.entity,
     rig: stateLeggedRig({

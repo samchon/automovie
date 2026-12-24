@@ -1,0 +1,61 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { solveUnknowns } from "./solveUnknowns";
+
+type Values = ReadonlyMap<string, number>;
+
+/** Solves rows written as functions of the measures they name. */
+function solve(
+  ranges: Readonly<Record<string, readonly [min: number, max: number, start: number]>>,
+  rows: readonly (readonly [reads: readonly string[], row: (at: (id: string) => number) => readonly number[]])[],
+): ReturnType<typeof solveUnknowns> {
+  return solveUnknowns(
+    Object.entries(ranges).map(([id, [min, max, start]]) => ({ id, min, max, start })),
+    rows.length,
+    (i, values: Values) => ({
+      reads: new Set(rows[i]![0]),
+      rows: rows[i]![1]((id) => values.get(id)!),
+    }),
+  );
+}
+
+test("a measure alone takes the root nearest to its start and names the other", (): void => {
+  const { values, open, others } = solve({ x: [-3, 3, 1] }, [[["x"], (at) => [at("x") ** 2 - 2]]]);
+  assert.ok(nclose(values.get("x")!, Math.SQRT2, 1e-12));
+  assert.deepEqual(open, []);
+  assert.equal(others.length, 1);
+  assert.ok(nclose(others[0]!.values[0]!, -Math.SQRT2, 1e-12));
+});
+
+test("measures tied by two rows are found together, and a third row that agrees changes nothing", (): void => {
+  const { values, open } = solve({ x: [0, 4, 1], y: [0, 4, 2] }, [
+    [["x", "y"], (at) => [at("x") ** 2 + at("y") ** 2 - 5]],
+    [["x", "y"], (at) => [at("x") - at("y") + 1]],
+    [["x", "y"], (at) => [2 * at("x") - 2 * at("y") + 2]],
+  ]);
+  assert.ok(nclose(values.get("x")!, 1, 1e-9));
+  assert.ok(nclose(values.get("y")!, 2, 1e-9));
+  assert.deepEqual(open, []);
+});
+
+test("a measure that no row decides stays at its start and is named", (): void => {
+  const { values, open } = solve({ x: [0, 1, 0.25], y: [0, 4, 1], z: [0, 4, 1], w: [0, 1, 0.5] }, [
+    [["y", "z", "w"], (at) => [at("y") + at("z") - 3, at("w") - 0.75]],
+  ]);
+  assert.equal(values.get("x"), 0.25);
+  assert.deepEqual([...open].sort(), ["x", "y", "z"]);
+  assert.ok(nclose(values.get("y")!, 1.5, 1e-6));
+  assert.ok(nclose(values.get("y")! + values.get("z")!, 3, 1e-9));
+});
+
+test("where rows contradict one another the first ones are held", (): void => {
+  const { values } = solve({ x: [0, 4, 1], y: [0, 4, 1] }, [
+    [["x"], (at) => [at("x") - 1]],
+    [["x", "y"], (at) => [at("x") + at("y") - 3]],
+    [["y"], (at) => [at("y") - 3]],
+  ]);
+  assert.ok(nclose(values.get("x")!, 1, 1e-9));
+  assert.ok(nclose(values.get("y")!, 2, 1e-9));
+});

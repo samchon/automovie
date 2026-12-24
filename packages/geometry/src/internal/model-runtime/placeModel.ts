@@ -11,10 +11,12 @@ import type {
   IAutoMovieModelShapeExtrusion,
   IAutoMovieModelShapeLoft,
   IAutoMovieModelSite,
+  IAutoMovieModelUnknown,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { familyFinding } from "../family/familyFinding";
 import { modelClearance } from "../model-clearance/modelClearance";
 import type { IModelForm } from "../model-form/IModelForm";
 import { extrusionRings } from "../model-form/extrusionRings";
@@ -31,6 +33,8 @@ import { overForms } from "../model-wrapping/overForms";
 import { strapForms } from "../model-wrapping/strapForms";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
+import { SOLVED } from "../unknown-measures/SOLVED";
+import { solveUnknowns } from "../unknown-measures/solveUnknowns";
 import { add } from "../vectors/vector3";
 import type { IModelInput } from "./IModelInput";
 import type { IModelPlacement } from "./IModelPlacement";
@@ -38,8 +42,8 @@ import { LeftOut } from "./LeftOut";
 import type { ModelIssues } from "./ModelIssues";
 import { bendModel } from "./bendModel";
 import { checkModelClosure } from "./checkModelClosure";
+import { equationRows } from "./equationRows";
 import { expandModel } from "./expandModel";
-import { floorChains } from "./floorChains";
 import { formedForms } from "./formedForms";
 import { formingTarget } from "./formingTarget";
 import { invertFrame } from "./invertFrame";
@@ -169,9 +173,15 @@ export function placeModel(
         "The shapes need two rising values at least and one row for the part's own shape.", part);
     else formings.set(part, forming);
   }
-  floorChains(elements, issues, partPath);
   const moving = movingParts(elements, connections, issues, partPath, path);
-  const weigh = prepareSizingMass(input, elements, place);
+  let weigh = prepareSizingMass(input, elements, place);
+  /** The values of the unknown measures. */
+  let values: ReadonlyMap<string, number> = new Map();
+  /** The unknown measures that decided each placed part. */
+  const reads: Map<string, ReadonlySet<string>> = new Map();
+  /** The same for each part and each equation being read now, the innermost last. */
+  const reading: Set<string>[] = [];
+  settle();
   const ordered: Map<string, IModelPlacement> = new Map();
   for (const name of elements.keys()) {
     try {
@@ -189,6 +199,12 @@ export function placeModel(
     if (link.clear)
       throw new RangeError("Only the placing connection may move a part for clearance");
     checkModelClosure(anchor(link.parent), anchor(link.child));
+  });
+  for (const equation of input.equations ?? []) issues.attempt("model.assembly", path(equation), () => {
+    const missing: number = Math.max(...equationRows(equation, anchor).map(Math.abs));
+    if (missing > SOLVED)
+      throw new RangeError(`No value of the unknown measures holds this equation, and ${missing} ${
+        equation.type === "angle" || equation.type === "parallel" ? "rad" : "m"} is missing`);
   });
   // An envelope has placed the parts measured from it, and the compiled model has none.
   const compiled: IModelInput = {
@@ -246,7 +262,95 @@ export function placeModel(
       copy,
       measure,
       hear,
+      unknown,
     );
+  }
+
+  function unknown(id: string): number {
+    const value: number | undefined = values.get(id);
+    if (value === undefined) throw new RangeError(`Missing unknown measure ${id}`);
+    reading.at(-1)?.add(id);
+    return value;
+  }
+
+  /** Find the unknown measures before any part is placed for good. */
+  function settle(): void {
+    const unknowns: Map<string, Required<IAutoMovieModelUnknown>> = new Map();
+    const paths: Map<string, Path> = new Map();
+    for (const own of input.unknowns ?? []) {
+      const at: Path = path(own);
+      if (unknowns.has(own.id)) {
+        issues.tell("model.assembly", "duplicate", [...at, "id"], "An unknown measure needs a unique name.", own.id);
+        continue;
+      }
+      const min: number = Math.min(own.min, own.max);
+      const max: number = Math.max(own.min, own.max);
+      const stated: number = own.start ?? min + (max - min) / 2;
+      const start: number = Math.max(min, Math.min(max, stated));
+      if (min !== own.min || start !== stated)
+        issues.tell("model.assembly", "range", at, "The start of an unknown measure lies within its range.", own.id);
+      unknowns.set(own.id, { id: own.id, min, max, start });
+      paths.set(own.id, at);
+    }
+    if (!unknowns.size) return;
+    const equations = input.equations ?? [];
+    const solved = solveUnknowns([...unknowns.values()], equations.length, (i, at) => attempted(at, () =>
+      equationRows(equations[i]!, anchor)));
+    forget();
+    values = solved.values;
+    for (const id of solved.open) assume(paths.get(id)!, values.get(id)!,
+      `No equation decides the measure ${id}, so it stays near its start.`, "State one more equation, or the measure itself.");
+    for (const { id, values: rest } of solved.others) assume(paths.get(id)!, values.get(id)!,
+      `The equations also hold with ${id} at ${rest.join(" and ")}. The value nearest to its start was taken.`,
+      "Narrow the range or move the start to choose another one.");
+  }
+
+  /** Tell what was taken where the declaration leaves it open. */
+  function assume(at: Path, value: number, reason: string, fix: string): void {
+    issues.warnings.push({ ...familyFinding("model.assembly", "range", at, value, reason, fix), severity: "warning" });
+  }
+
+  /**
+   * Read what some values give and tell nothing of it. Only the parts that a changed
+   * value decides are placed again.
+   */
+  function attempted(
+    at: ReadonlyMap<string, number>, read: () => readonly number[],
+  ): { rows: readonly number[] | null; reads: ReadonlySet<string> } {
+    const changed: readonly string[] = [...at.keys()].filter((id) => at.get(id) !== values.get(id));
+    // The solver goes on writing its own table.
+    values = new Map(at);
+    for (const [part, ids] of reads)
+      if (changed.some((id) => ids.has(id))) {
+        placed.delete(part);
+        reads.delete(part);
+      }
+    weigh = prepareSizingMass(input, elements, place);
+    const errors: number = issues.errors.length;
+    const warnings: number = issues.warnings.length;
+    const blocked: ReadonlySet<string> = new Set(issues.blocked.keys());
+    const seen: Set<string> = new Set();
+    reading.push(seen);
+    const rows = issues.attempt("model.assembly", [], read) ?? null;
+    reading.pop();
+    issues.errors.length = errors;
+    issues.warnings.length = warnings;
+    for (const id of issues.blocked.keys()) if (!blocked.has(id)) issues.blocked.delete(id);
+    return { rows, reads: seen };
+  }
+
+  /** Forget every trial, so that the final placement tells all it finds. */
+  function forget(): void {
+    placed.clear();
+    reads.clear();
+    heard.clear();
+    tried.clear();
+    weigh = prepareSizingMass(input, elements, place);
+  }
+
+  function note(ids: ReadonlySet<string> | undefined): void {
+    const within = reading.at(-1);
+    if (within) for (const id of ids ?? []) within.add(id);
   }
 
   function hear(part: string, reason: string): void {
@@ -287,6 +391,7 @@ export function placeModel(
     if (known) {
       if (!known.forms.length)
         throw new RangeError(`Reference to vanished part ${name}`);
+      note(reads.get(name));
       return known;
     }
     const element: IAutoMovieModelElement | undefined = elements.get(name);
@@ -304,13 +409,20 @@ export function placeModel(
     }
     stack.add("part:" + name);
     const from: number = issues.errors.length;
+    const seen: Set<string> = new Set();
+    reading.push(seen);
     try {
-      return buildOne(name, element, indices.get(name)!);
+      const item: IModelPlacement = buildOne(name, element, indices.get(name)!);
+      // What moves with this part stands where its values put it.
+      for (const id of [name, ...(moving.groups.get(name) ?? [])]) reads.set(id, seen);
+      return item;
     } catch (error) {
       placed.delete(name);
       throw leave(name, error, error === issues ? from : issues.errors.length);
     } finally {
       stack.delete("part:" + name);
+      reading.pop();
+      note(seen);
     }
   }
 
@@ -426,7 +538,7 @@ export function placeModel(
     }
     let clear = shape.type === "strut" ? shape.clear : link?.clear;
     const clearPath: Path = link
-      ? [...path(link), ...(clear ? ["clear"] : ["parent", "stands"])]
+      ? [...path(link), "clear"]
       : ["parts", index, "shape", "clear"];
     if (shape.type === "strut" && shape.clear) {
       if (shape.vanish) {
@@ -479,8 +591,7 @@ export function placeModel(
       const parent = modelPartName(link.parent.part);
       if (parent !== null && elements.get(parent)?.shape.type === "skin")
         throw new RangeError(`Skin ${parent} cannot carry a connection`);
-      const { stands, ...base } = link.parent;
-      const target: IAutoMovieTransform = anchor(stands ? base : link.parent);
+      const target: IAutoMovieTransform = anchor(link.parent);
       const own: IAutoMovieTransform = modelAnchor(
         link.child,
         (id: string): IModelPlacement => id === name ? item : place(id),
@@ -489,6 +600,7 @@ export function placeModel(
         undefined,
         undefined,
         hear,
+        unknown,
       );
       item.frame = compose(target, invertFrame(own));
     }
@@ -496,21 +608,19 @@ export function placeModel(
       shape.type !== "path" && shape.type !== "convex" && shape.type !== "loft")
       item.frame = copy(element, anchor) ?? item.frame;
     const members = moving.groups.get(name);
-    if (!members) {
+    if (!members || !clear) {
       placed.set(name, item);
       return item;
     }
     // Resolve obstacles outside the temporary frames of a hanging group. One that is
     // left out blocks nothing.
-    if (clear) {
-      const parts = clear.parts.filter((obstacle, i) =>
-        issues.attempt("model.assembly", [...clearPath, "parts", i], () =>
-          place(modelPartName(obstacle)!),
-        ),
-      );
-      if (parts.length < clear.parts.length) clear = { ...clear, parts };
-      if (issues.blocked.has(name)) throw issues.lost(name);
-    }
+    const parts = clear.parts.filter((obstacle, i) =>
+      issues.attempt("model.assembly", [...clearPath, "parts", i], () =>
+        place(modelPartName(obstacle)!),
+      ),
+    );
+    const kept = { ...clear, parts };
+    if (issues.blocked.has(name)) throw issues.lost(name);
     placed.set(name, item);
     const group: IModelPlacement[] = [item];
     for (const id of members) {
@@ -524,9 +634,8 @@ export function placeModel(
     }
     // A group without a shift stands where its connections put it, and the finding says so.
     const delta = issues.attempt("model.assembly", clearPath, (): IAutoMovieVector3 => {
-      const shift = !clear ? { x: 0, y: -anchor(link!.parent.stands!).translation.y, z: 0 }
-        : clear.parts.length ? modelClearance(group, clear, place) : { x: 0, y: 0, z: 0 };
-      // Standing shift or clearance offset can overflow to Infinity.
+      const shift = parts.length ? modelClearance(group, kept, place) : { x: 0, y: 0, z: 0 };
+      // A clearance offset can overflow to Infinity.
       if (Math.abs(shift.y) === Infinity)
         throw new RangeError("No finite placement for hanging parts");
       return shift;

@@ -87,7 +87,6 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       vanish: MODEL_PLACE.fixed,
       round: MODEL_PLACE.fixed,
       rim: MODEL_PLACE.fixed,
-      scale: { fields: { chain: MODEL_PLACE.parts, floor: MODEL_PLACE.fixed } },
       clear: MODEL_CLEAR_FIELD,
     },
     plate: {
