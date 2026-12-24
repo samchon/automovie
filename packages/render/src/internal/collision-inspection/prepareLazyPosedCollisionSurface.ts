@@ -4,7 +4,7 @@ import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IPosedSurface } from "./IPosedSurface";
 import type { IPreparedSurfaceRead } from "./IPreparedSurfaceRead";
-import { admitCollisionVertices } from "./admitCollisionVertices";
+import { spendCollisionWork } from "./spendCollisionWork";
 import { poseSurface } from "./poseSurface";
 
 /** Prepare the live vertex reader and its error only after admission. */
@@ -19,7 +19,10 @@ export function prepareLazyPosedCollisionSurface(
   let result: CollisionSurfaceRead | undefined;
   return (): CollisionSurfaceRead => {
     if (result !== undefined) return result;
-    if (!admitted && !admitCollisionVertices(budget, topology.positions.count))
+    if (
+      !admitted &&
+      !spendCollisionWork(budget, "posedVertices", topology.positions.count)
+    )
       return (result = { success: false, type: "budget" });
     const { pose, error }: IPreparedSurfaceRead = prepare();
     const surface: IPosedSurface = poseSurface(

@@ -219,20 +219,33 @@ export namespace AutoMovieRenderInspection {
     readonly filmContactAllowances?: readonly IAutoMovieSceneCollision.IAllowance[];
   }
 
-  /** Work the observation may spend. */
+  /**
+   * The next piece of work of an observation, named before it starts.
+   */
+  export interface IPlacedSceneCollisionWork {
+    /** Vertices of a deforming surface to pose. */
+    readonly kind: "vertex";
+    /** How many of them. */
+    readonly count: number;
+  }
+
+  /** Work the observation may spend. A `null` count is no limit. */
   export interface IPlacedSceneCollisionMotionLimits {
     /** Extra instants that may be placed, including the preceding one. */
-    placements: number;
-    /** Halvings of the span allowed for one pair. */
+    placements: number | null;
+    /**
+     * Halvings of the span allowed for one pair. It is always limited, for a
+     * pair that stays in contact is never proven apart by halving.
+     */
     depth: number;
-    /** Broad pair visits and subsequent contact and witness comparisons. */
-    comparisons: number;
+    /** Candidate pairs and their contact and witness comparisons. */
+    comparisons: number | null;
     /** Posed vertices for exact skin bounds and witnesses. */
-    posedVertices: number;
+    posedVertices: number | null;
     /** Triangle visits spent on closed surfaces. */
-    surfaceTriangles: number;
-    /** Collected parts over every placed instant, when bounded. */
-    parts?: number;
+    surfaceTriangles: number | null;
+    /** Collected parts over every placed instant. */
+    parts?: number | null;
   }
 
   /** The span, placement, layers and limits of one motion observation. */
@@ -260,18 +273,18 @@ export namespace AutoMovieRenderInspection {
     readonly spent?: IPlacedSceneCollisionMotionLimits;
   }
   /** Named inputs and result for placed-scene collision observation. */
-  /** Work one observation may spend, by kind. */
+  /** Work one observation may spend, by kind. A `null` count is no limit. */
   export interface IPlacedSceneCollisionLimits {
     /** Group, region, part, shape and witness comparisons. */
-    comparisons: number;
+    comparisons: number | null;
     /** Posed vertices for exact skin bounds and witnesses. */
-    posedVertices: number;
+    posedVertices: number | null;
     /** Triangle visits spent testing points against closed surfaces. */
-    surfaceTriangles: number;
+    surfaceTriangles: number | null;
     /** Elementary motion intervals. */
-    sweptCells: number;
-    /** Collected parts, when bounded; a frame that runs out defers its layer. */
-    parts?: number;
+    sweptCells: number | null;
+    /** Collected parts; a frame that runs out defers its layer. */
+    parts?: number | null;
   }
 
   /** Source-certified motion cell between two named parts. */
@@ -318,6 +331,12 @@ export namespace AutoMovieRenderInspection {
     refinement?: IAutoMovieSceneCollision.IProps["refinement"];
     /** Work the observation may spend. */
     limits: IPlacedSceneCollisionLimits;
+    /**
+     * Whether the time is used up, asked between units of work. With `next` it
+     * is whether that work would go beyond the time. The pairs left over are
+     * reported as not checked, with the reason `time-limit`.
+     */
+    expired?: (next?: IPlacedSceneCollisionWork) => boolean;
     /** Filled at return with the work actually spent, for budget measurement. */
     spent?: IPlacedSceneCollisionLimits;
   }

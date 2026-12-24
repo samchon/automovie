@@ -155,6 +155,7 @@ test("finds the first contact between two placed instants within its replay and 
           : {
               success: false,
               type: "deferred",
+              code: "motion-comparison-limit",
               reason: "motion-comparison-limit",
             }),
       },

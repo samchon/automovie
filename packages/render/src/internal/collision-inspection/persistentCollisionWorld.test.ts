@@ -278,7 +278,52 @@ describe("PersistentCollisionWorld (FIXED_SET / DYNAMIC_SET)", (): void => {
     }
   });
 
-  test("finds a gap of hundredths of a millimetre that closes over a few frames", async (): Promise<void> => {
+  test("goes on in the next frames with the pairs an expired time left over", async (): Promise<void> => {
+    const geometry: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
+      await AutoMoviePhysicsPhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const cube: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+    // Four boxes in a row, each 0.1 m inside the next: three overlaps.
+    for (const [index, name] of ["a", "b", "c", "d"].entries()) {
+      const mesh: THREE.Mesh = new THREE.Mesh(cube, material);
+      mesh.name = name;
+      mesh.position.x = index * 0.9;
+      scene.add(mesh);
+    }
+    scene.updateMatrixWorld(true);
+    const layer: AutoMovieRenderInspection.IPlacedSceneCollisionLayer = {
+      id: "main", root: scene, localSeconds: 0,
+    };
+    const props: AutoMovieRenderInspection.IPlacedSceneCollisionProps = {
+      time: { filmTime: 0 }, layers: [layer], geometry, limits: SETTLED_COLLISION_LIMITS,
+    };
+    try {
+      const world: IPersistentCollisionWorld =
+        createPersistentCollisionWorld(scene, "main", createVersionedGeometryReadings());
+      const found: number[] = [];
+      const pending: number[] = [];
+      let last: AutoMovieRenderInspection.IPlacedSceneCollisionResult | undefined;
+      // The time is over from the start of every frame.
+      for (let frame: number = 0; frame < 3; ++frame) {
+        if (frame > 0) assert.equal(syncPersistentCollisionWorld(world), true);
+        last = observePersistentLayerCollisions(
+          world, { ...props, expired: (): boolean => true }, layer,
+        ).result;
+        found.push(last.findings.length);
+        pending.push(last.coverage.filter((row: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
+          !row.success && row.code === "time-limit").length);
+      }
+      assert.deepEqual(found, [1, 2, 3]);
+      assert.deepEqual(pending, [1, 1, 0]);
+      assert.deepEqual(last, observePlacedSceneCollisions(props));
+    } finally {
+      cube.dispose();
+      material.dispose();
+    }
+  });
+
+  test("finds a gap of hundredths of a millimetre that closes over a few frames",async (): Promise<void> => {
     const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
     const scene: THREE.Scene = new THREE.Scene();
     const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();

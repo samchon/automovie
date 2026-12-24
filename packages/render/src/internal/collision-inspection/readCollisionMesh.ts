@@ -17,7 +17,7 @@ import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionTopology } from "./ICollisionTopology";
-import { admitCollisionVertices } from "./admitCollisionVertices";
+import { spendCollisionWork } from "./spendCollisionWork";
 import { drawsMorphTargets } from "./drawsMorphTargets";
 import { prepareRigidCollisionSurface } from "./prepareRigidCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
@@ -65,8 +65,9 @@ export function readCollisionMesh(
     let admitted: boolean = false;
     const bounds: IAutoMovieSubjectBox | "budget" | null =
       readSkinnedDisplayEnvelope(skin, (): boolean => {
-        admitted = admitCollisionVertices(
+        admitted = spendCollisionWork(
           budget,
+          "posedVertices",
           topology.positions.count,
         );
         return admitted;

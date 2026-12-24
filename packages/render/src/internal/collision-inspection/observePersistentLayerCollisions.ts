@@ -41,6 +41,10 @@ import { resolveCollisionHit } from "./resolveCollisionHit";
  * Evaluate only dirty overlapping broadphase pairs in a synchronized persistent
  * collision world and emit bit-exact static collision findings, coverage, and
  * settled state for downstream motion checks.
+ *
+ * When `expired` ends the work, the pairs left over stay in the world's line
+ * and the next frame goes on with them. Until then they are no finding and the
+ * layer is reported as not checked.
  */
 export function observePersistentLayerCollisions(
   world: IPersistentCollisionWorld,
@@ -94,6 +98,7 @@ function readPersistentLayerCollisions(
             required: obligation,
             success: false,
             type: status,
+            code: reason,
             reason,
             ...location,
           },
@@ -180,6 +185,7 @@ function readPersistentLayerCollisions(
       null;
     if (!changed && allowance === hit.allowance) continue;
     if (hit.basis !== "displayed") {
+      pair.dirty = true;
       world.dirtyPairs.add(pair);
       continue;
     }
@@ -196,7 +202,18 @@ function readPersistentLayerCollisions(
   }
   const scratchInv: THREE.Matrix4 = new THREE.Matrix4();
   const scratchRel: THREE.Matrix4 = new THREE.Matrix4();
+  // One pair is done in every frame, so the line gets shorter on any machine.
+  let done: number = 0;
+  const posed: Set<IPersistentBodyProxy> = new Set();
   for (const pair of world.dirtyPairs) {
+    if (done > 0 && props.expired?.() === true) break;
+    const vertices: number = countUnposedVertices(pair, posed);
+    if (vertices > 0) {
+      if (props.expired?.({ kind: "vertex", count: vertices }) === true) continue;
+      posed.add(pair.first).add(pair.second);
+    }
+    ++done;
+    world.dirtyPairs.delete(pair);
     pair.dirty = false;
     pair.unavailable = false;
     const first: IPersistentBodyProxy = pair.first;
@@ -387,7 +404,11 @@ function readPersistentLayerCollisions(
   }
 
   // Emit layer, part, group, and body coverage rows in exact `observeLayer` order.
-  report(key("layer"), "checked", "");
+  report(
+    key("layer"),
+    world.dirtyPairs.size === 0 ? "checked" : "deferred",
+    world.dirtyPairs.size === 0 ? "" : "time-limit",
+  );
   for (const id of world.unboundedParts) {
     const reason: string = reasons.get(id) ?? "no-displayed-geometry";
     report(
@@ -410,8 +431,11 @@ function readPersistentLayerCollisions(
 
   const unavailablePairs: IPersistentBroadphasePair[] = [];
   const activeHits: IPersistentBroadphasePair[] = [];
+  const settledOutcomes: Map<string, IAtOutcome> = new Map();
   for (const pair of world.pairCache.values()) {
-    if (pair.unavailable) unavailablePairs.push(pair);
+    if (pair.dirty)
+      settledOutcomes.set(pair.key, { kind: "limit", reason: "time-limit" });
+    else if (pair.unavailable) unavailablePairs.push(pair);
     else if (
       pair.hit !== null &&
       pair.outcome !== null &&
@@ -432,7 +456,6 @@ function readPersistentLayerCollisions(
   unavailablePairs.sort(sortPairs);
   activeHits.sort(sortPairs);
 
-  const settledOutcomes: Map<string, IAtOutcome> = new Map();
   for (const pair of unavailablePairs) {
     settledOutcomes.set(pair.key, {
       kind: "limit",
@@ -553,6 +576,22 @@ function readPersistentLayerCollisions(
       settledOutcomes,
     },
   };
+}
+
+/** Vertices of deforming surfaces that a pair's surface search would pose first. */
+function countUnposedVertices(
+  pair: IPersistentBroadphasePair,
+  posed: ReadonlySet<IPersistentBodyProxy>,
+): number {
+  const exact: boolean =
+    pair.first.part.geometry?.kind === "shape" &&
+    pair.second.part.geometry?.kind === "shape";
+  if (exact) return 0;
+  let count: number = 0;
+  for (const proxy of [pair.first, pair.second])
+    if (proxy.isSkinned && !posed.has(proxy))
+      count += proxy.mesh.geometry.getAttribute("position").count;
+  return count;
 }
 
 function readGive(a: IPersistentBodyProxy, b: IPersistentBodyProxy): number {

@@ -24,6 +24,8 @@ export interface IPersistentBodyProxy {
   readonly mesh: THREE.Mesh;
   readonly id: string;
   readonly isSkinned: boolean;
+  /** The joints and morph weights a skin was last placed with (`renewSkinPlacement`). */
+  readonly skinKey: number[];
   /** The batch or cord that gives this part, absent for a mesh of its own. */
   readonly batch: IPersistentCollisionBatch | undefined;
   group: IAutoMovieSceneCollision.IGroup | undefined;

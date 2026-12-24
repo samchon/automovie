@@ -1,5 +1,5 @@
-/** The `budget` of `IProps`. */
+/** The `budget` of `IProps`. `null` is no limit. */
 export interface ICollisionWitnessBudget {
-  comparisons: number;
-  surfaceTriangles: number;
+  comparisons: number | null;
+  surfaceTriangles: number | null;
 }

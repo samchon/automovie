@@ -25,7 +25,7 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
 import { readSkin } from "./readSkin";
 
 const UNBOUNDED_SURFACE_BUDGET: ICollectCollisionPartsBudget = {
-  posedVertices: Number.MAX_SAFE_INTEGER,
+  posedVertices: null,
 };
 
 /**

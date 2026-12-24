@@ -1,3 +1,4 @@
+import { affordsCollisionWork } from "./affordsCollisionWork";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -58,7 +59,7 @@ export function readCollisionCord(
     return radius * stretch * (1 + 2 ** -16) + 2 ** -20;
   }
   if (cord.points.length < 6 || (typeof cord.radius === "number" && cord.radius <= 0)) {
-    if (budget.parts !== undefined && budget.parts <= 0) return true;
+    if (!affordsCollisionWork(budget, "parts", 1)) return true;
     add({ id: identity, geometry: null }, undefined, "no-displayed-geometry");
     return false;
   }
@@ -80,7 +81,7 @@ export function readCollisionCord(
     end = placedPoint(offset);
     const length: number = axis.subVectors(end, start).length();
     if (length <= 0) continue;
-    if (budget.parts !== undefined && budget.parts <= 0) return true;
+    if (!affordsCollisionWork(budget, "parts", 1)) return true;
     const segment: THREE.Line3 = new THREE.Line3(start, end);
     const radius: number = Math.max(
       radiusAt(offset / 3 - 1),

@@ -43,7 +43,7 @@ export function readAssemblyContacts(
   built: AutoMovieRenderCollisionSource.IAssemblyBuilt,
 ): ReadonlySet<string> {
   const budget: ICollisionSurfaceBudget = {
-    posedVertices: Number.MAX_SAFE_INTEGER,
+    posedVertices: null,
   };
   const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
   const surfaces: Map<string, AutoMovieRenderInspectionGeometry.IPartSurface> =
@@ -117,8 +117,8 @@ export function readAssemblyContacts(
         solidOf,
         allowance: (): number => -gap,
         budget: {
-          comparisons: Number.MAX_SAFE_INTEGER,
-          surfaceTriangles: Number.MAX_SAFE_INTEGER,
+          comparisons: null,
+          surfaceTriangles: null,
         },
       });
       if (outcome.success && outcome.type === "witness") {

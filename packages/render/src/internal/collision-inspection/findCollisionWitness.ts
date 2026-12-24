@@ -10,7 +10,8 @@ import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
 import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
 import { readRigidTopologyCache } from "./readRigidTopologyCache";
 import { searchDirection } from "./searchDirection";
-import { spendTriangles } from "./spendTriangles";
+import { spendCollisionWork } from "./spendCollisionWork";
+import { affordsCollisionWork } from "./affordsCollisionWork";
 
 /**
  * Search the drawn surface of each part of a candidate pair for a point inside
@@ -83,9 +84,12 @@ export function findCollisionWitness(
             snapA.topology.triangles.length,
             snapB.topology.triangles.length,
           ) / 3;
-        if (budget.comparisons === 0 || !spendTriangles(budget, cost))
+        if (
+          !affordsCollisionWork(budget, "comparisons", 1) ||
+          !spendCollisionWork(budget, "surfaceTriangles", cost)
+        )
           return { success: false, type: "budget" };
-        --budget.comparisons;
+        spendCollisionWork(budget, "comparisons", 1);
         return { success: true, type: "clear" };
       }
       // Tier 2 local-space dual-BVH separation + Jordan-Brouwer exterior check
@@ -124,9 +128,12 @@ export function findCollisionWitness(
           compA * (snapB.topology.triangles.length / 3) +
           compB * (snapA.topology.triangles.length / 3);
         const cmpCost: number = compA + compB;
-        if (budget.comparisons < cmpCost || !spendTriangles(budget, triCost))
+        if (
+          !affordsCollisionWork(budget, "comparisons", cmpCost) ||
+          !spendCollisionWork(budget, "surfaceTriangles", triCost)
+        )
           return { success: false, type: "budget" };
-        budget.comparisons -= cmpCost;
+        spendCollisionWork(budget, "comparisons", cmpCost);
         return { success: true, type: "clear" };
       }
     }

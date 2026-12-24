@@ -8,6 +8,7 @@ import { COLLISION_BOUND_BUDGET_REASON } from "../collision-inspection/COLLISION
 import type { CollisionHitResolution } from "../collision-inspection/CollisionHitResolution";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
 import { resolveCollisionHit } from "../collision-inspection/resolveCollisionHit";
+import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
 import type { IAtOutcome } from "./IAtOutcome";
 import type { ILayerState } from "./ILayerState";
 import { snapshot } from "./snapshot";
@@ -85,10 +86,9 @@ export function witnessAt(
         ab.max.z + pad < bb.min.z ||
         bb.max.z + pad < ab.min.z
       ) {
-        if (budget.comparisons < 1)
-          return { kind: "limit", reason: "motion-comparison-limit" };
-        --budget.comparisons;
-        return { kind: "clear" };
+        return spendCollisionWork(budget, "comparisons", 1)
+          ? { kind: "clear" }
+          : { kind: "limit", reason: "motion-comparison-limit" };
       }
     }
   }
@@ -97,11 +97,12 @@ export function witnessAt(
       parts: [first, second],
       seconds: state.localSeconds,
       allowances: state.allowances,
-      maxComparisons: Math.min(budget.comparisons, 16),
+      maxComparisons: Math.min(budget.comparisons ?? 16, 16),
     });
-  budget.comparisons -= Object.values(result.compared).reduce(
-    (x: number, y: number): number => x + y,
-    0,
+  spendCollisionWork(
+    budget,
+    "comparisons",
+    Object.values(result.compared).reduce((x: number, y: number): number => x + y, 0),
   );
   for (const hit of result.findings) {
     // A drawn surface is read at the state's instant: from its snapshot when

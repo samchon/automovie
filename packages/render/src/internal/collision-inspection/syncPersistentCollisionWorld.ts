@@ -1,3 +1,5 @@
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { renewSkinPlacement } from "./renewSkinPlacement";
 import * as THREE from "three";
 
 import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
@@ -111,8 +113,8 @@ export function syncPersistentCollisionWorld(
   const proxies: readonly IPersistentBodyProxy[] = world.proxies;
   const dirtyProxies: number[] = world.dirtyProxies;
   dirtyProxies.length = 0;
+  // Pairs that an earlier frame had no time for stay in line, before new ones.
   const dirtyPairs: Set<IPersistentBroadphasePair> = world.dirtyPairs;
-  dirtyPairs.clear();
   const readings: ICollisionGeometryReadings = world.readings;
   let boundedChanged: boolean = false;
   // Padded bounds of the proxy in hand before it is placed anew.
@@ -128,10 +130,15 @@ export function syncPersistentCollisionWorld(
     // new material object. Reuse that decision when replacing the proxy.
     const stock: boolean =
       p.batch === undefined && supportsStockDisplayedMaterial(mesh, "collision");
+    // The key is renewed even when something else changed as well.
+    const posed: boolean =
+      p.isSkinned &&
+      isAutoMovieSkinnedMesh(mesh) &&
+      renewSkinPlacement(mesh, p.skinKey);
     const changed: boolean =
       p.batch !== undefined
         ? read !== undefined
-        : p.isSkinned ||
+        : posed ||
           mesh.geometry !== p.geometry ||
           mesh.material !== p.material ||
           !sameMatrix16(p.worldElements, mesh.matrixWorld.elements) ||

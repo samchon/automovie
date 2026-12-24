@@ -1,3 +1,4 @@
+import { affordsCollisionWork } from "./affordsCollisionWork";
 import type {
   IAutoMoviePreparePhysicalGeometry,
   IAutoMovieSceneCollision,
@@ -64,7 +65,7 @@ export function readCollisionInstances(
     readInstancePlacement(mesh, index, instance);
     // A zero-scale instance is a withdrawn member that rasterizes nothing.
     if (instance.determinant() === 0) continue;
-    if (budget.parts !== undefined && budget.parts <= 0) return true;
+    if (!affordsCollisionWork(budget, "parts", 1)) return true;
     const slot: number = source?.slots[index] ?? index;
     const id: string =
       source === undefined

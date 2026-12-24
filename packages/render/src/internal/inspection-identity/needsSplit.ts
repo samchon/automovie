@@ -17,7 +17,6 @@ export function needsSplit(
   pair: INeedsSplitPair,
   begin: ICollisionMotionInstant,
   end: ICollisionMotionInstant,
-  useSurfaceCheck: boolean = false,
 ): boolean {
   const first: ILayerState | undefined = begin.layers.get(pair.id);
   const last: ILayerState | undefined = end.layers.get(pair.id);
@@ -45,13 +44,12 @@ export function needsSplit(
   const surfB1: AutoMovieRenderInspectionGeometry.IPartSurface | undefined =
     last!.collected.surfaces.get(pair.b);
   if (
-    isRigidPairSeparatedOverSpan(surfA0, surfA1, surfB0, surfB1, useSurfaceCheck)
+    isRigidPairSeparatedOverSpan(surfA0, surfA1, surfB0, surfB1, true)
   )
     return false;
   // Tight-Inclusion CCD for snapshotted non-rigid (e.g. scaled/sheared) pairs
   // whose rigid conservative advancement could not apply.
   if (
-    useSurfaceCheck &&
     surfA0?.snapshot === true &&
     surfA1?.snapshot === true &&
     surfB0?.snapshot === true &&

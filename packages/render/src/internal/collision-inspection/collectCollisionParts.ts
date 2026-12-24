@@ -1,3 +1,4 @@
+import { affordsCollisionWork } from "./affordsCollisionWork";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -160,7 +161,7 @@ export function collectCollisionParts(
     reason?: string,
   ): void => {
     parts.push(part);
-    if (budget.parts !== undefined) --budget.parts;
+    if (typeof budget.parts === "number") --budget.parts;
     if (surface !== undefined) surfaces.set(part.id, surface);
     if (reason !== undefined) {
       reasons.set(part.id, reason);
@@ -174,7 +175,7 @@ export function collectCollisionParts(
       readBoundCollisionCord(mesh);
     const instances: THREE.InstancedMesh | undefined =
       cord === undefined && isInstancedMesh(mesh) ? mesh : undefined;
-    const exhausted: boolean = budget.parts !== undefined && budget.parts <= 0;
+    const exhausted: boolean = !affordsCollisionWork(budget, "parts", 1);
     // An ordinary mesh always reports a part. A batch or cord may have none.
     if (exhausted && cord === undefined && instances === undefined) {
       truncated = true;
@@ -213,7 +214,7 @@ export function collectCollisionParts(
       );
     if (truncated) break;
   }
-  if (budget.parts !== undefined && budget.parts < 0) truncated = true;
+  if (!affordsCollisionWork(budget, "parts", 0)) truncated = true;
 
   // Each jointed body by the identities of its collected parts: each part's
   // body and give, and each excluded pair both ways. A part not collected

@@ -302,7 +302,8 @@ void test("lets two parts of one jointed body pass into each other only within i
  * 4. Translating the same bound geometry preserves the witness at its new
  *    world position.
  * 5. A diagonal beam misses the corner of a box despite their overlapping
- *    world bounds. The complete surface query clears the candidate.
+ *    world bounds. The complete surface query clears the candidate, with no
+ *    limit and with exactly the visits it needs alike. One visit less defers it.
  */
 test("confirms an edge crossing within its triangle budget and defers it when the budget runs out", async (): Promise<void> => {
   const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
@@ -325,8 +326,8 @@ test("confirms an edge crossing within its triangle budget and defers it when th
   root.add(thin, thick);
   root.updateMatrixWorld(true);
 
-  function observe(surfaceTriangles: number): IObservation {
-    const spent: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
+  function observe(surfaceTriangles: number | null): IObservation {
+    const spent = {
       comparisons: 0,
       posedVertices: 0,
       surfaceTriangles: 0,
@@ -390,6 +391,56 @@ test("confirms an edge crossing within its triangle budget and defers it when th
   assert.deepEqual(clear.result.findings.length,
     0,
   );
+  // A limit changes how much is searched, never how: the exact need answers
+  // as no limit does, and one visit less leaves the pair not checked.
+  assert.deepEqual(observe(null).result, clear.result);
+  assert.deepEqual(observe(clear.spent), clear);
+  const short: IObservation = observe(clear.spent - 1);
+  assert.deepEqual(
+    short.result.coverage
+      .filter((row) => !row.success && row.code === "surface-witness-limit")
+      .map((row) => [...row.paths ?? []].sort()),
+    [["thick", "thin"]],
+  );
+});
+
+test("leaves pairs beyond the time not checked and never calls them clear", async (): Promise<void> => {
+  const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
+    await AutoMoviePhysicsPhysicalGeometry.prepare();
+  const root: THREE.Scene = new THREE.Scene();
+  const box: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  // Four boxes in a row, each 0.1 m inside the next: three overlaps.
+  for (const [index, name] of ["a", "b", "c", "d"].entries()) {
+    const mesh: THREE.Mesh = new THREE.Mesh(box, material);
+    mesh.name = name;
+    mesh.position.x = index * 0.9;
+    root.add(mesh);
+  }
+  root.updateMatrixWorld(true);
+  const observe = (
+    expired?: () => boolean,
+  ): AutoMovieRenderInspection.IPlacedSceneCollisionResult =>
+    observePlacedSceneCollisions({
+      time: { filmTime: 0 },
+      layers: [{ id: "main", root, localSeconds: 0 }],
+      geometry,
+      limits: { comparisons: null, posedVertices: null, surfaceTriangles: null, sweptCells: null },
+      ...(expired === undefined ? {} : { expired }),
+    });
+  try {
+    assert.equal(observe().findings.length, 3);
+    // The time is over from the start, and one pair is examined all the same.
+    const stopped: AutoMovieRenderInspection.IPlacedSceneCollisionResult = observe((): boolean => true);
+    assert.equal(stopped.findings.length, 1);
+    assert.equal(
+      stopped.coverage.filter((row) => !row.success && row.code === "time-limit").length,
+      2,
+    );
+  } finally {
+    box.dispose();
+    material.dispose();
+  }
 });
 
 interface IObservation {

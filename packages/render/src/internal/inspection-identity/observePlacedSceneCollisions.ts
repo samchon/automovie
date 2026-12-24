@@ -36,7 +36,7 @@ export function observePlacedSceneCollisions(
   const budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
     ...props.limits,
   };
-  if (!Object.values(budget).every((n: number): boolean => n >= 0))
+  if (!Object.values(budget).every((n: number | null | undefined): boolean => n === null || n === undefined || n >= 0))
     throw new Error("Invalid placed collision clock or work limit");
   const layers: Set<string> = new Set();
   const stalePairs: Set<string> | undefined =
@@ -102,9 +102,9 @@ export function observePlacedSceneCollisions(
       if (!layers.has(id)) cache.worlds.delete(id);
   if (props.spent !== undefined)
     for (const kind of LIMIT_KINDS) {
-      const limit: number | undefined = props.limits[kind];
-      const left: number | undefined = budget[kind];
-      if (limit !== undefined && left !== undefined)
+      const limit: number | null | undefined = props.limits[kind];
+      const left: number | null | undefined = budget[kind];
+      if (typeof limit === "number" && typeof left === "number")
         props.spent[kind] = limit - left;
     }
   return { findings, coverage };

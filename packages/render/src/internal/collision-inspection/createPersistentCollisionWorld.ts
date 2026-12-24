@@ -232,6 +232,7 @@ export function createPersistentCollisionWorld(
       mesh,
       id,
       isSkinned: batch === undefined && isAutoMovieSkinnedMesh(mesh),
+      skinKey: [],
       batch,
       group,
       groupKey: gKey,

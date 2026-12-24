@@ -5,6 +5,7 @@ import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovie
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
 import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
 import { measureCollisionDisplacement } from "../collision-inspection/measureCollisionDisplacement";
+import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
 import type { ICandidatesSweptItem } from "./ICandidatesSweptItem";
 import type { ILayerState } from "./ILayerState";
 
@@ -40,11 +41,10 @@ export function* candidates(
   swept.sort((x, y): number => x.box.min.x - y.box.min.x);
   for (let i: number = 0; i < swept.length; ++i)
     for (let j: number = i + 1; j < swept.length; ++j) {
-      if (budget.comparisons < 1) {
+      if (!spendCollisionWork(budget, "comparisons", 1)) {
         yield "budget";
         return;
       }
-      --budget.comparisons;
       const a = swept[i]!;
       const b = swept[j]!;
       if (b.box.min.x > a.box.max.x) break;

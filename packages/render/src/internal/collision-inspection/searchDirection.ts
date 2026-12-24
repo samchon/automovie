@@ -6,7 +6,8 @@ import type { IEdgeQueryResult } from "./IEdgeQueryResult";
 import type { ISearchDirection } from "./ISearchDirection";
 import { readDrawnCollisionEdges } from "./readDrawnCollisionEdges";
 import { readSurfaceComponents } from "./readSurfaceComponents";
-import { spendTriangles } from "./spendTriangles";
+import { spendCollisionWork } from "./spendCollisionWork";
+import { affordsCollisionWork } from "./affordsCollisionWork";
 import { tolerance } from "./tolerance";
 import { witness } from "./witness";
 
@@ -39,9 +40,11 @@ export function searchDirection(
   const reachMaxY: number = hasReach ? solid.bounds!.max.y + reach : 0;
   const reachMaxZ: number = hasReach ? solid.bounds!.max.z + reach : 0;
   function spend(cost: number): boolean {
-    if (budget.comparisons === 0 || !spendTriangles(budget, cost)) return false;
-    --budget.comparisons;
-    return true;
+    return (
+      affordsCollisionWork(budget, "comparisons", 1) &&
+      spendCollisionWork(budget, "surfaceTriangles", cost) &&
+      spendCollisionWork(budget, "comparisons", 1)
+    );
   }
 
   // Dual-BVH separation + Jordan-Brouwer component check: if no triangle of

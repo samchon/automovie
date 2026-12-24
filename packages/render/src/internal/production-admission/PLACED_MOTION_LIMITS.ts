@@ -27,12 +27,12 @@ export const PLACED_MOTION_LIMITS: Record<
   },
   capture: {
     ...SETTLED_COLLISION_LIMITS,
-    placements: Number.MAX_SAFE_INTEGER,
+    placements: null,
     depth: 2,
   },
   delivery: {
     ...SETTLED_COLLISION_LIMITS,
-    placements: Number.MAX_SAFE_INTEGER,
+    placements: null,
     depth: 2,
   },
 };

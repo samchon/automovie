@@ -10,6 +10,7 @@ import { createVersionedGeometryReadings } from "../collision-inspection/createV
 import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDeformingPairSeparatedOverSpan";
 import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
+import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
 import type { IAtOutcome } from "./IAtOutcome";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ICollisionMotionReuse } from "./ICollisionMotionReuse";
@@ -102,6 +103,7 @@ function readPlacedSceneCollisionMotion(
             required: obligation,
             success: false,
             type: status,
+            code: reason,
             reason,
           },
     );
@@ -126,8 +128,7 @@ function readPlacedSceneCollisionMotion(
   };
   const readings: ICollisionGeometryReadings =
     reuse?.readings ?? createVersionedGeometryReadings();
-  const unboundedParts: boolean =
-    budget.parts === undefined || budget.parts > 1e12;
+  const unboundedParts: boolean = typeof budget.parts !== "number";
   let activeMidpointIds: Set<string> | undefined;
   let collectActiveIds: ReadonlySet<string> | undefined;
   const collectPlaced: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
@@ -147,9 +148,9 @@ function readPlacedSceneCollisionMotion(
     seconds: number,
     readMotion: boolean,
   ): ICollisionMotionInstant | "budget" {
-    if (budget.placements === 0) return "budget";
-    --budget.placements;
-    return visit(seconds, readMotion);
+    return spendCollisionWork(budget, "placements", 1)
+      ? visit(seconds, readMotion)
+      : "budget";
   }
   function visit(seconds: number, readMotion: boolean): ICollisionMotionInstant {
     placedDirty = true;
@@ -189,7 +190,8 @@ function readPlacedSceneCollisionMotion(
     instants.set(seconds, instant);
     return instant;
   }
-  const unboundedBudget: boolean = budget.comparisons > 1e12;
+  // Without a limit there is no visit to charge, so the search uses its tree.
+  const unboundedBudget: boolean = budget.comparisons === null;
   /** The start whose placement the check has not needed yet. */
   let held: IHeldMotionStart | undefined;
   function begin(end: ICollisionMotionInstant): ICollisionMotionInstant | "budget" {
@@ -253,8 +255,6 @@ function readPlacedSceneCollisionMotion(
       }
       if (first.collected.boundsDeferred || last.collected.boundsDeferred)
         limited.set(id, "motion-posed-vertex-limit");
-      const useSurfaceCheck: boolean =
-        budget.posedVertices > 1e12 && budget.surfaceTriangles > 1e12;
       const prunedIndices: Set<number> = new Set();
       const deformingCandidates: {
         readonly index: number;
@@ -287,12 +287,11 @@ function readPlacedSceneCollisionMotion(
                     sA1,
                     sB0,
                     sB1,
-                    useSurfaceCheck,
+                    true,
                   )
                 ) {
                   prunedIndices.add(index);
                 } else if (
-                  useSurfaceCheck &&
                   sA0 !== undefined &&
                   sA1 !== undefined &&
                   sB0 !== undefined &&
@@ -417,9 +416,9 @@ function readPlacedSceneCollisionMotion(
     if (placedDirty) props.place(to);
     if (props.spent !== undefined)
       for (const kind of OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS) {
-        const limit: number | undefined = props.limits[kind];
-        const left: number | undefined = budget[kind];
-        if (limit !== undefined && left !== undefined)
+        const limit: number | null | undefined = props.limits[kind];
+        const left: number | null | undefined = budget[kind];
+        if (typeof limit === "number" && typeof left === "number")
           props.spent[kind] = limit - left;
       }
   }

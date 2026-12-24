@@ -19,7 +19,7 @@ import { readCollisionCord } from "./readCollisionCord";
 import { readCollisionInstances } from "./readCollisionInstances";
 
 const UNBOUNDED_BUDGET: ICollectCollisionPartsBudget = {
-  posedVertices: Number.MAX_SAFE_INTEGER,
+  posedVertices: null,
 };
 
 /**
