@@ -174,7 +174,8 @@ export function declareLariat(
       ],
       lines: [
         {
-          // The rope that the loop has given, inside the spoke while there is none.
+          // The rope that the loop has given. It is a little thinner than the spoke, so that
+          // the spoke hides it while there is none.
           id: "given",
           color: colors.rope,
           radius: scaled(0.45, diameter),

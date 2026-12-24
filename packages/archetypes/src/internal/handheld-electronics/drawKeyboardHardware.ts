@@ -4,8 +4,8 @@ import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instr
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { DESKTOP_KEYBOARD_MODELS } from "./DESKTOP_KEYBOARD_MODELS";
 import type { IKeyboardHardwareInputs } from "./IKeyboardHardwareInputs";
+import { KEYBOARD_HARDWARE_BLOCK } from "./KEYBOARD_HARDWARE_BLOCK";
 import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
-import { KEYBOARD_HARDWARE_ROWS } from "./KEYBOARD_HARDWARE_ROWS";
 import { KEYBOARD_HARDWARE_UNITS } from "./KEYBOARD_HARDWARE_UNITS";
 import { LAPTOP_MODELS } from "./LAPTOP_MODELS";
 
@@ -20,16 +20,6 @@ const FIXES = {
 const MODELS = {
   keyboard: DESKTOP_KEYBOARD_MODELS,
   laptop: LAPTOP_MODELS,
-} as const;
-
-/** The block of the keys in pitches. */
-const BLOCK = {
-  deep: KEYBOARD_HARDWARE_ROWS.length,
-  wide: Math.max(
-    ...KEYBOARD_HARDWARE_ROWS.map(({ keys }) =>
-      keys.reduce((sum, [, width]) => sum + width, 0),
-    ),
-  ),
 } as const;
 
 /**
@@ -65,8 +55,8 @@ export function drawKeyboardHardware(
       height: { operator: "-", left: { dimension: "closedHeight" }, right: { dimension: "lidThickness" } },
     } : {},
     constraints: [
-      { terms: { depth: 1, margin: -1 }, minimum: BLOCK.deep * KEYBOARD_HARDWARE_PITCH, reason: "All five key rows fit behind the typing edge." },
-      { terms: { width: 1, margin: -2 }, minimum: BLOCK.wide * KEYBOARD_HARDWARE_PITCH, reason: "The ANSI block spans fifteen key pitches." },
+      { terms: { depth: 1, margin: -1 }, minimum: KEYBOARD_HARDWARE_BLOCK.depth * KEYBOARD_HARDWARE_PITCH, reason: "All five key rows fit behind the typing edge." },
+      { terms: { width: 1, margin: -2 }, minimum: KEYBOARD_HARDWARE_BLOCK.width * KEYBOARD_HARDWARE_PITCH, reason: "The ANSI block spans fifteen key pitches." },
     ],
     choices: {
       sizes: specimenChoice<Dimension>(

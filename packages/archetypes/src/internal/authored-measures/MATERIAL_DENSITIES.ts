@@ -10,7 +10,8 @@
  * "Wood Species - Densities" (https://www.engineeringtoolbox.com/wood-density-d_40.html)
  * and "Solids - Densities"
  * (https://www.engineeringtoolbox.com/density-solids-d_1265.html). Where a table
- * gives a range, the value here is its middle.
+ * gives a range, the value here is its middle. Ice is freshwater ice at 0 °C,
+ * USACE EM 1110-2-1612, section 2-2.
  */
 export const MATERIAL_DENSITIES = {
   // Metals.
@@ -69,6 +70,7 @@ export const MATERIAL_DENSITIES = {
   cork: 225,
   glass: 2600,
   granite: 2700,
+  ice: 916.8,
   leather: 860,
   marble: 2700,
   paper: 925,
