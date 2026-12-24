@@ -5,10 +5,10 @@ description: Selects, builds and verifies models for a production.
 
 # 3D modeling
 
-Start any subject under [entity work](../development/entities.md), which chooses its form and commissioned detail.
 
 | Read | To |
 | --- | --- |
+| [Entity work](../development/entities.md) | Choose a subject's form and commissioned detail |
 | [Archetypes and models](archetypes.md) | Configure an installed model, write one where none fits or report a missing capability |
 | [Coarse forms](coarse-forms.md) | Choose the parts, sizes and segments a simple form keeps |
 | [Environments](environments.md) | Build any place, indoors or outdoors |

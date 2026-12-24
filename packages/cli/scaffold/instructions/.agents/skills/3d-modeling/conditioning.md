@@ -33,7 +33,7 @@ Retopologize only if the required deformation, subdivision or visible finish dep
 
 ### Reduction
 
-If mesh density limits the consumer, reduce it for the closest required view, keeping the [form tiers](crafting/construction.md#form-tiers) that view resolves and the seams. Reduce before binding a new skin.
+If mesh density limits the consumer, reduce it for the closest required view, keeping the seams and the [detail](crafting/construction.md#level-of-detail) that view resolves. Reduce before binding a new skin.
 
 Reduce any other cost only when [measurement](../visual-debugging/rendering-cost.md) shows it limits the render. Give a flat card only to distant views that need neither depth nor contact, and measure fewer joints or influences under [rigging](rigging.md#binding).
 

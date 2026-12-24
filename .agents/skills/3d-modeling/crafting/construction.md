@@ -16,19 +16,21 @@ Choose the simplest representation that preserves each part's required dimension
 | Implicit surfaces such as metaballs | Rounded masses that blend into one rigid part |
 | Formula fields, such as displacement | Fine detail over any of these |
 
+Add a control only for a degree of freedom the existing constraints lack.
+
 Apply stylization as separate transforms over the generating curves and parts, and record it as a project decision.
 
 ## Generating definition
 
-Give each part one generating definition. Evaluate placements, attachments, weights, UVs and measurements on it before display tessellation.
+Give each part one generating definition. Evaluate placements, attachments, weights, UVs and measurements on it before display tessellation. State which geometry supplies mass, collision and contact sites.
 
 ## Dimensions
 
-Derive positions from named dimensions and ratios. Keep independently measured dimensions independent, cite their source, and construct and check each at its defined site.
+Derive positions from named dimensions and ratios. Keep independently measured dimensions independent, cite their source, and construct and check each at its defined site. Prefer labelled dimensions to pixel distances, and calibrate each axis by its own scale bar.
 
 Size a feature on a surface in physical units, never in chart parameters.
 
-### Form tiers
+### Level of detail
 
 Plan each part by the closest distance a camera sees it from. Drop only relief that leaves the overall shape intact and whose period of feature and gap spans less than two pixels.
 
@@ -36,7 +38,7 @@ Keep independently moving parts, pivots, supports, contact surfaces and required
 
 ### Segment budget
 
-Omit the segment count of a round form, so that the compiler chooses it. State a count only when it is part of the design, an action addresses a numbered segment, the closest view or a contact tolerance needs less than a millimetre of error, or many distant copies would exceed the consumer's limits.
+Omit the segment count of a round form, so that the compiler chooses it. State a count only when it is part of the design, an action addresses a numbered segment, the closest view or a contact tolerance needs less than a millimetre of error, or many distant copies would exceed the consumer's limits. Before generating geometry, bound its triangle count within those limits.
 
 ## Tests
 

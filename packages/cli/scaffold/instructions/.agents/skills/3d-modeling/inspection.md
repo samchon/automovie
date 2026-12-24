@@ -21,7 +21,7 @@ Check the form's box and convex hull as controls. When the expectation accepts e
 
 If parts should touch, inspect the contact and the space around it in the placed configuration, and check whether either surface crosses the other.
 
-Bound how far each collider protrudes beyond or falls inside the surface it represents. Proxy separation proves clearance only when the proxies enclose both surfaces. Where a convex hull bridges a recess, check the actual surfaces.
+Bound how far each collider protrudes beyond or falls inside the surface it represents. Proxy separation proves clearance only when the proxies enclose both surfaces. Where a convex hull bridges a recess, check the actual surfaces. Subtract both colliders' errors from the clearance before comparing it with the travel.
 
 Check fit throughout approach, engagement, travel and release, and subdivide undecided intervals. Test coverage, layer order and retention separately: a lid can clear the rim yet leave the opening exposed.
 
