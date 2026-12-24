@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
@@ -9,22 +10,83 @@ import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { travelEndState } from "./internal/travelEndState";
 
-const {
-  clapperboard: C,
-  boomPole: B,
-  tripodCameraRig: R,
-} = AutoMovieArchetypeProductionGear.REFERENCE;
+const { BUILD, REFERENCE } = AutoMovieArchetypeProductionGear;
 
 type Kind = AutoMovieArchetypeProductionGear.Kind;
+type Build = AutoMovieArchetypeProductionGear.IBuild;
 type Changes = Partial<
   Record<AutoMovieArchetypeProductionGear.Dimension, number>
+> & { build?: Partial<Build> };
+type Sizes<K extends Kind> = Readonly<
+  Record<keyof (typeof REFERENCE)[K], number>
 >;
+
+/** The sizes of every kind, each with that kind's own dimensions. */
+type Sets = { readonly [K in Kind]: Sizes<K> };
+
+const FIRST: Sets = REFERENCE;
+
+/** A smaller slate, a shorter pole and a taller rig, an author's own sizes. */
+const OWN: Sets = {
+  clapperboard: {
+    width: 0.2,
+    height: 0.15,
+    thickness: 0.006,
+    stickHeight: 0.025,
+    clapTravel: 45,
+    mass: 0.2,
+  },
+  boomPole: {
+    diameter: 0.03,
+    outerLength: 0.9,
+    innerDiameter: 0.022,
+    innerLength: 0.8,
+    extension: 0.6,
+    micDiameter: 0.04,
+    micLength: 0.15,
+    mass: 0.8,
+  },
+  tripodCameraRig: {
+    headHeight: 1.4,
+    spread: 1,
+    legDiameter: 0.035,
+    columnDiameter: 0.08,
+    cameraWidth: 0.18,
+    cameraHeight: 0.2,
+    cameraDepth: 0.36,
+    lensDiameter: 0.12,
+    lensLength: 0.2,
+    handleLength: 0.4,
+    panTravel: 90,
+    tiltDown: 30,
+    tiltUp: 40,
+    focusTravel: 90,
+    mass: 9,
+  },
+};
+
+const OWN_CHANGES: Readonly<Record<Kind, Changes>> = OWN;
+
+/** A second build: more stripes, longer sleeves, wider-set legs, another ring. */
+const OWN_BUILD: Build = {
+  ...BUILD,
+  sticks: { stripes: 5, stripe: 0.08, lean: 0.02, bolt: 0.3 },
+  sleeve: { length: 0.2, diameter: 1.3, upper: 0.3 },
+  collar: 1.2,
+  capsule: [
+    { at: 0, width: 1 },
+    { at: 0.9, width: 1 },
+    { at: 1, width: 0.6 },
+  ],
+  leg: { pivot: 0.6, upper: 0.55, lower: 0.4, rod: 0.6 },
+  lens: { barrel: 0.8, glass: 0.7, hood: 0.3, ring: 0.2, ringLength: 0.3 },
+};
 
 const gear = (kind: Kind, changes: Changes = {}) =>
   AutoMovieArchetypeProductionGear.create({
-    location: { file: "src/executable/cases/productionGearCases.ts", line: 24, column: 3 },
+    location: { file: "src/executable/cases/productionGearCases.ts", line: 76, column: 3 },
     kind,
-    ...AutoMovieArchetypeProductionGear.REFERENCE[kind],
+    ...REFERENCE[kind],
     ...changes,
   });
 
@@ -37,26 +99,50 @@ const refusal = (
   refused: reason,
 });
 
+/** One case at the kind's reference and the same at the author's own sizes. */
+const both = <K extends Kind>(
+  kind: K,
+  name: string,
+  promises: (size: Sizes<K>, build: Build) => readonly IArchetypePromise[],
+  state?: IArchetypeCase["state"],
+): Readonly<Record<string, IArchetypeCase>> => ({
+  [`productionGear-${name}`]: {
+    create: () => gear(kind),
+    ...(state && { state }),
+    promises: promises(FIRST[kind], BUILD),
+  },
+  [`productionGear-${name}-of-other-sizes`]: {
+    create: () => gear(kind, { ...OWN_CHANGES[kind], build: OWN_BUILD }),
+    ...(state && { state }),
+    promises: promises(OWN[kind], OWN_BUILD),
+  },
+});
+
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** The clap stick's grip stands this many degrees open about the hinge. */
-const clapped = (degrees: number): IArchetypePromise[] => {
+const clapped = (
+  size: Sizes<"clapperboard">,
+  degrees: number,
+): readonly IArchetypePromise[] => {
   const angle = radians(degrees);
-  const reach = 0.85 * C.width;
+  const reach = 0.85 * size.width;
   return placedAt("stickGrip", {
     x:
-      -C.width / 2 +
+      -size.width / 2 +
       reach * Math.cos(angle) -
-      C.stickHeight * Math.sin(angle),
+      size.stickHeight * Math.sin(angle),
     y:
-      C.height +
-      C.stickHeight +
+      size.height +
+      size.stickHeight +
       reach * Math.sin(angle) +
-      C.stickHeight * Math.cos(angle),
+      size.stickHeight * Math.cos(angle),
   });
 };
 
-const POLE_END = B.outerLength / 2 + B.micDiameter + B.micLength;
+/** Where the microphone ends, the tube pushed in. */
+const poleEnd = (size: Sizes<"boomPole">) =>
+  size.outerLength / 2 + size.micDiameter + size.micLength;
 
 /** The tipped plate, camera and handle keep clear of base and legs. */
 const TIPPED_CLEAR: IArchetypePromise = {
@@ -70,63 +156,66 @@ const TIPPED_CLEAR: IArchetypePromise = {
 };
 
 /** The focus tab stands to one side of the lens by its arc. */
-const focused = (end: "travel" | "reverse"): IArchetypeCase => ({
-  create: () => gear("tripodCameraRig"),
-  state: travelEndState("focusRing", end),
-  promises: [
-    partReaches(
-      "focusTab",
-      "x",
-      "center",
-      (end === "travel" ? -1 : 1) *
-        0.52 *
-        R.lensDiameter *
-        Math.sin(radians(R.focusTravel)),
-      1e-6,
-    ),
-    facingPromise("focusGrip", "y", 180 - R.focusTravel),
-  ],
-});
+const focused = (end: "travel" | "reverse") =>
+  both(
+    "tripodCameraRig",
+    `rig-focused-${end === "travel" ? "near" : "far"}`,
+    (size) => [
+      partReaches(
+        "focusTab",
+        "x",
+        "center",
+        (end === "travel" ? -1 : 1) *
+          0.52 *
+          size.lensDiameter *
+          Math.sin(radians(size.focusTravel)),
+        1e-6,
+      ),
+      facingPromise("focusGrip", "y", 180 - size.focusTravel),
+    ],
+    travelEndState("focusRing", end),
+  );
+
+const RODS = ["legRod-0", "legRod-1", "legRod-2"] as const;
 
 /** What a crew needs of the slate, pole and camera rig. */
 export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
-  "productionGear-clapperboard": {
-    create: () => gear("clapperboard"),
-    promises: [
-      RESTING_PROMISE,
-      facingPromise("slateGrip", "x", 180),
-      facingPromise("stickGrip", "y", 0),
-      partReaches("slate", "x", "max", C.width / 2),
-      partReaches("clapStick", "y", "max", C.height + 2 * C.stickHeight),
-      ...clapped(0),
-      liesOn("clapStick", "lowerStick"),
-    ],
-  },
-  "productionGear-clapperboard-open": {
-    create: () => gear("clapperboard"),
-    state: travelEndState("hinge"),
-    promises: clapped(C.clapTravel),
-  },
-  "productionGear-boom-pole": {
-    create: () => gear("boomPole"),
-    promises: [
-      RESTING_PROMISE,
-      facingPromise("micCapsule", "x", 0),
-      facingPromise("lowerGrip", "y", 0),
-      partReaches("outerTube", "x", "min", -B.outerLength / 2),
-      partReaches("capsule", "x", "max", POLE_END),
-      {
-        name: "a hand's width and more lies between the two grips",
-        read: { type: "gap", from: ["lowerSleeve"], to: ["upperSleeve"] },
-        least: 0.3,
-      },
-    ],
-  },
-  "productionGear-boom-pole-extended": {
-    create: () => gear("boomPole"),
-    state: travelEndState("extension"),
-    promises: [
-      partReaches("capsule", "x", "max", POLE_END + B.extension),
+  ...both("clapperboard", "clapperboard", (size) => [
+    RESTING_PROMISE,
+    MASS_PROMISE,
+    facingPromise("slateGrip", "x", 180),
+    facingPromise("stickGrip", "y", 0),
+    partReaches("slate", "x", "max", size.width / 2),
+    partReaches("clapStick", "y", "max", size.height + 2 * size.stickHeight),
+    partReaches("hingeBolt", "x", "center", -size.width / 2),
+    partReaches("hingeBolt", "y", "center", size.height + size.stickHeight),
+    ...clapped(size, 0),
+    liesOn("clapStick", "lowerStick"),
+  ]),
+  ...both(
+    "clapperboard",
+    "clapperboard-open",
+    (size) => clapped(size, size.clapTravel),
+    travelEndState("hinge"),
+  ),
+  ...both("boomPole", "boom-pole", (size) => [
+    RESTING_PROMISE,
+    MASS_PROMISE,
+    facingPromise("micCapsule", "x", 0),
+    facingPromise("lowerGrip", "y", 0),
+    partReaches("outerTube", "x", "min", -size.outerLength / 2),
+    partReaches("capsule", "x", "max", poleEnd(size)),
+    {
+      name: "a hand's width and more lies between the two grips",
+      read: { type: "gap", from: ["lowerSleeve"], to: ["upperSleeve"] },
+      least: 0.3,
+    },
+  ]),
+  ...both(
+    "boomPole",
+    "boom-pole-extended",
+    (size) => [
+      partReaches("capsule", "x", "max", poleEnd(size) + size.extension),
       {
         name: "the drawn tube still runs inside the outer one",
         read: {
@@ -135,64 +224,126 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["outerTube"], align: { x: "max" } },
           along: "x",
         },
-        equals: B.innerLength - B.micDiameter - B.extension,
+        equals: size.innerLength - size.micDiameter - size.extension,
         within: 1e-9,
       },
     ],
-  },
-  "productionGear-rig": {
-    create: () => gear("tripodCameraRig"),
-    promises: [
+    travelEndState("extension"),
+  ),
+  ...both("tripodCameraRig", "rig", (size, { head, lens }) => {
+    const plateTop = size.headHeight + head.plate * size.columnDiameter;
+    return [
       RESTING_PROMISE,
+      MASS_PROMISE,
       facingPromise("viewfinder", "z", 180),
       facingPromise("focusRing", "z", 0),
       facingPromise("focusGrip", "y", 180),
       ...placedAt("focusGrip", {
         x: 0,
-        y: R.headHeight + 2 * R.columnDiameter + R.cameraHeight / 2,
-        z: R.cameraDepth / 2 + 0.475 * R.lensLength,
+        y: plateTop + size.cameraHeight / 2,
+        z:
+          size.cameraDepth / 2 +
+          (lens.ring + lens.ringLength / 2) * size.lensLength,
       }),
-      partReaches("camera", "y", "min", R.headHeight + 2 * R.columnDiameter),
-      partReaches("lensHood", "z", "max", R.cameraDepth / 2 + R.lensLength),
+      partReaches("camera", "y", "min", plateTop),
+      partReaches(
+        "lensHood",
+        "z",
+        "max",
+        size.cameraDepth / 2 + size.lensLength,
+      ),
       TIPPED_CLEAR,
       {
         name: "the ring turns clear of the lens in it",
         read: { type: "gap", from: ["ring"], to: ["lens"] },
         least: 0.0005,
       },
+    ];
+  }),
+  ...both(
+    "tripodCameraRig",
+    "rig-folded",
+    (size, { leg }) => [
+      {
+        name: "the folded legs hang straight under the hub",
+        read: {
+          type: "extent",
+          parts: ["leg-0", "leg-1", "leg-2", ...RODS],
+          along: "x",
+        },
+        most: 2 * leg.pivot * size.columnDiameter + size.legDiameter,
+      },
     ],
-  },
-  "productionGear-rig-panned": {
+    travelEndState({
+      legFold0: "travel",
+      legFold1: "travel",
+      legFold2: "travel",
+    }),
+  ),
+  ...both(
+    "tripodCameraRig",
+    "rig-legs-pushed-in",
+    (size, { leg }) => [
+      {
+        name: "each foot rises by the way its section goes up",
+        read: { type: "extent", parts: RODS, along: "y", end: "min" },
+        least:
+          leg.lower *
+          (size.headHeight - ((1 + leg.rod) / 2) * size.legDiameter),
+      },
+    ],
+    travelEndState({
+      legSection0: "travel",
+      legSection1: "travel",
+      legSection2: "travel",
+    }),
+  ),
+  ...both(
+    "tripodCameraRig",
+    "rig-panned",
+    (size) => [facingPromise("viewfinder", "z", 180 - size.panTravel)],
+    travelEndState("pan"),
+  ),
+  "productionGear-rig-panned-right-round": {
     create: () => gear("tripodCameraRig"),
     state: travelEndState("pan"),
     promises: [
-      facingPromise("viewfinder", "z", 0),
       partReaches(
         "lensHood",
         "z",
         "min",
-        -R.cameraDepth / 2 - R.lensLength,
+        -REFERENCE.tripodCameraRig.cameraDepth / 2 -
+          REFERENCE.tripodCameraRig.lensLength,
         1e-6,
       ),
     ],
   },
-  "productionGear-rig-panned-back": {
-    create: () => gear("tripodCameraRig"),
-    state: travelEndState("pan", "reverse"),
-    promises: [facingPromise("viewfinder", "z", 0)],
-  },
-  "productionGear-rig-tilted-down": {
-    create: () => gear("tripodCameraRig"),
-    state: travelEndState("tilt"),
-    promises: [facingPromise("viewfinder", "y", 90 - R.tiltDown), TIPPED_CLEAR],
-  },
-  "productionGear-rig-tilted": {
-    create: () => gear("tripodCameraRig"),
-    state: travelEndState("tilt", "reverse"),
-    promises: [facingPromise("viewfinder", "y", 90 + R.tiltUp), TIPPED_CLEAR],
-  },
-  "productionGear-rig-focused-near": focused("travel"),
-  "productionGear-rig-focused-far": focused("reverse"),
+  ...both(
+    "tripodCameraRig",
+    "rig-panned-back",
+    (size) => [facingPromise("viewfinder", "z", 180 - size.panTravel)],
+    travelEndState("pan", "reverse"),
+  ),
+  ...both(
+    "tripodCameraRig",
+    "rig-tilted-down",
+    (size) => [
+      facingPromise("viewfinder", "y", 90 - size.tiltDown),
+      TIPPED_CLEAR,
+    ],
+    travelEndState("tilt"),
+  ),
+  ...both(
+    "tripodCameraRig",
+    "rig-tilted",
+    (size) => [
+      facingPromise("viewfinder", "y", 90 + size.tiltUp),
+      TIPPED_CLEAR,
+    ],
+    travelEndState("tilt", "reverse"),
+  ),
+  ...focused("travel"),
+  ...focused("reverse"),
   "productionGear-stubby-stick": refusal(
     "clapperboard",
     { stickHeight: 0.06 },
@@ -213,6 +364,11 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
     { innerLength: 1.25 },
     "The inner tube is no longer than the outer one.",
   ),
+  "productionGear-sleeves-in-one": refusal(
+    "boomPole",
+    { build: { sleeve: { length: 0.6, diameter: 1.4, upper: 0.25 } } },
+    "upperSleeve enters",
+  ),
   "productionGear-tall-lens": refusal(
     "tripodCameraRig",
     { cameraHeight: 0.1 },
@@ -223,15 +379,20 @@ export const productionGearCases: Readonly<Record<string, IArchetypeCase>> = {
     { cameraWidth: 0.1 },
     "The lens is no wider than the camera.",
   ),
+  "productionGear-feet-within-the-hub": refusal(
+    "tripodCameraRig",
+    { spread: 0.05 },
+    "The feet stand further out than the legs' pivots.",
+  ),
   "productionGear-tipped-too-far-forward": refusal(
     "tripodCameraRig",
     { tiltDown: 80 },
-    "The plate tipped forward stays clear of the pan base.",
+    "tiltPlate enters",
   ),
   "productionGear-tipped-too-far-back": refusal(
     "tripodCameraRig",
     { tiltUp: 80 },
-    "The plate tipped back stays clear of the pan base.",
+    "tiltPlate enters",
   ),
   "productionGear-lens-on-slate": refusal(
     "clapperboard",

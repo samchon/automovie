@@ -21,11 +21,14 @@ const FORWARD = { x: 90 } as const;
 /**
  * An operator's camera on a fluid head over a tripod, lens toward `+Z`, the pan
  * handle reaching back and down toward the operator at `-Z`. The tilt drum
- * stands on a neck above the pan base, so the plate tips clear of both.
+ * stands on a neck above the pan base, and the compiler refuses a tilt that
+ * brings the plate or what it carries into that base. The legs fold in and
+ * shorten for the way to the set.
  */
 export function declareTripodCameraRig(
   params: AutoMovieArchetypeProductionGear.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
+  { leg, head, handle, lens, finder }: AutoMovieArchetypeProductionGear.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeProductionGear.Affordance,
   Dimension
@@ -44,14 +47,28 @@ export function declareTripodCameraRig(
 
   /** A height above the tripod's head, in column diameters. */
   const above = (share: number) => sum(headHeight, scaled(share, column));
-  const plateTop = above(2);
+  const plateTop = above(head.plate);
   const lensY = sum(plateTop, scaled(0.5, cameraHeight));
   const frontZ = scaled(0.5, cameraDepth);
   const alongLens = (share: number) => sum(frontZ, scaled(share, lensLength));
-  /** A point of the handle, by its share of the way from plate to end. */
+  const pivotY = difference(headHeight, scaled(0.5, legDiameter));
+  const pivotZ = scaled(leg.pivot, column);
+  const rod = scaled(leg.rod / 2, legDiameter);
+  /** A share of the way down a leg, from its pivot to the middle of its foot. */
+  const down = (share: number) => ({
+    part: null,
+    offset: {
+      y: sum(scaled(1 - share, pivotY), scaled(share, rod)),
+      z: sum(
+        scaled(1 - share, pivotZ),
+        scaled(share / 2, quantity<Dimension>("spread")),
+      ),
+    },
+  });
+  /** A point of the handle, by its share of the way from the plate to its end. */
   const alongHandle = (share: number) => ({
     x: difference(scaled(0.5, cameraWidth), scaled(0.25, column)),
-    y: above(1.85 - 2 * share),
+    y: above(head.plate - head.thickness / 2 - handle.fall * share),
     z: scaled(-1, sum(frontZ, scaled(share, handleLength))),
   });
   const back = {
@@ -65,37 +82,63 @@ export function declareTripodCameraRig(
     name: "tripod camera rig",
     draw,
     stands: true,
+    relations: [
+      {
+        type: "apart",
+        things: ["tiltPlate", "camera", "lensHood", "handleRod", "handleSleeve"],
+        from: ["headBase"],
+      },
+    ],
     parts: [
       {
         id: "leg",
         shape: {
           type: "strut",
           radius: scaled(0.5, legDiameter),
-          from: { part: null, offset: { y: headHeight } },
-          to: {
-            part: null,
-            offset: { y: scaled(0.5, legDiameter) },
-            reach: { z: scaled(0.5, quantity<Dimension>("spread")) },
-          },
+          from: down(0),
+          to: down(leg.upper),
           round: true,
         },
         color: "#2b2b2e",
       },
-      roundPart("headBase", scaled(0.7, column), scaled(0.6, column), "#3a3d42"),
+      {
+        id: "legRod",
+        shape: {
+          type: "strut",
+          radius: rod,
+          from: down(leg.lower),
+          to: down(1),
+          round: true,
+        },
+        color: "#8a8f96",
+      },
+      roundPart(
+        "hub",
+        sum(pivotZ, scaled(0.5, legDiameter)),
+        legDiameter,
+        "#3a3d42",
+      ),
+      roundPart(
+        "headBase",
+        scaled(head.base / 2, column),
+        scaled(head.baseHeight, column),
+        "#3a3d42",
+      ),
       bevelledBlock(
         "neck",
         {
-          x: scaled(0.7, column),
-          y: scaled(0.7, column),
-          z: scaled(0.7, column),
+          x: scaled(head.neck, column),
+          // From just inside the base up into the drum.
+          y: scaled(head.drum - head.baseHeight + 0.1, column),
+          z: scaled(head.neck, column),
         },
         scaled(0.05, column),
         "#3a3d42",
       ),
-      roundPart("tiltDrum", scaled(0.5, column), scaled(1.2, column), "#55595f"),
+      roundPart("tiltDrum", scaled(0.5, column), scaled(head.drum, column), "#55595f"),
       bevelledBlock(
         "tiltPlate",
-        { x: cameraWidth, y: scaled(0.3, column), z: cameraDepth },
+        { x: cameraWidth, y: scaled(head.thickness, column), z: cameraDepth },
         scaled(0.05, column),
         "#1c1c1f",
       ),
@@ -107,36 +150,37 @@ export function declareTripodCameraRig(
       ),
       roundPart(
         "lens",
-        scaled(0.42, lensDiameter),
-        scaled(0.8, lensLength),
+        scaled(lens.barrel / 2, lensDiameter),
+        scaled(1 - lens.hood, lensLength),
         "#111114",
       ),
       roundPart(
         "lensGlass",
-        scaled(0.38, lensDiameter),
+        scaled(lens.glass / 2, lensDiameter),
         scaled(0.02, lensLength),
         "#26364f",
       ),
       roundPart(
         "lensHood",
         scaled(0.5, lensDiameter),
-        scaled(0.2, lensLength),
+        scaled(lens.hood, lensLength),
         "#111114",
-        scaled(0.42, lensDiameter),
+        scaled(lens.barrel / 2, lensDiameter),
       ),
       roundPart(
         "ring",
         scaled(0.48, lensDiameter),
-        scaled(0.25, lensLength),
+        scaled(lens.ringLength, lensLength),
         "#4a4d53",
-        scaled(0.43, lensDiameter),
+        // It turns on the barrel with a hundredth of the lens's width to spare.
+        scaled(lens.barrel / 2 + 0.01, lensDiameter),
       ),
       bevelledBlock(
         "focusTab",
         {
           x: scaled(0.1, lensDiameter),
           y: scaled(0.1, lensDiameter),
-          z: scaled(0.15, lensLength),
+          z: scaled(0.6 * lens.ringLength, lensLength),
         },
         scaled(0.02, lensDiameter),
         "#8a8f96",
@@ -144,16 +188,16 @@ export function declareTripodCameraRig(
       bevelledBlock(
         "viewfinder",
         {
-          x: scaled(0.3, cameraWidth),
-          y: scaled(0.3, cameraHeight),
-          z: scaled(0.4, cameraDepth),
+          x: scaled(finder.width, cameraWidth),
+          y: scaled(finder.height, cameraHeight),
+          z: scaled(finder.depth, cameraDepth),
         },
         scaled(0.03, cameraHeight),
         "#17171a",
       ),
       rodPart(
         "handleRod",
-        scaled(0.15, column),
+        scaled(handle.rod / 2, column),
         alongHandle(-0.05),
         alongHandle(1),
         "#8a8f96",
@@ -163,8 +207,8 @@ export function declareTripodCameraRig(
         id: "handleSleeve",
         shape: {
           type: "strut",
-          radius: scaled(0.28, column),
-          from: { part: "handleRod", align: { y: { share: 0.64 } } },
+          radius: scaled(handle.sleeve / 2, column),
+          from: { part: "handleRod", align: { y: { share: handle.sleeveFrom } } },
           to: { part: "handleRod", align: { y: "max" } },
           round: true,
         },
@@ -173,30 +217,64 @@ export function declareTripodCameraRig(
     ],
     repeats: [
       {
-        parts: ["leg"],
+        parts: ["leg", "legRod"],
         at: { part: null },
         course: { type: "circle" },
         count: 3,
+        joints: [
+          {
+            id: "legFold",
+            kind: "hinge",
+            at: {
+              part: null,
+              offset: { y: pivotY, z: pivotZ },
+              facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
+            },
+            // Until the leg hangs straight down from its pivot.
+            travel: {
+              point: { part: "leg", align: { y: "max" } },
+              plane: { part: null, offset: { z: pivotZ }, turn: { x: 90 } },
+            },
+            carries: ["leg"],
+            rides: null,
+          },
+          {
+            id: "legSection",
+            kind: "slider",
+            at: {
+              part: "legRod",
+              facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: -1, z: 0 } },
+            },
+            // Until its upper end comes to the pivot.
+            travel: {
+              point: { part: "legRod", align: { y: "min" } },
+              plane: { part: "leg", align: { y: "min" } },
+            },
+            carries: ["legRod"],
+            rides: "legFold",
+          },
+        ],
       },
     ],
     connections: [
+      placeAt("hub", { y: difference(headHeight, legDiameter) }),
       placeAt("headBase", { y: headHeight }),
-      placeAt("neck", { y: above(0.55) }, { y: "min" }),
-      placeAt("tiltDrum", { y: above(1.2) }, { y: "center" }, { z: 90 }),
+      placeAt("neck", { y: above(head.baseHeight - 0.05) }, { y: "min" }),
+      placeAt("tiltDrum", { y: above(head.drum) }, { y: "center" }, { z: 90 }),
       placeAt("tiltPlate", { y: plateTop }, { y: "max" }),
       placeAt("camera", { y: plateTop }, { y: "min" }),
       placeAt("lens", { y: lensY, z: frontZ }, undefined, FORWARD),
-      placeAt("lensGlass", { y: lensY, z: alongLens(0.8) }, undefined, FORWARD),
-      placeAt("lensHood", { y: lensY, z: alongLens(0.8) }, undefined, FORWARD),
-      placeAt("ring", { y: lensY, z: alongLens(0.35) }, undefined, FORWARD),
+      placeAt("lensGlass", { y: lensY, z: alongLens(1 - lens.hood) }, undefined, FORWARD),
+      placeAt("lensHood", { y: lensY, z: alongLens(1 - lens.hood) }, undefined, FORWARD),
+      placeAt("ring", { y: lensY, z: alongLens(lens.ring) }, undefined, FORWARD),
       placeAt("focusTab", {
         y: sum(lensY, scaled(0.52, lensDiameter)),
-        z: alongLens(0.475),
+        z: alongLens(lens.ring + lens.ringLength / 2),
       }),
       placeAt(
         "viewfinder",
         {
-          x: scaled(-0.35, cameraWidth),
+          x: scaled(-finder.aside, cameraWidth),
           y: sum(plateTop, cameraHeight),
           z: scaled(-0.4, cameraDepth),
         },
@@ -268,8 +346,8 @@ export function declareTripodCameraRig(
         },
         rides: "tilt",
         grip: "power",
-        aperture: scaled(0.56, column),
-        length: scaled(0.3, handleLength),
+        aperture: scaled(handle.sleeve, column),
+        length: scaled(1 - handle.sleeveFrom, handleLength),
       },
       {
         id: "focusGrip",
@@ -285,7 +363,7 @@ export function declareTripodCameraRig(
         rides: "focusRing",
         grip: "precision",
         aperture: scaled(0.96, lensDiameter),
-        length: scaled(0.25, lensLength),
+        length: scaled(lens.ringLength, lensLength),
       },
       {
         id: "viewfinder",
@@ -293,8 +371,8 @@ export function declareTripodCameraRig(
         direction: "normal",
         at: { part: "viewfinder", align: { z: "min" }, facing: back },
         rides: "tilt",
-        width: scaled(0.3, cameraWidth),
-        depth: scaled(0.3, cameraHeight),
+        width: scaled(finder.width, cameraWidth),
+        depth: scaled(finder.height, cameraHeight),
       },
     ],
     physics: {

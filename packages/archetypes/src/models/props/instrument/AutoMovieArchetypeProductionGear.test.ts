@@ -3,10 +3,20 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
+import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import { AutoMovieArchetypeProductionGear } from "./AutoMovieArchetypeProductionGear";
 
 const { REFERENCE } = AutoMovieArchetypeProductionGear;
 const KINDS = ["clapperboard", "boomPole", "tripodCameraRig"] as const;
+const LEG_JOINTS = [0, 1, 2].flatMap((leg) => [
+  `legFold${leg}`,
+  `legSection${leg}`,
+]);
+const location = {
+  file: "src/models/props/instrument/AutoMovieArchetypeProductionGear.test.ts",
+  line: 28,
+  column: 3,
+};
 
 const gear = (
   kind: AutoMovieArchetypeProductionGear.Kind,
@@ -15,11 +25,7 @@ const gear = (
   >,
 ): IAutoMovieModelDeclaration =>
   AutoMovieArchetypeProductionGear.create({
-    location: {
-      file: "src/models/props/instrument/AutoMovieArchetypeProductionGear.test.ts",
-      line: 17,
-      column: 3,
-    },
+    location,
     kind,
     ...dimensions,
   });
@@ -35,6 +41,26 @@ describe("AutoMovieArchetypeProductionGear", (): void => {
 
   test("refuses the measures of another kind", (): void => {
     assert.ok(!compiles(gear("clapperboard", REFERENCE.boomPole)));
+  });
+
+  test("folds and shortens the three legs of the rig", (): void => {
+    const rig = gear("tripodCameraRig", REFERENCE.tripodCameraRig);
+    const { model } = requireArchetypeFixture(compiler.model.compile(rig));
+    const joints = model.affordances
+      .map(({ id }) => id)
+      .filter((id) => id.startsWith("leg"));
+    assert.deepEqual(new Set(joints), new Set(LEG_JOINTS));
+  });
+
+  test("takes the build an author states and keeps the rest", (): void => {
+    const { BUILD } = AutoMovieArchetypeProductionGear;
+    const wide = AutoMovieArchetypeProductionGear.create({
+      location,
+      kind: "tripodCameraRig",
+      ...REFERENCE.tripodCameraRig,
+      build: { leg: { ...BUILD.leg, pivot: 8 } },
+    });
+    assert.ok(!compiles(wide), "the feet stand inside the pivots");
   });
 
   test("refuses to draw the inner tube out of the outer one", (): void => {

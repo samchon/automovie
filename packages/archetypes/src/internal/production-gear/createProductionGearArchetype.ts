@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
+import { PRODUCTION_BUILD } from "./PRODUCTION_BUILD";
 import { PRODUCTION_UNITS } from "./PRODUCTION_UNITS";
 import { declareBoomPole } from "./declareBoomPole";
 import { declareClapperboard } from "./declareClapperboard";
@@ -17,6 +18,10 @@ export function createProductionGearArchetype(
   AutoMovieArchetypeProductionGear.Affordance,
   Dimension
 > {
+  const build: AutoMovieArchetypeProductionGear.IBuild = {
+    ...PRODUCTION_BUILD,
+    ...params.build,
+  };
   const draw = authoredKindDraw<
     Dimension,
     AutoMovieArchetypeProductionGear.Kind
@@ -95,18 +100,14 @@ export function createProductionGearArchetype(
         reason: "The lens is no wider than the camera.",
       },
       {
-        terms: { tiltDown: -1 },
-        minimum: -60,
-        reason: "The plate tipped forward stays clear of the pan base.",
-      },
-      {
-        terms: { tiltUp: -1 },
-        minimum: -60,
-        reason: "The plate tipped back stays clear of the pan base.",
+        terms: { spread: 0.5, columnDiameter: -build.leg.pivot },
+        minimum: 0,
+        reason: "The feet stand further out than the legs' pivots.",
       },
     ],
   );
-  if (params.kind === "clapperboard") return declareClapperboard(params, draw);
-  if (params.kind === "boomPole") return declareBoomPole(params, draw);
-  return declareTripodCameraRig(params, draw);
+  if (params.kind === "clapperboard")
+    return declareClapperboard(params, draw, build);
+  if (params.kind === "boomPole") return declareBoomPole(params, draw, build);
+  return declareTripodCameraRig(params, draw, build);
 }

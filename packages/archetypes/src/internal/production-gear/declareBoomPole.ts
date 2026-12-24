@@ -19,10 +19,15 @@ const LYING = { z: -90 } as const;
 /**
  * A boom pole lying along `+X` with two hand sleeves, its inner tube and
  * microphone drawing out toward `+X` through a locking collar.
+ *
+ * @todo The compiler has no pose that lays a model down on two of its parts. The
+ *   pole then lies on its microphone and its lower sleeve; until then it lies
+ *   level on the thicker of the two.
  */
 export function declareBoomPole(
   params: AutoMovieArchetypeProductionGear.IParams,
   draw: IAutoMovieModelDraw<Dimension>,
+  { sleeve, collar, capsule }: AutoMovieArchetypeProductionGear.IBuild,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeProductionGear.Affordance,
   Dimension
@@ -36,8 +41,8 @@ export function declareBoomPole(
   const front = scaled(0.5, outerLength);
   const innerEnd = sum(front, micDiameter);
   const bore = scaled(0.5, diameter);
-  const sleeveLength = scaled(0.15, outerLength);
-  const sleeveRadius = scaled(0.7, diameter);
+  const sleeveLength = scaled(sleeve.length, outerLength);
+  const sleeveRadius = scaled(sleeve.diameter / 2, diameter);
   const micRadius = scaled(0.5, micDiameter);
   const across = {
     out: { x: 0, y: 1, z: 0 },
@@ -50,6 +55,9 @@ export function declareBoomPole(
     name: "boom pole",
     draw,
     stands: true,
+    relations: [
+      { type: "apart", things: ["upperSleeve"], from: ["lowerSleeve", "lockCollar"] },
+    ],
     parts: [
       roundPart(
         "outerTube",
@@ -60,20 +68,17 @@ export function declareBoomPole(
       ),
       roundPart("lowerSleeve", sleeveRadius, sleeveLength, "#151517", bore),
       roundPart("upperSleeve", sleeveRadius, sleeveLength, "#151517", bore),
-      roundPart("lockCollar", scaled(0.62, diameter), diameter, "#8a8f96", bore),
+      roundPart("lockCollar", scaled(collar / 2, diameter), diameter, "#8a8f96", bore),
       roundPart("innerTube", scaled(0.5, innerDiameter), innerLength, "#8a8f96"),
       {
         id: "capsule",
         shape: {
           type: "tube",
           segments: 24,
-          stations: [
-            { y: 0, outer: scaled(0.7, micRadius) },
-            { y: scaled(0.08, micLength), outer: micRadius },
-            { y: scaled(0.88, micLength), outer: micRadius },
-            { y: scaled(0.97, micLength), outer: scaled(0.75, micRadius) },
-            { y: micLength, outer: scaled(0.4, micRadius) },
-          ],
+          stations: capsule.map(({ at, width }) => ({
+            y: scaled(at, micLength),
+            outer: scaled(width, micRadius),
+          })),
         },
         color: "#3a3d42",
       },
@@ -83,7 +88,7 @@ export function declareBoomPole(
       placeAt("lowerSleeve", { x: scaled(-1, front) }, undefined, LYING),
       placeAt(
         "upperSleeve",
-        { x: difference(scaled(0.25, outerLength), sleeveLength) },
+        { x: difference(scaled(sleeve.upper, outerLength), sleeveLength) },
         undefined,
         LYING,
       ),
