@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
 } from "@automovie/interface";
 
 import { CLINICAL_BUILDS } from "../../../internal/clinical-medical/CLINICAL_BUILDS";
@@ -39,7 +40,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
   /**
    * - Stethoscope: `chestpiece`, the face of the diaphragm; `chestGrip`, the
    *   neck above it that the fingers hold; `leftEarpiece`, `rightEarpiece`,
-   *   `neckDrape`.
+   *   `neckDrape`, and `tubeRoot` in the yoke, from which a limp tube hangs.
    * - Syringe: `barrelGrip`, `flange`, `needleTip`, `capSeat` on the hub, and the
    *   `plunger` slider with `plungerPad`, the thumb rest's outer face that moves
    *   with it.
@@ -47,9 +48,11 @@ export namespace AutoMovieArchetypeClinicalMedical {
    *   its `seat` coincides with the syringe's `capSeat`.
    * - Thermometer: `grip`, `probeTip`, `face`, the `button` and its top
    *   `buttonPad`, which moves with it.
-   * - Bandage roll: `rollCore`, `tailEnd`.
+   * - Bandage roll: `rollCore`, `tailEnd`, and `settle`, by which the roll sinks
+   *   onto its tail as the channel `unwound` thins it.
    * - Stretcher: `leftHeadHandle`, `rightHeadHandle`, `leftFootHandle`,
-   *   `rightFootHandle`, `bedSurface`.
+   *   `rightFootHandle`, `bedSurface`, which goes down by `sag` as the channel
+   *   `load` goes to 1.
    */
   export type Affordance =
     | "chestpiece"
@@ -57,6 +60,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
     | "leftEarpiece"
     | "rightEarpiece"
     | "neckDrape"
+    | "tubeRoot"
     | "barrelGrip"
     | "flange"
     | "needleTip"
@@ -71,6 +75,7 @@ export namespace AutoMovieArchetypeClinicalMedical {
     | "buttonPad"
     | "rollCore"
     | "tailEnd"
+    | "settle"
     | "leftHeadHandle"
     | "rightHeadHandle"
     | "leftFootHandle"
@@ -133,6 +138,9 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** What it is made to, over {@link BUILDS}. */
     build?: Partial<IStethoscopeBuild>;
+
+    /** What was measured of the tube's whole cross section; stiff when absent. */
+    tube?: IAutoMovieModelLine.IMatter;
   }
 
   /** Parameters of a syringe. */
@@ -173,6 +181,12 @@ export namespace AutoMovieArchetypeClinicalMedical {
 
     /** What it is made to, over {@link BUILDS}. */
     build?: Partial<IStretcherBuild>;
+
+    /**
+     * How far the middle of the canvas goes down under its patient, in metres; a flat
+     * board when absent.
+     */
+    sag?: number;
   }
 
   /** How a stethoscope is made. */

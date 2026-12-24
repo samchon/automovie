@@ -4,9 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { difference } from "../authored-measures/difference";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
@@ -15,6 +17,9 @@ import { roundPart } from "../device-parts/roundPart";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
+
+/** Where the canvas is stated from pole to pole, in shares of half its width. */
+const ACROSS = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1] as const;
 
 /** Turns a round part's own `+Y` to the model's `+Z`. */
 const FORWARD = { x: 90 } as const;
@@ -33,6 +38,9 @@ const ENDS = [
  * A carrying stretcher with its head at `-Z`: two poles through the sleeves of
  * a canvas, held apart by a bar at each end, four hand grips beyond the canvas
  * and four feet under the poles.
+ *
+ * With its `sag` stated the canvas hangs between the poles as the channel `load`
+ * says, flat at 0 and in a parabola across at 1. The bed's surface goes down with it.
  */
 export function declareStretcher(
   params: AutoMovieArchetypeClinicalMedical.IStretcherParams,
@@ -63,6 +71,23 @@ export function declareStretcher(
       footZ: scaled(build.spreaders * end.sign, length),
     })),
   );
+  const canvasLow = sum(poleY, radius);
+  const { sag } = params;
+  /** The canvas across the poles under a share of its load. */
+  const slung = (load: number) => {
+    const under = ACROSS.map((across) => ({
+      x: scaled<Dimension>(0.5 * across, width),
+      y: -load * (sag ?? 0) * (1 - across * across),
+    }));
+    return {
+      type: "extrusion",
+      outer: [
+        ...under,
+        ...under.map(({ x, y }) => ({ x, y: sum<Dimension>(thickness, y) })).reverse(),
+      ],
+      depth: length,
+    } as const;
+  };
   return {
     type: "model",
     location: params.location,
@@ -71,8 +96,9 @@ export function declareStretcher(
     draw,
     stands: true,
     parts: [
-      // The canvas is a stiff board and the poles do not fold.
-      boxPart("canvas", width, thickness, length, build.canvasColor),
+      sag === undefined
+        ? boxPart<Dimension>("canvas", width, thickness, length, build.canvasColor)
+        : { id: "canvas", shape: slung(0), color: build.canvasColor },
       ...POLES.flatMap(({ side, sign }) => {
         const x = scaled(0.5 * sign, width);
         return [
@@ -123,7 +149,7 @@ export function declareStretcher(
       ]),
     ],
     connections: [
-      placeAt("canvas", { y: sum(poleY, radius) }, { y: "min" }),
+      placeAt("canvas", { y: canvasLow }, { y: "min" }),
       ...POLES.map(({ side, sign }) =>
         placeAt<Dimension>(
           `${side}Sleeve`,
@@ -145,6 +171,43 @@ export function declareStretcher(
         ),
       ),
     ],
+    ...(sag === undefined
+      ? {}
+      : {
+          formings: [
+            {
+              id: "slinging",
+              part: "canvas",
+              by: { of: "load" },
+              rows: [
+                { at: 0 },
+                {
+                  at: 1,
+                  shape: slung(1),
+                  sites: [
+                    {
+                      site: "bedSurface",
+                      at: {
+                        part: null,
+                        offset: { y: difference<Dimension>(sum(canvasLow, thickness), sag) },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          rig: {
+            channels: [
+              {
+                id: "load",
+                unit: "share" as const,
+                range: { least: 0, most: 1 },
+                rest: 0,
+              },
+            ],
+          },
+        }),
     sites: touching([
       ...corners.map(({ id }) => ({
         id,

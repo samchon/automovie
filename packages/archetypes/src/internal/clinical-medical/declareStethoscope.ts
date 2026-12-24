@@ -12,6 +12,7 @@ import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { cordOf } from "../yielding-parts/cordOf";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
 type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
@@ -25,6 +26,9 @@ const EARS = [
  * A stethoscope laid flat, its chestpiece at `+Z` on its diaphragm, the bell
  * up. The tube runs back to a yoke, from which two arms bow out and return to
  * the ear tips at `-Z`, held together by a spring.
+ *
+ * A tube whose matter was measured is limp from the yoke on and carries the
+ * chestpiece. Without it the tube is a straight stiff rod.
  */
 export function declareStethoscope(
   params: AutoMovieArchetypeClinicalMedical.IStethoscopeParams,
@@ -91,8 +95,10 @@ export function declareStethoscope(
         build.metalColor,
         false,
       ),
-      // The tube is a straight, stiff rod.
-      rodPart("stem", radius, { y: radius }, stemEnd, build.tubeColor, true),
+      {
+        ...rodPart<Dimension>("stem", radius, { y: radius }, stemEnd, build.tubeColor, true),
+        ...cordOf(params.tube, ["tubeRoot"], ["diaphragm", "chest", "chestStem"]),
+      },
       bevelledBlock(
         "yoke",
         {
@@ -199,6 +205,15 @@ export function declareStethoscope(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } },
         },
       })),
+      {
+        id: "tubeRoot",
+        kind: "socket",
+        at: {
+          part: "yoke",
+          axes: "model",
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+      },
       {
         // The middle of the tube, which goes across the nape.
         id: "neckDrape",

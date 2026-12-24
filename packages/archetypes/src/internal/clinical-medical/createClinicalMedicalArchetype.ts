@@ -167,6 +167,11 @@ export function createClinicalMedicalArchetype(
       minimum: 0,
       reason: "The canvas is thinner than its poles.",
     },
+    {
+      terms: { footHeight: 1, poleDiameter: 1 },
+      minimum: params.kind === "stretcher" ? (params.sag ?? 0) : 0,
+      reason: "The loaded canvas stays off the ground.",
+    },
   ]);
   switch (params.kind) {
     case "stethoscope":
