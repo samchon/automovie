@@ -17,7 +17,7 @@ Decode source facts before applying a policy. Keep source units, axes, time base
 
 Assign a bone to a joint only from the format's declaration or the naming convention of the tool that wrote the file. Leave any other joint unassigned. For a use that needs one, take the caller's mapping, or leave out that part and name it.
 
-Submit the decoded observations and the selected profile to the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). Missing units require an explicit assumption. Without one, leave out the part that needs them and name it. Report each compiler conversion once, including reflected axes.
+Submit the decoded observations and the selected profile to the compiler SDK. Missing units require an explicit assumption. Without one, leave out the part that needs them and name it. Report each compiler conversion once, including reflected axes.
 
 Verify the adopted clip at a known rest transform and an asymmetric pose to expose repeated conversion or a reversed axis.
 

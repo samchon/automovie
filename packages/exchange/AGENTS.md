@@ -1,8 +1,8 @@
 # Exchange
 
-`@automovie/exchange` is AutoMovie's portable format boundary. It decodes external media and writes portable files in memory, owning format syntax, byte representation, loss reports and recipient qualification. Shared contracts belong to `@automovie/interface`, mesh recovery to `@automovie/recovery`, and geometry, motion, retargeting, timing and loss evaluation to the [compiler](../../.agents/skills/project/SKILL.md#compiler-ownership). The caller owns file and URL access. Portable delivery covers glTF and GLB files of generated content and an OpenTimelineIO cut.
+`@automovie/exchange` is AutoMovie's portable format boundary. It decodes external media and writes portable files in memory, owning format syntax, byte representation, loss reports and recipient qualification. Shared contracts belong to `@automovie/interface`, mesh recovery to `@automovie/recovery`, and geometry, motion, retargeting, timing and loss evaluation to the compiler. The caller owns file and URL access. Portable delivery covers glTF and GLB files of generated content and an OpenTimelineIO cut.
 
-Decide every conversion from the format, the request and the supplied data's structure and units, never from the action or body it carries.
+Decide every conversion from the format, the request and the supplied data's structure and units, never from the action or body it carries. When the compiler lacks something, add it there in general form or report it to its owner. Never make a substitute, a copy or a workaround here, not even for a time. Import no `node:` module or `three` in shipped source.
 
 | Task | Skill |
 | --- | --- |
