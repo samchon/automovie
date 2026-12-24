@@ -780,6 +780,17 @@ export const carriedCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: AutoMovieArchetypeMagazine.REFERENCE.pistol.followerDrop!,
         within: 2e-4,
       },
+      {
+        name: "nothing stands before the topmost round",
+        read: {
+          type: "distance",
+          from: { parts: ["body"], align: { y: "max" } },
+          to: { parts: ["leftLip"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: AutoMovieArchetypeMagazine.REFERENCE.pistol.front!,
+        within: 1e-9,
+      },
     ],
   },
   "carried-magazine-pistol-pressed-down": {

@@ -17,7 +17,8 @@ import { MAGAZINE_COLORS } from "./MAGAZINE_COLORS";
 
 /**
  * A hollow box upright on its base plate, two lips over its open top and a
- * follower between them, under an inert round where it is full. The box bends
+ * follower between them, under an inert round where it is full. Before the lips the
+ * box is open to the front, where the topmost round leaves. The box bends
  * forward to its base by `curve`, and the follower goes down along the slope of its
  * upper half, with the round on it.
  */
@@ -34,6 +35,7 @@ export function declareMagazine(
   const upper = quantity<Dimension>("upperCurve");
   const lip = quantity<Dimension>("lip");
   const lipLength = quantity<Dimension>("lipLength");
+  const front = quantity<Dimension>("front");
   const follower = quantity<Dimension>("follower");
   const drop = quantity<Dimension>("followerDrop");
   const round = scaled(0.5, quantity<Dimension>("roundDiameter"));
@@ -67,11 +69,6 @@ export function declareMagazine(
   const waist = scaled(0.5, length);
   /** Where the upper half ends its bend and the lower takes the rest. */
   const bent = sum(top, upper);
-  const rows = [
-    [plate, foot],
-    [waist, bent],
-    [rim, top],
-  ] as const;
   /** The bend's place at a depth below the rim, on the upper half's slope. */
   const bend = (depth: Length): Length =>
     sum(top, {
@@ -79,6 +76,13 @@ export function declareMagazine(
       left: { operator: "*", left: depth, right: upper },
       right: difference(rim, waist),
     });
+  /** Up to here the box has its front wall. */
+  const brim = difference(rim, front);
+  const rows = [
+    [plate, foot],
+    [waist, bent],
+    [brim, bend(front)],
+  ] as const;
   /** What stands over the follower: the drop, and a full magazine's round. */
   const over: Length = loaded ? sum(drop, scaled(2, round)) : drop;
   /** The follower at a depth below the rim, filling the box between its walls. */
@@ -115,10 +119,43 @@ export function declareMagazine(
     },
     { parent: { part: null }, child: { part: "follower" } },
   ];
-  for (const [id, side] of [
-    ["leftLip", 1],
-    ["rightLip", -1],
+  parts.push({
+    id: "backWall",
+    color: colors.shell,
+    shape: {
+      type: "box",
+      width: scaled(2, difference(half.x, wall)),
+      height: front,
+      depth: wall,
+    },
+  });
+  connections.push({
+    parent: {
+      part: null,
+      offset: { y: brim, z: difference(top, half.z) },
+    },
+    child: { part: "backWall", align: { y: "min", z: "min" } },
+  });
+  for (const [id, wallId, side] of [
+    ["leftLip", "leftWall", 1],
+    ["rightLip", "rightWall", -1],
   ] as const) {
+    parts.push({
+      id: wallId,
+      color: colors.shell,
+      shape: { type: "box", width: wall, height: front, depth: lipLength },
+    });
+    connections.push({
+      parent: {
+        part: null,
+        offset: {
+          x: scaled(side, difference(half.x, scaled(0.5, wall))),
+          y: brim,
+          z: difference(top, half.z),
+        },
+      },
+      child: { part: wallId, align: { y: "min", z: "min" } },
+    });
     parts.push({
       id,
       color: colors.shell,
@@ -241,7 +278,7 @@ export function declareMagazine(
           {
             type: "apart",
             things: ["round"],
-            from: ["leftLip", "rightLip", "follower", "body"],
+            from: ["leftLip", "rightLip", "leftWall", "rightWall", "backWall", "follower", "body"],
           },
         ]
       : [],

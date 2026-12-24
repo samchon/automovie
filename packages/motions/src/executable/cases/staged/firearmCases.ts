@@ -1,5 +1,5 @@
 import { AutoMovieMotionAttention } from "../../../templates/interaction/social/AutoMovieMotionAttention";
-import { AutoMovieArchetypeHandgun, AutoMovieArchetypeLongGun, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStageHolster } from "@automovie/archetypes";
+import { AutoMovieArchetypeHandgun, AutoMovieArchetypeLongGun, AutoMovieArchetypeMagazine, AutoMovieArchetypeStageBallProp, AutoMovieArchetypeStageCartridgeProp, AutoMovieArchetypeStageHolster } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameOffset, IAutoMovieInstantReference, IAutoMovieStagingCouplingMember, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -12,6 +12,7 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { onPart } from "../../../internal/statement/onPart";
 import { turnedBy } from "../../../internal/statement/turnedBy";
+import { workBench } from "./workBench";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -32,6 +33,7 @@ import { companyCase } from "./companyCase";
 import { flies } from "./flies";
 import { goesHome } from "./goesHome";
 import { graspOf } from "./graspOf";
+import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
 import { limbs } from "./limbs";
@@ -49,11 +51,12 @@ import { triggerPulled } from "./triggerPulled";
  * From the pull of the trigger on, the slide goes back and home. It draws the spent case out of
  * the barrel, which flies out to the right, and takes the next cartridge from the magazine into
  * it. A rifle that nobody holds does the same by its bolt. Where a cartridge is follows from the
- * slide or the bolt, and only a case that has left them flies by itself.
+ * slide or the bolt, and only a case that has left them flies by itself. A hand takes one out of
+ * a magazine that stands on a bench, and the next one comes up behind it.
  */
 export function firearmCases(): readonly IStagedCase[] {
   return [
-    drawn(), holstered(), presented("aim", AIM), presented("highReady", HIGH), presented("lowReady", LOW), fired("firearm-fire", false), fired("firearm-fire-round", true), boltWorked(),
+    drawn(), holstered(), presented("aim", AIM), presented("highReady", HIGH), presented("lowReady", LOW), fired("firearm-fire", false), fired("firearm-fire-round", true), boltWorked(), unloaded(),
     givesUp("firearm-surrender", { x: 0.09, y: 1.76, z: -0.02 }, { x: -0.6, y: -0.8, z: 0 }, { x: -0.8, y: 0.6, z: 0 }, [seen.apart("leftPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) }), seen.apart("rightPalm", "crown", "gives up/brought", { most: limbs.arm(0.275) })]),
     givesUp("firearm-surrender-hands-up", { x: 0.36, y: 1.75, z: 0.18 }, AXES.ahead, AXES.up, [seen.past("leftPalm", "mouth", seen.UP, "gives up/brought", { least: limbs.arm(0.069) }), seen.past("rightPalm", "mouth", seen.UP, "gives up/brought", { least: limbs.arm(0.069) })]),
   ];
@@ -224,6 +227,47 @@ function boltWorked(): IStagedCase {
   };
 }
 
+/**
+ * The right hand draws the upper round straight ahead out of a magazine that the left one steadies.
+ * The follower then presses the lower one up under the lips.
+ */
+function unloaded(): IStagedCase {
+  const { round, ...sizes } = MAGAZINE;
+  const { length, width, wall, followerDrop } = sizes;
+  /** Metres by which so many rounds press the follower down until the topmost one touches the lips. */
+  const pressed = (count: number): number => count * round.diameter - followerDrop;
+  /** Where a round lies on so many others: its head at the back and its front end, the origin, ahead. */
+  const lies = (on: number): IAutoMovieFrameOffset => shifted(onPart("magazine", "column"), { y: (on + 0.5) * round.diameter, z: round.length }, turnedBy("x", -90));
+  const follower = (when: AutoMovieMotionWhen, count: number) => ({ when, values: [{ of: "follower", value: pressed(count) }] as const });
+  return companyCase("firearm-magazine-unload", {
+    seconds: 2.8, tables: [workBench()],
+    things: () => [
+      placeModel({ declaration: AutoMovieArchetypeMagazine.create({ location: here(), id: "magazine", kind: "pistol", model: "specimen", ...sizes }, 1), at: workBench.place(0, 0.42), fixed: true }),
+      cartridge("upper", round), cartridge("lower", round),
+    ],
+    does: () => [
+      ...propAct.steadies("steadies", "left", BEGIN, propAct.worked(gripOf({ side: "left", on: onPart("magazine"), at: { x: width / 2, y: length / 2, z: 0 }, out: AXES.left, fingers: AXES.ahead, before: {}, hold: propAct.nearly(25) })), 0.6, null),
+      inHand.holds("upper", { a: onPart("upper"), b: lies(1) }, at("takes/end")), inHand.holds("lower", { a: onPart("lower"), b: lies(0) }),
+      AutoMovieMotionHandling.takeFromCarrier({
+        id: "takes", location: here(), from: BEGIN, arrives: 0.7, loads: 0.12, holds: null, stance: UNSTATED,
+        // From above, on the part that lies free before the lips. Its own axis runs back along the round.
+        grip: gripOf({ on: onPart("upper"), at: { x: 0, y: 0.01, z: 0.004 }, out: AXES.ahead, fingers: AXES.down, hold: propAct.within(25) }),
+        closes: graspOf({ on: "upper", digits: ["Thumb", "Index"], open: "pinched" }),
+      }),
+      AutoMovieMotionHandling.drawFromCarrier({
+        id: "draws", location: here(), from: at("takes/end"), guide: { a: onPart("upper"), b: lies(1), hold: { y: { type: "open" } } },
+        free: propAct.comes(onPart("upper"), shifted(lies(1), { y: -round.length }), 0.35), carry: propAct.comes(onPart("upper"), shifted(lies(1), { x: -0.08, y: -0.1, z: 0.08 }), 0.5, propAct.within(40)),
+      }),
+      AutoMovieMotionPosture.play({ id: "follower rises", location: here(), from: STAGE_START, body: "magazine", pace: { type: "keyed" }, keys: [follower(0, 2), follower(at("draws/drawn"), 2), follower(0.08, 1)] }),
+      jointKept("magazine", "follower", pressed(1), { from: at("follower rises/end") }),
+      seen.apart(onPart("upper"), onPart("magazine", "column"), "draws/end", { least: 0.1 }),
+      seen.moved(onPart("lower"), "draws/drawn", "follower rises/end", { least: round.diameter - 0.001 }, seen.UP),
+      // Its upper side is then as far below the top of the magazine as the lips are thick.
+      seen.past(onPart("magazine", "feed"), onPart("lower"), seen.UP, "draws/end", { least: wall + round.diameter / 2 - 0.001, most: wall + round.diameter / 2 + 0.001 }),
+    ],
+  });
+}
+
 /** Both open hands go up, stay there and come down again. Places and directions are those of the left hand, and the right one mirrors them. */
 function givesUp(name: string, place: IAutoMovieVector3, palm: IAutoMovieVector3, fingers: IAutoMovieVector3, shows: readonly IAutoMovieStagingStatement[]): IStagedCase {
   const raised = (side: AutoMovieBodySide) => {
@@ -327,6 +371,15 @@ const CHAMBER = chamberOf("gun", CASE.length);
 const RIFLE = {
   length: 0.07, diameter: 0.01, spent: 0.057, stroke: 0.09, height: 1.2, upper: 0.014, lower: 0.024,
   round: { length: 0.07, diameter: 0.01, mass: 0.024 },
+} as const;
+
+/**
+ * Chosen sizes of a magazine with its rounds one above the other, metres and kilograms. The box is
+ * lower before the lips by more than a round is thick.
+ */
+const MAGAZINE = {
+  length: 0.12, width: 0.0155, depth: 0.036, mass: 0.06, wall: 0.0015, lip: 0.0025, lipLength: 0.012, front: 0.011, followerDrop: 0.003,
+  round: { length: 0.0296, diameter: 0.00993, mass: 0.012 },
 } as const;
 
 /** The rear sight as the tail of the pistol: `+Y` runs back along it and `+Z` up from it. */

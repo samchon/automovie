@@ -17,6 +17,7 @@ export const MAGAZINE_UNITS: Readonly<
   upperCurve: "m",
   lip: "m",
   lipLength: "m",
+  front: "m",
   follower: "m",
   followerDrop: "m",
   roundDiameter: "m",

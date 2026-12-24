@@ -111,6 +111,12 @@ export function createMagazineArchetype(
             reason: "The lips lie on the walls.",
           },
           {
+            terms: { length: 0.5, wall: -1, front: -1 },
+            minimum: 0,
+            open: "minimum",
+            reason: "The front wall ends in the upper half.",
+          },
+          {
             terms: { length: 0.5, followerDrop: -1, follower: -1, wall: -1 },
             minimum: 0,
             reason: "The follower lies in the upper half.",

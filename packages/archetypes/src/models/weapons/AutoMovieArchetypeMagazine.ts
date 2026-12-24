@@ -30,7 +30,8 @@ export namespace AutoMovieArchetypeMagazine {
    * `grip` is the body a hand closes round, taken from the `-X` side. A rifle's
    * magazine bends forward to its base. Each is an inert prop: a hollow box with
    * a base plate, lips and a follower, and one dummy round on top where it is
-   * full.
+   * full. The box is lower before the lips, so the topmost round leaves straight
+   * ahead.
    *
    * The `follower` goes down under the rounds that are pressed in and comes up as they
    * leave. Its spring is not drawn, and a staging moves it. Rounds that a staging loads
@@ -102,6 +103,8 @@ export namespace AutoMovieArchetypeMagazine {
    * - `upperCurve`: how much of `curve` the upper half bends by; a quarter of it
    *   when absent.
    * - `lip`, `lipLength`: how far each lip reaches in from the wall, and along it.
+   * - `front`: how much lower the box ends before the lips. A round leaves straight
+   *   ahead where it is no less than the round's diameter.
    * - `follower`, `followerDrop`: the follower's thickness, and what lies free
    *   between the lips and the follower or the round on it.
    * - `roundDiameter`, `roundLength`, `noseLength`: of a full magazine, its
@@ -122,6 +125,7 @@ export namespace AutoMovieArchetypeMagazine {
     | "upperCurve"
     | "lip"
     | "lipLength"
+    | "front"
     | "follower"
     | "followerDrop"
     | "roundDiameter"
