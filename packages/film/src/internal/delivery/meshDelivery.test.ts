@@ -10,9 +10,9 @@ const at = (x: number) => ({ translation: { x, y: 0, z: 0 }, rotation: { x: 0, y
 const red: IAutoMovieMaterial = { id: "red", name: null, baseColor: { r: 1, g: 0, b: 0, a: 1 } as IAutoMovieMaterial["baseColor"],
   metallic: 0, roughness: 1, emissive: null, opacity: 1, baseColorTexture: null };
 
-function deliver(input: Omit<IAutoMovieFilmDeliveryMeshes, "type">): Exclude<ReturnType<typeof meshDelivery>, string> {
+function deliver(input: Omit<IAutoMovieFilmDeliveryMeshes, "type">): ReturnType<typeof meshDelivery> {
   const flat = meshDelivery(input);
-  assert.ok(typeof flat === "object", String(flat));
+  assert.deepEqual(flat.lacks, []);
   return flat;
 }
 
@@ -40,14 +40,25 @@ test("a plain mesh keeps its three resources and no feature beyond its shape", (
   assert.deepEqual([...features], ["geometry", "hierarchy"]);
 });
 
-test("says which link of the meshes leads nowhere", (): void => {
+test("says which link of the meshes leads nowhere, and delivers the rest", (): void => {
+  const list = ({ resources }: ReturnType<typeof meshDelivery>) => resources.map((item) => `${item.path.at(-1)}/${item.property}`);
+  const shape: string[] = ["b/attributes/POSITION", "b/indices"];
   const one = (part: Partial<IAutoMovieFilmDeliveryMeshes.IMesh>) => meshDelivery({ id: "a", meshes: [{ id: "b", mesh, ...part }] });
-  assert.match(String(one({ parent: "arm" })), /absent frame "arm"/u);
-  assert.match(String(one({ mesh: { ...mesh, partSkin: { joints: ["c"], binds: [at(0)], boneIndices: [0, 0, 0], weights: [1, 1, 1] } } })), /absent joint "c"/u);
-  assert.match(String(meshDelivery({ id: "a", meshes: [{ id: "b", mesh }, { id: "b", mesh }] })), /name of their own/u);
-  assert.match(String(meshDelivery({ id: "a", frames: [{ id: "x", parent: "y", transform: at(0) }, { id: "y", parent: "x", transform: at(0) }], meshes: [] })), /"x"/u);
+  for (const [flat, reason] of [
+    [one({ parent: "arm" }), /absent frame "arm"/u],
+    [one({ mesh: { ...mesh, partSkin: { joints: ["c"], binds: [at(0)], boneIndices: [0, 0, 0], weights: [1, 1, 1] } } }), /absent joint "c"/u],
+    [meshDelivery({ id: "a", meshes: [{ id: "b", mesh }, { id: "b", mesh }] }), /name of its own/u],
+  ] as const) {
+    assert.deepEqual(list(flat), shape);
+    assert.equal(flat.lacks.length, 1);
+    assert.match(flat.lacks[0]!, reason);
+  }
+  // The first frame of the ring hangs on the object, and the second on the first.
+  const ring = meshDelivery({ id: "a", frames: [{ id: "x", parent: "y", transform: at(0) }, { id: "y", parent: "x", transform: at(0) }], meshes: [] });
+  assert.match(ring.lacks.join(), /^The parents of the frame "x"/u);
+  assert.deepEqual(ring.resources.filter((item) => item.property === "parent").map((item) => [item.path.at(-1), item.value]), [["y", "x"]]);
   // The order of the frames says nothing.
-  assert.equal(typeof meshDelivery({ id: "a", frames: [{ id: "x", parent: "y", transform: at(0) }, { id: "y", transform: at(0) }], meshes: [] }), "object");
+  deliver({ id: "a", frames: [{ id: "x", parent: "y", transform: at(0) }, { id: "y", transform: at(0) }], meshes: [] });
 });
 
 test("a rigged model at rest hangs its parts on its joints", (): void => {
@@ -56,9 +67,11 @@ test("a rigged model at rest hangs its parts on its joints", (): void => {
   ] }, parts: [{ id: "plate", name: null, geometry: { type: "mesh", mesh }, material: "red", attachedBone: "spine", transform: null }],
   } as unknown as IAutoMovieModel;
   const meshes = modelMeshes(model);
-  assert.ok(typeof meshes === "object");
+  assert.deepEqual(meshes.lacks, []);
   assert.deepEqual(meshes.frames?.map(({ id, parent }) => [id, parent]), [["hips", null], ["spine", "hips"]]);
   assert.equal(meshes.meshes[0]?.parent, "spine");
   assert.equal(meshes.meshes[0]?.material, red);
-  assert.match(String(modelMeshes({ ...model, materials: [] })), /absent material "red"/u);
+  const bare = modelMeshes({ ...model, materials: [] });
+  assert.match(bare.lacks.join(), /absent material "red"/u);
+  assert.equal(bare.meshes[0]?.material, null);
 });

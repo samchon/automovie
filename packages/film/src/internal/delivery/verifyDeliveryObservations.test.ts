@@ -65,7 +65,7 @@ function fixture(props: IChannelInput): IFixture {
 function verify(
   f: IFixture, adaptive: number = -1, samples?: ReadonlyMap<number, number[][]>,
 ): IAutoMovieExportError | null {
-  return verifyDeliveryObservations(f.track, f.start, f.ordered, f.times, f.data, f.outcomes, 0, samples, adaptive);
+  return verifyDeliveryObservations(f.track, f.start, f.ordered, f.times, f.data, f.outcomes, 0, samples, adaptive, null);
 }
 
 function measured(f: IFixture): { maximum: number; witness: readonly string[]; status: string } {

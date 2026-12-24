@@ -7,8 +7,16 @@ import { measureDeliveryRetiming } from "./measureDeliveryRetiming";
 import { trackResidual } from "./trackResidual";
 import { verifyDeliveryObservations } from "./verifyDeliveryObservations";
 
+/**
+ * Compare the written streams of one channel with every observation of its
+ * source. The outcomes hold what was measured, and the answer is a finding
+ * when the source contradicts itself or a value cannot be compared.
+ *
+ * @param declared The same streams before they were rounded for the file.
+ */
 export function measureDeliveryTrack(
   capture: IDeliveryCapture, slot: number, streams: readonly IAutoMovieFilmDeliveryPlan.IChannel[],
+  declared: readonly IAutoMovieFilmDeliveryPlan.IChannel[],
   outcomes: IAutoMovieExportOutcome[],
 ): IAutoMovieExportError | null {
   const channel: IAutoMovieExportSource.IChannel = capture.laws[slot]!;
@@ -90,7 +98,9 @@ export function measureDeliveryTrack(
       witness = time;
     }
   }
-  if (drift > 0) {
+  // The knots of a line can be compared between two clocks. A step or a cubic
+  // that moved is compared at the observations below.
+  if (drift > 0 && (sampled || channel.interpolation === "LINEAR")) {
     const failure: IAutoMovieExportError | null = measureDeliveryRetiming(track, start, ordered, times, data,
       (time: number) => samples.get(time)?.[0] ?? deliveryTrackError("interval", "probe", time, "A retained pose",
         "The encoded knot has no source observation.", "Rebuild the delivery plan."));
@@ -108,5 +118,6 @@ export function measureDeliveryTrack(
     evidence: [{ type: "measured", metric, maximum, bound: null,
       witness: [sampled ? "sampled-curve" : "declared-curve", channel.interpolation,
         "local-second", String(witness), "keys", String(ordered.length)] }] });
-  return verifyDeliveryObservations(track, start, ordered, times, data, outcomes, index, samples, sampled ? 0 : -1);
+  return verifyDeliveryObservations(track, start, ordered, times, data, outcomes, index, samples, sampled ? 0 : -1,
+    cubic ? declared[0]! : null);
 }

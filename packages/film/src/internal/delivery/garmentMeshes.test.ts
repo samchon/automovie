@@ -16,13 +16,20 @@ test("exports the flat cut with allowances in panel space and preserves panel id
       grossArea: 0.5, cutArea: 1.625 ** 2 / 2 }],
   };
   const meshes = garmentMeshes(cut);
-  assert.ok(meshes);
+  assert.deepEqual(meshes.lacks, []);
   const flat = meshDelivery(meshes, { base: ["patch", "garment", "patch"], frame: "frame", mesh: "panel" });
-  assert.ok(typeof flat === "object");
+
   const { resources } = flat;
   assert.equal(resources.length, 2);
   assert.deepEqual(resources[0]?.path, ["patch", "garment", "patch", "panel", "front"]);
   assert.deepEqual(resources[0]?.value, [-0.125, -0.125, 0, 1.5, -0.125, 0, -0.125, 1.5, 0]);
   assert.deepEqual(resources[1]?.value, [0, 1, 2]);
-  assert.equal(garmentMeshes({ ...cut, outlines: [{ ...cut.outlines[0]!, panel: "other" }] }), null);
+  // A panel without an outline and an outline without an area leave the other panels standing.
+  const [outline] = cut.outlines;
+  const torn = garmentMeshes({ ...cut, pattern: { panels: [cut.pattern.panels[0]!, { ...cut.pattern.panels[0]!, id: "back" }, { ...cut.pattern.panels[0]!, id: "cuff" }] },
+    outlines: [outline!, { ...outline!, panel: "back", points: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }] }] });
+  assert.deepEqual(torn.meshes, meshes.meshes);
+  assert.equal(torn.lacks.length, 2);
+  assert.match(torn.lacks[0]!, /"cuff"/u);
+  assert.match(torn.lacks[1]!, /"back"/u);
 });

@@ -2,6 +2,7 @@ import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportOutcome,
+  IAutoMovieFilmDeliveryPlan,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
@@ -15,6 +16,8 @@ import { prepareDeliveryArc } from "./prepareDeliveryArc";
  * Replay the packed curve at every additional observed source instant.
  * Limits already match the corresponding actual or preceding STEP value.
  * Check the declared law independently of the recipient's rounding error.
+ *
+ * @param spline Declared knots and rates of a cubic channel, before rounding.
  */
 export function verifyDeliveryObservations(
   track: IDeliveryTrack,
@@ -26,6 +29,7 @@ export function verifyDeliveryObservations(
   index: number,
   samples: ReadonlyMap<number, number[][]> | undefined,
   adaptive: number,
+  spline: IAutoMovieFilmDeliveryPlan.IChannel | null,
 ): IAutoMovieExportError | null {
   const { width, observations, channel } = track;
   const turns: boolean = DELIVERY_PROPERTIES[channel.path].measure === "turn";
@@ -82,34 +86,22 @@ export function verifyDeliveryObservations(
     const u: number = duration === 0 ? 0 : (seconds - times[left]!) / duration;
     let scale: number = 0;
     if (channel.interpolation === "STEP") {
-      const held: number[] = track.keys.get(ordered[left]!)!;
+      const held: number[] = track.keys.get(ordered[floorKey(ordered, time)]!)!;
       if (trackResidual(track.channel.path, held, observed) !== 0) contradiction ??= time;
       for (let k: number = 0; k < width; ++k)
         actual[k] = data[width * left +
         k]!;
     } else if (channel.interpolation === "CUBICSPLINE") {
-      // Cubic admission requires exact FLOAT times, values and tangents.
-      const a: number = width * (3 * left + 1);
-      const b: number = width * (3 * right + 1);
-      const v: number = 1 - u;
-      for (let k: number = 0; k < width; ++k) {
-        const x: number = data[a + k]!;
-        const y: number = data[b + k]!;
-        const m: number = duration * data[a + width + k]!;
-        const n: number = duration * data[b - width + k]!;
-        scale =
-          Math.max(scale, Math.abs(x) + Math.abs(y) + Math.abs(m) + Math.abs(n));
-        const value: number = v * v * ((1 +
-          2 * u) * x +
-          u * m) +
-          u * u * ((1 +
-          2 * v) * y -
-          v * n);
-        actual[k] = value;
-        declared[k] = value;
-      }
+      const first: number = 3 * width * left;
+      const second: number = 3 * width * right;
+      hermite(actual, data.subarray(first, first + 3 * width), data.subarray(second, second + 3 * width), duration, u);
+      const lo: number = floorKey(spline!.times, seconds);
+      const hi: number = Math.min(lo + 1, spline!.times.length - 1);
+      const span: number = spline!.times[hi]! - spline!.times[lo]!;
+      scale = hermite(declared, spline!.values[lo]!, spline!.values[hi]!, span,
+        span === 0 ? 0 : (seconds - spline!.times[lo]!) / span);
       // Dividing a short polynomial by its length magnifies its rounding.
-      if (turns) scale /= Math.hypot(...actual);
+      if (turns) scale /= Math.hypot(...declared);
     } else {
       interpolate(actual, data, width * left, data, width * right, left, u);
       if (adaptive < 0) {
@@ -158,6 +150,21 @@ export function verifyDeliveryObservations(
       maximum = residual;
       witness = time;
     }
+  }
+
+  /** Evaluate a cubic between two keys of tangent, value and tangent, and answer with the scale of its terms. */
+  function hermite(target: number[], a: ArrayLike<number>, b: ArrayLike<number>, duration: number, u: number): number {
+    let scale: number = 0;
+    const v: number = 1 - u;
+    for (let k: number = 0; k < width; ++k) {
+      const x: number = a[width + k]!;
+      const y: number = b[width + k]!;
+      const m: number = duration * a[2 * width + k]!;
+      const n: number = duration * b[k]!;
+      scale = Math.max(scale, Math.abs(x) + Math.abs(y) + Math.abs(m) + Math.abs(n));
+      target[k] = v * v * ((1 + 2 * u) * x + u * m) + u * u * ((1 + 2 * v) * y - v * n);
+    }
+    return scale;
   }
 
   function interpolate(

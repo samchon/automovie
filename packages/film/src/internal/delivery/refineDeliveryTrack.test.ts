@@ -22,25 +22,29 @@ function track(keys: readonly (readonly [number, number])[]): IDeliveryTrack {
 /** Run refinement and record every evaluator read as production would see it. */
 function refine(
   target: IDeliveryTrack, start: number, tolerance: number, evaluate: (time: number) => number,
-): { failure: IAutoMovieExportError | null; reads: number[] } {
+): { failure: IAutoMovieExportError | null; reads: number[]; told: IAutoMovieExportError[] } {
   const reads: number[] = [];
+  const told: IAutoMovieExportError[] = [];
   const failure: IAutoMovieExportError | null = refineDeliveryTrack(target, start, tolerance, (time: number): number[] => {
     reads.push(time);
     return [evaluate(time)];
-  }, "transfer");
-  return { failure, reads };
+  }, "transfer", (error: IAutoMovieExportError): void => { told.push(error); });
+  return { failure, reads, told };
 }
 
 describe("refineDeliveryTrack", (): void => {
-  it("rejects an unrepresentable borrowed child before requesting a pose", (): void => {
+  it("keeps the pivot of an unrepresentable borrowed child and tells it", (): void => {
     const left: number = 1;
     const right: number = 1 + 2 ** -24;
     const target: IDeliveryTrack = track([[left, 0], [right, 1]]);
-    let reads: number = 0;
-    const failure: IAutoMovieExportError | null = refineDeliveryTrack(target, 0, 1e-3,
-      (t: number): number[] => { ++reads; return [t]; }, "transfer", undefined, [left, (left + right) / 2, right, true]);
-    assert.equal(failure?.kind, "interval");
-    assert.equal(reads, 0);
+    const reads: number[] = [];
+    const told: string[] = [];
+    const middle: number = (left + right) / 2;
+    assert.equal(refineDeliveryTrack(target, 0, 1e-3, (t: number): number[] => { reads.push(t); return [t]; }, "transfer",
+      (error: IAutoMovieExportError): void => { told.push(error.kind); }, undefined, [left, middle, right, true]), null);
+    assert.deepEqual(told, ["interval"]);
+    assert.deepEqual(reads, [middle]);
+    assert.ok(target.keys.has(middle));
   });
   // At one second a binary32 step is eight units of 2^-26. Rounding
   // either key inward can strand the nearest quarter outside the chord.
@@ -51,11 +55,14 @@ describe("refineDeliveryTrack", (): void => {
     ["last quarter", 0, 1 + 3 * 2 ** -26, 1 + 11 * 2 ** -26],
   ] as const)("locates %s before evaluating any pose", (_label: string, start: number, left: number, right: number): void => {
     const target: IDeliveryTrack = track([[left, 0], [right, 1]]);
-    const { failure, reads } = refine(target, start, 1e-3, (t: number): number => (t - left) / (right - left));
+    const { failure, reads, told } = refine(target, start, 1e-3, (t: number): number => (t - left) / (right - left));
     assert.deepEqual(reads, []);
-    assert.ok(failure?.kind === "interval");
-    assert.deepEqual(JSON.parse(failure.path), ["clip", "transfer", "model", "m", "part", "p", "weights"]);
-    assert.ok(typeof failure.value === "number" && failure.value >= left && failure.value <= right);
+    assert.equal(failure, null);
+    assert.deepEqual([...target.keys.keys()], [left, right]);
+    const [found]: IAutoMovieExportError[] = told;
+    assert.ok(told.length === 1 && found?.kind === "interval");
+    assert.deepEqual(JSON.parse(found.path), ["clip", "transfer", "model", "m", "part", "p", "weights"]);
+    assert.ok(typeof found.value === "number" && found.value >= left && found.value <= right);
   });
 
   // For f(t) = (t - t0)^2 a chord over width w misses by w^2 / 4 at its
@@ -168,7 +175,7 @@ describe("refineDeliveryTrack", (): void => {
     const failure: IAutoMovieExportError | null = refineDeliveryTrack(target, 0, 1e-3, (): IAutoMovieExportError => {
       ++calls;
       return refusal;
-    }, "transfer");
+    }, "transfer", (): void => {});
     assert.equal(failure, refusal);
     assert.equal(calls, 1);
     assert.deepEqual([...target.keys.keys()], [0, 1]);

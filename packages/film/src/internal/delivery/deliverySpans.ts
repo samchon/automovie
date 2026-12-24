@@ -26,7 +26,8 @@ export function deliverySpans(
       const a: number = Math.max(first, segment.start);
       const b: number = Math.min(limit, segment.end);
       if (b <= a) continue;
-      if (a !== next) return null;
+      // A gap is what the provider left out, and it has told it. Two shots on one frame are no edit.
+      if (a < next) return null;
       next = b;
       const shot: IAutoMovieExportSource.IShot | undefined = segment.binding;
       if (!shot || shot.topology !== "constant") return null;
@@ -55,7 +56,7 @@ export function deliverySpans(
       ], origin: start, localStart, localEnd, aspect: shot.aspectRatio,
         scene: generation.scenes.find((item): boolean => item.id === segment.scene) });
     }
-    if (next !== limit) return null;
+
   } else {
     const id: string = request.type === "model" ? request.model : request.scene;
     if (request.type === "model" ? !generation.models.some((model): boolean => model.id === id) :

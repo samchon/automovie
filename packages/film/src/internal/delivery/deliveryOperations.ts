@@ -36,14 +36,20 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
     let bindings: readonly IAutoMovieFilmDeliveryPlan.IBinding[] = [];
     let spans: readonly IDeliverySpan[];
     let outcomes: readonly IAutoMovieExportOutcome[] = [];
-    /** What is wrong in a model that is delivered as it is drawn. */
+    /** What is wrong in a subject that is delivered as far as it goes. */
     const lacks: IAutoMovieCompilerLocated<IAutoMovieExportError>[] = [];
+    function lack(...problem: Parameters<typeof deliveryFailure>): void {
+      lacks.push(...deliveryFailure(...problem).errors);
+    }
+    function named(id: string): string {
+      if (!id) lack("The object has no name. It is written as \"object\".", [input.type], "identity");
+      return id || "object";
+    }
     const studies = input.type === "generation" ? input.influences ?? [] : [];
     if (input.type === "generation") {
       const { generation } = input;
-      if (generation.revision !== input.request.revision || generation.metersPerUnit !== 1 ||
-        generation.basis !== "right-handed-y-up") return deliveryFailure("The generation revision, units or basis changed.",
-          ["revision"], "revision", generation.revision);
+      if (generation.revision !== input.request.revision)
+        return deliveryFailure("The generation revision changed.", ["revision"], "revision", generation.revision);
       const bytes: number = generation.captureBytes;
       if (!Number.isSafeInteger(bytes) || bytes < 0 || bytes > limits.captureBytes)
         return deliveryFailure("The acquired generation exceeds its capture reservation.", ["limits.captureBytes"], "capacity", bytes);
@@ -53,42 +59,38 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       bindings = input.bindings;
       outcomes = generation.outcomes;
       resources = input.resources;
-      for (const outcome of outcomes)
-        if (outcome.status !== "preserved" && !options.allow.some((grant): boolean =>
-          grant.feature === outcome.feature && grant.loss === outcome.status && (grant.source === null ||
-            (grant.source.length === outcome.source.length && grant.source.every((part, i): boolean => part === outcome.source[i])))))
-          return deliveryFailure("An upstream loss has no matching authorization.", outcome.source, "loss", outcome.feature);
     } else if (input.type === "meshes" || input.type === "garment" || (input.type === "model" && input.evaluation.type === "rest")) {
       let entryId: string;
       let flat: ReturnType<typeof meshDelivery>;
       if (input.type === "meshes") {
-        entryId = input.id;
-        flat = meshDelivery(input);
+        entryId = named(input.id);
+        flat = meshDelivery({ ...input, id: entryId });
       } else if (input.type === "garment") {
-        entryId = input.cut.name;
+        entryId = named(input.cut.name);
         const meshes: ReturnType<typeof garmentMeshes> = garmentMeshes(input.cut);
-        if (!meshes) return deliveryFailure("The garment needs one valid cut outline per panel.", ["cut", "outlines"]);
+        for (const reason of meshes.lacks) lack(reason, ["cut", "outlines"]);
         flat = meshDelivery(meshes, { base: [entryId, "garment", entryId], frame: "frame", mesh: "panel" });
       } else {
         const rest = request.model.product(input.model, { type: "scene" });
         for (const cause of rest.success ? [] : rest.errors)
-          lacks.push(...deliveryFailure(cause.reason, ["model", ...cause.segments], "identity", input.model.key).errors);
+          lack(cause.reason, ["model", ...cause.segments], "identity", input.model.key);
         if (rest.value === null) return { success: false, value: null, errors: lacks };
-        entryId = rest.value.id;
+        entryId = named(rest.value.id);
         const meshes: ReturnType<typeof modelMeshes> = modelMeshes(rest.value);
-        flat = typeof meshes === "string" ? meshes :
-          meshDelivery(meshes, { base: [entryId, "model", entryId], frame: "joint", mesh: "part" });
+        for (const reason of meshes.lacks) lack(reason, ["model", "parts"]);
+        flat = meshDelivery(meshes, { base: [entryId, "model", entryId], frame: "joint", mesh: "part" });
       }
-      if (typeof flat === "string") return deliveryFailure(flat, [input.type]);
+      for (const reason of flat.lacks) lack(reason, [input.type]);
+      if (!flat.resources.length) return { success: false, value: null,
+        errors: lacks.length ? lacks : deliveryFailure("The subject holds no mesh.", [input.type]).errors };
       for (const feature of options.required)
-        if (!flat.features.has(feature))
-          return deliveryFailure("The static delivery does not supply this required feature.", ["required"], "loss", feature);
+        if (!flat.features.has(feature)) lack("The static delivery does not supply this required feature.", ["required"], "loss", feature);
       resources = flat.resources;
       spans = [{ entryId, clip: null, localStart: 0, localEnd: 0, origin: 0, output: [0, 0], source: null }];
     } else return deliveryFailure("This subject requires a pinned generation with resolved destination bindings.");
     const ids: Set<string> = new Set(spans.map((item: IDeliverySpan): string => item.entryId));
     for (const [i, resource] of resources.entries()) {
-      if (!ids.has(resource.path[0]!) || !resource.property || !resource.path.every((part: string): boolean => !!part))
+      if (!ids.has(resource.path[0]!) || !resource.property)
         return deliveryFailure("An unqualified resource is outside the selected occurrence.", ["resources", i]);
       // Destination records and streams belong to the writer's output budget.
       // The generation has already charged the detached source at acquisition.
@@ -97,13 +99,22 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
     let used: number = 0;
     let samples: number = 0;
     for (const span of spans) {
-      const count: number = span.clip?.channels?.length ?? 0;
-      const captured: ReturnType<typeof captureDelivery> = captureDelivery(span, bindings.slice(used, used + count),
+      // The bindings keep the order of the channels. One that is absent belongs to a channel the writer left out.
+      const bound: (IAutoMovieFilmDeliveryPlan.IBinding | undefined)[] = [];
+      for (const channel of span.clip?.channels ?? []) {
+        const next: IAutoMovieFilmDeliveryPlan.IBinding | undefined = bindings[used];
+        const path: string[] = [span.entryId, ...channel.source, channel.path];
+        const own: boolean = next?.path.length === path.length &&
+          path.every((part: string, i: number): boolean => part === next.path[i]);
+        bound.push(own ? next : undefined);
+        if (own) ++used;
+      }
+      const captured: ReturnType<typeof captureDelivery> = captureDelivery(span, bound,
         limits.samples - samples, options, studies.some((study): boolean =>
           study.document === (span.source ? span.entryId : spans[0]!.entryId)), samples);
       if (!captured.success) return { ...captured, value: structuredClone(outcomes) };
+      if (captured.warnings) lacks.push(...captured.warnings);
       samples += captured.value.samples;
-      used += count;
       captures.push(captured.value);
     }
     if (used !== bindings.length || (!used && !resources.length)) return deliveryFailure("Unmatched or empty delivery bindings.");
@@ -120,24 +131,15 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
         ? { ...item, value: item.value.map(Math.fround) } : item);
     const measured: ReturnType<typeof measureDelivery> = measureDelivery({ resources, channels },
       { resources: projected, channels: narrowed }, captures, options, outcomes);
-    if (!measured.success && (!studies.length || !measured.value)) return measured;
+    if (!measured.success) return measured;
+    if (measured.warnings) lacks.push(...measured.warnings);
     const influences: ReturnType<typeof measureDeliveryInfluences> = studies.length
       ? measureDeliveryInfluences(studies, resources, captures) : [];
-    if (!measured.success) {
-      // A rejected curve still has measured poses. Preserve the spatial
-      // reduction evidence without sampling the source again.
-      if (!influences?.length || !measured.value) return measured;
-      const observations: IAutoMovieExportOutcome[] = influences.map((item, index) => ({
-        source: ["influences", String(index)], destination: null, feature: "influences",
-        status: item.type === "measured" && item.maximum === 0 ? "preserved" : "approximated",
-        evidence: [item],
-      }));
-      return { ...measured, value: [...measured.value, ...observations] };
-    }
-    if (!influences) return { ...deliveryFailure("Invalid palette, node hierarchy or packed influence.", ["influences"]),
-      value: structuredClone(measured.value.outcomes) };
+    if (!influences) lack("Invalid palette, node hierarchy or packed influence. The skin is written and its reduction is not measured.",
+      ["influences"]);
     const plan: DeliveryPlan = new DeliveryPlan(owner, captures, resources, outcomes,
-      { budgets: options.budgets, allow: options.allow }, digest, measured.value.outcomes, influences);
+      { budgets: options.budgets, allow: options.allow }, digest,
+      measured.value.type === "accepted" ? measured.value.outcomes : [], influences ?? [], lacks);
     return { success: true, value: plan, ...(lacks.length ? { warnings: lacks } : {}) };
   }
   return {
