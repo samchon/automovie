@@ -1,6 +1,6 @@
 # Commissioned outputs
 
-Record the output and its limits in [project context](project-context.md#commissioned-scope), define the [checks](checks.md) commissioned source or media must pass before work on it starts, and carry the output through its route.
+Record the output and its limits in [project context](project-context.md#commissioned-scope), and define the [checks](checks.md) it must pass before work on it starts.
 
 | Output | Route |
 | --- | --- |
@@ -10,9 +10,7 @@ Record the output and its limits in [project context](project-context.md#commiss
 | Generated film | [Choose the model and its inputs](../video/diffusion/SKILL.md) before preparing anything that depends on them. Build the programmed performance the inputs need, generate, assemble the finished takes and pass video review. |
 | Standalone asset | Make the asset, for a motion as a [separate case](../motion/playback.md#separate-cases), and pass [asset review](../review/delivery-review.md#assets). |
 
-On long work with narrative passes, run [discovery](../story/planning.md#discovery) before composition and again after output review.
-
-The director records [acceptance or handoff](../review/delivery-review.md#acceptance-record) for each output and closes a film only after video review.
+The director records [acceptance](../review/delivery-review.md#acceptance-record) for each output.
 
 ## Programmed performance
 
