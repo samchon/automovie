@@ -30,14 +30,14 @@ import { witnessAt } from "./witnessAt";
  * for crossings that neither placed frame shows, by bounded subdivision.
  *
  * Both endpoints are placed through the subject's own synchronous placement.
- * A pair is examined when it is external, neither endpoint confirms it, its
- * motion exceeds half the thinner part's thickness, and its conservative
- * swept bounds overlap: each endpoint box enlarged by half of the part's
- * largest feature displacement, which covers a rotation of up to half a turn.
- * The interval is bisected at placed instants until a midpoint confirms the
- * pair, every remaining span moves less than that half-thickness or leaves
- * the swept bounds apart, or a work limit is reached. The comparison budget
- * covers broad pair visits as well as their contact and witness queries.
+ * A pair is examined when it is external, neither endpoint confirms it, a
+ * part of it moves, and its conservative swept bounds overlap: each endpoint
+ * box enlarged by half of the part's largest displacement, which covers a
+ * rotation of up to half a turn. The interval is bisected at placed instants
+ * until a midpoint confirms the pair, every remaining span is proven free of
+ * a crossing, or a work limit is reached. What a limit leaves unproven is
+ * reported as not checked. The comparison budget covers broad pair visits as
+ * well as their contact and witness queries.
  * No interval crossing a cut or a declared break is examined. The drawn
  * instant is placed again before returning, so every host keeps drawing it.
  *

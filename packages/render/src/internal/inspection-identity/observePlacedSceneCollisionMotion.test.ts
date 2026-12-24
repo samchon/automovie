@@ -240,3 +240,53 @@ test("finds the first contact between two placed instants within its replay and 
     return { result, sought, finalX, spent: spent.placements };
   }
 });
+
+/**
+ * A sheet and a needle that both lie diagonally in their world boxes, so each
+ * box is far thicker than the way of the needle. The needle is clear of the
+ * sheet at both instants and crosses it between them.
+ */
+test("finds a needle that crosses a thin diagonal sheet by a small motion", (): void => {
+  const root: THREE.Scene = new THREE.Scene();
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  const turn: THREE.Matrix4 = new THREE.Matrix4().makeRotationFromEuler(
+    new THREE.Euler(0.6, 0.7, 0.5),
+  );
+  const sheet: THREE.Mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 0.0001, 2, 2, 1).applyMatrix4(turn),
+    material,
+  );
+  const needle: THREE.Mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.001, 0.001, 0.3, 8).applyMatrix4(turn),
+    material,
+  );
+  sheet.name = "sheet";
+  needle.name = "needle";
+  root.add(sheet, needle);
+  const normal: THREE.Vector3 = new THREE.Vector3(0, 0, 1).applyMatrix4(turn);
+  function place(seconds: number): void {
+    needle.position.copy(normal).multiplyScalar(0.01 * (seconds - 0.5));
+    root.updateMatrixWorld(true);
+  }
+  place(1);
+  const result: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
+    AutoMovieRenderInspection.observePlacedSceneCollisionMotion({
+      time: { filmTime: 1 },
+      fromSeconds: 0,
+      continuous: true,
+      place,
+      layers: (localSeconds: number) => [{ id: "main", root, localSeconds }],
+      geometry: { contact: (): never => assert.fail("both are drawn surfaces") },
+      limits: {
+        placements: null,
+        depth: 2,
+        comparisons: null,
+        posedVertices: null,
+        surfaceTriangles: null,
+      },
+    });
+  assert.deepEqual(result.findings.map(({ paths }) => paths), [["needle", "sheet"]]);
+  sheet.geometry.dispose();
+  needle.geometry.dispose();
+  material.dispose();
+});

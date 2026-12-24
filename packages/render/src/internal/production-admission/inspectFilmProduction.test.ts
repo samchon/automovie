@@ -383,8 +383,8 @@ describe("inspectFilmProduction collision reuse", (): void => {
     let placeCalls: number = 0;
     function place(seconds: number): void {
       ++placeCalls;
-      // Moves slowly enough (0.04 m/frame vs 0.25 m half-thickness) that no
-      // bisection is required, and briefly overlaps staticProp around frame 3.
+      // Slides level over the floor, so each span is proven without bisection,
+      // and overlaps staticProp from frame 1 on.
       mover.position.set(1.5 + seconds * 2.4, 0.3, 0);
       scene.updateMatrixWorld(true);
     }

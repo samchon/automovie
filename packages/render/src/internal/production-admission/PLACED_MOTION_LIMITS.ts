@@ -6,10 +6,10 @@ import { SETTLED_COLLISION_LIMITS } from "./SETTLED_COLLISION_LIMITS";
  * Motion work per placed sample. Interactive playback places a few extra
  * instants and defers a crossing it cannot settle. A capture or delivery
  * subdivides each frame interval at most twice, into quarters, and reports a
- * pair still moving past its half-thickness in a quarter as deferred coverage
- * (`motion-subdivision-limit`), which states that interval unproven without
- * blocking delivery: a thin part (a goal net's twine) no longer holds every
- * nearby pair to a billion steps, and no unproven interval reads as clear.
+ * pair whose quarter is not proven free of a crossing as deferred coverage
+ * (`motion-subdivision-limit`). A pair that stays in contact ends there, for
+ * no halving proves it apart. That blocks a delivery only for a layer that
+ * requires its collision checks, and no unproven interval reads as clear.
  */
 export const PLACED_MOTION_LIMITS: Record<
   IAutoMovieRenderDrawScene.IPlacedSample["mode"],

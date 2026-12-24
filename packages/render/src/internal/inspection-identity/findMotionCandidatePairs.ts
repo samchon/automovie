@@ -10,10 +10,10 @@ import { boundSweptCollision } from "../collision-inspection/boundSweptCollision
 import { compareCodeUnits } from "../collision-inspection/compareCodeUnits";
 import { createDynamicAabbTree } from "../collision-inspection/createDynamicAabbTree";
 import { insertDynamicAabbLeaf } from "../collision-inspection/insertDynamicAabbLeaf";
-import { measureCollisionDisplacement } from "../collision-inspection/measureCollisionDisplacement";
 import { queryDynamicAabbTree } from "../collision-inspection/queryDynamicAabbTree";
 import type { ICandidatesSweptItem } from "./ICandidatesSweptItem";
 import type { ILayerState } from "./ILayerState";
+import { measurePartDisplacement } from "./measurePartDisplacement";
 
 /**
  * Find external motion pairs in path order for an unbounded comparison budget.
@@ -48,7 +48,6 @@ export function findMotionCandidatePairs(
     const box: IAutoMovieSubjectBox =
       begin === end ? end.box : boundSweptCollision(begin, end, moved);
     const { min, max }: IAutoMovieSubjectBox = box;
-    const thickness: number = end.thickness;
     const group: string | undefined =
       owner === undefined ? undefined : `${owner.kind}:${owner.id}`;
     const excluded: ReadonlySet<string> | undefined =
@@ -66,8 +65,6 @@ export function findMotionCandidatePairs(
         const other: Omit<ICandidatesSweptItem, "box"> = moving[index]!;
         if (group !== undefined && group === other.group) return;
         if (excluded?.has(other.id) === true) return;
-        if (moved + other.moved < Math.min(thickness, other.thickness) / 2)
-          return;
         const ordered: boolean = compareCodeUnits(id, other.id) < 0;
         const left: string = ordered ? id : other.id;
         const right: string = ordered ? other.id : id;
@@ -90,21 +87,15 @@ export function findMotionCandidatePairs(
     moving.push({
       id,
       moved,
-      thickness,
       ...(group === undefined ? {} : { group }),
     });
   }
 
   for (const [id, end] of last.motion) {
     const begin: ICollisionMotionPose | undefined = first.motion.get(id);
-    if (begin === undefined) continue;
-    // A persistent part is immutable across the instants that retain it.
+    const moved: number | null = measurePartDisplacement(first, last, id);
+    if (begin === undefined || moved === null) continue;
     const part: IAutoMovieSceneCollision.IPart | undefined = last.parts.get(id);
-    const unchanged: boolean =
-      begin === end || (part !== undefined && part === first.parts.get(id));
-    const moved: number = unchanged
-      ? 0
-      : measureCollisionDisplacement(begin, end);
     if (moved === 0) stationary.push([id, begin, end, part?.group]);
     else visit(id, begin, end, moved, part?.group);
   }

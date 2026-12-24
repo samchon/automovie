@@ -5,10 +5,10 @@ import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMot
 import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
 import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDeformingPairSeparatedOverSpan";
 import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
-import { measureCollisionDisplacement } from "../collision-inspection/measureCollisionDisplacement";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
 import type { INeedsSplitPair } from "./INeedsSplitPair";
+import { measurePartDisplacement } from "./measurePartDisplacement";
 
 /**
  * Whether the pair's motion over a span can still hide a crossing.
@@ -25,10 +25,10 @@ export function needsSplit(
   const b0: ICollisionMotionPose | undefined = first?.motion.get(pair.b);
   const b1: ICollisionMotionPose | undefined = last?.motion.get(pair.b);
   if (!a0 || !a1 || !b0 || !b1) return false;
-  const aMoved: number = measureCollisionDisplacement(a0, a1);
-  const bMoved: number = measureCollisionDisplacement(b0, b1);
+  const aMoved: number = measurePartDisplacement(first!, last!, pair.a)!;
+  const bMoved: number = measurePartDisplacement(first!, last!, pair.b)!;
   if (
-    aMoved + bMoved < Math.min(a1.thickness, b1.thickness) / 2 ||
+    (aMoved === 0 && bMoved === 0) ||
     !AutoMovieGeometryMeshInspectionOperations.subjectBoxesOverlap(
       boundSweptCollision(a0, a1, aMoved),
       boundSweptCollision(b0, b1, bMoved),

@@ -8,7 +8,6 @@ test("uses the farthest matched feature and refuses unmatched snapshots", () => 
   const start = {
     points: [origin, { x: 1, y: 1, z: 1 }],
     box,
-    thickness: 0,
   };
   const moved = {
     ...start,
