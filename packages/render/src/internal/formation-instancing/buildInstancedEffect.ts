@@ -210,6 +210,7 @@ export function buildInstancedEffect(
       opacity.needsUpdate = true;
       stats.active = sample.active;
       stats.particles = particleCount;
+      stats.omitted = sample.omitted;
       stats.intensity = sample.intensity;
     },
     dispose: restoreSceneRenderModeOnce((): void =>

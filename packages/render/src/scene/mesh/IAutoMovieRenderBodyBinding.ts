@@ -9,8 +9,20 @@ export interface IAutoMovieRenderBodyBinding {
   /** Links that nothing of the model rides, by id. They move and nothing shows it. */
   readonly bare: readonly string[];
 
-  /** Channels that no output of the model carries, by id. */
+  /**
+   * Channels that no output of the model is known to carry, by id. One that only a
+   * sink without a list of its names gets is among them.
+   */
   readonly silent: readonly string[];
+
+  /**
+   * Loose parts whose points are not drawn, by id. The model shows them at rest, or not
+   * at all.
+   *
+   * @todo A model does not name the part that shows a loose part. Once it does, their
+   *   points and the pieces of a cut are drawn, and this lists only those without one.
+   */
+  readonly loose: readonly string[];
 
   /**
    * Draw one sample. A body that does not exist is hidden and nothing else is

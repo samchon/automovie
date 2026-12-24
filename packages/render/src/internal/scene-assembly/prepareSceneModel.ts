@@ -279,11 +279,12 @@ export function prepareSceneModel(
               );
           }
           rest(skeleton);
-          const { bare, silent, write, prepare }: IAutoMovieRenderBodyBinding =
+          const { bare, silent, loose, write, prepare }: IAutoMovieRenderBodyBinding =
             bindStagedBody(built, body);
           return {
             bare,
             silent,
+            loose,
             write: (sample): void => {
               admit();
               write(sample);

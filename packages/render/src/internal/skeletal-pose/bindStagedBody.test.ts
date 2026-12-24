@@ -139,8 +139,29 @@ describe("bindStagedBody", (): void => {
     const heard: [string, number][] = [];
     const sunk: ReturnType<typeof bindStagedBody> = bindStagedBody({ object, bones, parts: new Map(),
       expressionTargets: [{ setExpressionValue: (id, value): void => { heard.push([id, value]); } }] }, { rig });
-    assert.deepEqual(sunk.silent, []);
+    // The sink does not say whether it knows "7", so nobody may take it for shown.
+    assert.deepEqual(sunk.silent, ["7"]);
     sunk.write(sample([0, 0, 0, 0, 0, 0, 1], [0.3, 0.4, 0.5, 1]));
     assert.deepEqual(heard, [["Jaw", 0.3], ["jaw", 0.4], ["gauge", 0.5], ["7", 1]]);
+
+    heard.length = 0;
+    const named: ReturnType<typeof bindStagedBody> = bindStagedBody({ object: new THREE.Group(), bones, parts: new Map(),
+      expressionTargets: [{ names: new Set(["7", "jaw", "smile"]), setExpressionValue: (id, value): void => { heard.push([id, value]); } }] }, { rig });
+    assert.deepEqual(named.silent, ["Jaw", "gauge"]);
+    named.write(sample([0, 0, 0, 0, 0, 0, 1], [0.3, 0.4, 0.5, 1]));
+    assert.deepEqual(heard, [["jaw", 0.4], ["7", 1]]);
+  });
+
+  test("lists the loose parts, whose points nothing draws", (): void => {
+    const admitted: ReturnType<typeof AutoMovieKinematicsRigAdmission.admit> = AutoMovieKinematicsRigAdmission.admit({ rig: {
+      type: "rig", id: "flail", location: { file: "rigs.ts", line: 1, column: 1 },
+      links: [{ id: "handle", mass: null, solids: [] }], joints: [], materials: [{ id: "hemp" }],
+      loose: [{ type: "cord", id: "rope", rest: Float64Array.of(0, 0, 0, 0, -0.5, 0, 0, -1, 0), material: "hemp",
+        fixed: [{ link: "handle", points: Uint32Array.of(0) }], closed: false, radius: 0.01, density: 0.1, stretch: null, bend: 0, twist: 0 }],
+    } });
+    assert.ok(admitted.success);
+    const bones: ReadonlyMap<AutoMovieHumanoidBone, THREE.Object3D> = new Map();
+    assert.deepEqual(bindStagedBody({ object: new THREE.Group(), bones, parts: new Map() }, { rig: admitted.value }).loose, ["rope"]);
+    assert.deepEqual(bindStagedBody({ object: new THREE.Group(), bones, parts: new Map() }, { rig: crane(1) }).loose, []);
   });
 });

@@ -74,6 +74,7 @@ export function bindStagedBody(
   return {
     bare: rig.links.slice(1).filter(({ id }): boolean => !nodes.get(id)?.length).map(({ id }): string => id),
     silent: outputs.silent,
+    loose: (rig.rig.loose ?? []).map(({ id }): string => id),
     write: (sample): void => write(sample, (values): void => skin?.draw(values)),
     prepare: (motion, workers): IAutoMovieRenderBodyPlayer => {
       if (!skin) return {

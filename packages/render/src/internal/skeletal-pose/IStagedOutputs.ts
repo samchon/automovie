@@ -2,7 +2,7 @@ import type { IAutoMovieStagedSamplePresent } from "@automovie/interface";
 
 /** What writes the channels of a body, and the shapes that follow its joints, onto its model. */
 export interface IStagedOutputs {
-  /** Ids of the channels that nothing of the model shows. */
+  /** Ids of the channels that nothing of the model is known to show. */
   readonly silent: readonly string[];
 
   /** Write one sample. */
