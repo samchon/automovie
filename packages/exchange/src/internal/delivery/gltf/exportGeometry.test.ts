@@ -566,8 +566,11 @@ describe("rest geometry delivery", (): void => {
     assert.equal(nodes[1]!.getWorldTranslation()[0], 2);
     const material: Material = document.getRoot().listMaterials()[0]!;
     assert.equal(material.getMetallicFactor(), 0);
-    assert.equal(material.getRoughnessFactor(), 0.9);
-    assert.deepEqual(material.getBaseColorFactor(), [0.8, 0.8, 0.8, 1]);
+    assert.equal(material.getRoughnessFactor(), 0.8);
+    // The gray #808080 by the sRGB curve of IEC 61966-2-1.
+    const [red, green, blue, alpha] = material.getBaseColorFactor();
+    for (const channel of [red, green, blue]) assert.ok(nclose(channel, 0.2158605, 1e-6));
+    assert.equal(alpha, 1);
   });
 
   test("measures the position residual separately after each instance scale", async (): Promise<void> => {
