@@ -20,6 +20,7 @@ import { HELICOPTER_BUILD } from "./HELICOPTER_BUILD";
 import { HELICOPTER_UNITS } from "./HELICOPTER_UNITS";
 import type { HelicopterLength } from "./HelicopterLength";
 import { declareHelicopterBlades } from "./declareHelicopterBlades";
+import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { declareHelicopterCabin } from "./declareHelicopterCabin";
 
 type Dimension = AutoMovieArchetypeHelicopter.Dimension;
@@ -379,6 +380,12 @@ export function createHelicopter(
       ...cabin.joints,
     ],
     sites: touching(cabin.sites),
+    rig: tieHandledDoors([
+      "leftFrontDoor",
+      "leftRearDoor",
+      "rightFrontDoor",
+      "rightRearDoor",
+    ]),
     physics: { mass: quantity<Dimension>("mass"), material: "aluminium" },
   };
 }

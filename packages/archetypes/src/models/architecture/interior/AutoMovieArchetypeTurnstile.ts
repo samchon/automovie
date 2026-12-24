@@ -24,6 +24,10 @@ export namespace AutoMovieArchetypeTurnstile {
    * post beside its cabinet. The gate family of building openings gives the still
    * outline of a catalogue lane instead.
    *
+   * The gate bars the passage until its channel `release`, which stands for the
+   * card on the reader, is above 0. Then the leaves open, or the arms turn, which
+   * are caught again at the next one and never turn back beyond the last.
+   *
    * @param params The kind, source location, optional scene ID and every
    *   dimension of that kind. A dimension of the other kind is reported.
    * @param seed Compiler seed, unused: every dimension is stated.

@@ -12,6 +12,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -146,6 +148,7 @@ export function coasterCarEnvironmentRideArchetype(
     ],
     joints: restraint?.joints,
     relations: restraint?.relations,
+    rig: restraint?.rig,
     sites: touching([
       {
         id: "seat",
@@ -176,7 +179,7 @@ type Dimension = AutoMovieArchetypeEnvironmentRide.CarDimension;
 
 type Form = Pick<
   IAutoMovieModelDeclaration<AutoMovieArchetypeEnvironmentRide.CarAffordance, Dimension>,
-  "parts" | "joints" | "sites" | "relations"
+  "parts" | "joints" | "sites" | "relations" | "rig"
 >;
 
 /** What a car's shell, its upholstery and its steel look like and weigh. */
@@ -249,7 +252,8 @@ const WHEELS = [
 
 /**
  * Two arms from the floor beside the seat to a bar across the rider's lap, which
- * turn forward about their feet until the bar stands over the car's front.
+ * turn forward about their feet until the bar stands over the car's front. It is
+ * caught over the lap until the ride's operator releases it.
  */
 function declareLapBar(
   build: AutoMovieArchetypeEnvironmentRide.ICarBuild,
@@ -315,6 +319,12 @@ function declareLapBar(
         rides: null,
       },
     ],
+    rig: {
+      channels: [releaseChannel("restraintRelease")],
+      couplings: [
+        shutUntilAny<Dimension>("restraint", [{ by: "restraintRelease" }]),
+      ],
+    },
     relations: [
       {
         type: "apart",

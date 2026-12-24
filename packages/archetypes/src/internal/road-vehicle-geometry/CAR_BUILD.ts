@@ -72,6 +72,7 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     sleeveStart: 0.5,
     grip: 0.1,
     button: [0.028, 0.008, 0.024],
+    holds: 0.3,
   },
   mirror: {
     width: 0.235,
@@ -105,6 +106,7 @@ export const CAR_BUILD: Readonly<ICarBuild> = {
     foot: 0.004,
     held: 0.006,
     off: 0.009,
+    release: 0.5,
   },
   belt: {
     inside: 0.035,

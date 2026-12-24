@@ -22,6 +22,10 @@ export namespace AutoMovieArchetypeGate {
    * The floor-level `passage` records the nominal lane span. The `top` surface
    * occupies the `-X` cabinet at its measured height.
    *
+   * The gate bars the lane until its channel `release`, which stands for its
+   * reader, is above 0. Then the wings open, or the arms turn, which are caught
+   * again at the next one and never turn back beyond the last.
+   *
    * @param params Required gate kind, optional lane selection and scene ID, and
    *   applicable dimensions. The default ID is `gate`.
    * @param seed Compiler seed for free measurements and options. Supply all

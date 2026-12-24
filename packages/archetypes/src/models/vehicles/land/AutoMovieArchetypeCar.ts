@@ -277,6 +277,11 @@ export namespace AutoMovieArchetypeCar {
    * - `leftSteeringGrip`: the steering wheel's left rim, as `rightSteeringGrip`.
    * - `perchEdge`: the bonnet's front edge to perch on, riding `bonnet`.
    *
+   * What stands shut is held until its channel is above 0, which stands for a pull
+   * of its handle: `driverDoorRelease` and the rest, `bonnetRelease`,
+   * `bootRelease`, `slidingDoorRelease`, `cargoLeftDoorRelease`,
+   * `cargoRightDoorRelease` and `tailgateRelease`.
+   *
    * Each edge grip's `aperture` is its leaf's thickness and its `length` a door
    * handle's.
    *
@@ -295,12 +300,14 @@ export namespace AutoMovieArchetypeCar {
    *   moving it forward; `gearKnob` is its knob under the palm.
    * - `parkingBrake`: the lever's hinge on the console, a positive travel
    *   raising it; `parkingBrakeGrip` is its sleeve, `+X` forward along it. With
-   *   `parkingBrake: "button"` the `parkingBrakeButton` stands there instead.
+   *   `parkingBrake: "button"` the `parkingBrakeButton` stands there instead,
+   *   and the channel `parkingBrakeSet` says whether it has set the brake. Set,
+   *   the brake holds the rear wheels where they stand.
    * - `rearviewMirror`, `driverSideMirror`, `passengerSideMirror`: the glasses,
    *   `+Y` out of each toward the rear.
    * - `driverInteriorDoorLatch` and the rest, one per side door: the lever
    *   inside the door, pulled into the cabin by the fingers behind it, riding
-   *   the door.
+   *   the door, which it lets go.
    * - Per seat `...SeatbeltAnchor`, the guide on the body beside it,
    *   `...SeatbeltLowerAnchor`, the webbing's fixed end by the floor,
    *   `...SeatbeltTongue`, the place below the guide where the `slot` of an

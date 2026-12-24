@@ -91,7 +91,8 @@ export namespace AutoMovieArchetypeWheelchair {
    * - `leftCasterSpin`, `rightCasterSpin`: each caster's roll, riding its swivel.
    * - `leftWheelLock`, `rightWheelLock`, with `wheelLocks`: each lock lever. At
    *   rest the wheel is free; a positive travel pushes the lever's top forward
-   *   and ends where its shoe bears on the tyre, the locked state.
+   *   and ends where its shoe bears on the tyre, the locked state,
+   *   which holds that wheel.
    * - `leftWheelLockGrip`, `rightWheelLockGrip`: the sleeve on each lever's
    *   top, `+X` along it and `+Y` rearward to the palm that pushes it.
    * - `footplateHingeLeft`, `footplateHingeRight`, with `swingAwayFootplates`:

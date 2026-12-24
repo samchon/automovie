@@ -3,10 +3,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { touching } from "../contact-surfaces/touching";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
 import { TURNSTILE_UNITS } from "./TURNSTILE_UNITS";
 import { declarePaddleLeaves } from "./declarePaddleLeaves";
 import { declareTripodBarrier } from "./declareTripodBarrier";
 import { declareTurnstileCabinets } from "./declareTurnstileCabinets";
+import { tieTripodArms } from "./tieTripodArms";
 
 /** A tripod turnstile beside one cabinet, or a flap gate between two. */
 export function createTurnstileArchetype(
@@ -78,6 +81,17 @@ export function createTurnstileArchetype(
     relations: [...cabinets.relations, ...barrier.relations],
     joints: barrier.joints,
     sites: touching([...cabinets.sites, ...barrier.sites]),
+    rig:
+      kind === "tripod"
+        ? tieTripodArms<AutoMovieArchetypeTurnstile.Dimension>("barrierArm", 360)
+        : {
+            channels: [releaseChannel("release")],
+            couplings: ["leftPaddleLeaf", "rightPaddleLeaf"].map((leaf) =>
+              shutUntilAny<AutoMovieArchetypeTurnstile.Dimension>(leaf, [
+                { by: "release" },
+              ]),
+            ),
+          },
     physics: { mass: { dimension: "mass" }, material: "steel", rests: "steel" },
   };
 }

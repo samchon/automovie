@@ -197,6 +197,9 @@ export interface ICarBuild {
 
     /** The button's width, height and depth. */
     button: readonly [number, number, number];
+
+    /** The share of the lever's swing past which the brake holds. */
+    holds: number;
   };
 
   /** The rear-view mirror under the roof. */
@@ -254,6 +257,9 @@ export interface ICarBuild {
     foot: number;
     held: number;
     off: number;
+
+    /** The share of the pull past which the door is free. */
+    release: number;
   };
 
   /** What holds a belt beside a seat. */

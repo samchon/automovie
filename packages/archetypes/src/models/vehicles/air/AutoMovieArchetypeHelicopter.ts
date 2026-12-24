@@ -60,7 +60,9 @@ export namespace AutoMovieArchetypeHelicopter {
    *   pedals.
    * - `leftFrontDoor` and the rest: a door's hinge at its front edge; a positive
    *   turn opens it. `leftFrontDoorHandle` is outside it, `leftFrontDoorPull`
-   *   inside and `leftFrontSill` the edge a person climbs over.
+   *   inside and `leftFrontSill` the edge a person climbs over. A shut door is
+   *   held until its channel `leftFrontDoorRelease`, a pull of either handle, is
+   *   above 0.
    * - `leftFrontSeat` and the rest: the four seats, facing `+Z`. The pilot's is
    *   the right one in front.
    * - `rightCollective`, `leftCollective`: the levers on the left of the front

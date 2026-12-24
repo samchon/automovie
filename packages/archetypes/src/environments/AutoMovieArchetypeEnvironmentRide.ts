@@ -160,7 +160,8 @@ export namespace AutoMovieArchetypeEnvironmentRide {
   /**
    * The car's contacts and joints: its seat, facing +Z, its level threshold on +X,
    * and of a car with a lap bar the bar's grip `restraintBar` and its hinge
-   * `restraint`, which turns from the rider's lap to over the car's front.
+   * `restraint`, which turns from the rider's lap to over the car's front. Shut, it
+   * is held until the channel `restraintRelease` is above 0.
    */
   export type CarAffordance = "seat" | "boarding" | "restraint" | "restraintBar";
 

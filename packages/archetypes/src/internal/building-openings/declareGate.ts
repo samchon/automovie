@@ -12,6 +12,9 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { releaseChannel } from "../rig-ties/releaseChannel";
+import { shutUntilAny } from "../rig-ties/shutUntilAny";
+import { tieTripodArms } from "../turnstile/tieTripodArms";
 
 type Dimension = AutoMovieArchetypeGate.Dimension;
 type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
@@ -245,6 +248,14 @@ export function declareGate(
           ]
         : []),
     ]),
+    rig: turnstile
+      ? tieTripodArms<Dimension>("barrierArm", hub.turn)
+      : {
+          channels: [releaseChannel("release")],
+          couplings: sides.map(({ joint }) =>
+            shutUntilAny<Dimension>(joint, [{ by: "release" }]),
+          ),
+        },
     physics: {
       mass: quantity("mass"),
       material: "composite",

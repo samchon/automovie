@@ -52,7 +52,8 @@ export namespace AutoMovieArchetypeAircraft {
    *   `+Z`, turning continuously with the spinner and both blades.
    * - `leftDoor`, `rightDoor`: a door's hinge at its front edge; a positive turn
    *   opens it. `leftDoorHandle` is outside it, `leftDoorPull` inside and
-   *   `leftSill` the edge a person climbs over.
+   *   `leftSill` the edge a person climbs over. A shut door is held until its
+   *   channel `leftDoorRelease`, a pull of either handle, is above 0.
    * - `leftSeat`, `rightSeat`: the two seats, facing `+Z`.
    * - `leftColumn`, `rightColumn`: a yoke's slide; a positive travel pulls it
    *   back and raises the `elevator`'s trailing edge. The right one follows.

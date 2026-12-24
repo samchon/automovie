@@ -17,6 +17,7 @@ import { fuselageStation } from "../vehicle-structures/fuselageStation";
 import { AIRCRAFT_BANDS } from "./AIRCRAFT_BANDS";
 import { AIRCRAFT_BUILD } from "./AIRCRAFT_BUILD";
 import { AIRCRAFT_UNITS } from "./AIRCRAFT_UNITS";
+import { tieHandledDoors } from "../vehicle-structures/tieHandledDoors";
 import { declareAircraftCabin } from "./declareAircraftCabin";
 import { declareAircraftSurfaces } from "./declareAircraftSurfaces";
 
@@ -497,6 +498,7 @@ export function createAircraft(
       },
     ],
     sites: touching([...cabin.sites, ...surfaces.sites]),
+    rig: tieHandledDoors(["leftDoor", "rightDoor"]),
     physics: { mass, material: "aluminium" },
   };
 }

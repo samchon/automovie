@@ -29,6 +29,7 @@ import { declareCarShell } from "./declareCarShell";
 import { declareCarWheels } from "./declareCarWheels";
 import { layoutCar } from "./layoutCar";
 import { listCarConstraints } from "./listCarConstraints";
+import { tieCarCatches } from "./tieCarCatches";
 
 type Dimension = AutoMovieArchetypeCar.Dimension;
 type Model = AutoMovieArchetypeCar.Model;
@@ -237,6 +238,7 @@ export function createCarArchetype(
     connections: groups.flatMap((group) => group.connections ?? []),
     joints: groups.flatMap((group) => group.joints ?? []),
     sites: touching(groups.flatMap((group) => group.sites ?? [])),
+    rig: tieCarCatches(layout, params.cockpit),
     physics: {
       mass: layout.d.mass,
       material: "composite",

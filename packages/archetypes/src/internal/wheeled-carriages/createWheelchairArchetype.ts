@@ -37,7 +37,8 @@ const CLOTH = {
  * handrims when self-propelled.
  *
  * Along the way of the chair every wheel rolls on its radius and each caster turns
- * its wheel behind the pin. A staging that locks a wheel holds its joint.
+ * its wheel behind the pin. A lock whose shoe bears on its tyre holds that wheel
+ * where it stands.
  */
 export function createWheelchairArchetype(
   params: AutoMovieArchetypeWheelchair.IParams,
@@ -235,6 +236,28 @@ export function createWheelchairArchetype(
       })),
       ...fittings.flatMap((fitting) => fitting.sites),
     ]),
+    ...(params.wheelLocks === true
+      ? {
+          rig: {
+            couplings: WHEELCHAIR_SIDES.map(({ side }) => ({
+              type: "latch" as const,
+              id: `${side}WheelBrake`,
+              locked: { of: `${side}Spin` },
+              by: { of: `${side}WheelLock` },
+              free: {
+                least: 0,
+                // The chord of the shoe's way as an angle, which the shoe passes
+                // before it lies on the tyre.
+                most: scaled(180 / Math.PI, {
+                  operator: "/",
+                  left: quantity<Dimension>("lockThrow"),
+                  right: quantity<Dimension>("lockReach"),
+                }),
+              },
+            })),
+          },
+        }
+      : {}),
     relations: WHEELCHAIR_SIDES.flatMap(
       ({ side }): Bind<IAutoMovieModelRelation<Affordance>>[] => [
         {
