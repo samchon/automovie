@@ -6,10 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { VOLLEYBALL_NET_BUILD } from "./VOLLEYBALL_NET_BUILD";
 import { limpNet } from "./limpNet";
 import { netHem } from "./netHem";
@@ -23,11 +21,11 @@ import { netHem } from "./netHem";
  * two lower corners, and gives under the ball.
  */
 export function declareVolleyballNet(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeVolleyballNet.Dimension>,
   params: AutoMovieArchetypeVolleyballNet.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeVolleyballNet.Affordance,
-  AutoMovieArchetypeGoal.Dimension
+  AutoMovieArchetypeVolleyballNet.Dimension
 > {
   const { side, antenna, band, pitch, twine } = {
     ...VOLLEYBALL_NET_BUILD,
@@ -69,13 +67,13 @@ export function declareVolleyballNet(
     type: "model",
     location: params.location,
     id: params.id ?? "volleyballNet",
-    name: GOAL_BUILD_NAMES.volleyballNet,
+    name: "volleyball net",
     draw,
     parts: [
       ...sides.map(
         (
           { name, post: x },
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeVolleyballNet.Dimension> => ({
           id: `post-${name}`,
           color: "#d0d4d8",
           shape: {
@@ -131,7 +129,7 @@ export function declareVolleyballNet(
       ...sides.map(
         (
           { name, sideline: x },
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeVolleyballNet.Dimension> => ({
           id: `antenna-${name}`,
           color: "#e53935",
           shape: {
@@ -167,7 +165,7 @@ export function declareVolleyballNet(
         ({
           name,
           site,
-        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeVolleyballNet.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeVolleyballNet.Affordance>, AutoMovieArchetypeVolleyballNet.Dimension> => ({
           id: site,
           symmetry: "round",
           at: {
@@ -183,7 +181,7 @@ export function declareVolleyballNet(
       ...(params.mesh === undefined
         ? []
         : [
-            netHem<AutoMovieArchetypeVolleyballNet.Hem, AutoMovieArchetypeGoal.Dimension>(
+            netHem<AutoMovieArchetypeVolleyballNet.Hem, AutoMovieArchetypeVolleyballNet.Dimension>(
               "hemTop",
               { x: end(-1), y: height, z: 0 },
               { x: end(1), y: height, z: 0 },
@@ -192,7 +190,7 @@ export function declareVolleyballNet(
             ),
             ...([["hemFootLeft", 1], ["hemFootRight", -1]] as const).map(([id, toward]) =>
               // The lowest mesh at the end of the net, where a cord draws it to the post.
-              netHem<AutoMovieArchetypeVolleyballNet.Hem, AutoMovieArchetypeGoal.Dimension>(
+              netHem<AutoMovieArchetypeVolleyballNet.Hem, AutoMovieArchetypeVolleyballNet.Dimension>(
                 id,
                 { x: end(toward), y: foot, z: 0 },
                 { x: end(toward), y: sum(foot, pitch), z: 0 },

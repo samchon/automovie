@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { limpNet } from "./limpNet";
 
 /**
@@ -69,7 +69,7 @@ interface INet<Dimension extends string> {
   readonly twine: number;
 
   /** What was measured of the net; absent, it hangs still. */
-  readonly mesh: AutoMovieArchetypeGoal.IMesh | undefined;
+  readonly mesh: AutoMovieArchetypeFieldGoal.IMesh | undefined;
 
   /** Ids of the sites where it is tied. */
   readonly held: readonly string[];

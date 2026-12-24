@@ -1,6 +1,6 @@
 import type { IAutoMovieModelElement } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { netOpening } from "./netOpening";
 
@@ -14,7 +14,7 @@ import { netOpening } from "./netOpening";
  * @param carries Ids of the parts that draw the net.
  */
 export function limpNet(
-  mesh: AutoMovieArchetypeGoal.IMesh,
+  mesh: AutoMovieArchetypeFieldGoal.IMesh,
   size: { readonly pitch: number; readonly twine: number },
   held: readonly string[],
   carries: readonly string[],

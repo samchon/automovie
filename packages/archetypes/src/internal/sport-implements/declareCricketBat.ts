@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
-import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -119,7 +118,7 @@ export function declareCricketBat(
     },
   };
 }
-type Dimension = AutoMovieArchetypeStick.Dimension;
+type Dimension = AutoMovieArchetypeCricketBat.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

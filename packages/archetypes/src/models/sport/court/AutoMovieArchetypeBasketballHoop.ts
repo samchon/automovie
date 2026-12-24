@@ -1,10 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BASKETBALL_HOOP_BANDS } from "../../../internal/field-and-court/BASKETBALL_HOOP_BANDS";
+import { BASKETBALL_HOOP_UNITS } from "../../../internal/field-and-court/BASKETBALL_HOOP_UNITS";
 import { createBasketballHoopArchetype } from "../../../internal/field-and-court/createBasketballHoopArchetype";
-import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeFieldGoal } from "../field/AutoMovieArchetypeFieldGoal";
 
 /** A basketball hoop: a backboard with its ring and net, on a wall or a pole. */
 export namespace AutoMovieArchetypeBasketballHoop {
@@ -26,14 +30,19 @@ export namespace AutoMovieArchetypeBasketballHoop {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeBasketballHoop.Affordance,
-    AutoMovieArchetypeGoal.Dimension
+    AutoMovieArchetypeBasketballHoop.Dimension
   > {
     return createBasketballHoopArchetype(params, seed);
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The sizes, metres unless stated:
+   *
+   * - `width`, `board`, `thickness`: the backboard's width, height and thickness.
+   * - `height`: the ring's top over the floor.
+   * - `ring`, `bar`: the ring's inside diameter and its metal's.
+   * - `offset`: the ring's nearest point from the backboard.
+   * - `mass`: the whole hoop's, kilograms.
    */
   export type Dimension =
     | "bar"
@@ -80,7 +89,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
   export type Hem = `loop${number}`;
 
   /** What was measured of a net that hangs limp from the ring. */
-  export interface IMesh extends Pick<AutoMovieArchetypeGoal.IMesh, "fabric" | "source"> {
+  export interface IMesh extends Pick<AutoMovieArchetypeFieldGoal.IMesh, "fabric" | "source"> {
     /**
      * Mass of the whole net, kilograms.
      *
@@ -112,7 +121,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
     behind: number;
   }
 
-  /** What this family takes beside the dimensions every goal shares. */
+  /** What the author states beside the sizes. */
   export interface IOwn {
     /**
      * How far round the ring from its front `rimLeft` and `rimRight` lie,
@@ -137,6 +146,9 @@ export namespace AutoMovieArchetypeBasketballHoop {
   /** The identifier and overrides that apply to this profile. */
   export type IParams = IOwn & {
     location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `basketballHoop` when absent. */
+    id?: string;
     mass: number;
 
     /**
@@ -144,16 +156,13 @@ export namespace AutoMovieArchetypeBasketballHoop {
      * for a yard or for children, whose sizes the author states.
      */
     sizes?: "published" | "specimen";
-  } & Pick<
-    AutoMovieArchetypeGoal.IParams,
-    | "id"
-    | "width"
-    | "board"
-    | "thickness"
-    | "height"
-    | "ring"
-    | "bar"
-    | "offset"
-    | "mass"
-  >;
+  } & Partial<Record<Dimension, number>>;
+
+  /** The unit of each size. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    BASKETBALL_HOOP_UNITS;
+
+  /** The sizes the rules give. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+    BASKETBALL_HOOP_BANDS;
 }

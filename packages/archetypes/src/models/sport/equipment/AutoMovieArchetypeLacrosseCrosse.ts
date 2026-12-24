@@ -1,11 +1,15 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { LACROSSE_CROSSE_BANDS } from "../../../internal/sport-implements/LACROSSE_CROSSE_BANDS";
+import { LACROSSE_CROSSE_REFERENCE } from "../../../internal/sport-implements/LACROSSE_CROSSE_REFERENCE";
+import { LACROSSE_CROSSE_UNITS } from "../../../internal/sport-implements/LACROSSE_CROSSE_UNITS";
 import { createLacrosseCrosseArchetype } from "../../../internal/sport-implements/createLacrosseCrosseArchetype";
-import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 
 /** A lacrosse stick or crosse with its netted head. */
 export namespace AutoMovieArchetypeLacrosseCrosse {
@@ -25,25 +29,38 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeLacrosseCrosse.Affordance,
-    AutoMovieArchetypeStick.Dimension
+    AutoMovieArchetypeLacrosseCrosse.Dimension
   > {
     return createLacrosseCrosseArchetype(params, seed);
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The sizes, metres unless stated:
+   *
+   * - `length`: from the scoop to the shaft's top.
+   * - `head`, `width`: the head from scoop to throat, and its inside width.
+   * - `depth`: the shaft's diameter.
+   * - `rim`, `string`: the radius of the rim and of the strings.
+   * - `pocketDepth`: how far the pocket hangs behind the rim.
+   * - `ballDiameter`: the ball it carries.
+   * - `rimReach`, `stringRun`, `ballSeat`: how the strings run from the rim to the
+   *   pocket and hold the ball over their meeting point, which follow from the
+   *   others.
+   * - `mass`: kilograms.
    */
   export type Dimension =
-    | "ballDiameter"
-    | "depth"
-    | "head"
     | "length"
-    | "mass"
-    | "pocketDepth"
+    | "head"
+    | "width"
+    | "depth"
     | "rim"
     | "string"
-    | "width";
+    | "pocketDepth"
+    | "ballDiameter"
+    | "mass"
+    | "rimReach"
+    | "stringRun"
+    | "ballSeat";
 
   /**
    * The affordance ids:
@@ -75,8 +92,13 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
    * The identifier, the measured weight and shaft, the measured mesh, and any size
    * stated in place of its reference.
    */
-  export type IParams = {
+  export interface IParams extends Partial<
+    Record<Exclude<Dimension, "rimReach" | "stringRun" | "ballSeat">, number>
+  > {
     location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `lacrosseCrosse` when absent. */
+    id?: string;
     mass: number;
     depth: number;
 
@@ -85,5 +107,17 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
      * limp bag and gives under a ball. Absent, the strings are drawn taut.
      */
     mesh?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
-  } & Pick<AutoMovieArchetypeStick.IMeasurements, "id" | Dimension>;
+  }
+
+  /** The unit of each size. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    LACROSSE_CROSSE_UNITS;
+
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    LACROSSE_CROSSE_REFERENCE;
+
+  /** The size that a rule gives as a range. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+    LACROSSE_CROSSE_BANDS;
 }

@@ -1,11 +1,15 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { TENNIS_NET_BUILD } from "../../../internal/field-and-court/TENNIS_NET_BUILD";
+import { TENNIS_NET_BANDS } from "../../../internal/field-and-court/TENNIS_NET_BANDS";
+import { TENNIS_NET_UNITS } from "../../../internal/field-and-court/TENNIS_NET_UNITS";
 import { createTennisNetArchetype } from "../../../internal/field-and-court/createTennisNetArchetype";
-import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeFieldGoal } from "../field/AutoMovieArchetypeFieldGoal";
 
 /** A tennis net between two posts, taped, with its centre strap. */
 export namespace AutoMovieArchetypeTennisNet {
@@ -26,14 +30,19 @@ export namespace AutoMovieArchetypeTennisNet {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeTennisNet.Affordance,
-    AutoMovieArchetypeGoal.Dimension
+    AutoMovieArchetypeTennisNet.Dimension
   > {
     return createTennisNetArchetype(params, seed);
   }
 
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The sizes, metres unless stated:
+   *
+   * - `width`: the court's width between the side lines the net spans.
+   * - `height`, `post`: the net's top over the court at its centre and at its posts.
+   * - `offset`: a post's distance outside the side line.
+   * - `bar`: a post's side.
+   * - `mass`: the net with its posts, kilograms.
    */
   export type Dimension =
     | "bar"
@@ -86,17 +95,22 @@ export namespace AutoMovieArchetypeTennisNet {
   /** The stock net: the rules' limits and a maker's mesh. */
   export const BUILD: Readonly<IBuild> = TENNIS_NET_BUILD;
 
-  /** What this family takes beside the dimensions every goal shares. */
+  /** What the author states beside the sizes. */
   export interface IOwn {
     /** Sizes in place of those of `BUILD`. */
     build?: Partial<IBuild>;
 
     /** What was measured of the netting. Absent, it hangs still. */
-    mesh?: AutoMovieArchetypeGoal.IMesh;
+    mesh?: AutoMovieArchetypeFieldGoal.IMesh;
   }
 
   /** The identifier and overrides that apply to this profile. */
-  export type IParams = IOwn & { location?: IAutoMovieCompilerLocation;
+  export type IParams = IOwn & {
+    location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `tennisNet` when absent. */
+    id?: string;
+
     /** Density of the netting relative to the unweighted parts of this model, while no `mesh` gives its weight. */
     netDensity: number; mass: number;
     /**
@@ -104,8 +118,13 @@ export namespace AutoMovieArchetypeTennisNet {
      * net for a short court, whose sizes the author states.
      */
     sizes?: "published" | "specimen";
-  } & Pick<
-    AutoMovieArchetypeGoal.IParams,
-    "id" | "width" | "height" | "post" | "offset" | "bar" | "mass"
-  >;
+  } & Partial<Record<Dimension, number>>;
+
+  /** The unit of each size. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    TENNIS_NET_UNITS;
+
+  /** The sizes the rules give. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+    TENNIS_NET_BANDS;
 }

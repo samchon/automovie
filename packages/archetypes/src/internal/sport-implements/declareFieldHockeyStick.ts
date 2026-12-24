@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
-import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -161,7 +160,7 @@ export function declareFieldHockeyStick(
     },
   };
 }
-type Dimension = AutoMovieArchetypeStick.Dimension;
+type Dimension = AutoMovieArchetypeFieldHockeyStick.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

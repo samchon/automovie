@@ -1,10 +1,12 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { FIELD_HOCKEY_STICK_REFERENCE } from "../../../internal/sport-implements/FIELD_HOCKEY_STICK_REFERENCE";
+import { FIELD_HOCKEY_STICK_UNITS } from "../../../internal/sport-implements/FIELD_HOCKEY_STICK_UNITS";
 import { createFieldHockeyStickArchetype } from "../../../internal/sport-implements/createFieldHockeyStickArchetype";
-import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 
 /** Canonical producer and authoring contract for FieldHockeyStick. */
 export namespace AutoMovieArchetypeFieldHockeyStick {
@@ -26,25 +28,38 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeFieldHockeyStick.Affordance,
-    AutoMovieArchetypeStick.Dimension
+    AutoMovieArchetypeFieldHockeyStick.Dimension
   > {
     return createFieldHockeyStickArchetype(params, seed);
   }
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The sizes, metres unless stated:
+   *
+   * - `length`: from the ground to the handle's top.
+   * - `head`, `toeLength`: the head's height, and its length from the heel's side to
+   *   the toe's.
+   * - `width`, `depth`: the stick's breadth and thickness at the head.
+   * - `edge`, `ridge`: how thick it stands at its sides, and the breadth of its
+   *   back.
+   * - `handleDiameter`, `gripLength`: the round handle, down from its top.
+   * - `across`, `gauge`: from one side of the face to the far side of the back, and
+   *   the widest way across, which the Rules pass through a ring of 51 mm. Both
+   *   follow from the others.
+   * - `mass`: kilograms.
    */
   export type Dimension =
+    | "length"
+    | "head"
+    | "toeLength"
+    | "width"
     | "depth"
     | "edge"
-    | "gripLength"
-    | "handleDiameter"
-    | "head"
-    | "length"
-    | "mass"
     | "ridge"
-    | "toeLength"
-    | "width";
+    | "handleDiameter"
+    | "gripLength"
+    | "mass"
+    | "across"
+    | "gauge";
 
   /**
    * The affordance ids:
@@ -66,9 +81,22 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
    * its reference. The edges are half of the stick's depth and the back's flat is
    * half of its breadth, where the author states neither.
    */
-  export type IParams = {
+  export interface IParams extends Partial<
+    Record<Exclude<Dimension, "across" | "gauge">, number>
+  > {
     location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `fieldHockeyStick` when absent. */
+    id?: string;
     mass: number;
     toeLength: number;
-  } & Pick<AutoMovieArchetypeStick.IMeasurements, "id" | Dimension>;
+  }
+
+  /** The unit of each size. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    FIELD_HOCKEY_STICK_UNITS;
+
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    FIELD_HOCKEY_STICK_REFERENCE;
 }

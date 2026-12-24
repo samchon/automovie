@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { declareNetPanel } from "./declareNetPanel";
 import { netHem } from "./netHem";
 
@@ -23,7 +22,7 @@ import { netHem } from "./netHem";
 export function declareGoalPocket(
   { base, crest, pitch, twine, stay }: AutoMovieArchetypeFieldGoal.IPocket,
   x: (side: 1 | -1) => Bound<number>,
-  mesh?: AutoMovieArchetypeGoal.IMesh,
+  mesh?: AutoMovieArchetypeFieldGoal.IMesh,
 ): {
   parts: Node<IAutoMovieModelElement>[];
   connections: Node<IAutoMovieModelConnection>[];
@@ -57,7 +56,7 @@ export function declareGoalPocket(
   const panels = [
     // A side's net runs back from its post.
     ...sides.map(([side, name, sign]) =>
-      declareNetPanel<AutoMovieArchetypeGoal.Dimension>(
+      declareNetPanel<AutoMovieArchetypeFieldGoal.Dimension>(
         {
           ...net,
           id: `net-${side}`,
@@ -78,7 +77,7 @@ export function declareGoalPocket(
         },
       ),
     ),
-    declareNetPanel<AutoMovieArchetypeGoal.Dimension>(
+    declareNetPanel<AutoMovieArchetypeFieldGoal.Dimension>(
       {
         ...net,
         id: "net-top",
@@ -92,7 +91,7 @@ export function declareGoalPocket(
       },
       { parent: { part: null, offset: { y: height }, turn: { x: 90 } } },
     ),
-    declareNetPanel<AutoMovieArchetypeGoal.Dimension>(
+    declareNetPanel<AutoMovieArchetypeFieldGoal.Dimension>(
       {
         ...net,
         id: "net-rear",
@@ -152,6 +151,6 @@ export function declareGoalPocket(
           ],
   };
 }
-type Bound<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeGoal.Dimension>;
+type Bound<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeFieldGoal.Dimension>;
 
-type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeGoal.Dimension>;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeFieldGoal.Dimension>;

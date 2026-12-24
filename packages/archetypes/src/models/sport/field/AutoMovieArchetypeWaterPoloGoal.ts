@@ -9,7 +9,7 @@ import { WATER_POLO_GOAL_BANDS } from "../../../internal/field-and-court/WATER_P
 import { WATER_POLO_GOAL_BUILD } from "../../../internal/field-and-court/WATER_POLO_GOAL_BUILD";
 import { WATER_POLO_GOAL_UNITS } from "../../../internal/field-and-court/WATER_POLO_GOAL_UNITS";
 import { createWaterPoloGoalArchetype } from "../../../internal/field-and-court/createWaterPoloGoalArchetype";
-import type { AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 
 /** A floating water polo goal with its frame, floats and net. */
 export namespace AutoMovieArchetypeWaterPoloGoal {
@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
     | "slope";
 
   /** What was measured of the netting. */
-  export interface IMesh extends AutoMovieArchetypeGoal.IMesh {
+  export interface IMesh extends AutoMovieArchetypeFieldGoal.IMesh {
     /**
      * The width of one mesh, metres. `rows` and `columns` are not read then.
      *

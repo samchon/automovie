@@ -1,10 +1,14 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { ICE_HOCKEY_STICK_BANDS } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_BANDS";
+import { ICE_HOCKEY_STICK_REFERENCE } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_REFERENCE";
+import { ICE_HOCKEY_STICK_UNITS } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_UNITS";
 import { createIceHockeyStickArchetype } from "../../../internal/sport-implements/createIceHockeyStickArchetype";
-import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 
 /** Canonical producer and authoring contract for IceHockeyStick. */
 export namespace AutoMovieArchetypeIceHockeyStick {
@@ -25,25 +29,37 @@ export namespace AutoMovieArchetypeIceHockeyStick {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeIceHockeyStick.Affordance,
-    AutoMovieArchetypeStick.Dimension
+    AutoMovieArchetypeIceHockeyStick.Dimension
   > {
     return createIceHockeyStickArchetype(params, seed);
   }
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The sizes, metres unless stated:
+   *
+   * - `length`: from the ice to the shaft's top along the stick.
+   * - `head`, `reach`, `bladeThickness`: the blade's height, its length from the
+   *   heel to the toe, and its thickness.
+   * - `width`, `depth`: the shaft's section.
+   * - `curve`: how far the toe ends ahead of the line the blade leaves the heel
+   *   along.
+   * - `lie`: the angle between the blade and the shaft, degrees. A stick marked 5
+   *   has 135, and each number more has 2 less.
+   * - `neck`: how far the heel is moulded up the shaft.
+   * - `lean`: how far the shaft leans, degrees, which follows from its lie.
+   * - `mass`: kilograms.
    */
   export type Dimension =
+    | "length"
+    | "head"
+    | "reach"
+    | "width"
+    | "depth"
+    | "mass"
     | "bladeThickness"
     | "curve"
-    | "depth"
-    | "head"
-    | "length"
     | "lie"
-    | "mass"
     | "neck"
-    | "reach"
-    | "width";
+    | "lean";
 
   /**
    * The affordance ids:
@@ -64,8 +80,13 @@ export namespace AutoMovieArchetypeIceHockeyStick {
    * The identifier, the measured weight and blade, the side the player shoots
    * from, and any size stated in place of its reference.
    */
-  export type IParams = {
+  export interface IParams extends Partial<
+    Record<Exclude<Dimension, "lean">, number>
+  > {
     location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `iceHockeyStick` when absent. */
+    id?: string;
     mass: number;
     bladeThickness: number;
 
@@ -74,5 +95,17 @@ export namespace AutoMovieArchetypeIceHockeyStick {
      * points away from the player to that side.
      */
     hand?: "left" | "right";
-  } & Pick<AutoMovieArchetypeStick.IMeasurements, "id" | Dimension>;
+  }
+
+  /** The unit of each size. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    ICE_HOCKEY_STICK_UNITS;
+
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    ICE_HOCKEY_STICK_REFERENCE;
+
+  /** The size that a rule gives as a range. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
+    ICE_HOCKEY_STICK_BANDS;
 }

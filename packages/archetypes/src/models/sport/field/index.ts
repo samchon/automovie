@@ -1,6 +1,5 @@
 export * from "./AutoMovieArchetypeCricketWicket";
 export * from "./AutoMovieArchetypeFieldGoal";
-export * from "./AutoMovieArchetypeGoal";
 export * from "./AutoMovieArchetypeHurdle";
 export * from "./AutoMovieArchetypeIcePatch";
 export * from "./AutoMovieArchetypeJumpPit";

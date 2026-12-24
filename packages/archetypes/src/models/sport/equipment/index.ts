@@ -27,7 +27,6 @@ export * from "./AutoMovieArchetypeShot";
 export * from "./AutoMovieArchetypeSkateboard";
 export * from "./AutoMovieArchetypeSki";
 export * from "./AutoMovieArchetypeSnowboard";
-export * from "./AutoMovieArchetypeStick";
 export * from "./AutoMovieArchetypeSurfboard";
 export * from "./AutoMovieArchetypeTransitionRack";
 export * from "./AutoMovieArchetypeVaultingPole";

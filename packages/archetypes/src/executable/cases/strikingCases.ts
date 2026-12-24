@@ -8,7 +8,6 @@ import { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMov
 import { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
 import { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
 import { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
-import { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { BLADE_PROP_INPUTS } from "./internal/BLADE_PROP_INPUTS";
 import { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
@@ -826,10 +825,6 @@ export const strikingCases: Readonly<Record<string, IArchetypeCase>> = {
       "The tee flares to its cup.",
     ],
   }),
-  "sport-stick-dispatch-ice-hockey": {
-    create: () => AutoMovieArchetypeStick.create({ location: { file: "src/executable/cases/strikingCases.ts", line: 166, column: 19 },  ...SPORT_INPUTS.iceHockey, kind: "iceHockey" }, 3),
-    promises: ICE_STICK_PROMISES,
-  },
   "weapon-sword-longsword": {
     create: () =>
       AutoMovieArchetypeSword.create(

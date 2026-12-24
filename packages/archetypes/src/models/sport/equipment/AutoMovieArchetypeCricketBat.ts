@@ -1,10 +1,12 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CRICKET_BAT_REFERENCE } from "../../../internal/sport-implements/CRICKET_BAT_REFERENCE";
+import { CRICKET_BAT_UNITS } from "../../../internal/sport-implements/CRICKET_BAT_UNITS";
 import { createCricketBatArchetype } from "../../../internal/sport-implements/createCricketBatArchetype";
-import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 
 /** Canonical producer and authoring contract for CricketBat. */
 export namespace AutoMovieArchetypeCricketBat {
@@ -25,30 +27,43 @@ export namespace AutoMovieArchetypeCricketBat {
     seed?: number,
   ): IAutoMovieModelDeclaration<
     AutoMovieArchetypeCricketBat.Affordance,
-    AutoMovieArchetypeStick.Dimension
+    AutoMovieArchetypeCricketBat.Dimension
   > {
     return createCricketBatArchetype(params, seed);
   }
   /**
-   * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * The sizes, metres unless stated:
+   *
+   * - `length`, `head`: from the toe to the handle's top, and the blade's length.
+   * - `width`, `depth`: the blade's width and its greatest thickness.
+   * - `edge`, `ridge`: how thick it stands at its sides, and the breadth of its
+   *   spine.
+   * - `handleDiameter`: the round handle.
+   * - `swell`: how far over its toe it is thickest.
+   * - `toeDepth`, `shoulderDepth`: its thickness at its toe and where its shoulders
+   *   begin.
+   * - `shoulder`: how far its shoulders draw in to the handle.
+   * - `camber`, `crown`: how far its face falls back at its sides, and the breadth
+   *   of its flat middle.
+   * - `bow`: how far its face lies behind its toe where it is thickest.
+   * - `mass`: kilograms.
    */
   export type Dimension =
-    | "bow"
-    | "camber"
-    | "crown"
+    | "length"
+    | "head"
+    | "width"
     | "depth"
     | "edge"
-    | "handleDiameter"
-    | "head"
-    | "length"
-    | "mass"
     | "ridge"
-    | "shoulder"
-    | "shoulderDepth"
+    | "handleDiameter"
     | "swell"
     | "toeDepth"
-    | "width";
+    | "shoulder"
+    | "shoulderDepth"
+    | "camber"
+    | "crown"
+    | "bow"
+    | "mass";
 
   /**
    * The affordance ids:
@@ -69,9 +84,22 @@ export namespace AutoMovieArchetypeCricketBat {
    * of its reference. The blade is 48% of the bat's length, its spine 15% and the
    * face's flat middle half of its width, where the author states none of them.
    */
-  export type IParams = {
+  export interface IParams extends Partial<
+    Record<Dimension, number>
+  > {
     location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `cricketBat` when absent. */
+    id?: string;
     mass: number;
     handleDiameter: number;
-  } & Pick<AutoMovieArchetypeStick.IMeasurements, "id" | Dimension>;
+  }
+
+  /** The unit of each size. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    CRICKET_BAT_UNITS;
+
+  /** What a size is where the author states none. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    CRICKET_BAT_REFERENCE;
 }

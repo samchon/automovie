@@ -7,32 +7,30 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { touching } from "../contact-surfaces/touching";
-import { FIELD_GOAL_FRAMES } from "./FIELD_GOAL_FRAMES";
-import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { declareGoalPocket } from "./declareGoalPocket";
 
 /**
  * Two posts and a crossbar around the mouth, round pipes or square bars as the
- * kind's frame says, and the net on its stays behind them.
+ * frame's section says, and the net on its stays behind them.
  *
+ * @param frame What the goal is called and how its posts and crossbar are made.
  * @param pocket The net's sizes, or `null` for a goal open behind.
  */
 export function declareFieldGoal(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeFieldGoal.Dimension>,
   params: AutoMovieArchetypeFieldGoal.IParams,
-  kind: AutoMovieArchetypeFieldGoal.Kind,
+  { name, section, color }: Readonly<AutoMovieArchetypeFieldGoal.IFrame & { name: string }>,
   pocket: AutoMovieArchetypeFieldGoal.IPocket | null,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFieldGoal.Affordance,
-  AutoMovieArchetypeGoal.Dimension
+  AutoMovieArchetypeFieldGoal.Dimension
 > {
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const bar = { dimension: "bar" } as const;
   const mass = { dimension: "mass" } as const;
-  const { round, color } = FIELD_GOAL_FRAMES[kind];
+  const round = section === "round";
   // Each post's middle stands half a bar outside the mouth, and the bar's
   // middle half a bar above it.
   const x = (side: number) => ({
@@ -73,12 +71,12 @@ export function declareFieldGoal(
     pocket === null
       ? { parts: [], connections: [], sites: [] }
       : declareGoalPocket(pocket, x, params.mesh);
-  const frame: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension>[] = round
+  const frame: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeFieldGoal.Dimension>[] = round
     ? [
         ...posts.map(
           (
             post,
-          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeFieldGoal.Dimension> => ({
             id: post.name,
             color,
             shape: {
@@ -104,7 +102,7 @@ export function declareFieldGoal(
         ...posts.map(
           (
             post,
-          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeFieldGoal.Dimension> => ({
             id: post.name,
             color,
             shape: {
@@ -126,13 +124,13 @@ export function declareFieldGoal(
           },
         },
       ];
-  const joined: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension>[] = round
+  const joined: IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeFieldGoal.Dimension>[] = round
     ? []
     : [
         ...posts.map(
           (
             post,
-          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension> => ({
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeFieldGoal.Dimension> => ({
             parent: { part: null, offset: { x: post.x } },
             child: { part: post.name, align: { y: "min" } },
           }),
@@ -146,7 +144,7 @@ export function declareFieldGoal(
     type: "model",
     location: params.location,
     id: params.id ?? "fieldGoal",
-    name: GOAL_BUILD_NAMES[kind],
+    name,
     draw,
     parts: [...frame, ...behind.parts],
     connections: [...joined, ...behind.connections],
@@ -166,7 +164,7 @@ export function declareFieldGoal(
       ...posts.map(
         (
           post,
-        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Affordance>, AutoMovieArchetypeFieldGoal.Dimension> => ({
           id: post.site,
           symmetry: "half",
           at: {

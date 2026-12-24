@@ -7,7 +7,6 @@ import { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoM
 import { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { archetypeFamilyCompiler as compiler } from "./internal/archetypeFamilyCompiler";
@@ -20,7 +19,7 @@ const MESH = {
   weight: 0.2,
 } as const;
 
-type Mesh = AutoMovieArchetypeGoal.IMesh | undefined;
+type Mesh = AutoMovieArchetypeFieldGoal.IMesh | undefined;
 
 const LOOPS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
 

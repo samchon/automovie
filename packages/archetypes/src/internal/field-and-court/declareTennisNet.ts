@@ -7,9 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { touching } from "../contact-surfaces/touching";
-import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { TENNIS_NET_BUILD } from "./TENNIS_NET_BUILD";
 import { limpNet } from "./limpNet";
 import { netHem } from "./netHem";
@@ -23,11 +21,11 @@ import { netHem } from "./netHem";
  * centre strap, and gives under the ball.
  */
 export function declareTennisNet(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeTennisNet.Dimension>,
   params: AutoMovieArchetypeTennisNet.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeTennisNet.Affordance,
-  AutoMovieArchetypeGoal.Dimension
+  AutoMovieArchetypeTennisNet.Dimension
 > {
   const { cord, strap, above, tape: band, pitch, twine, panel } = {
     ...TENNIS_NET_BUILD,
@@ -81,10 +79,10 @@ export function declareTennisNet(
   function tape(
     part: string,
     broad: number,
-    from: IAutoMovieModelDeclaration.IBind<{ x: number; y: number }, AutoMovieArchetypeGoal.Dimension>,
-    to: IAutoMovieModelDeclaration.IBind<{ x: number; y: number }, AutoMovieArchetypeGoal.Dimension>,
+    from: IAutoMovieModelDeclaration.IBind<{ x: number; y: number }, AutoMovieArchetypeTennisNet.Dimension>,
+    to: IAutoMovieModelDeclaration.IBind<{ x: number; y: number }, AutoMovieArchetypeTennisNet.Dimension>,
     normal: { x: number; y: number; z: number },
-  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> {
+  ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTennisNet.Dimension> {
     const half: number = broad / 2;
     return {
       id: part,
@@ -122,12 +120,12 @@ export function declareTennisNet(
     type: "model",
     location: params.location,
     id: params.id ?? "tennisNet",
-    name: GOAL_BUILD_NAMES.tennisNet,
+    name: "tennis net",
     draw,
     parts: [
       ...sides.flatMap((
         { name, side, x },
-      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension>[] => [
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTennisNet.Dimension>[] => [
         {
           id: `post-${name}`,
           color: "#2e5d3a",
@@ -203,7 +201,7 @@ export function declareTennisNet(
     ],
     connections: sides.map((
       { name, x },
-    ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension> => ({
+    ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeTennisNet.Dimension> => ({
       parent: { part: null, offset: { x } },
       child: { part: `post-${name}`, align: { y: "min" } },
     })),
@@ -217,7 +215,7 @@ export function declareTennisNet(
         ({
           name,
           site,
-        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeTennisNet.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeTennisNet.Affordance>, AutoMovieArchetypeTennisNet.Dimension> => ({
           id: site,
           symmetry: "half",
           at: {
@@ -232,7 +230,7 @@ export function declareTennisNet(
       ...(params.mesh === undefined
         ? []
         : [
-            netHem<AutoMovieArchetypeTennisNet.Hem, AutoMovieArchetypeGoal.Dimension>(
+            netHem<AutoMovieArchetypeTennisNet.Hem, AutoMovieArchetypeTennisNet.Dimension>(
               "hemStrap",
               { x: 0, y: 0, z: 0 },
               { x: 0, y: height, z: 0 },
@@ -240,14 +238,14 @@ export function declareTennisNet(
               strap,
             ),
             ...sides.flatMap(({ side, x }) => [
-              netHem<AutoMovieArchetypeTennisNet.Hem, AutoMovieArchetypeGoal.Dimension>(
+              netHem<AutoMovieArchetypeTennisNet.Hem, AutoMovieArchetypeTennisNet.Dimension>(
                 `hemCord${side}`,
                 { x, y: post, z: 0 },
                 { x: 0, y: height, z: 0 },
                 { x: 0, y: 0, z: 1 },
                 2 * band,
               ),
-              netHem<AutoMovieArchetypeTennisNet.Hem, AutoMovieArchetypeGoal.Dimension>(
+              netHem<AutoMovieArchetypeTennisNet.Hem, AutoMovieArchetypeTennisNet.Dimension>(
                 `hemPost${side}`,
                 { x, y: 0, z: 0 },
                 { x, y: post, z: 0 },

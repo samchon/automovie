@@ -91,9 +91,15 @@ import { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArc
 import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
 import { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
 import { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
-import { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
+import { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
+import { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
+import { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
+import { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
+import { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
+import { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
+import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
-import { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
+import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
 import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
@@ -874,16 +880,17 @@ export function archetypeCaptureCatalog(): Readonly<
         heavyBag: AutoMovieArchetypeHeavyBag.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 525, column: 19 },  ...GYM_INPUTS.heavyBag }, 1),
         ...archetypeCaptureKinds(
           "goal",
-          AutoMovieArchetypeGoal.KINDS,
-          (kind: AutoMovieArchetypeGoal.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeGoal.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 523, column: 13 },  ...GOALS[kind] }, 17),
+          AutoMovieArchetypeFieldGoal.KINDS,
+          (kind: AutoMovieArchetypeFieldGoal.Kind): IAutoMovieModelDeclaration =>
+            AutoMovieArchetypeFieldGoal.create({ kind, ...SPORT_INPUTS[kind] }, 17),
         ),
-        ...archetypeCaptureKinds(
-          "stick",
-          AutoMovieArchetypeStick.KINDS,
-          (kind: AutoMovieArchetypeStick.Kind): IAutoMovieModelDeclaration =>
-            AutoMovieArchetypeStick.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 529, column: 13 },  ...STICKS[kind] }, 17),
-        ),
+        basketballHoop: AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop }, 17),
+        volleyballNet: AutoMovieArchetypeVolleyballNet.create({ ...SPORT_INPUTS.volleyballNet }, 17),
+        tennisNet: AutoMovieArchetypeTennisNet.create({ ...SPORT_INPUTS.tennisNet }, 17),
+        iceHockeyStick: AutoMovieArchetypeIceHockeyStick.create({ ...SPORT_INPUTS.iceHockey }, 17),
+        fieldHockeyStick: AutoMovieArchetypeFieldHockeyStick.create({ ...SPORT_INPUTS.fieldHockey }, 17),
+        lacrosseCrosse: AutoMovieArchetypeLacrosseCrosse.create({ ...SPORT_INPUTS.lacrosse }, 17),
+        cricketBat: AutoMovieArchetypeCricketBat.create({ ...SPORT_INPUTS.cricketBat }, 17),
         cue: AutoMovieArchetypeCue.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 531, column: 14 },  }, 17),
         cueTable: AutoMovieArchetypeCueTable.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 532, column: 19 },  ...SPORT_INPUTS.cueTable }, 17),
         skateboard: AutoMovieArchetypeSkateboard.create({ location: { file: "src/executable/internal/archetypeCaptureCatalog.ts", line: 533, column: 21 },  ...SPORT_INPUTS.skateboard }, 17),
@@ -953,20 +960,3 @@ const TABLES = {
   serviceCounter: { kind: "serviceCounter", size: "length30", mass: 62 },
 } as const;
 
-const GOALS = {
-  footballGoal: { kind: "footballGoal", ...SPORT_INPUTS.footballGoal },
-  fieldHockeyGoal: { kind: "fieldHockeyGoal", ...SPORT_INPUTS.fieldHockeyGoal },
-  iceHockeyGoal: { kind: "iceHockeyGoal", ...SPORT_INPUTS.iceHockeyGoal },
-  lacrosseGoal: { kind: "lacrosseGoal", ...SPORT_INPUTS.lacrosseGoal },
-  handballGoal: { kind: "handballGoal", ...SPORT_INPUTS.handballGoal },
-  basketballHoop: { kind: "basketballHoop", ...SPORT_INPUTS.basketballHoop },
-  volleyballNet: { kind: "volleyballNet", ...SPORT_INPUTS.volleyballNet },
-  tennisNet: { kind: "tennisNet", ...SPORT_INPUTS.tennisNet },
-} as const;
-
-const STICKS = {
-  iceHockey: { kind: "iceHockey", ...SPORT_INPUTS.iceHockey },
-  fieldHockey: { kind: "fieldHockey", ...SPORT_INPUTS.fieldHockey },
-  lacrosse: { kind: "lacrosse", ...SPORT_INPUTS.lacrosse },
-  cricketBat: { kind: "cricketBat", ...SPORT_INPUTS.cricketBat },
-} as const;

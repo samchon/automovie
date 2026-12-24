@@ -99,15 +99,12 @@ const VARIANTS: Readonly<
     fielder: { kind: "fielder", ...SPORT_INPUTS.fielder },
     catcher: { kind: "catcher", ...SPORT_INPUTS.catcher },
   },
-  AutoMovieArchetypeGoal: {
+  AutoMovieArchetypeFieldGoal: {
     footballGoal: { kind: "footballGoal", ...SPORT_INPUTS.footballGoal },
     fieldHockeyGoal: { kind: "fieldHockeyGoal", ...SPORT_INPUTS.fieldHockeyGoal },
     iceHockeyGoal: { kind: "iceHockeyGoal", ...SPORT_INPUTS.iceHockeyGoal },
     lacrosseGoal: { kind: "lacrosseGoal", ...SPORT_INPUTS.lacrosseGoal },
     handballGoal: { kind: "handballGoal", ...SPORT_INPUTS.handballGoal },
-    basketballHoop: { kind: "basketballHoop", ...SPORT_INPUTS.basketballHoop },
-    volleyballNet: { kind: "volleyballNet", ...SPORT_INPUTS.volleyballNet },
-    tennisNet: { kind: "tennisNet", ...SPORT_INPUTS.tennisNet },
   },
   AutoMovieArchetypeGolfClub: {
     driver: { kind: "driver", ...SPORT_INPUTS.driver },
@@ -149,12 +146,6 @@ const VARIANTS: Readonly<
     plankCoffer: { kind: "plankCoffer", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
     moldedCrate: { kind: "moldedCrate" },
     cargoPod: { kind: "cargoPod", width: 0.5, height: 0.4, depth: 0.3, mass: 1 },
-  },
-  AutoMovieArchetypeStick: {
-    iceHockey: { kind: "iceHockey", ...SPORT_INPUTS.iceHockey },
-    fieldHockey: { kind: "fieldHockey", ...SPORT_INPUTS.fieldHockey },
-    lacrosse: { kind: "lacrosse", ...SPORT_INPUTS.lacrosse },
-    cricketBat: { kind: "cricketBat", ...SPORT_INPUTS.cricketBat },
   },
   AutoMovieArchetypeTool: TOOL_INPUTS,
   AutoMovieArchetypeWearable: {
@@ -391,6 +382,11 @@ const SPECIMENS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   AutoMovieArchetypeJumpRope: { mass: 0.15 },
   AutoMovieArchetypeClimbingRope: GYM_INPUTS.climbingRope,
   AutoMovieArchetypeBalancePole: GYM_INPUTS.balancePole,
+  AutoMovieArchetypeBasketballHoop: SPORT_INPUTS.basketballHoop,
+  AutoMovieArchetypeIceHockeyStick: SPORT_INPUTS.iceHockey,
+  AutoMovieArchetypeLacrosseCrosse: SPORT_INPUTS.lacrosse,
+  AutoMovieArchetypeTennisNet: SPORT_INPUTS.tennisNet,
+  AutoMovieArchetypeVolleyballNet: SPORT_INPUTS.volleyballNet,
   AutoMovieArchetypeStilt: GYM_INPUTS.stilt,
   AutoMovieArchetypeTightrope: GYM_INPUTS.tightrope,
   AutoMovieArchetypePlyoBox: GYM_INPUTS.plyo,

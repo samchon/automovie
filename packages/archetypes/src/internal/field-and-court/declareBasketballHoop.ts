@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { difference } from "../authored-measures/difference";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
@@ -13,7 +12,6 @@ import { BASKETBALL_HOOP_BASKET } from "./BASKETBALL_HOOP_BASKET";
 import { BASKETBALL_HOOP_BOARD_BELOW_RING } from "./BASKETBALL_HOOP_BOARD_BELOW_RING";
 import { BASKETBALL_HOOP_HOLD } from "./BASKETBALL_HOOP_HOLD";
 import { BASKETBALL_HOOP_RING_RODS } from "./BASKETBALL_HOOP_RING_RODS";
-import { GOAL_BUILD_NAMES } from "./GOAL_BUILD_NAMES";
 import { netHem } from "./netHem";
 import { netOpening } from "./netOpening";
 
@@ -26,11 +24,11 @@ import { netOpening } from "./netOpening";
  * way down.
  */
 export function declareBasketballHoop(
-  draw: IAutoMovieModelDraw<AutoMovieArchetypeGoal.Dimension>,
+  draw: IAutoMovieModelDraw<AutoMovieArchetypeBasketballHoop.Dimension>,
   params: AutoMovieArchetypeBasketballHoop.IParams,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeBasketballHoop.Affordance,
-  AutoMovieArchetypeGoal.Dimension
+  AutoMovieArchetypeBasketballHoop.Dimension
 > {
   const width = { dimension: "width" } as const;
   const board = { dimension: "board" } as const;
@@ -110,7 +108,7 @@ export function declareBasketballHoop(
     type: "model",
     location: params.location,
     id: params.id ?? "basketballHoop",
-    name: GOAL_BUILD_NAMES.basketballHoop,
+    name: "basketball hoop",
     draw,
     parts: [
       {
@@ -227,7 +225,7 @@ export function declareBasketballHoop(
                 mesh === undefined
                   ? []
                   : touching([
-                      netHem<string, AutoMovieArchetypeGoal.Dimension>(
+                      netHem<string, AutoMovieArchetypeBasketballHoop.Dimension>(
                         "loop",
                         {
                           x: ({ operator: "*", left: around, right: -edge(1) } as const),
@@ -300,7 +298,7 @@ export function declareBasketballHoop(
         ({
           name,
           turn,
-        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBasketballHoop.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
+        }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeBasketballHoop.Affordance>, AutoMovieArchetypeBasketballHoop.Dimension> => ({
           id: name,
           symmetry: "round",
           // On its rod's middle, +Y out from the ring's centre. The rod's

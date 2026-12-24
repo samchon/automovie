@@ -3,7 +3,6 @@ import { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoM
 import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
-import { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
 import { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
 import { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
@@ -108,7 +107,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       kind: "iceHockeyGoal",
       bar: 0,
     }, 1),
-    faults: "Value outside Measure the goal pipe diameter.",
+    faults: "Value outside Measure the goal's posts and crossbar.",
   },
   "field-basketball-hoop": {
     create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, location: { file: "src/executable/cases/fieldCases.ts", line: 29, column: 93 } }, 1),
@@ -189,7 +188,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   "field-street-goal": {
     create: () => AutoMovieArchetypeFieldGoal.create({
       location: { file: "src/executable/cases/fieldCases.ts", line: 183, column: 47 },
-      kind: "footballGoal", sizes: "specimen", width: 1.8, height: 1.2, bar: 0.05, mass: 9,
+      section: "round", color: "#e3702a", width: 1.8, height: 1.2, bar: 0.05, mass: 9,
       pocket: { base: 0.7, crest: 0.7, pitch: 0.1, stay: 0.012 },
     }),
     promises: [
@@ -361,7 +360,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "field-volleyball-net-men": {
-    create: () => AutoMovieArchetypeGoal.create({ ...SPORT_INPUTS.volleyballNet, location: { file: "src/executable/cases/fieldCases.ts", line: 142, column: 82 }, kind: "volleyballNet", net: "men" }, 1),
+    create: () => AutoMovieArchetypeVolleyballNet.create({ ...SPORT_INPUTS.volleyballNet, location: { file: "src/executable/cases/fieldCases.ts", line: 142, column: 82 }, net: "men" }, 1),
     promises: [
       {
         name: "the net's top is 2.43 m above the floor",
