@@ -2,7 +2,8 @@ import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/A
 import type { IDrinkwareStation } from "./IDrinkwareStation";
 
 const sine = (degrees: number): number => Math.sin((degrees * Math.PI) / 180);
-const cosine = (degrees: number): number => Math.cos((degrees * Math.PI) / 180);
+/** Exactly 0 at 90 degrees, so that a bowl ends at its widest place itself. */
+const cosine = (degrees: number): number => sine(90 - degrees);
 
 /**
  * A bowl opens along an ellipse from 30 degrees off its bottom, so its wall
@@ -18,7 +19,7 @@ const open = (belly: number): IDrinkwareStation[] =>
   OPENING.map((angle) => {
     const widest: number = (sine(angle) - sine(30)) / (1 - sine(30));
     return {
-      at: (belly * (cosine(30) - cosine(angle))) / cosine(30),
+      at: belly * (1 - cosine(angle) / cosine(30)),
       floor: 1 - widest,
       widest,
       end: 0,

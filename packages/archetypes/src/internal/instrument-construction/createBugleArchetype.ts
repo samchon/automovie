@@ -81,6 +81,18 @@ export function createBugleArchetype(
       seed,
       fixed: params,
       choices: { kind: { value: "bugle", options: INSTRUMENT_OPTIONS } },
+      constraints: [
+        {
+          terms: { bell: build.fold },
+          minimum: params.tube,
+          reason: "The folded run lies beside the bell's.",
+        },
+        {
+          terms: { bell: 1 - build.fold },
+          minimum: params.tube,
+          reason: "The folded run lies beside the mouthpiece's.",
+        },
+      ],
     },
     parts: [
       run("run-upper", lipX, frontX),

@@ -288,7 +288,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
     "drinkware-mug-level-without-drink": [{ level: 0.5 }, OTHER_KIND_REASON],
     "drinkware-mug-drink-above-rim": [
       { fullContents: 0.35, fill: 1, level: 1.2 },
-      "Value outside The drink stands inside the body.",
+      "The drink stands inside the body.",
     ],
     "drinkware-mug-with-a-stem": [{ stemLength: 0.05 }, OTHER_KIND_REASON],
   }),
@@ -309,7 +309,7 @@ export const drinkwareCases: Readonly<Record<string, IArchetypeCase>> = {
   ...refusalCases(beerBottle, {
     "drinkware-beer-bottle-without-shoulder": [
       { belly: 1 },
-      "Value outside The body is widest between its floor and its upper end.",
+      "The body is widest between its floor and its upper end.",
     ],
     "drinkware-beer-bottle-neck-past-body": [
       { neckDiameter: 0.08 },

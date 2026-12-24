@@ -427,7 +427,7 @@ export function declareSiegeEngine(
           Dimension
         > => ({
           parent: { part: "base", align: { x: end, y: "min" } },
-          child: { part: `post-${side}`, align: { y: "min" } },
+          child: { part: `post-${side}`, align: { x: end, y: "min" } },
         }),
       ),
       // The arm's own +Y runs along its long end.

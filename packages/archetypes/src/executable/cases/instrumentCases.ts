@@ -475,7 +475,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "instrument-bugle-shut-fold": {
     create: () => AutoMovieArchetypeInstrument.create({ location: { file: "src/executable/cases/instrumentCases.ts", line: 477, column: 19 }, ...INSTRUMENT_INPUTS.bugle, build: { fold: 0.08 } }),
-    refused: "enters",
+    refused: "The folded run lies beside the bell's.",
   },
   "instrument-guitar-of-its-author": {
     create: () => AutoMovieArchetypeGuitar.create({
