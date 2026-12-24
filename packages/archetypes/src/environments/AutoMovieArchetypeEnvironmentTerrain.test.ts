@@ -68,7 +68,7 @@ function parcel(rest: Partial<Input> = {}): Input {
     regions: [{ id: "lawn", outline: polygon(2, 2, 4, 4), finish: { color: "#89cb89" } }],
     water: [{
       id: "pond", outline: polygon(30, 20, 4, 4), height: -0.5,
-      finish: { color: "#618ca2" }, grade: { shoulder: 1, cut: 0.5, fill: 0.5 },
+      finish: { color: "#618ca2" }, grade: { margin: 0.5, cut: 0.5, fill: 0.5 },
     }],
     paths: [
       {
@@ -78,7 +78,7 @@ function parcel(rest: Partial<Input> = {}): Input {
           { type: "local", x: 35, z: 15 },
         ],
         width: 2,
-        grade: { shoulder: 1, cut: 0.5, fill: 0.5 },
+        grade: { margin: 0.5, cut: 0.5, fill: 0.5 },
       },
     ],
     amenities: [{ id: "bench", at: { x: 20, z: 5 } }],
@@ -202,7 +202,7 @@ describe("the ground of a terrain parcel", (): void => {
       holes: [{ id: "shaft", outline: polygon(5, 5, 4, 4) }],
       pads: [{
         id: "slab", area: { type: "outline", outline: polygon(25, 10, 6, 6) },
-        height: { type: "local", height: 0 }, grade: { shoulder: 1, cut: 0.5, fill: 0.5 }, open: true,
+        height: { type: "local", height: 0 }, grade: { margin: 0.5, cut: 0.5, fill: 0.5 }, open: true,
       }],
     });
     const heightAt = terrainHeight(place);
@@ -294,7 +294,7 @@ describe("a sloping terrain parcel", (): void => {
               { type: "local", x: 15, z: 15 },
             ],
             width: 2,
-            grade: { shoulder: 1, cut: 0.5, fill: 0.5 },
+            grade: { margin: 0.5, cut: 0.5, fill: 0.5 },
             maximumSlope: 0.1,
           },
         ],
@@ -497,7 +497,7 @@ describe("one terrain name shared by a path, a planting and an amenity", (): voi
             { type: "local", x: 38, z: 34 },
           ],
           width: 2,
-          grade: { shoulder: 1, cut: 0.5, fill: 0.5 },
+          grade: { margin: 0.5, cut: 0.5, fill: 0.5 },
         },
       ],
       plantings: [
@@ -536,23 +536,23 @@ describe("one terrain name shared by a path, a planting and an amenity", (): voi
       }),
     )(x, 20)!;
 
-  test("grades a pad at its height, with its shoulder and slope changing the falloff", (): void => {
-    const narrow = { shoulder: 1, cut: 0.5, fill: 0.5 };
+  test("grades a pad at its height, with its margin and slope changing the falloff", (): void => {
+    const narrow = { margin: 0.5, cut: 0.5, fill: 0.5 };
     assert.ok(nclose(heightAt(narrow, 20), 0.5, 1e-6), "pad centre at its height");
     assert.ok(
-      heightAt({ shoulder: 4, cut: 4, fill: 4 }, 23.5) > heightAt(narrow, 23.5),
-      "a wider shoulder carries the grade farther out",
+      heightAt({ margin: 2, cut: 4, fill: 4 }, 23.5) > heightAt(narrow, 23.5),
+      "a wider margin carries the grade farther out",
     );
   });
 
-  test("returns the ground at the stated slope past the level half of the stated shoulder", (): void => {
+  test("returns the ground at the stated slope past the stated margin", (): void => {
     // The pad's +X edge stands at x = 22.
     const slope: number = AutoMovieArchetypeEnvironment.GRADED_SLOPE;
-    const plain = { shoulder: 1, cut: slope, fill: slope };
-    assert.ok(nclose(heightAt(plain, 22.5), 0.5, 1e-6), "level half of 1 m");
+    const plain = { margin: 0.5, cut: slope, fill: slope };
+    assert.ok(nclose(heightAt(plain, 22.5), 0.5, 1e-6), "level for 0.5 m");
     assert.ok(nclose(heightAt(plain, 23), 0.25, 1e-6), "0.5 m on at one in two");
-    const stated = { shoulder: 3, cut: 1.5, fill: 1.5 };
-    assert.ok(nclose(heightAt(stated, 23.5), 0.5, 1e-6), "level half of 3 m");
+    const stated = { margin: 1.5, cut: 1.5, fill: 1.5 };
+    assert.ok(nclose(heightAt(stated, 23.5), 0.5, 1e-6), "level for 1.5 m");
     assert.ok(nclose(heightAt(stated, 23.7), 0.2, 1e-6), "0.2 m on at 1.5 in 1");
   });
 });

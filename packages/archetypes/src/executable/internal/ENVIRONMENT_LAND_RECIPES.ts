@@ -34,7 +34,7 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
                 id: "yard",
                 height: { type: "local", height: 2.6 },
                 grade: {
-                  shoulder: 1,
+                  margin: 0.5,
                   cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                   fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                 },
@@ -63,7 +63,7 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
                 ],
                 width: 3,
                 grade: {
-                  shoulder: 1.5,
+                  margin: 0.75,
                   cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                   fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                 },
@@ -76,7 +76,7 @@ export const ENVIRONMENT_LAND_RECIPES: Readonly<
                 height: 1.2,
                 finish: { color: "#618ca2" },
                 grade: {
-                  shoulder: 1,
+                  margin: 0.5,
                   cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                   fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                 },

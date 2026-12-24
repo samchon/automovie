@@ -69,7 +69,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                     },
                     height: { type: "local", height: 0.5 },
                     grade: {
-                      shoulder: 1,
+                      margin: 0.5,
                       cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                       fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                     },
@@ -236,7 +236,7 @@ describe("AutoMovieArchetypeEnvironment support report", (): void => {
                     ],
                     width: 2,
                     grade: {
-                      shoulder: 1,
+                      margin: 0.5,
                       cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                       fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                     },

@@ -16,14 +16,6 @@ export interface IAutoMovieEnvironmentGrade {
   margin?: number;
 
   /**
-   * Width of a shoulder beyond the area's edge, metres: its inner half is the
-   * margin. It stands where `margin` is absent; none when both are absent.
-   *
-   * @minimum 0
-   */
-  shoulder?: number;
-
-  /**
    * Climb for each metre where the ground was cut away, such as 0.5 for one in
    * two.
    *

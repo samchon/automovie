@@ -223,7 +223,7 @@ const HOUSE: IAutoMovieEnvironmentDeclaration = {
               },
               height: { type: "local", height: 0 },
               grade: {
-                shoulder: 1,
+                margin: 0.5,
                 cut: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
                 fill: AutoMovieArchetypeEnvironment.GRADED_SLOPE,
               },

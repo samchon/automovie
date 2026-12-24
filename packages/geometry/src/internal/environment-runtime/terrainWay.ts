@@ -24,7 +24,7 @@ export function terrainWay(
 } {
   type V = IAutoMovieVector3;
   const { id, grade, width } = path;
-  const verge = grade.margin ?? (grade.shoulder ?? 0) / 2;
+  const verge = grade.margin ?? 0;
   const margin = Math.max(0, verge);
   // A point stated again in the same place leads nowhere, so it is passed over.
   const points = declared.filter(

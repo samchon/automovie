@@ -387,8 +387,8 @@ export function terrainPatches(
 
   /** How far a grade stays level past its outline. */
   function verge(spec: IAutoMovieEnvironmentGrade, at: Path): number {
-    const margin: number = spec.margin ?? (spec.shoulder ?? 0) / 2;
-    if (margin < 0 || spec.margin !== undefined && spec.shoulder !== undefined)
+    const margin: number = spec.margin ?? 0;
+    if (margin < 0)
       tell([...at, "grade"], "Invalid grade " + at[1]);
     return Math.max(0, margin);
   }

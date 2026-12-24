@@ -1,5 +1,6 @@
 import type { IHumanArmConstruction } from "../kinematics/IHumanArmConstruction";
 import type { IHumanFootConstruction } from "../kinematics/IHumanFootConstruction";
+
 /** The limb measurements that place a person's joints. */
 export namespace IHumanBodyLaw {
   /** Arm, hand and foot measurements of one person, in millimetres. */
