@@ -91,7 +91,7 @@ test("reading a mouth part does not project the whole body", (): void => {
     (): AutoMovieGeometryImplicitSkinning.IMeshPlacement => {
       ++workspaces;
       return {
-        project(): void { ++calls; },
+        project(): undefined { ++calls; },
         skin(): never { throw new Error("The body reader needs the placed skin."); },
       };
     },

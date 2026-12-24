@@ -12,6 +12,8 @@ import type {
 import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
 import type { IPostStrainMorph } from "../skinning/IPostStrainMorph";
 import type { IPreparedSkinStrain } from "../skinning/IPreparedSkinStrain";
+import type { ISkinMiss } from "../skinning/ISkinMiss";
+import { pressFlatShift } from "../skinning/pressFlatShift";
 import { prepareSkinEvaluation } from "../skinning/prepareSkinEvaluation";
 import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
 import { prepareSkinNormalSupport } from "../skinning/prepareSkinNormalSupport";
@@ -173,7 +175,8 @@ export function prepareMeshContact(
       helperPoses?: readonly IAutoMovieHelperPose[],
       resolved: readonly (number | undefined)[] | undefined = driven,
       jacobians?: Float64Array,
-    ): void {
+    ): ISkinMiss | undefined {
+      let missed: ISkinMiss | undefined;
       if (
         positions.length !== length ||
         (jacobians &&
@@ -189,7 +192,7 @@ export function prepareMeshContact(
       if (reconstruct === undefined)
         evaluate(undefined, jacobians, positions, resolved);
       else {
-        reconstruct(
+        missed = reconstruct(
           positions,
           (
             vertices: Int32Array,
@@ -214,6 +217,7 @@ export function prepareMeshContact(
       }
       if (projector && projector.place(posed))
         applyProjection(projector, positions);
+      return missed;
     }
   }
 
@@ -288,6 +292,7 @@ export function prepareMeshContact(
         | undefined;
       let rotations: Float64Array | undefined;
       let selected: Int32Array;
+      let missed: ISkinMiss | undefined;
       let extraCount: number = 0;
       const output: Float64Array | undefined =
         strain === undefined || mesh.normals === null ? undefined : normals;
@@ -297,7 +302,7 @@ export function prepareMeshContact(
       if (reconstruct !== undefined) {
         const positions: Float64Array = positionsOf();
         evaluate = placeOf()(posed, helperPoses, residual);
-        reconstruct(
+        missed = reconstruct(
           positions,
           (
             vertices: Int32Array,
@@ -344,7 +349,7 @@ export function prepareMeshContact(
             positions[i + 2] !== local[i + 2]
           )
             moved.push(i / 3);
-        if (!moved.length) return { ...empty, regions };
+        if (!moved.length) return { ...empty, regions, ...(missed && { missed }) };
         const affected: Int32Array | undefined = output
           ? (support ??= prepareSkinNormalSupport(strain!.vertex, strain!.faces))(
               moved,
@@ -449,13 +454,14 @@ export function prepareMeshContact(
         // attribute copy before overwriting its first occurrence.
         let next: number = extraCount;
         let moving: number = vertices.length - 1;
+        let flat: number = 0;
         const affected: Int32Array = normalVertices ?? vertices;
         for (let at: number = affected.length - 1; at >= 0; --at) {
           const v: number = affected[at]!;
           const slot: number = slots?.[v] ?? -1;
           const source: number = output ? strain!.vertex[v]! : v;
           const base: number = slot === -1 ? 9 * --next : slot;
-          solve(
+          const met: boolean = solve(
             slot === -1 ? matrices : derivatives!,
             base,
             shifts,
@@ -466,6 +472,7 @@ export function prepareMeshContact(
             output,
             slot === -1 && rotations ? extraRotations : rotations,
           );
+          if (!met) ++flat;
         }
         if (output && resolved)
           mesh.targets?.forEach((
@@ -486,6 +493,7 @@ export function prepareMeshContact(
           positions: displacements,
           shifts,
           normalVertices,
+          ...(flat > 0 ? { missed: { ...(missed ?? { load: 0, stretched: false, leaned: false }), flat } } : missed && { missed }),
         };
       }
     };
@@ -560,7 +568,11 @@ export function prepareMeshContact(
     }
   }
 
-  /** Solve the 3 x 3 system at `m[base]` for `b[at]` by Cramer's rule. */
+  /**
+   * Solve the 3 x 3 system at `m[base]` for `b[at]` by Cramer's rule.
+   *
+   * @returns Whether the system has a solution. The nearest one is written without it.
+   */
   function solve(
     m: Float64Array,
     base: number,
@@ -571,7 +583,7 @@ export function prepareMeshContact(
     source: number,
     normals: Float64Array | undefined,
     rotations: Float64Array | undefined,
-  ): void {
+  ): boolean {
     const a00: number = m[base]!;
     const a01: number = m[base + 1]!;
     const a02: number = m[base + 2]!;
@@ -585,15 +597,14 @@ export function prepareMeshContact(
     const c01: number = a12 * a20 - a10 * a22;
     const c02: number = a10 * a21 - a11 * a20;
     const determinant: number = a00 * c00 + a01 * c01 + a02 * c02;
-    if (determinant === 0)
-      throw new Error("Mesh contact met a singular skinning transform.");
+    const met: boolean = determinant !== 0 || at < 0 || pressFlatShift(m, base, b[at]!, b[at + 1]!, b[at + 2]!, out, at);
     const c10: number = a02 * a21 - a01 * a22;
     const c11: number = a00 * a22 - a02 * a20;
     const c12: number = a01 * a20 - a00 * a21;
     const c20: number = a01 * a12 - a02 * a11;
     const c21: number = a02 * a10 - a00 * a12;
     const c22: number = a00 * a11 - a01 * a10;
-    if (at >= 0) {
+    if (at >= 0 && determinant !== 0) {
       const x: number = b[at]!;
       const y: number = b[at + 1]!;
       const z: number = b[at + 2]!;
@@ -601,7 +612,7 @@ export function prepareMeshContact(
       out[at + 1] = (c01 * x + c11 * y + c21 * z) / determinant;
       out[at + 2] = (c02 * x + c12 * y + c22 * z) / determinant;
     }
-    if (!normals) return;
+    if (!normals) return met;
     const i: number = 3 * source;
     const j: number = 3 * vertex;
     const nx: number = normals[i]!;
@@ -610,7 +621,7 @@ export function prepareMeshContact(
     if (!nx && !ny && !nz) {
       for (let d: number = 0; d < 3; ++d)
         normals[j + d] = mesh.normals![j + d]!;
-      return;
+      return met;
     }
     // Undo the direction transform used by the shader. Linear skinning
     // uses the blended matrix. Dual quaternions use only its rotation.
@@ -632,6 +643,14 @@ export function prepareMeshContact(
         2]! * nx + rotations[base +
         5]! * ny + rotations[base +
         8]! * nz;
+    } else if (determinant === 0) {
+      // Flat skin has no normal to undo. Any that lies nearest does.
+      const nearest: Float64Array = new Float64Array(3);
+      pressFlatShift(m, base, nx, ny, nz, nearest, 0);
+      const none: boolean = nearest.every((value: number): boolean => value === 0);
+      u = none ? mesh.normals![j]! : nearest[0]!;
+      v = none ? mesh.normals![j + 1]! : nearest[1]!;
+      w = none ? mesh.normals![j + 2]! : nearest[2]!;
     } else {
       u = (c00 * nx + c10 * ny + c20 * nz) / determinant;
       v = (c01 * nx + c11 * ny + c21 * nz) / determinant;
@@ -641,5 +660,6 @@ export function prepareMeshContact(
     normals[j] = unit * u;
     normals[j + 1] = unit * v;
     normals[j + 2] = unit * w;
+    return met;
   }
 }

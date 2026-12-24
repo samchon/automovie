@@ -1,6 +1,7 @@
 import type { IAutoMovieMesh, IAutoMovieMeshSkin } from "@automovie/interface";
 
 import type { IPreparedSkinStrain } from "./IPreparedSkinStrain";
+import type { ISkinMiss } from "./ISkinMiss";
 import { prepareSkinPoisson } from "./prepareSkinPoisson";
 import { prepareStretchLimit } from "./prepareStretchLimit";
 import { resolveSkinRepresentatives } from "./resolveSkinRepresentatives";
@@ -201,10 +202,7 @@ export function prepareSkinStrain(
     weight[k] = weight[k]! + value;
   }
 
-  function instantiate(): (
-    positions: Float64Array,
-    read: (vertices: Int32Array, out: Float64Array, slots: Int32Array) => void,
-  ) => void {
+  function instantiate(): ReturnType<IPreparedSkinStrain["instantiate"]> {
     const jacobian: Float64Array = new Float64Array(9 * vertices.length);
     const rhs: Float64Array = new Float64Array(rest.length);
     const shift: Float64Array = new Float64Array(rest.length);
@@ -219,7 +217,7 @@ export function prepareSkinStrain(
         out: Float64Array,
         slots: Int32Array,
       ) => void,
-    ): void => {
+    ): ISkinMiss | undefined => {
       read(vertices, jacobian, slots);
       shift.fill(0);
       rhs.fill(0);
@@ -257,7 +255,8 @@ export function prepareSkinStrain(
           }
         }
       }
-      solve(rhs, shift);
+      const load: number = solve(rhs, shift);
+      let bounds: Pick<ISkinMiss, "stretched" | "leaned"> = { stretched: false, leaned: false };
       if (limit && frames && tangent) {
         for (let f: number = 0; f < areas.length; ++f) {
           if (!areas[f]) continue;
@@ -272,12 +271,13 @@ export function prepareSkinStrain(
             slots[faces[t + 2]!]!,
           );
         }
-        limit(positions, shift, rhs, frames);
+        bounds = limit(positions, shift, rhs, frames);
       }
       for (let i: number = 0; i < count; ++i)
         for (let d: number = 0; d < 3; ++d)
           positions[3 * i + d] =
             positions[3 * i + d]! + shift[3 * vertex[i]! + d]!;
+      return load > 0 || bounds.stretched || bounds.leaned ? { load, ...bounds, flat: 0 } : undefined;
     };
   }
 }

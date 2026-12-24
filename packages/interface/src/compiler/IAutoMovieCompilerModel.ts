@@ -334,7 +334,21 @@ export declare namespace IAutoMovieCompilerModel {
       readonly helpers?: readonly IAutoMovieHelperPose[];
       readonly outPositions: Float32Array;
       readonly outNormals?: Float32Array;
-    }): { readonly regions: number; readonly displacedCount: number };
+    }): {
+      readonly regions: number;
+      readonly displacedCount: number;
+      /** What the surface does not meet of its strain. Absent where it meets all. */
+      readonly missed?: {
+        /** Share of the load of the fit to the driven shape that is left over, from 0 to 1. */
+        readonly load: number;
+        /** Whether a triangle is longer in one direction than the strain allows. */
+        readonly stretched: boolean;
+        /** Whether the bound against triangles that lean or turn over was given up for that of the stretch. */
+        readonly leaned: boolean;
+        /** Vertices that the joints press flat, whose shift no displacement at rest gives as a whole. */
+        readonly flat: number;
+      };
+    };
   }
 
   /** Only products with distinct source requirements narrow the common input. */

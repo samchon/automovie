@@ -99,6 +99,7 @@ export function prepareSkinKeySolver({
       shifts: pressed?.positions ?? NO_SHIFTS,
       shaded: lit,
       turns,
+      ...(pressed?.missed && { missed: pressed.missed }),
     };
   }
 

@@ -1,5 +1,6 @@
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import type { ISkinFreeCorner } from "./ISkinFreeCorner";
+import type { ISkinMiss } from "./ISkinMiss";
 import { PACKED_FACES } from "./PACKED_FACES";
 import { PAGE_SIZE } from "./PAGE_SIZE";
 import { prepareSkinFixedEdge } from "./prepareSkinFixedEdge";
@@ -35,7 +36,7 @@ export function prepareStretchLimit(
   shift: Float64Array,
   rhs: Float64Array,
   frames?: Float64Array,
-) => void {
+) => Pick<ISkinMiss, "stretched" | "leaned"> {
   const anchors: Map<number, ISkinFreeCorner> = new Map();
   const first: Int32Array = new Int32Array(step.length).fill(-1);
   const next: Int32Array = new Int32Array(faces.length);
@@ -91,7 +92,7 @@ export function prepareStretchLimit(
       shift: Float64Array,
       rhs: Float64Array,
       frames?: Float64Array,
-    ): void => {
+    ): Pick<ISkinMiss, "stretched" | "leaned"> => {
       // Each call starts a pose; fixed edges are invariant across both phases.
       fixed.clear();
       for (let f: number = 0; f < area.length; ++f) {
@@ -105,9 +106,8 @@ export function prepareStretchLimit(
           edges[6 * f + 3 + d] = positions[c + d]! - origin;
         }
       }
-      if (frames) {
-        if (!solve(frames)) solve();
-      } else solve();
+      if (frames && solve(frames)) return { stretched: false, leaned: false };
+      return { stretched: !solve(), leaned: frames !== undefined };
 
       function solve(activeFrames?: Float64Array): boolean {
         // Equal simultaneous projections of the same differential: three

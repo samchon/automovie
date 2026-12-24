@@ -198,10 +198,19 @@ describe("prepareMeshContact", () => {
     place.project(rest, out);
     for (let i: number = 0; i < out.length; ++i)
       assert.ok(Math.abs(out[i]! - source.positions[i]!) <= 1e-9);
-    assert.throws(
-      (): void => { prepared.instantiate()(press); },
-      /singular skinning transform/u,
-    );
+    // The blend keeps the third direction alone, so the displacement at rest gives a shift along it and no other.
+    const pressed: AutoMovieGeometryImplicitSkinning.IDisplacement = prepared.instantiate()(press);
+    let flat: number = 0;
+    for (let i: number = 0; i < pressed.vertices.length; ++i) {
+      if (pressed.vertices[i]! < count) continue;
+      const [x, y, z]: number[] = [...pressed.shifts.subarray(3 * i, 3 * i + 3)];
+      assert.equal(Math.abs(pressed.positions[3 * i]!), 0);
+      assert.equal(Math.abs(pressed.positions[3 * i + 1]!), 0);
+      assert.ok(Math.abs(pressed.positions[3 * i + 2]! - z!) <= 1e-9);
+      if (Math.hypot(x!, y!) > 1e-8 * Math.abs(z!)) ++flat;
+    }
+    assert.ok(flat > 0);
+    assert.deepEqual(pressed.missed, { load: 0, stretched: false, leaned: false, flat });
   });
 
   for (const method of ["linear", "dual-quaternion"] as const)
