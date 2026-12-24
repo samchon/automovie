@@ -1,14 +1,8 @@
-import {
-  AutoMovieGeometryAnimationChannelsOperations,
-  AutoMovieGeometryLightChannelProperties,
-} from "@automovie/geometry";
+import { AutoMovieGeometryAnimationChannelsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
   IAutoMovieExportError,
   IAutoMovieExportSource,
-  IAutoMovieLight,
-  IAutoMovieLightChannelProperty,
-  IAutoMovieLightPointer,
   IAutoMovieResult,
   IAutoMovieSampledChannel,
   IAutoMovieTrack,
@@ -60,12 +54,6 @@ export function prepareExportOptics(
     children: new Map(),
     paths: new Set(),
   };
-  const lights: Map<string, IAutoMovieLight> = new Map(
-    scene.lights.map((light: IAutoMovieLight): [string, IAutoMovieLight] => [
-      light.id,
-      light,
-    ]),
-  );
   if (shot.cameraMotion) append(shot.cameraMotion, "cameraMotion", true);
   for (const [index, clip] of (shot.lightMotions ?? []).entries())
     append(clip, `lightMotions[${index}]`, false);
@@ -184,8 +172,8 @@ export function prepareExportOptics(
     camera: boolean,
   ): Pick<IAutoMovieExportSource.IChannel, "source" | "path"> | undefined {
     const { channel }: IAutoMovieTrack = track;
-    if (camera) {
-      if (channel.kind !== "node" || channel.node !== shot.camera
+    if (camera && channel.kind === "node") {
+      if (channel.node !== shot.camera
         || (channel.path !== "translation" && channel.path !== "rotation")
         || !scene.cameras.some((entry: typeof scene.cameras[number]): boolean => entry.id === shot.camera))
         return undefined;
@@ -194,24 +182,23 @@ export function prepareExportOptics(
         path: channel.path,
       };
     }
-    if (channel.kind !== "pointer") return undefined;
-    const target: IAutoMovieLightPointer | null = AutoMovieGeometryAnimationChannelsOperations.parseAnimationLightPointer(
-      channel.pointer,
-    );
-    if (!target) return undefined;
-    const light: IAutoMovieLight | undefined = lights.get(target.light);
-    const law: IAutoMovieLightChannelProperty = AutoMovieGeometryLightChannelProperties[target.property];
+    const target: ReturnType<typeof AutoMovieGeometryAnimationChannelsOperations.resolveChannel> =
+      AutoMovieGeometryAnimationChannelsOperations.resolveChannel(
+        scene,
+        AutoMovieGeometryAnimationChannelsOperations.SCENE_CHANNELS,
+        track,
+      );
     if (
-      !light ||
-      target.property === "width" ||
-      target.property === "height" ||
-      !law.carries(light.type) ||
-      channel.valueType !== law.valueType
+      target.type !== "target" ||
+      target.member === null ||
+      target.path[0] !== (camera ? "cameras" : "lights") ||
+      (camera && target.member !== shot.camera) ||
+      !Object.hasOwn(PATHS, target.key)
     )
       return undefined;
     return {
-      source: ["scene", scene.id, "light", target.light],
-      path: target.property === "position" ? "translation" : target.property,
+      source: ["scene", scene.id, camera ? "camera" : "light", target.member],
+      path: PATHS[target.key]!,
     };
   }
 
@@ -229,7 +216,7 @@ export function prepareExportOptics(
         const value: number[] =
           (side === "before" ? cut?.before : cut?.at) ?? row.value;
         values.push(
-          channels[index]!.path === "coneAngle"
+          channels[index]!.path === "coneAngle" || channels[index]!.path === "yfov"
             ? [value[0]! * Math.PI / 180]
             : value,
         );
@@ -238,3 +225,14 @@ export function prepareExportOptics(
     return values;
   }
 }
+
+/** What the file calls each optical value that it can move. */
+const PATHS: Readonly<Record<string, IAutoMovieExportSource.IChannel["path"]>> = {
+  position: "translation",
+  rotation: "rotation",
+  fovY: "yfov",
+  intensity: "intensity",
+  range: "range",
+  color: "color",
+  coneAngle: "coneAngle",
+};

@@ -214,6 +214,24 @@ describe("staged camera and light delivery", (): void => {
         "lightMotions[2].tracks[0]", "lightMotions[2].tracks[1]"]);
   });
 
+  test("moves the field of view of the camera by its address, in radians", (): void => {
+    const plan: ReturnType<typeof AutoMovieRenderExport.prepareOptics> = AutoMovieRenderExport.prepareOptics({
+      id: "zoom", scene: stage(), duration: 2,
+      shot: { camera: "wide", cameraMotion: {
+        id: "narrow", duration: 2, loop: "none", name: null,
+        tracks: [{ channel: { kind: "pointer", pointer: "/cameras/wide/fovY", valueType: "scalar" },
+          interpolation: "linear", times: [0, 2], values: [60, 30] }],
+      } },
+    });
+    assert.ok(plan.success, JSON.stringify(plan));
+    assert.deepEqual(plan.value.channels, [
+      { source: ["scene", "stage", "camera", "wide"], path: "yfov", interpolation: "LINEAR", times: [0, 2] },
+    ]);
+    const rows: readonly ArrayLike<number>[] | IAutoMovieExportError = plan.value.sample!(1, "at");
+    assert.ok(!("domain" in rows));
+    assert.ok(Math.abs(rows[0]![0]! - Math.PI / 4) < 1e-15);
+  });
+
   test("writes out a blinking and a swinging light to the end of the shot", (): void => {
     function bind(
       loop: IAutoMovieClip["loop"],

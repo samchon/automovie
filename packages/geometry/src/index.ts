@@ -13,7 +13,6 @@ export * from "./physics";
 export * from "./populationRuntime";
 export * from "./random";
 export * from "./render";
-export * from "./resolve";
 export * from "./service";
 export * from "./skinning";
 export * from "./sound";

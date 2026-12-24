@@ -1,12 +1,20 @@
-import { animatedLightProperties as internalAnimatedLightProperties } from "../internal/animation-channels/animatedLightProperties";
-import { formatAnimationLightPointer as format } from "../internal/animation-channels/light-pointers/formatAnimationLightPointer";
-import { isAnimatedLightProperty as admit } from "../internal/animation-channels/light-pointers/isAnimatedLightProperty";
-import { parseAnimationLightPointer as parse } from "../internal/animation-channels/light-pointers/parseAnimationLightPointer";
+import type { IChannelFault as internalIChannelFault } from "../internal/animation-channels/IChannelFault";
+import type { IChannelField as internalIChannelField } from "../internal/animation-channels/IChannelField";
+import type { IChannelTarget as internalIChannelTarget } from "../internal/animation-channels/IChannelTarget";
+import { SCENE_CHANNELS as internalSceneChannels } from "../internal/animation-channels/SCENE_CHANNELS";
+import { SHOT_CHANNELS as internalShotChannels } from "../internal/animation-channels/SHOT_CHANNELS";
+import { formatPointer as internalFormatPointer } from "../internal/animation-channels/formatPointer";
+import { resolveChannel as internalResolveChannel } from "../internal/animation-channels/resolveChannel";
+import { writeChannel as internalWriteChannel } from "../internal/animation-channels/writeChannel";
 
-/** Shared animation channels operations. */
+/** Animate any declared value of a record by its address. */
 export namespace AutoMovieGeometryAnimationChannelsOperations {
-  export const animatedLightProperties = internalAnimatedLightProperties;
-  export const formatAnimationLightPointer = format;
-  export const isAnimatedLightProperty = admit;
-  export const parseAnimationLightPointer = parse;
+  export type IChannelFault = internalIChannelFault;
+  export type IChannelField = internalIChannelField;
+  export type IChannelTarget = internalIChannelTarget;
+  export const SCENE_CHANNELS = internalSceneChannels;
+  export const SHOT_CHANNELS = internalShotChannels;
+  export const formatPointer = internalFormatPointer;
+  export const resolveChannel = internalResolveChannel;
+  export const writeChannel = internalWriteChannel;
 }

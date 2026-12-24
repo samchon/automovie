@@ -6,16 +6,10 @@ import {
 import type {
   IAutoMovieConstraintError,
   IAutoMovieLight,
-  IAutoMovieLightChannelProperty,
-  IAutoMovieLightOverride,
-  IAutoMovieLightPointer,
   IAutoMovieShotLightingInput,
 } from "@automovie/interface";
 
-import { applyLightOverride } from "./applyLightOverride";
-
-const parseAnimationLightPointer = AutoMovieGeometryAnimationChannelsOperations.parseAnimationLightPointer;
-const animatedLightProperties = AutoMovieGeometryAnimationChannelsOperations.animatedLightProperties;
+const { SCENE_CHANNELS, resolveChannel, writeChannel } = AutoMovieGeometryAnimationChannelsOperations;
 const ClipPlaybackInputError = AutoMovieGeometryKeyframesOperations.ClipPlaybackInputError;
 const prepareSampleClip = AutoMovieGeometryKeyframesOperations.prepareSampleClip;
 const withArticle = AutoMovieGeometryText.withArticle;
@@ -31,17 +25,7 @@ const withArticle = AutoMovieGeometryText.withArticle;
 export function resolveShotLighting(
   input: IAutoMovieShotLightingInput,
 ): IAutoMovieShotLightingInput.IResult {
-  const staged: Map<string, IAutoMovieLight> = new Map(
-    input.lights.map((light: IAutoMovieLight): [string, IAutoMovieLight] => [
-      light.id,
-      light,
-    ]),
-  );
-  const overrides: Map<string, IAutoMovieLightOverride> = new Map<
-    string,
-    IAutoMovieLightOverride
-  >();
-
+  let scene: Pick<IAutoMovieShotLightingInput, "lights"> = { lights: input.lights };
   const errors: IAutoMovieConstraintError[] = [];
   for (const [index, clip] of input.clips.entries()) {
     const path: string = `$shot.lightMotions[${index}]`;
@@ -67,11 +51,17 @@ export function resolveShotLighting(
       prepared.sample(input.seconds).entries()
     ) {
       const channelPath: string = `${path}.tracks[${track}].channel`;
-      const target: IAutoMovieLightPointer | null =
-        channel.kind === "pointer"
-          ? parseAnimationLightPointer(channel.pointer)
-          : null;
-      if (target === null) {
+      const { interpolation } = clip.tracks[track]!;
+      const target: ReturnType<typeof resolveChannel> = resolveChannel(
+        scene,
+        SCENE_CHANNELS,
+        { channel, interpolation },
+      );
+      if (target.type === "target") {
+        scene = writeChannel(scene, target, value);
+        continue;
+      }
+      if (target.type === "address")
         errors.push(lightError({
           kind: "type",
           path: channelPath,
@@ -80,54 +70,39 @@ export function resolveShotLighting(
           reason: `light clip "${clip.id}" track must address /lights/<id>/<property>`,
           fix: "Use a light pointer naming the intended light and property.",
         }));
-        continue;
-      }
-      const light: IAutoMovieLight | undefined = staged.get(target.light);
-      if (light === undefined) {
+      else if (target.type === "missing")
         errors.push(lightError({
           kind: "type",
           path: channelPath,
           value: channel,
-          location: { subject: target.light },
+          location: { subject: target.member },
           expected: "The pointer addresses a light in this staging.",
-          reason: `light clip "${clip.id}" addresses missing light "${target.light}"`,
+          reason: `light clip "${clip.id}" addresses missing light "${target.member}"`,
           fix: "Stage the named light or change the pointer to a staged light.",
         }));
-        continue;
-      }
-      const property: IAutoMovieLightChannelProperty =
-        animatedLightProperties[target.property];
-      if (!property.carries(light.type)) {
+      else if (target.type === "other")
         errors.push(lightError({
           kind: "type",
           path: channelPath,
           value: channel,
-          location: { subject: target.light },
+          location: { subject: target.member },
           expected: "The selected light kind carries the animated property.",
-          reason: `light clip "${clip.id}" addresses "${target.property}", which ${withArticle(light.type)} light does not carry`,
+          reason: `light clip "${clip.id}" addresses "${target.key}", which ${withArticle(target.kind)} light does not carry`,
           fix: "Choose an animatable property on this light or select a compatible light.",
         }));
-        continue;
-      }
-      const carried: IAutoMovieLightOverride | undefined = overrides.get(
-        target.light,
-      );
-      const override: IAutoMovieLightOverride = carried ?? {};
-      if (carried === undefined) overrides.set(target.light, override);
-      property.write(override, value);
+      else
+        errors.push(lightError({
+          kind: "type",
+          path: channelPath,
+          value: channel,
+          expected: "A property that changes while the light plays, in samples of its own shape.",
+          reason: `light clip "${clip.id}" ${target.reason}`,
+          fix: "Choose an animatable property on this light and give the track its value type.",
+        }));
     }
   }
 
-  const value: IAutoMovieLight[] = input.lights.map(
-    (light: IAutoMovieLight): IAutoMovieLight => {
-      const override: IAutoMovieLightOverride | undefined = overrides.get(
-        light.id,
-      );
-      return override === undefined
-        ? light
-        : applyLightOverride(light, override);
-    },
-  );
+  const value: IAutoMovieLight[] = [...scene.lights];
   return errors.length === 0
     ? { success: true, value }
     : { success: false, value, errors };

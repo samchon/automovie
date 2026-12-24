@@ -1,11 +1,11 @@
 import type {
-  AutoMovieLightProperty,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieLight,
 } from "@automovie/interface";
 
-import { animatedLightProperties } from "../animation-channels/animatedLightProperties";
+import { CHANNEL_SHAPES } from "../animation-channels/CHANNEL_SHAPES";
+import { LIGHT_CHANNELS } from "../animation-channels/LIGHT_CHANNELS";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
 import { pathValue } from "../path-tree/pathValue";
@@ -42,21 +42,9 @@ export function environmentLights(
       transform: of(frame.position, frame.rotation),
     };
     const channels: IAutoMovieEnvironmentLightSet.IChannel[] = [];
-    const properties: readonly AutoMovieLightProperty[] = [
-      "intensity",
-      "color",
-      "range",
-      "coneAngle",
-      "width",
-      "height",
-      "position",
-      "rotation",
-    ];
-    for (const property of properties) {
-      const channel = animatedLightProperties[property];
-      if (channel.carries(light.type))
-        channels.push({ property, valueType: channel.valueType, bounds: channel.bounds });
-    }
+    for (const [property, field] of Object.entries(LIGHT_CHANNELS[light.type]))
+      if (field.type === "value")
+        channels.push({ property, valueType: CHANNEL_SHAPES[field.value], bounds: field.bounds });
     let practical: IAutoMovieEnvironmentLightSet.IPractical | null = null;
     const socket = content.practical;
     if (socket) {
