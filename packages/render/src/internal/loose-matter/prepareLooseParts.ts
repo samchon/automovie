@@ -16,11 +16,14 @@ import type { ILooseParts } from "./ILooseParts";
 import type { ILooseSurface } from "./ILooseSurface";
 import type { IPaint } from "./IPaint";
 import type { ICarriedParts } from "./ICarriedParts";
+import { cordSegments } from "./cordSegments";
 import { cutPaint } from "./cutPaint";
 import { followCarriedParts } from "./followCarriedParts";
 import { looseCord } from "./looseCord";
 import { looseSheet } from "./looseSheet";
 import { looseVolume } from "./looseVolume";
+import { matrixIn } from "./matrixIn";
+import { meshesOf } from "./meshesOf";
 import { readPaint } from "./readPaint";
 
 /**
@@ -32,7 +35,7 @@ import { readPaint } from "./readPaint";
  * of the model that the matter is, or the one with its id, give the texture coordinates
  * and the colours, the first of them the material, and all are hidden while the points are
  * drawn. A sample without points shows them again. A part that lies on the matter follows
- * the points that carry it.
+ * the points that carry it, stiff or bending with them.
  *
  * A loose part that no part of the model shows is drawn plain, with the fault
  * `loose-unpainted`.
@@ -54,6 +57,8 @@ export function prepareLooseParts(
     child.removeFromParent();
     child.geometry.dispose();
   }
+  // A skinned part is read where its bones hold it now.
+  object.updateWorldMatrix(true, true);
   const drawn: readonly (IDrawn | null)[] = (rig.rig.loose ?? []).map(
     (loose): IDrawn | null =>
       loose.type === "joints"
@@ -110,7 +115,7 @@ function prepareMatter(
   const shown: readonly THREE.Mesh[] = named.flatMap(
     (part): readonly THREE.Mesh[] => meshesOf(part, every),
   );
-  const carried: ICarriedParts = followCarriedParts(loose, { object, parts }, root);
+  const carried: ICarriedParts = followCarriedParts(loose, { object, parts }, root, own);
   const visible: ReadonlyMap<THREE.Mesh, boolean> = new Map(shown.map((
     mesh,
   ): readonly [THREE.Mesh, boolean] => {
@@ -128,7 +133,7 @@ function prepareMatter(
     ? readPaint(
       shown.map((mesh): Parameters<typeof readPaint>[0][number] => ({
         mesh,
-        toBody: relative(object, mesh),
+        toBody: matrixIn(object, mesh),
       })),
       whole,
       rest,
@@ -277,31 +282,6 @@ function surfaceOf(
   );
 }
 
-/** The pieces of a whole cord, as two point numbers each. */
-function cordSegments(
-  { closed }: Extract<Matter, { readonly type: "cord" }>,
-  count: number,
-): readonly number[] {
-  return [
-    ...Array.from({ length: count - 1 }, (_, i): readonly number[] => [i, i + 1]).flat(),
-    ...(closed ? [count - 1, 0] : []),
-  ];
-}
-
-/** The meshes of a part without those of the parts below it. */
-function meshesOf(
-  part: THREE.Object3D | undefined,
-  parts: ReadonlySet<THREE.Object3D>,
-): readonly THREE.Mesh[] {
-  if (!part) return [];
-  return [
-    ...(isMesh(part) ? [part] : []),
-    ...part.children.filter((child): boolean => !parts.has(child)).flatMap((
-      child,
-    ): readonly THREE.Mesh[] => meshesOf(child, parts)),
-  ];
-}
-
 function materialOf(mesh: THREE.Mesh | undefined): THREE.Material | undefined {
   return Array.isArray(mesh?.material) ? mesh.material[0] : mesh?.material;
 }
@@ -315,12 +295,6 @@ function plainMaterial(
     createUnstatedMaterial(`The loose part "${id}", which no part of the model shows,`);
   own(material);
   return material;
-}
-
-/** What turns the axes of a mesh into those of the object of its model. */
-function relative(object: THREE.Object3D, mesh: THREE.Object3D): THREE.Matrix4 {
-  object.updateWorldMatrix(true, true);
-  return object.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
 }
 
 /** Points in other axes. */

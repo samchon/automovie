@@ -92,6 +92,41 @@ describe("prepareLooseParts", (): void => {
     assert.deepEqual([flag.visible, hem.visible, badge.position.toArray()], [true, true, [1, 0, 0.25]]);
   });
 
+  test("bends a part with the matter below it, and shows it straight again without points", (): void => {
+    const { object, flag } = drawnFlag();
+    const print: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshStandardMaterial());
+    print.position.set(0.5, 0.5, 0.125);
+    object.add(print);
+    const straight: THREE.BufferGeometry = print.geometry;
+    const loose = { ...FLAG, carries: [{ part: "print", points: [{ index: 0, weight: 1 }], bends: true }] } as IAutoMovieRigLoose;
+    const matter: ILooseParts = prepareLooseParts({ object, parts: new Map([["flag", flag], ["print", print]]) }, rigOf(loose), new THREE.Matrix4());
+    // At rest nothing moves.
+    matter.write({ loose: [Float32Array.from(loose.type === "sheet" ? loose.rest : [])], cells: [null] });
+    assert.deepEqual([0, 1, 2, 3].map((vertex) => row(print, "position", vertex)), [[-0.25, 0.25, 0], [0.25, 0.25, 0], [-0.25, -0.25, 0], [0.25, -0.25, 0]]);
+    // A quarter turn about x and a stretch along x to twice the width. The print stands off by 0.125 along the normal, now -y.
+    matter.write({ loose: [Float32Array.of(0, 0, 0, 2, 0, 0, 2, 0, 1, 0, 0, 1)], cells: [null] });
+    assert.deepEqual([0, 1, 2, 3].map((vertex) => row(print, "position", vertex)),
+      [[0.5, -0.125, 0.75], [1.5, -0.125, 0.75], [0.5, -0.125, 0.25], [1.5, -0.125, 0.25]].map(([x, y, z]) => [x! - 0.5, y! - 0.5, z! - 0.125]));
+    assert.deepEqual(row(print, "normal", 0), [0, -1, 0]);
+
+    matter.write({ loose: [new Float32Array(0)], cells: [null] });
+    assert.equal(print.geometry, straight);
+  });
+
+  test("bends a part along a cord by the direction of the cord", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const tape: THREE.Mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([0.5, 0, 0.1, 1.5, 0, 0.1], 3)), new THREE.MeshStandardMaterial());
+    object.add(tape);
+    const rope = {
+      type: "cord", id: "rope", rest: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0), radius: 0.1, closed: false,
+      carries: [{ part: "tape", points: [{ index: 0, weight: 1 }], bends: true }],
+    } as unknown as IAutoMovieRigLoose;
+    const parts: ILooseParts = prepareLooseParts({ object, parts: new Map([["tape", tape]]) }, rigOf(rope), new THREE.Matrix4());
+    // The whole cord turns from x to z, so what stood on its side towards z stands towards -x.
+    parts.write({ loose: [Float32Array.of(0, 0, 0, 0, 0, 1, 0, 0, 2)], cells: [null] });
+    assert.deepEqual([0, 1].map((vertex) => row(tape, "position", vertex)), [[-0.1, 0, 0.5], [-0.1, 0, 1.5]]);
+  });
+
   test("states the solids of a cord for the checks, by its cells and its radius", (): void => {
     const object: THREE.Group = new THREE.Group();
     const rope = {
