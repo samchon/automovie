@@ -39,8 +39,7 @@ import { upright } from "./upright";
  *
  * All places, masses and seconds are chosen.
  *
- * @todo A heavy load bends the arms and leans the trunk through the weight that the staging gives
- *   to its bearers. Nothing here states how far.
+ * A heavy load is held at the same place as a light one. How far the trunk leans for it follows from the balance.
  */
 export function carryingCases(): readonly IStagedCase[] {
   return [

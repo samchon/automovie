@@ -16,14 +16,14 @@ import { promised } from "./promised";
  * `AutoMovieMotionTravel` for a thing or an animal that was placed facing ahead: the act
  * `<thing> goes`, and the promise that it arrives. Joints are named by `joint` or `joint.axis`.
  */
-export function thingMoves({ thing, marks, faces = "keyed", turns = {}, rolls = [], beats = [], keys = {}, lasts = null }: thingMoves.IMove): readonly IAutoMovieStagingStatement[] {
+export function thingMoves({ thing, marks, faces = "keyed", turns = {}, rolls = [], beats = [], keys = {}, lasts }: thingMoves.IMove): readonly IAutoMovieStagingStatement[] {
   const { id } = thing.body;
   const frame: IAutoMovieFrameReference = levelOf(thing);
   const [first, ...others] = marks;
   const { at: end, x = 0, y = 0, z = 0 }: thingMoves.IMark = marks.at(-1)!;
   return [
     AutoMovieMotionTravel.go({
-      id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, marks: [first!, ...others], faces, lasts,
+      id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, marks: [first!, ...others], faces, lasts: lasts ?? null,
       ...(rolls.length === 0 ? {} : { rolls: { on: onPart("ground", "top"), treads: rolls.map((wheel) => onPart(id, `${wheel}#tread`)) } }),
       turns: Object.entries(turns).map(([joint, rate]) => ({ joint: jointOf(joint), rate })),
       keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), values })),

@@ -40,7 +40,7 @@ import { walkCase } from "./walkCase";
  *
  * All sizes, degrees and seconds are chosen.
  *
- * @todo The armchair waits for a sitter who is placed on a declared seat. The hands bear on posts at the height of its arms.
+ * The armchair is a stool between two posts at the height of its arms, on which the hands bear.
  */
 export function ageCases(): readonly IStagedCase[] {
   return [

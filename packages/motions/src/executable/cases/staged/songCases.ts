@@ -13,6 +13,7 @@ import { turnedBy } from "../../../internal/statement/turnedBy";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionGrappling } from "../../../templates/interaction/grappling/AutoMovieMotionGrappling";
 import { AutoMovieMotionHandling } from "../../../templates/interaction/handling/AutoMovieMotionHandling";
 import type { IStagedCase } from "./IStagedCase";
@@ -36,7 +37,7 @@ import { says } from "./says";
  *
  * All places, seconds and weights of the face are chosen.
  *
- * @todo The keys of a flute and of a saxophone go down once their hinges give way to a finger.
+ * The keys of a flute and of a saxophone and the valves of a trumpet go down with the finger that is on them.
  */
 export function songCases(): readonly IStagedCase[] {
   const seven: readonly IBeat[] = [DOWN, [-0.2, -0.6], INWARD, [0.6, -0.1], OUT, [-0.7, 0], LIFT];
@@ -73,6 +74,23 @@ function conducted(beats: readonly IBeat[]): IStagedCase {
 /** Where the lips, the left hand and the fingers of the right hand are on each instrument. */
 const HORNS = { flute: ["embouchure", "leftKeyRow", "rightKey"], saxophone: ["mouthpiece", "leftKeys", "rightKey"], trumpet: ["mouthpiece", "leftGrip", "valve"] } as const;
 
+/** Degrees by which a key turns down, and metres by which a valve goes down. */
+const DOWNS = { flute: 8, saxophone: 10, trumpet: AutoMovieArchetypeWindInstrument.REFERENCE.trumpet.valveTravel } as const;
+
+/** A key goes down as a finger comes on it, and up again as the finger leaves. */
+function pressed(kind: keyof typeof HORNS, count: number, notes: readonly voiceOf.INote[]): IAutoMovieStagingStatement {
+  const of: string = `${HORNS[kind][2]}${count}${kind === "trumpet" ? "" : "Hinge"}`;
+  const row = (when: number, value: number) => ({ when, values: [{ of, value }] as const });
+  const rows = notes.flatMap(([, start, lasts], index) => {
+    const before: voiceOf.INote | undefined = notes[index - 1];
+    return [row(start - (before === undefined ? 0 : before[1] + before[2]), 0), row(PRESS, DOWNS[kind]), row(lasts - 2 * PRESS, DOWNS[kind]), row(PRESS, 0)];
+  });
+  return AutoMovieMotionPosture.play({ id: `horn ${of} goes`, location: here(), from: STAGE_START, body: "horn", pace: { type: "keyed" }, keys: [row(0, 0), ...rows] });
+}
+
+/** Seconds in which a key goes down. */
+const PRESS: number = 0.04;
+
 /** Two bars whose beats are fingered with the first, with the first two, with no, and with the second key. */
 function blown(kind: "flute" | "saxophone" | "trumpet"): IStagedCase {
   const [lead, beat] = [1.2, 60 / 96];
@@ -90,6 +108,7 @@ function blown(kind: "flute" | "saxophone" | "trumpet"): IStagedCase {
         brings: [{ end: onPart("horn", mouthpiece), target: facing(onPart("a", "mouth")), arrives: 0.6, hold: { turnX: { type: "bounded", least: -40, most: 40 }, turnY: { type: "bounded", least: -40, most: 40 }, turnZ: { type: "bounded", least: -40, most: 40 } }, stance: UNSTATED }],
       }),
       AutoMovieMotionHandling.play({ id: "plays", location: here(), from: STAGE_START, supports: [], voices: [voiceOf("Index", onPart("a", "rightIndexPad"), down(1, [0, 1])), voiceOf("Middle", onPart("a", "rightMiddlePad"), down(2, [1, 3]))], stance: UNSTATED }),
+      pressed(kind, 1, down(1, [0, 1])), pressed(kind, 2, down(2, [1, 3])),
       // The trunk bends back on the first beat of each bar.
       playRows("arches", lead - 0.4, [[0, arch(0)], [0.4, arch(-6)], [2 * beat, arch(0)], [2 * beat - 0.3, arch(0)], [0.3, arch(-6)], [2 * beat, arch(0)]]),
       playRows("blows", lead - 0.2, [[0, { mouthPucker: 0, cheekPuff: 0 }], [0.2, { mouthPucker: 0.5, cheekPuff: kind === "trumpet" ? 0.3 : 0.05 }], [8 * beat, { mouthPucker: 0.5, cheekPuff: kind === "trumpet" ? 0.3 : 0.05 }], [0.3, { mouthPucker: 0, cheekPuff: 0 }]]),

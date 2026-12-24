@@ -33,8 +33,7 @@ import { tilted } from "../../../internal/whole-body/tilted";
  *
  * All places beside the sites of the skin, all degrees and all seconds are chosen.
  *
- * @todo A hand that squeezes the other one waits for flesh that gives way. Here its fingers close
- *   on the other hand a moment after the palms have met.
+ * The fingers close on the other hand a moment after the palms have met, and the skin keeps its shape.
  */
 export function embraceCases(): readonly IStagedCase[] {
   return [...hugs(), ...clasps(), ...handholds(), ...rested()];

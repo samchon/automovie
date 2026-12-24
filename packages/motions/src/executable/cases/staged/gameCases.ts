@@ -39,8 +39,7 @@ import { workBench } from "./workBench";
  *
  * All places, degrees and seconds are chosen.
  *
- * @todo The cards of a deck go in two packets. Cards that bend under the thumbs and fall one by one
- *   wait for thin sheets.
+ * The cards of a deck go in two stiff packets.
  */
 export function gameCases(): readonly IStagedCase[] {
   return [captured(), rolled(), riffled(), overhand(), squared(), played()];

@@ -27,8 +27,7 @@ import { stanceWay } from "./stanceWay";
  *
  * All metres and degrees are chosen for the grown person of the cases.
  *
- * @todo The heels of the first position stand side by side at chosen places. They would touch by a
- *   contact of both feet, which the person who steps cannot yet place while both are led.
+ * The heels of the first position stand side by side at stated places, a hand's breadth apart at most.
  */
 export function balletCases(): readonly IStagedCase[] {
   return [bent("plie", FIRST, -0.13, 0.12), bent("grand-plie", SECOND, -0.4, 0.22), rises(), pirouette("", "right", 2), pirouette("-left", "left", 1), arabesque()];

@@ -23,7 +23,7 @@ import { upright } from "./upright";
  * Each tool is an even stick with the mass of the tool, whose working end is the site `top`. All
  * places, degrees and seconds are chosen.
  *
- * @todo What a tool does to its work waits for stuff that is cut, driven and mixed.
+ * The work itself is not shown: each tool goes the way that it has in it.
  */
 export function toolCases(): readonly IStagedCase[] {
   return [

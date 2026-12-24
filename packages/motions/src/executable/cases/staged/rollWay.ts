@@ -20,8 +20,7 @@ type IBeat = AutoMovieMotionPassage.ICourse.IBeat;
  * The person `a` lies with the head to `-Z` and rolls about their own length. Degrees count to
  * their left, from the back at 0 to the front at 180.
  *
- * @todo Waits for contacts that roll over a whole skin. One contact of the skin with the ground
- *   then replaces the regions that are named here one after another.
+ * The skin bears by the regions that lie down one after another, two of them at each change.
  */
 export namespace rollWay {
   /** A roll. */

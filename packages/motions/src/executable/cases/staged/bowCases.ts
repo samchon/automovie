@@ -28,7 +28,7 @@ import { voiceOf } from "./voiceOf";
  *
  * All places and seconds are chosen.
  *
- * @todo The strings sound and give way once the staging moves strings.
+ * The strings stay still under the hair.
  */
 export function bowCases(): readonly IStagedCase[] {
   return [

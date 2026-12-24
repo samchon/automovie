@@ -10,9 +10,6 @@ import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMot
  * goes is stated elsewhere, and each wheel turns with it.
  *
  * @param wheels Joints about which they turn.
- *
- * @todo The turn of a wheel that nothing else moves waits for contacts that roll. It is then found
- *   from the way of its thing.
  */
 export function rollsOn(thing: string, wheels: readonly string[], ground: IAutoMovieFrameReference = onPart("ground", "top")): readonly IAutoMovieStagingGroup[] {
   return wheels.map((wheel) => AutoMovieMotionContact.roll({ id: `${thing} ${wheel} rolls`, location: here(), from: STAGE_START, a: ground, b: onPart(thing, `${wheel}#tread`), way: null, lasts: null }));
