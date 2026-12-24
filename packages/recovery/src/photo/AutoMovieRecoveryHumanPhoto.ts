@@ -45,7 +45,11 @@ import type { IPhotoFitEvidence } from "./IPhotoFitEvidence";
 import type { IPhotoMarks } from "./IPhotoMarks";
 import type { IPhotoFaceFit } from "./fit";
 
-/** Editable human body measures read from photos. */
+/**
+ * Editable human body measures read from photos.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryHumanPhoto {
   /** Local portrait provenance by head-relative field, bound to one admitted author document. */
   export type IPortraitEvidence = IPhotoFitEvidence;

@@ -255,7 +255,11 @@ import {
   observeRecoveryPolyline,
 } from "../internal/polyline-fitting/observeRecoveryPolyline";
 
-/** Observes calibrated images, registered meshes and contours. */
+/**
+ * Observes calibrated images, registered meshes and contours.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryObservation {
   /**
    * Fit independent closed components from registered millimetre triples.

@@ -16,6 +16,7 @@ import type { IPhotoProfileView } from "./IPhotoProfileView";
  * then side depths for the packaged one. Photos of another view are skipped.
  * @param extent Landmarks at the levels 1 and 0, the crown and the floor for
  * the packaged one.
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function fitPhotoProfile(
   photos: readonly IPhotoProfileView[],

@@ -43,7 +43,11 @@ import {
   validateRecoveryConicApproximation,
 } from "../internal/conic-approximation/validateRecoveryConicApproximation";
 
-/** Fits positive-weight planar rational quadratics to registered source curves. */
+/**
+ * Fits positive-weight planar rational quadratics to registered source curves.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryConicApproximation {
   /**
    * Project one observed cubic into a registered section chart. Supply the

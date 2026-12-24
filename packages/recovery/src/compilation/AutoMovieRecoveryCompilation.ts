@@ -15,7 +15,11 @@ import {
   compileRecoverySupportLoft,
 } from "../internal/loft-compilation/compileRecoverySupportLoft";
 
-/** Compiles saved lateral loft recipes into AutoMovie models. */
+/**
+ * Compiles saved lateral loft recipes into AutoMovie models.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryCompilation {
   /**
    * Compiles saved ellipse coefficients into a bicubic model in metres.

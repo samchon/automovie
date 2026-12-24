@@ -18,7 +18,11 @@ import {
 } from "../internal/image-loft-fitting/fitRecoveryImageSupportLoft";
 import { carveRecoveryHull } from "../internal/silhouette-hull/carveRecoveryHull";
 
-/** Recovers bodies from silhouettes. */
+/**
+ * Recovers bodies from silhouettes.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryFitting {
   /**
    * Carves the body that all silhouettes of an object allow.

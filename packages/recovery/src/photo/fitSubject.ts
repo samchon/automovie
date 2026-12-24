@@ -27,6 +27,7 @@ import type { IPhotoSubjectView } from "./IPhotoSubjectView";
  *
  * @returns The fit, with a finding for every input that was left out of it. Null
  *   without a photo or without a shape at the start.
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function fitSubject(
   model: IPhotoSubjectModel,

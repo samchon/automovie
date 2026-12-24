@@ -9,6 +9,8 @@ import { parameterizeRecoveryChart } from "../internal/chart-topology/parameteri
 /**
  * Private Dirichlet parameterization of an observed triangulated chart.
  * Original source incidence is used only by observation and never returned.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export namespace AutoMovieRecoveryChartMap {
   /**

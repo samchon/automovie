@@ -29,6 +29,8 @@ import type { IPhotoMarks } from "./IPhotoMarks";
  * A mark that cannot be used is left out and named.
  *
  * `compareSubject` does the same for any other subject.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function compareMarks(
   views: readonly IPhotoMarks[],

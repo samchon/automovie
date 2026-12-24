@@ -9,6 +9,8 @@ import { fitRecoveryChart } from "../internal/chart-fitting/fitRecoveryChart";
 /**
  * Joint Bernstein fitting with fixed shared coefficients and explicit box
  * constraints.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export namespace AutoMovieRecoveryChartFit {
   /**

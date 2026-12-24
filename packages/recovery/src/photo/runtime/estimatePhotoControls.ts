@@ -17,6 +17,7 @@ import type { PhotoModelLoader } from "./structures/PhotoModelLoader";
  * @param models Where the coefficient files are served, or a function that reads one.
  * @param file Another silhouette document than the packaged one, by name,
  * length and digest. It describes its own controls, views and levels.
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export async function estimatePhotoControls(
   profile: (number | null)[],

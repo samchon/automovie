@@ -21,6 +21,7 @@ import type { IPhotoMarks } from "./IPhotoMarks";
  * @param subject The landmarks, sections and measures of the subject.
  * @param views Marked photos.
  * @param known Lengths known beforehand by measure, millimetres.
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function measureSubject<Field extends string>(
   subject: IAutoMovieRecoveryPhotoSubject<Field>,

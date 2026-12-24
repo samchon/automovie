@@ -167,7 +167,11 @@ import {
 import { refineRecoveryLimitedState } from "../internal/least-squares/refineRecoveryLimitedState";
 import { readRecoverySolverRefusal } from "../internal/operation-results/readRecoverySolverRefusal";
 
-/** Estimates and refines calibrated camera maps. */
+/**
+ * Estimates and refines calibrated camera maps.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryCameraMap {
   /**
    * Admits two or more fixed RGB8 views with unique identities and corrected

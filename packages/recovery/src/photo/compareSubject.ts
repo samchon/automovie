@@ -24,6 +24,7 @@ import type { IPhotoMarks } from "./IPhotoMarks";
  * @param known Observed lengths by measure, millimetres. They keep the scale
  *   fixed while the model changes. Without a scale only proportions are
  *   compared.
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
  */
 export function compareSubject(
   subject: IAutoMovieRecoveryPhotoSubject,

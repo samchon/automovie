@@ -27,7 +27,11 @@ import {
   prepareRecoveryOpenRuns,
 } from "../internal/section-connectivity/prepareRecoveryOpenRuns";
 
-/** Describes and reconstructs open runs from saved section authority. */
+/**
+ * Describes and reconstructs open runs from saved section authority.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryOpenRun {
   /**
    * Describes the saved fits in run-address order.

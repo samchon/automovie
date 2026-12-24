@@ -83,7 +83,11 @@ import {
   prepareRecoveryCriticalBrackets,
 } from "../internal/section-connectivity/prepareRecoveryCriticalBrackets";
 
-/** Measures recovered surface geometry and topology. */
+/**
+ * Measures recovered surface geometry and topology.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryShape {
   /**
    * Measures a connected oriented millimetre surface and all boundary cycles.

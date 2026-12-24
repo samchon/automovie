@@ -4,7 +4,11 @@ import {
   createRecoveryScalarIndex,
 } from "../internal/scalar-intervals/createRecoveryScalarIndex";
 
-/** Immutable face-height interval queries for one admitted observation mesh. */
+/**
+ * Immutable face-height interval queries for one admitted observation mesh.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryScalarIndex {
   /**
    * Indexes source triangle height intervals for cuts and slabs.

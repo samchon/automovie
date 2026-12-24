@@ -15,7 +15,11 @@ import {
   selectRecoveryScalarIntervals,
 } from "../internal/profile-fitting/selectRecoveryScalarIntervals";
 
-/** Fits physical scalar fields and selects saved physical intervals. */
+/**
+ * Fits physical scalar fields and selects saved physical intervals.
+ *
+ * @see [Every way and when it fits](https://github.com/samchon/automovie/blob/master/packages/recovery/README.md#choose-a-way)
+ */
 export namespace AutoMovieRecoveryProfileFitting {
   /**
    * Fits aligned ellipse centres and radii in one cubic spline chart.
