@@ -89,7 +89,13 @@ export function createPosePass(
       scene: THREE.Scene,
       values: IAutoMovieInspectionPass.IValues,
     ): Pick<IAutoMovieDrawResult, "landmarkSet" | "undrawn"> => {
-      if (segments(values)) return {};
+      if (segments(values)) {
+        const undrawn: string[] = readShownScene(
+          scene,
+          (): string[] => listUndrawnBodies(scene, null),
+        );
+        return undrawn.length === 0 ? {} : { undrawn };
+      }
       const id: string = String(values.keypoints);
       return readShownScene(
         scene,

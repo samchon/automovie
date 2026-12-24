@@ -23,7 +23,8 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
  * application, and again by the handle's `update()`, so an override kept across
  * frames follows the pose. The links are the ones the scene holds at
  * application: a bone attached or detached afterwards is not followed.
- * Members of a crowd that the GPU poses have no lines.
+ * Members of a crowd that the GPU poses have no lines, and the report of the pass names
+ * the crowd.
  * Returned restore retires line geometry/material and restores exact prior mesh
  * visibility. Active or failed scene retirement refuses before setup; failed
  * restore keeps its overlay resources, prior visibility and original cause

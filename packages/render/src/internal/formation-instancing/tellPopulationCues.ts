@@ -9,8 +9,9 @@ import type {
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 
 /**
- * Tell where a cue asks what the population does not have: a motion that a model
- * does not repeat, or a layout with fewer places than members.
+ * Tell where the cues and the population do not fit: a cue asks for a motion that a
+ * model does not repeat or for a layout with fewer places than members, or a model
+ * repeats a motion that travels and no cue carries the population on.
  */
 export function tellPopulationCues(
   population: IAutoMovieCompiledPopulation,
@@ -24,6 +25,39 @@ export function tellPopulationCues(
   >,
 ): IAutoMovieConstraintError[] {
   const errors: IAutoMovieConstraintError[] = [];
+  // The steps of a motion that travels are counted by the way, so they need one.
+  const carried: boolean = motions.some(
+    ({ formation, gait, from, to }): boolean =>
+      formation === population.id &&
+      (gait !== undefined ||
+        from.facingOffsetDeg !== to.facingOffsetDeg ||
+        from.translation.x !== to.translation.x ||
+        from.translation.y !== to.translation.y ||
+        from.translation.z !== to.translation.z),
+  );
+  const travelling: string[] = [...representations].flatMap(
+    ([prototype, tiers]): string[] => {
+      const gaits: ReadonlySet<string> = new Set(
+        [...tiers.values()].flatMap(({ cycle }): string[] =>
+          cycle !== null && cycle.fallback.strideMeters > 0
+            ? [cycle.fallback.gait]
+            : [],
+        ),
+      );
+      return [...gaits].map((gait): string => `"${gait}" of ${prototype}`);
+    },
+  );
+  if (!carried && travelling.length !== 0)
+    errors.push({
+      domain: "constraint",
+      kind: "coverage",
+      severity: "error",
+      path: "$input.motions",
+      value: motions.length,
+      expected: "A cue that carries the population over the way of its motion",
+      reason: `Population "${population.id}" repeats a motion that travels, ${travelling.join(", ")}, and no cue carries it on. Its members hold the first instant of that motion.`,
+      fix: "Give a cue of this population whose placement changes, or bake a motion that stays in place.",
+    });
   for (const [index, { id, formation, gait, layout }] of motions.entries()) {
     if (formation !== population.id) continue;
     const cue: string = `Population "${population.id}" cue "${id}"`;

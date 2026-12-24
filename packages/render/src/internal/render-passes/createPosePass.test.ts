@@ -10,6 +10,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRenderLandmarkSupply } from "../../scene/viewer/IAutoMovieRenderLandmarkSupply";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
+import { bindFormationCycle } from "../formation-instancing/bindFormationCycle";
+import { createFormationCycleLiteral } from "../test/render/createFormationCycleLiteral";
 import { readRequestSettings } from "../inspection-identity/readRequestSettings";
 import { writeRequestSettings } from "../inspection-identity/writeRequestSettings";
 import type { ILandmarkFigure } from "../render-modes/ILandmarkFigure";
@@ -231,6 +233,25 @@ describe("createPosePass", (): void => {
     assert.deepEqual(undrawn("bone-segments"), {});
     assert.equal(horse.visible, true);
     assert.equal(hidden.visible, false);
+  });
+
+  test("names a crowd whose members the graphics card poses once, in every pose picture", (): void => {
+    const crowd: THREE.Group = new THREE.Group();
+    crowd.name = "population:march";
+    for (const batch of ["near", "far"]) {
+      const mesh: THREE.InstancedMesh = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(1, 1, 1),
+        new THREE.MeshBasicMaterial(),
+        1,
+      );
+      mesh.name = batch;
+      bindFormationCycle(mesh, createFormationCycleLiteral());
+      crowd.add(mesh);
+    }
+    const { scene }: ILandmarkFrame = frame(crowd);
+    const pass: IAutoMovieRenderPass = createPosePass();
+    for (const keypoints of ["bone-segments", "neck-9"])
+      assert.deepEqual(pass.report!(scene, { keypoints }), { undrawn: ["population:march"] });
   });
 
   test("draws the set that a rig states, where its links and sites stand in the motion", (): void => {
