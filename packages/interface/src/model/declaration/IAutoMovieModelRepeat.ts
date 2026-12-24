@@ -4,6 +4,7 @@ import type { IAutoMovieModelCourseHelix } from "./IAutoMovieModelCourseHelix";
 import type { IAutoMovieModelCourseLine } from "./IAutoMovieModelCourseLine";
 import type { IAutoMovieModelCourseOffset } from "./IAutoMovieModelCourseOffset";
 import type { IAutoMovieModelCourseOval } from "./IAutoMovieModelCourseOval";
+import type { IAutoMovieModelCoursePath } from "./IAutoMovieModelCoursePath";
 import type { IAutoMovieModelCoursePlaces } from "./IAutoMovieModelCoursePlaces";
 import type { IAutoMovieModelCourseSpan } from "./IAutoMovieModelCourseSpan";
 import type { IAutoMovieModelJoint } from "./IAutoMovieModelJoint";
@@ -64,13 +65,14 @@ export interface IAutoMovieModelRepeat {
     | IAutoMovieModelCourseHelix
     | IAutoMovieModelCourseOffset
     | IAutoMovieModelCourseLine
+    | IAutoMovieModelCoursePath
     | IAutoMovieModelCoursePlaces
     | IAutoMovieModelCourseSpan;
 
   /**
-   * How many copies the repeat makes. A `line` with a `length` may leave it to its
-   * `spacing`, `places` to the length of their list, and an `oval` always does;
-   * every other course asks for it.
+   * How many copies the repeat makes. A `line` with a `length` and an open `path` may
+   * leave it to their `spacing`, `places` to the length of their list, and an `oval` and a
+   * closed `path` always do; every other course asks for it.
    *
    * @type uint32
    * @minimum 1
@@ -79,9 +81,9 @@ export interface IAutoMovieModelRepeat {
   count?: number;
 
   /**
-   * From one copy to the next along an `oval` or a `line`: a distance in metres,
-   * or on a line the `most` or `least` that equal steps over its `length` may
-   * measure. Where the steps do not divide an oval, its last copy stands nearer
+   * From one copy to the next along an `oval`, a `path` or a `line`: a distance in
+   * metres, or on a line the `most` or `least` that equal steps over its `length` may
+   * measure. Where the steps do not divide a closed course, its last copy stands nearer
    * to the first than this.
    *
    * @exclusiveMinimum 0

@@ -4,7 +4,8 @@
  *
  * It starts on the `-X` side, where the straight toward `+Z` begins, and runs
  * with its middle on the left. Each copy's frame is turned about `+Y` until `+Z`
- * runs along the course. A lap of one full circle has no straights.
+ * runs along the course. A lap of one full circle has no straights. It is the closed
+ * `path` of those four pieces, named by its lap.
  */
 export interface IAutoMovieModelCourseOval {
   /** Discriminator. */

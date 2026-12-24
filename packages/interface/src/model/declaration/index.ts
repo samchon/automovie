@@ -21,6 +21,7 @@ export type * from "./IAutoMovieModelCourseHelix";
 export type * from "./IAutoMovieModelCourseLine";
 export type * from "./IAutoMovieModelCourseOffset";
 export type * from "./IAutoMovieModelCourseOval";
+export type * from "./IAutoMovieModelCoursePath";
 export type * from "./IAutoMovieModelCoursePlaces";
 export type * from "./IAutoMovieModelCourseSpan";
 export type * from "./IAutoMovieModelDeclaration";
