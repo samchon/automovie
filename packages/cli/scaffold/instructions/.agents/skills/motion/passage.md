@@ -51,4 +51,4 @@ A compilation returns its motion beside its findings. When a beat misses its tar
 
 <!-- @reference Installed motion simulation window contract. -->
 
-Author the path of a known result. Request simulation only when the result depends on a physical response, such as a fall, and play the returned performance through both of its boundaries.
+Author the motion as paths, cycles and constraints. Request simulation only when none of them can show the response the beat needs, and play the returned performance through both of its boundaries.

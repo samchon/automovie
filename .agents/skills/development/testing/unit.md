@@ -24,7 +24,7 @@ Derive each expectation independently of the code under test, by hand, from a cl
 
 For each optimization, test the result together with a bound on the work. Include a change that must trigger the work and a case that must skip it, such as an output nobody requests. Count through a counting getter or typed reader on an existing input, never by elapsed time.
 
-When a prepared reader is sampled over time, require no preparation, no solving and the values of a fresh read. Sample a late instant first, backward, repeatedly, shuffled and interleaved between readers, at several frame rates and at the nearest representable times on both sides of each seam.
+When a prepared reader is sampled over time, require no preparation, no solving and the values of a fresh read. Sample a late instant first, backward, repeatedly, shuffled and interleaved between readers, at several frame rates and on both sides of each seam.
 
 ## Suites
 

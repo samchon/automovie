@@ -12,7 +12,7 @@ Work from evidence and fix by cause.
 - Run tests under the [local run rules](.agents/skills/development/testing/running.md#local-runs) and check types under [type checking](.agents/skills/development/testing/running.md#type-checking).
 - [Restore a broken viewer or capture](.agents/skills/visual-debugging/capture.md#restoring-the-instrument) at its owner first.
 
-Choose and stage each calculation under [optimization](.agents/skills/optimization/SKILL.md), and give its result together with its [findings](.agents/skills/development/convention.md#results-and-errors).
+Calculate as little as the picture needs. Choose and stage each calculation under [optimization](.agents/skills/optimization/SKILL.md), and give its result together with its [findings](.agents/skills/development/convention.md#results-and-errors).
 
 Keep deliverables and the checkout clean.
 

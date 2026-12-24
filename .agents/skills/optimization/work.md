@@ -2,12 +2,13 @@
 
 ## Method
 
-Take the first way that gives the required result:
+Calculate as little as the picture needs. AutoMovie is no simulator of the real world. Take the first way that gives the picture:
 
 1. Skip a result that no output, effect or check uses.
-2. Evaluate a closed form whose conditions hold.
-3. Solve only for the unknowns that no closed form gives.
-4. Simulate only motion that depends on its own earlier states, for the affected parts and interval. If only the final rest is read, solve for that rest.
+2. Declare a path, a cycle, a constraint, or a base motion with the target laid on it.
+3. Evaluate a closed form whose conditions hold.
+4. Solve only for the unknowns that no closed form gives, such as the joints of a rig that reaches a target.
+5. Simulate only a response that none of these can show, for the affected parts and interval. If only the final rest is read, solve for that rest.
 
 ## Start from the base
 
