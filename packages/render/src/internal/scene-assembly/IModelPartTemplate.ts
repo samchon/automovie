@@ -31,7 +31,7 @@ export interface IModelPartTemplate {
   /** Whether a drawn vertex has influences beyond the four attributes. */
   readonly skinRest: boolean;
 
-  /** Whether the weights change along the surface. */
+  /** Whether the weights change along the surface, or folds or strain add to its normals. */
   readonly skinSlopes: boolean;
 
   /** Where the slopes of the weights lie, for a part whose weights change. */

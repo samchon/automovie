@@ -157,7 +157,10 @@ export function buildModelTemplate(
           bindSkinSlopes(geometry, slopes, table);
       }
     }
-    const skinSlopes: boolean = slopes !== undefined;
+    // What folds and strain add to a normal is read by the same program.
+    const skinSlopes: boolean =
+      slopes !== undefined ||
+      (bound !== null && Boolean(skin?.strain || skin?.correctives));
     const colored: boolean = geo.hasAttribute("color");
     const weighted: boolean = geo.hasAttribute("reliefWeight");
     const dualQuaternion: boolean =
