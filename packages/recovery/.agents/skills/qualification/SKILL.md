@@ -9,15 +9,15 @@ A converged fit proves only that the solver stopped. Check every claim apart fro
 
 ## Report what was established
 
-Work on the observations that can be used, and name each one left out with its place. When no result meets the tolerance, return the closest with its residual. Give no value only when nothing usable is left.
-
-Return `complete` coverage, or `partial` with the established part, the undecided domains and their residual or bound. Report an exhausted budget or a failed start that established nothing as `failed`, never as `refused`. Never fill a missing domain with a default or a neighbour's value.
-
-Qualify coverage, fit and continuity separately, and name the samples behind every maximum.
+- Work on the observations that can be used, and name each one left out with its place.
+- When no result meets the tolerance, return the closest with its residual. Give no value only when nothing usable is left.
+- Return `complete` coverage, or `partial` with the established part, the undecided domains and their residual or bound. Report an exhausted budget or a failed start that established nothing as `failed`, never as `refused`.
+- Never fill a missing domain with a default or a neighbour's value.
+- Qualify coverage, fit and continuity separately, and name the samples behind every maximum.
 
 ## Hold out before fitting
 
-Separate validation views or corners before the first fit. Score an accepted result on them without refitting the lens, never discard a held-out error, and return the result with a finding when it exceeds the tolerance. Without held-out evidence the error is `null`, never zero. A passing validation covers only the region and capture mode it measured.
+Separate validation views or corners before the first fit. Score an accepted result on them without refitting the lens, and never discard a held-out error. An error beyond the tolerance is a finding beside the result. Without held-out evidence the error is `null`, never zero. A passing validation covers only the region and capture mode it measured.
 
 ### Learned corrections
 

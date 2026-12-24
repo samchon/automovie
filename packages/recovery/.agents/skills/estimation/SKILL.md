@@ -9,19 +9,16 @@ A fit finds parameters that explain the observations. [Qualification](../qualifi
 
 ## Fix the gauge first
 
-Remove every freedom the observations cannot see before solving. A camera and a subject moving together are indistinguishable, so fix the subject root in its own frame and give each view one rigid transform. Without a metric anchor, the unit is the baseline between the two views that started the map. Name the gauge in the result.
-
-Carry every unverified intrinsic as a nuisance column, even in a trial that fixes it. Share a camera block across views only with evidence of a common calibration.
+- Remove every freedom the observations cannot see before solving, and name the gauge in the result. A camera and a subject moving together are indistinguishable, so fix the subject root in its own frame and give each view one rigid transform. Without a metric anchor, the unit is the baseline between the two views that started the map.
+- Carry every unverified intrinsic as a nuisance column, even in a trial that fixes it. Share a camera block across views only with evidence of a common calibration.
 
 ## Seed and refine
 
-Seed each solve from a closed form on the original detector pixels, never from an assumed generic focal length. For planar targets, apply [Zhang](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf). A free upper-triangular K needs at least three views and five independent constraints. Never project an indefinite B silently onto the nearest positive matrix.
-
-Where a second pose explains the data almost as well, as for a flat target far away or a flat scene, keep `pose` and `alternatives` until another view decides.
-
-Accept a consensus only when the refit converges and leaves the inlier set unchanged. Preserve the reason for every rejected corner and view. Once refinement starts, never improve a trial by removing an observation.
-
-Require full undamped rank before each camera trial, because damping cannot settle a singular camera mode. Weigh each residual block and its Jacobian by one declared error model, and never compare costs across robust losses. Hold each robust weight fixed during a step, and judge the step by the full robust cost.
+- Seed each solve from a closed form on the original detector pixels, never from an assumed generic focal length. For planar targets, apply [Zhang](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf). A free upper-triangular K needs at least three views and five independent constraints. Never project an indefinite B silently onto the nearest positive matrix.
+- Where a second pose explains the data almost as well, as for a flat target far away or a flat scene, keep `pose` and `alternatives` until another view decides.
+- Accept a consensus only when the refit converges and leaves the inlier set unchanged. Preserve the reason for every rejected corner and view. Once refinement starts, never improve a trial by removing an observation.
+- Require full undamped rank before each camera trial, because damping cannot settle a singular camera mode.
+- Weigh each residual block and its Jacobian by one declared error model. Hold each robust weight fixed during a step, judge the step by the full robust cost, and never compare costs across robust losses.
 
 ## Grow a map
 
