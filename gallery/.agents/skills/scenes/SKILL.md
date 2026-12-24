@@ -13,8 +13,8 @@ Write the scene as it should play. When a package cannot play it, keep the grip,
 
 ## Status follows evidence
 
-- A planned scene has no composition and no take, and names the open issues it waits on. A scene that needs a command, mutual or archetype the packages do not ship is planned.
-- A failing shipped command does not change the status. The scene is still drawn and baked, shows the failure as an error and fails `pnpm run scenes` until its owner fixes the package.
+- A planned scene has no composition and no take, and names the open issues it waits on. A scene that needs a motion or archetype the packages do not ship is planned.
+- A motion that fails does not change the status. The scene is still drawn and baked, shows the failure as an error and fails `pnpm run scenes` until its owner fixes the package.
 
 ## Takes on independent axes
 
