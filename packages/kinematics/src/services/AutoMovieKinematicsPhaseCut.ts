@@ -1,9 +1,10 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
+
+import { cutPhases } from "../internal/phase-cut/cutPhases";
 
 /** Cut time where the relations change. */
 export namespace AutoMovieKinematicsPhaseCut {
@@ -38,9 +39,6 @@ export namespace AutoMovieKinematicsPhaseCut {
    * The cost grows with the moments and the relations.
    */
   export function cut(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedSchedule> {
-    // @todo Sort the moments, join those within the tolerance and list what
-    // holds between neighbours. The movement of a mass is solved for each phase,
-    // and the player reads who holds whom from it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsPhaseCut.cut", props);
+    return cutPhases(props);
   }
 }
