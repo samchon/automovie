@@ -198,12 +198,16 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
     return (Math.min(...values) + Math.max(...values)) / 2;
   };
   const centre: IAutoMovieVector3 = trunk(waist);
+  const side: number = centre.x + middle("y");
+  const back = (y: number): number => arcBehind(level(y, trunk)[0]!, side - trunk(y).x);
   return {
-    waist: { x: centre.x + middle("y"), y: waist, z: centre.z - middle("x") },
+    waist: { x: side, y: waist, z: centre.z - middle("x") },
     measures: {
       waist: belt.girth,
+      waistBack: back(waist),
       hips: girth(hips),
       seat: girth(seat),
+      seatBack: back(seat),
       upperLeg: thigh(upperLeg),
       chest: girth(chest),
       neck,
@@ -361,6 +365,17 @@ function traceSide(
     if (y === to) return length;
     prior = next;
   }
+}
+
+/** How much of a taut tape lies behind an upright plane across the body. */
+function arcBehind({ flat }: ITape, front: number): number {
+  const hull: IAutoMovieVector2[] = hullOf(flat);
+  return hull.reduce((sum, a, i) => {
+    const b: IAutoMovieVector2 = hull[(i + 1) % hull.length]!;
+    const [low, high]: [number, number] = [Math.min(a.y, b.y), Math.max(a.y, b.y)];
+    const share: number = high <= front ? 1 : low >= front ? 0 : (front - low) / (high - low);
+    return sum + share * Math.hypot(b.x - a.x, b.y - a.y);
+  }, 0);
 }
 
 /** Where a contour crosses the upright plane at a distance to the left, towards the front. */

@@ -132,8 +132,8 @@ export function declareHumanOutfit(
     { quarter: `back${side}` as const, centre: 1.01 * m.seat / 4 / 2.4, intake: intake.back, depth: 0.5 * m.waistToSeat },
   ]);
   const trousers: IAutoMovieDressing.ILayer = layer("trousers", AutoMovieArchetypeTrousers.draft(LOCATION, {
-    density: TWILL.density, waist: quarters(m.waist / 4), waistEase: quarters(Math.PI / 2 * 0.001),
-    seat: quarters(m.seat / 4), seatEase: quarters(SEAT_EASE * m.seat / 4),
+    density: TWILL.density, waist: halves(m.waist, m.waistBack), waistEase: quarters(WAIST_EASE * m.waist / 4),
+    seat: halves(m.seat, m.seatBack), seatEase: quarters(SEAT_EASE * m.seat / 4),
     crotch: { front: m.crossSeamFront, back: m.crossSeam - m.crossSeamFront },
     crotchEase: { front: 0.01, back: 0.02 }, centre: { front: 0.01, back: CENTRE_BACK },
     rise: fork, depth: m.waistToSeat, side: m.waistToSeatSide, band: 0.035, left: leg, right: leg, levels: [], darts,
@@ -192,6 +192,12 @@ function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
   return { frontLeft: value, frontRight: value, backLeft: value, backRight: value };
 }
 
+/** Quarters of a girth whose back is measured on its own, as FreeSewing's titan is cut. */
+function halves(girth: number, back: number): AutoMovieArchetypeTrousers.IQuarters {
+  const front: number = (girth - back) / 2;
+  return { frontLeft: front, frontRight: front, backLeft: back / 2, backRight: back / 2 };
+}
+
 function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }
@@ -202,6 +208,13 @@ const LOCATION: IAutoMovieCompilerLocation = {
 
 /** Half the width of a neckline that lies on the neck's sides, metres. */
 const HALF_NECK: number = 0.075;
+
+/**
+ * What trousers have over the waist, as a share of it.
+ *
+ * @reference freesewing/freesewing `8a8de5a271` (MIT), `designs/titan/src/back.mjs` 447.
+ */
+const WAIST_EASE: number = 0.02;
 
 /** What trousers have over the seat, as a share of it. An estimate for trousers that hang from there. */
 const SEAT_EASE: number = 0.06;

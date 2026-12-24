@@ -84,7 +84,10 @@ it("reads every measure before drafting any layer on a figure of blocks", ({ onT
   const arc: number = 2 * Math.hypot(0.29, 0.05, 0.06);
   for (const [name, expected] of Object.entries({
     waist: 0.82,
+    // Behind the middle of the waist, 0.005 behind the joints.
+    waistBack: 0.24 + 2 * 0.085,
     seat: 1.14,
+    seatBack: 0.34 + 2 * 0.135,
     hips: 0.98,
     chest: 1.12,
     upperLeg: 0.64,

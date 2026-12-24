@@ -19,10 +19,14 @@ export namespace IAutoMovieGarmentMeasurements {
   export interface IMeasures {
     /** Narrowest trunk girth between the seat and armpits. */
     readonly waist: number;
+    /** The part of `waist` behind the upright side plane through the waist centre. */
+    readonly waistBack: number;
     /** Girth halfway between waist and seat. */
     readonly hips: number;
     /** Girth at the fullest part of the buttocks. */
     readonly seat: number;
+    /** The part of `seat` behind the same side plane. */
+    readonly seatBack: number;
     /** Mean of the fullest thigh girths below the crotch. */
     readonly upperLeg: number;
     /** Full chest girth. */
