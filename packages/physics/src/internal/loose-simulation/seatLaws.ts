@@ -8,17 +8,26 @@ type ILaw = AutoMoviePhysicsInfluencePreparing.ILaw;
 /**
  * State the laws that reach some links of a body for these links alone, by their places in the list.
  *
- * A frame on a link that is not among them has no movement that is known beforehand, because that
- * link is moved here too, or nobody gives it. Such a law is left out and told.
+ * A frame on a link that is not among them is followed. So a law between two things that are both moved is
+ * stated for each of them, and what one receives by it is against what the other one does. When nobody gives
+ * the movement of that link the law is left out and told.
  *
  * @param links Numbers of the links, which stand to each other as one rigid body.
+ * @param follow Tells a frame on another link in the present state, or `null` when nobody moves that link.
  */
-export function seatLaws(report: IFindingReport, laws: readonly ILaw[], body: number, links: readonly number[]): readonly ILaw[] {
+export function seatLaws(
+  report: IFindingReport,
+  laws: readonly ILaw[],
+  body: number,
+  links: readonly number[],
+  follow: (frame: AutoMoviePhysicsInfluencePreparing.IFrameOnLink) => AutoMoviePhysicsInfluencePreparing.IFrameTold | null,
+): readonly ILaw[] {
   function carries(frame: IFrame): boolean {
     return frame.type === "link" && frame.body === body && links.includes(frame.link);
   }
   function seat(frame: IFrame): IFrame {
-    return frame.type === "link" && carries(frame) ? { ...frame, link: links.indexOf(frame.link) } : frame;
+    if (frame.type !== "link") return frame;
+    return carries(frame) ? { ...frame, link: links.indexOf(frame.link) } : follow(frame) ?? frame;
   }
   /** The frames of a law, and whether it reaches one of the links. */
   function read(law: ILaw): { readonly frames: readonly IFrame[]; readonly reaches: boolean } {
@@ -43,11 +52,10 @@ export function seatLaws(report: IFindingReport, laws: readonly ILaw[], body: nu
   return laws.flatMap((law) => {
     const { frames, reaches } = read(law);
     if (!reaches) return [];
-    const strange: IFrame | undefined = frames.find((frame) => frame.type === "link" && !carries(frame));
+    const strange: IFrame | undefined = frames.find((frame) => frame.type === "link" && !carries(frame) && !follow(frame));
     if (strange?.type !== "link") return [place(law)];
-    // @todo Let a law act between two things that are both moved here.
     if (report.once(`frame/${law.statement}`))
-      report.tell("uncalculated", [law.statement, strange.body, strange.link], "frames on what the law reaches, or given by their movement", `Statement ${law.statement} acts on link ${links[0]} of body ${body} and has a frame on link ${strange.link} of body ${strange.body}, which does not stand against it. A law between both is not calculated here yet, so it is left out.`, "Where something leads that link, give the frame by its movement.", [law.statement]);
+      report.tell("reference", [law.statement, strange.body, strange.link], "the movement of every link that carries a frame of the statement", `Statement ${law.statement} acts on link ${links[0]} of body ${body} and has a frame on link ${strange.link} of body ${strange.body}, which is not moved here and whose movement is not given. The statement is left out.`, "Give the frame by its movement, or name the body among the loose ones.", [law.statement]);
     return [];
   });
 }

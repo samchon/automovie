@@ -21,6 +21,12 @@ export interface ILooseRigid {
   /** Forces beside weight, or `null` for none. */
   readonly outside: AutoMoviePhysicsInfluencePreparing.IReader | null;
 
+  /**
+   * Shows its forces where every rigid body is, thirteen numbers each, because one of them has a frame on
+   * another body. It is called before these forces are read in another state. Absent when none has.
+   */
+  readonly watch?: (states: Float64Array) => void;
+
   /** Metres from its centre of mass to its farthest point. */
   readonly reach: number;
 }

@@ -709,6 +709,61 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     near(last(rest)[1], last(found)[1], 1e-6, "height of the request that goes on");
   });
 
+  /** A tie between the origins of two bodies. */
+  function between(more: Partial<AutoMoviePhysicsInfluencePreparing.ILaw.ITie> = {}): AutoMoviePhysicsInfluencePreparing.ILaw {
+    return {
+      statement: 9, during: always, size: null, type: "tie", over: [], length: curve("scalar", [1]), stretch: 200, damping: 0, breaks: null,
+      a: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, b: { type: "link", body: 1, link: 0, at: { position: zero, rotation: still } }, ...more,
+    };
+  }
+
+  test("two bodies that are both free swing on a tie between them about their common centre", (): void => {
+    // The spring of 200 newtons for each metre moves the reduced mass, and the centre goes on as it did.
+    const [light, heavy, far, speed]: [number, number, number, number] = [1, 3, 0.1, 0.4];
+    const props = {
+      bodies: [crate(0, light, [0.05, 0.05, 0.05]), crate(1, heavy, [0.05, 0.05, 0.05])], gravity: zero, laws: [between()],
+      start: [at(0, [0, 0, 0], 0, [speed, 0, 0, 0, 0, 0]), at(1, [1 + far, 0, 0], 0, [speed, 0, 0, 0, 0, 0])],
+    };
+    const turning: number = Math.sqrt(200 / ((light * heavy) / (light + heavy)));
+    // It pulls as long as it is longer than one metre, which is a quarter of a swing.
+    const quarter: number = Math.PI / 2 / turning;
+    const found = simulate({ ...props, interval: { start: 0, end: quarter } });
+    const [one, other]: readonly number[] = [last(found, 0)[0], last(found, 1)[0]];
+    near((light * one + heavy * other) / (light + heavy), (heavy * (1 + far)) / (light + heavy) + speed * quarter, 1e-4, "common centre");
+    near(other - one, 1, 0.002, "both are as far apart as the tie is long");
+    const later: number = 0.1;
+    const parts = simulate({ ...props, interval: { start: 0, end: quarter + later } });
+    near(last(parts, 1)[0] - last(parts, 0)[0], 1 - far * turning * later, 0.004, "from there on nothing pulls");
+  });
+
+  test("a body hangs on one that hangs itself, and each tie bears what is below it", (): void => {
+    const [upper, lower]: [number, number] = [2, 3];
+    const found = simulate({
+      bodies: [crate(0, upper, [0.05, 0.05, 0.05]), crate(1, lower, [0.05, 0.05, 0.05])], start: "settled",
+      laws: [
+        between({ statement: 8, a: { type: "moves", move: move([0, 5, 0]) }, b: { type: "link", body: 0, link: 0, at: { position: zero, rotation: still } }, damping: 40 }),
+        between({ damping: 40 }),
+      ],
+    });
+    const first: number = 5 - 1 - ((upper + lower) * G) / 200;
+    near(last(found, 0)[1], first, 0.002, "height of the upper one");
+    near(last(found, 1)[1], first - 1 - (lower * G) / 200, 0.003, "height of the lower one");
+  });
+
+  test("a tie between two free bodies lets go for both", (): void => {
+    const found = simulate({
+      bodies: [crate(0, 1, [0.05, 0.05, 0.05]), crate(1, 1, [0.05, 0.05, 0.05])], gravity: zero, laws: [between({ breaks: 10 })],
+      start: [at(0, [0, 0, 0], 0, [-1, 0, 0, 0, 0, 0]), at(1, [1, 0, 0], 0, [1, 0, 0, 0, 0, 0])],
+    });
+    assert.deepEqual(found.events.map(({ kind, statement }) => [kind, statement]), [["parted", 9]]);
+    const [a, b] = [last(found, 0)[0], last(found, 1)[0]];
+    near(a + b, 1, 1e-4, "both lose the same");
+    // 200 newtons for each metre between them: the ten are reached at 0.05 metres.
+    const turning: number = Math.sqrt(400);
+    const second: number = Math.asin((0.05 * turning) / 2) / turning;
+    near(b - a, 1.05 + Math.sqrt(4 - (0.05 * turning) ** 2) * (0.5 - second), 0.02, "distance at the end");
+  });
+
   /** A push along x at a place of a link, at one second. */
   function push(link: number, position: AutoMoviePhysicsInfluencePreparing.IFrameOnLink["at"]["position"], size: number, second: number): AutoMoviePhysicsInfluencePreparing.ILaw {
     return {

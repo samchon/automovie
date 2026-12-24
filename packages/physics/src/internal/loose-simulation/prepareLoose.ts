@@ -75,7 +75,7 @@ export function prepareLoose(report: IFindingReport, given: AutoMoviePhysicsLoos
     const reached: readonly number[] = matters.flatMap(({ part }, matter) => (law.on.includes(part.body) && (law.only?.some(({ body, link }) => body === part.body && link === null) ?? true) ? [matter] : []));
     if (reached.length === 0) continue;
     const frame: AutoMoviePhysicsInfluencePreparing.IFrame = law.type === "field" ? law.in : law.surface;
-    const mover: number = findLooseMover(props, movers, frame);
+    const mover: number = frame.type === "told" ? -1 : findLooseMover(props, movers, frame);
     if (mover < 0) {
       report.tell("reference", law.statement, "a frame whose movement is given", `Influence ${law.statement} is stated in a link whose movement is not given. It does not act on loose parts.`, "Name the link among the led ones.", [law.statement]);
       continue;

@@ -72,8 +72,8 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     readonly attitude: IAutoMovieStagedCurve;
   }
 
-  /** A frame that a link carries, or one that moves in the world by itself. */
-  export type IFrame = IFrameOnLink | IFrameMoving;
+  /** A frame that a link carries, one that moves in the world by itself, or one that is told at each call. */
+  export type IFrame = IFrameOnLink | IFrameMoving | IFrameTold;
 
   /** A frame on a link of a body. */
   export interface IFrameOnLink {
@@ -97,6 +97,21 @@ export namespace AutoMoviePhysicsInfluencePreparing {
 
     /** Its movement. */
     readonly move: IMove;
+  }
+
+  /**
+   * A frame on something that is moved together with the body, so that nobody knows its movement beforehand.
+   * Whoever moves both tells where it is in the state that is read.
+   */
+  export interface IFrameTold {
+    /** The variant. */
+    readonly type: "told";
+
+    /**
+     * Write eighteen numbers in world axes: 3 of the place in metres, 9 of the rotation row by row, 3 of the
+     * speed in metres per second and 3 of the turning speed in radians per second.
+     */
+    readonly read: (second: number, out: Float64Array) => void;
   }
 
   /** One influence with its time. */

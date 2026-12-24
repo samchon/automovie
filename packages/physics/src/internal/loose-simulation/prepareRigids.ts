@@ -5,6 +5,7 @@ import { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhys
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { fillShape } from "../free-flight/fillShape";
+import { STATE } from "../free-flight/STATE";
 import { prepareFlightBody } from "../free-flight/prepareFlightBody";
 import { FRAME } from "../influence/FRAME";
 import { assumeMass } from "../influence/assumeMass";
@@ -25,11 +26,13 @@ import { combineMasses } from "./combineMasses";
 import { createStillMove } from "./createStillMove";
 import { createUpright } from "./createUpright";
 import { findCarrier } from "./findCarrier";
+import { findLooseMover } from "./findLooseMover";
 import { frameAgainst } from "./frameAgainst";
 import { moveShape } from "./moveShape";
 import { placeSolid } from "./placeSolid";
 import { readBeginFrames } from "./readBeginFrames";
 import { readFreedoms } from "./readFreedoms";
+import { readSeat } from "./readSeat";
 import { seatLaws } from "./seatLaws";
 import { standsWithin } from "./standsWithin";
 import { weighLink } from "./weighLink";
@@ -60,11 +63,16 @@ interface IMember extends IBodyMass {
  * moves inside that body by a known movement, and the body has six unknown speeds as before. A joint
  * that something leads and whose movement is not given stands as at the begin, which is told.
  *
- * @param movers What leads so far. The carriers of loose joints are added.
+ * What acts on a body may have a frame on another one that is moved here as well. So all bodies are listed
+ * first, and the laws are seated behind that.
+ *
+ * @param movers What leads so far. The carriers of loose joints are added, and what carries a frame of a law.
  */
 export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLooseSimulation.IProps, movers: ILooseMover[]): IPreparedRigids {
   const { bodies, laws, gravity, interval, tolerance } = props;
-  const rigids: Omit<ILooseRigid, "reach">[] = [];
+  const listed: Omit<ILooseRigid, "reach" | "outside" | "watch">[] = [];
+  /** Prepares what acts on each of them, in their order. */
+  const acts: (() => Pick<ILooseRigid, "outside" | "watch">)[] = [];
   const shifts: ILooseShift[] = [];
   const joints: ILooseJoint[] = [];
   const groups: ILooseGroup[] = [];
@@ -131,10 +139,24 @@ export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLoo
      *
      * @param mass Kilograms of all of them.
      */
-    function act(members: readonly IMember[], mass: number): AutoMoviePhysicsInfluencePreparing.IReader | null {
-      const acting: readonly AutoMoviePhysicsInfluencePreparing.ILaw[] = seatLaws(report, laws, body, members.map(({ link }) => link));
-      if (acting.length === 0) return null;
-      return report.take(AutoMoviePhysicsInfluencePreparing.prepare({
+    function act(members: readonly IMember[], mass: number): Pick<ILooseRigid, "outside" | "watch"> {
+      let states: Float64Array = Float64Array.from({ length: STATE * listed.length }, (_, k) => (k % STATE === 6 ? 1 : 0));
+      let watches: boolean = false;
+      function follow({ body: other, link, at }: AutoMoviePhysicsInfluencePreparing.IFrameOnLink): AutoMoviePhysicsInfluencePreparing.IFrameTold | null {
+        const carrier: ILooseSeat | null = seatOf(other, link);
+        const mover: number = carrier ? -1 : findLooseMover(props, movers, { type: "link", body: other, link });
+        if (!carrier && mover < 0) return null;
+        const inside: Float64Array = new Float64Array(FRAME);
+        writeStillFrame(at, inside, 0);
+        const own: Float64Array = new Float64Array(FRAME);
+        carryFrame(carrier?.frame ?? createUpright(), 0, inside, 0, own, 0);
+        if (carrier) watches = true;
+        const seat: Parameters<typeof readSeat>[1] = { mover, rigid: carrier?.rigid ?? -1, shift: carrier?.shift ?? -1, own };
+        return { type: "told", read: (second, out): void => out.set(readSeat({ movers, rigids: listed, shifts }, seat, states, second)) };
+      }
+      const acting: readonly AutoMoviePhysicsInfluencePreparing.ILaw[] = seatLaws(report, laws, body, members.map(({ link }) => link), follow);
+      if (acting.length === 0) return { outside: null };
+      const outside: AutoMoviePhysicsInfluencePreparing.IReader | null = report.take(AutoMoviePhysicsInfluencePreparing.prepare({
         body: {
           body,
           links: members.map((one, place) => ({
@@ -144,6 +166,13 @@ export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLoo
         },
         laws: acting, gravity, interval, tolerance: tolerance.distance,
       }));
+      if (!watches) return { outside };
+      return {
+        outside,
+        watch: (now): void => {
+          states = now;
+        },
+      };
     }
 
     /** Add the masses of these links. What has none in all gets one, which is told. */
@@ -169,22 +198,23 @@ export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLoo
     }
 
     if (free) {
-      const rigid: number = rigids.length;
+      const rigid: number = listed.length;
       const members: readonly IMember[] = gather(rigid, -1);
       const { mass, centre, inertia, placed } = weigh(members);
       // Without an entry the links tell it, those that move inside at every second.
       const filled = fillShape(report, { body, shape: shape.length > 0 ? shape : [stand(interval.start, centre, inertia)], solids: placed }, mass, interval.start);
       if (filled.assumed) tellInertia(report, body, filled.shape[0].inertia[0]);
-      rigids.push({ index, body, link: 0, mass, outside: act(members, mass), shape: shape.length > 0 ? prepareFlightBody({ shape: filled.shape }) : shapeOf(members, mass, filled) });
+      acts.push(() => act(members, mass));
+      listed.push({ index, body, link: 0, mass, shape: shape.length > 0 ? prepareFlightBody({ shape: filled.shape }) : shapeOf(members, mass, filled) });
       groups.push({ index, part: { body, link: null, loose: null }, first: rigid, count: 1, joint: joints.length, joints: 0, coordinate: coordinates, coordinates: 0 });
     }
 
     for (const { part, links: own } of owned) {
-      const [first, joint, coordinate]: [number, number, number] = [rigids.length, joints.length, coordinates];
+      const [first, joint, coordinate]: [number, number, number] = [listed.length, joints.length, coordinates];
       for (const link of own) {
         const { id, parent, joint: number } = links[link];
         const { frame, motion } = rig.joints![number];
-        const child: number = rigids.length;
+        const child: number = listed.length;
         const members: readonly IMember[] = gather(child, link);
         const whole = weigh(members);
         // A link without any inertia can turn only together with its lever.
@@ -201,14 +231,15 @@ export function prepareRigids(report: IFindingReport, props: AutoMoviePhysicsLoo
         writeStillFrame(frame, still, 0);
         const base: Float64Array = new Float64Array(FRAME);
         carryFrame(carrier.frame, 0, still, 0, base, 0);
-        rigids.push({ index, body, link, mass: whole.mass, outside: act(members, whole.mass), shape: shapeOf(members, whole.mass, filled) });
+        acts.push(() => act(members, whole.mass));
+        listed.push({ index, body, link, mass: whole.mass, shape: shapeOf(members, whole.mass, filled) });
         joints.push({ child, parent: carrier.rigid, mover: carrier.mover, shift: carrier.shift, frame: base, motion, first: coordinates, freedoms, lever: leverOf(whole.mass, filled.shape[0]) });
         coordinates += freedoms.length;
       }
       groups.push({ index, part: { body, link: null, loose: part }, first, count: own.length, joint, joints: own.length, coordinate, coordinates: coordinates - coordinate });
     }
   }
-  return { rigids, shifts, joints, coordinates, groups, solids, seatOf };
+  return { rigids: listed.map((rigid, number) => ({ ...rigid, ...acts[number]() })), shifts, joints, coordinates, groups, solids, seatOf };
 }
 
 /** Read where a movement is at a second, as a frame that stands. */

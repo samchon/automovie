@@ -7,7 +7,7 @@ import type { ILooseSolid } from "./ILooseSolid";
 
 /** The rigid bodies of a request before their solids are measured. */
 export interface IPreparedRigids {
-  /** A carrier before what hangs on it. */
+  /** A carrier before what hangs on it. What acts on each may have a frame on any other. */
   readonly rigids: readonly Omit<ILooseRigid, "reach">[];
 
   /** Links that move inside them by known movements. */

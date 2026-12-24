@@ -16,7 +16,8 @@ import { readLooseRule } from "./readLooseRule";
 /**
  * Prepare what holds between two known seconds.
  *
- * A point that something led carries meets nothing, because nothing could move it away.
+ * A point that something led carries meets nothing, because nothing could move it away. A push of the first
+ * second is that of the state in which the span begins.
  *
  * @param parted Whether each hold has let go.
  * @param gone Statements of the ties that parted.
@@ -25,16 +26,16 @@ export function prepareSpan(
   one: ILooseCase,
   start: number,
   end: number,
-  { parted, gone, bases }: Pick<ILooseState, "parted" | "gone" | "bases">,
+  { parted, gone, bases, rigids: states }: Pick<ILooseState, "parted" | "gone" | "bases" | "rigids">,
 ): ILooseSpan {
   const { props: { contacts, changes }, cords, solids, holds, masses, pieces, ties, rigids } = one;
   const middle: number = (start + end) / 2;
   const fixed: Set<number> = new Set(ties.map(({ point }) => point));
   const pairs: ILoosePair[] = [];
   for (const [cord, { part, material, first, count, start: from, pieces: own }] of cords.entries())
-    for (const [solid, { part: side, material: other }] of solids.entries()) {
-      const rule: ILooseRule = readLooseRule(contacts, part, side, material, other, middle);
-      if (rule.kind === "passes" && rule.resists === 0) continue;
+    for (const [solid, { part: side, solid: { id }, material: other, rigid }] of solids.entries()) {
+      const rule: ILooseRule = readLooseRule(contacts, part, { ...side, solids: [id] }, material, other, middle);
+      if ((rule.kind === "passes" && rule.resists === 0) || (rule.still === 0 && rigid < 0)) continue;
       function add(item: number, points: readonly number[]): void {
         if (points.every((point) => fixed.has(point))) return;
         pairs.push({ item, points, solid, cord, rule, slot: item * solids.length + solid });
@@ -66,6 +67,12 @@ export function prepareSpan(
   }
   const outside = rigids.map((rigid) => gone.reduce((reader, statement) => reader && reader.release(statement), rigid.outside));
   const pushes: ILooseSpan["pushes"] = rigids.flatMap((rigid, number) =>
-    (rigid.outside?.pushes ?? []).flatMap((push) => (Math.abs(push.second - start) <= SAME ? [{ rigid: number, push }] : [])));
+    (rigid.outside?.pushes ?? []).flatMap((push) => (Math.abs(push.second - start) <= SAME ? [{
+      rigid: number,
+      push: { ...push, read: (state: Float64Array, out: Float64Array): void => {
+        rigid.watch?.(states);
+        push.read(state, out);
+      } },
+    }] : [])));
   return { start, end, pairs, meets: listMeets(one, middle), weave: prepareWeave(one, middle), outside, pushes, base, shape: shaped ? shape : null, system, arrange };
 }

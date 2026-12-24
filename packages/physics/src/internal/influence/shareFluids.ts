@@ -24,7 +24,7 @@ const PARTS: number = 16;
  * @param interval The time that is asked. Beyond it nothing is compared.
  * @param shared Whether both reach something of the body together. Two that do not never meet.
  * @param tell Told of each pair with its common time, and whether it is known that they meet.
- *   It is not where a link carries a surface. Then both act.
+ *   It is not where a link carries a surface, or where one is told at each call. Then both act.
  * @returns The times of each fluid, none when another one always takes its place.
  */
 export function shareFluids(
@@ -43,7 +43,7 @@ export function shareFluids(
         if (common.start >= common.end || start > end || first.bounded !== other.bounded || !shared(first, other)) continue;
         const [a, b]: [AutoMoviePhysicsInfluencePreparing.IFrame, AutoMoviePhysicsInfluencePreparing.IFrame] = [first.surface, other.surface];
         if (first.bounded) {
-          if (a.type === "link" || b.type === "link") {
+          if (a.type !== "moves" || b.type !== "moves") {
             tell(first, other, common, false);
             continue;
           }
