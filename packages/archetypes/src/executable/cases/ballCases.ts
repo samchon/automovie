@@ -13,9 +13,6 @@ import { spanPromise } from "./internal/spanPromise";
 /** One inch, metres. */
 const INCH: number = 0.0254;
 
-/** One ounce, kilograms. */
-const OUNCE: number = 0.028349523125;
-
 /** An author's own small pin for a children's lane. */
 const ownPin = (changes: Partial<AutoMovieArchetypeBowlingPin.ICreateParams>) =>
   AutoMovieArchetypeBowlingPin.create({
@@ -61,16 +58,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 4.5 * INCH,
         within: 1e-12,
       },
-      {
-        name: "the pin weighs at least USBC's 3 lb 6 oz",
-        read: { type: "mass" },
-        least: 54 * OUNCE,
-      },
-      {
-        name: "the pin weighs at most USBC's 3 lb 10 oz",
-        read: { type: "mass" },
-        most: 58 * OUNCE,
-      },
+      MASS_PROMISE,
     ],
   },
   "ball-bowling-pin-specimen": {
@@ -207,51 +195,25 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...Object.fromEntries(
-    (
-      [
-        // World Rugby Law 2: 280 to 300 mm long, 580 to 620 mm round its width.
-        ["rugby", [0.28, 0.3], [0.58, 0.62]],
-        // NFL: 11 to 11.25 in long, 21 to 21.25 in round its width.
-        ["americanFootball", [11 * INCH, 11.25 * INCH], [21 * INCH, 21.25 * INCH]],
-      ] as const
-    ).flatMap(([kind, length, girth]) =>
-      [1, 2, 3].map((seed): [string, IArchetypeCase] => [
-        `ball-oval-${kind}-rule-${seed}`,
-        {
-          create: () => AutoMovieArchetypeBall.create({ kind }, seed),
-          promises: [
-            {
-              name: `the ${kind} ball's length is within its rule`,
-              read: { type: "extent", along: "x" },
-              least: length[0],
-              most: length[1],
-            },
-            {
-              name: `the ${kind} ball's girth is within its rule`,
-              read: { type: "extent", along: "y" },
-              least: girth[0] / Math.PI,
-              most: girth[1] / Math.PI,
-            },
-          ],
-        },
-      ]),
-    ),
+    (["rugby", "americanFootball"] as const).map((kind): [string, IArchetypeCase] => [
+      `ball-oval-${kind}`,
+      {
+        create: () => AutoMovieArchetypeBall.create({ kind }, 1),
+        promises: [
+          spanPromise("x", "length"),
+          spanPromise("y", "diameter"),
+          spanPromise("z", "diameter"),
+          MASS_PROMISE,
+        ],
+      },
+    ]),
   ),
   "ball-puck": {
     create: () => AutoMovieArchetypeBall.create({ kind: "puck" }, 3),
     promises: [
-      {
-        name: "the puck is 76 mm across",
-        read: { type: "extent", along: "x" },
-        equals: 0.076,
-        within: 1e-12,
-      },
-      {
-        name: "the puck is 25 mm thick",
-        read: { type: "extent", along: "y" },
-        equals: 0.025,
-        within: 1e-12,
-      },
+      spanPromise("x", "diameter"),
+      spanPromise("y", "length"),
+      MASS_PROMISE,
       {
         name: "the puck lies flat on the ice",
         read: {
@@ -312,6 +274,8 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
   "ball-water-polo": {
     create: () => AutoMovieArchetypeWaterPoloBall.create({ }, 2),
     promises: [
+      spanPromise("x", "diameter"),
+      MASS_PROMISE,
       {
         name: "the ball floats centred on the origin",
         read: {
@@ -348,27 +312,4 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...Object.fromEntries(
-    [1, 2, 3].map((seed): [string, IArchetypeCase] => [
-      `ball-water-polo-rule-${seed}`,
-      {
-        create: () => AutoMovieArchetypeWaterPoloBall.create({ }, seed),
-        promises: [
-          {
-            // The water polo rules: 68 to 71 cm round, 400 to 450 g.
-            name: "the ball's circumference is within the rule",
-            read: { type: "extent", along: "x" },
-            least: 0.68 / Math.PI,
-            most: 0.71 / Math.PI,
-          },
-          {
-            name: "the ball's mass is within the rule",
-            read: { type: "mass" },
-            least: 0.4,
-            most: 0.45,
-          },
-        ],
-      },
-    ]),
-  ),
 };

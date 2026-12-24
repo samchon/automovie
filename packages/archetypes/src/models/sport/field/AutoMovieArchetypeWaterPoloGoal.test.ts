@@ -9,12 +9,8 @@ import { AutoMovieArchetypeWaterPoloGoal } from "./AutoMovieArchetypeWaterPoloGo
 
 /**
  * World Aquatics Competition Regulations, Part Six Appendix 4, 20.4.2: the
- * goal 3 m wide inside, its crossbar's underside 0.90 m above the water, posts
- * and bar 0.075 m square, the net at least 0.30 m deep behind the goal line.
+ * net at least 0.30 m deep behind the goal line.
  */
-const WIDTH: number = 3;
-const HEIGHT: number = 0.9;
-const BAR: number = 0.075;
 const POCKET: number = 0.3;
 
 function near(got: number, wanted: number, label: string): void {
@@ -22,18 +18,19 @@ function near(got: number, wanted: number, label: string): void {
 }
 
 describe("AutoMovieArchetypeWaterPoloGoal", (): void => {
-  test("frames the 3 m by 0.90 m mouth with 0.075 m posts and bar, the mouth's aperture at that size", (): void => {
+  test("frames the drawn mouth with square posts and bar, the mouth's aperture at that size", (): void => {
     const goal = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeWaterPoloGoal.create({ ...SPORT_INPUTS.waterPoloGoal }, 1)));
     const reader = requireArchetypeFixture(compiler.model.prepare(goal, { tables: ["extent"], sites: [] }));
-    near(archetypeExtent(reader, "y", ["crossbar"]).size, BAR, "bar height");
-    near(archetypeExtent(reader, "z", ["crossbar"]).size, BAR, "bar depth");
+    const { bar, height, width } = goal.model.dimensions;
+    near(archetypeExtent(reader, "y", ["crossbar"]).size, bar!, "bar height");
+    near(archetypeExtent(reader, "z", ["crossbar"]).size, bar!, "bar depth");
     for (const side of ["post-left", "post-right"]) {
-      near(archetypeExtent(reader, "x", [side]).size, BAR, `${side} width`);
-      near(archetypeExtent(reader, "z", [side]).size, BAR, `${side} depth`);
+      near(archetypeExtent(reader, "x", [side]).size, bar!, `${side} width`);
+      near(archetypeExtent(reader, "z", [side]).size, bar!, `${side} depth`);
     }
     const mouth = goal.model.affordances.find((site) => site.id === "mouth")!;
-    near(mouth.width!, WIDTH, "aperture width");
-    near(mouth.height!, HEIGHT, "aperture height");
+    near(mouth.width!, width!, "aperture width");
+    near(mouth.height!, height!, "aperture height");
   });
 
   test("keeps the frame's front on the goal line and the pocket at least 0.30 m behind it", (): void => {

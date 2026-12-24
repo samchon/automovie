@@ -93,9 +93,6 @@ export namespace AutoMovieArchetypeBall {
   /** What each kind is made of. */
   export const FORMS: Readonly<Record<Kind, IForm>> = BALL_BUILD_FORMS;
 
-  /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = Object.keys(BALL_BUILD_FORMS) as Kind[];
-
   /**
    * The affordance ids:
    *

@@ -11,15 +11,12 @@ import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExte
 import { AutoMovieArchetypePoolEdge } from "./AutoMovieArchetypePoolEdge";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 
-/**
- * World Aquatics FR 2.3 to 2.7: the deck 0.3 m above the water, rest ledges
- * 1.2 m under it and 0.1 to 0.15 m wide, the platform's top 0.5 to 0.75 m
- * above the water, 0.5 m square and falling at most 10 degrees, backstroke
- * grips 0.3 to 0.6 m above the water.
- */
-const PLATFORM = { ...SPORT_INPUTS.poolEdge, platform: true, ledgeWidth: 0.12, platformHeight: 0.6, slope: 10, gripHeight: 0.35, grip: 0.03, handRoom: 0.07 } as const;
 const FREEBOARD: number = 0.3;
 const SIZE: number = 0.5;
+
+/** A pool's edge and a starting platform on it, with every size the tests read stated. */
+const EDGE = { ...SPORT_INPUTS.poolEdge, freeboard: FREEBOARD, ledgeDepth: 1.2, ledgeWidth: 0.12 } as const;
+const PLATFORM = { ...EDGE, platform: true, platformSize: SIZE, platformHeight: 0.6, slope: 10, gripHeight: 0.35, grip: 0.03, handRoom: 0.07 } as const;
 const SLOPE: number = (10 * Math.PI) / 180;
 
 /** The platform top's normal: up, tilted toward the water on `+Z`. */
@@ -30,10 +27,10 @@ function near(got: number, wanted: number, label: string): void {
 }
 
 describe("AutoMovieArchetypePoolEdge", (): void => {
-  test("sets the rest ledge 1.2 m under the water, standing its width out from the wall", (): void => {
-    const edge = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge, ledgeWidth: 0.12 }, 1)));
+  test("sets the rest ledge its depth under the water, standing its width out from the wall", (): void => {
+    const edge = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolEdge.create(EDGE, 1)));
     const reader = requireArchetypeFixture(compiler.model.prepare(edge, { tables: ["extent"], sites: [] }));
-    near(archetypeExtent(reader, "y", ["rest-ledge"]).high, -FREEBOARD - 1.2, "ledge top");
+    near(archetypeExtent(reader, "y", ["rest-ledge"]).high, -FREEBOARD - EDGE.ledgeDepth, "ledge top");
     near(archetypeExtent(reader, "z", ["wall"]).high, 0, "wall face on the edge line");
     near(archetypeExtent(reader, "z", ["rest-ledge"]).high, 0.12, "ledge width out from the wall");
     near(edge.model.affordances.find((site) => site.id === "restLedge")!.frame.translation.z, 0.12, "rest ledge site on its outer edge");
