@@ -194,13 +194,20 @@ export namespace AutoMovieArchetypeShield {
     >;
   }> = SHIELD_MODELS;
 
-  /** What each kind measures where its author says nothing. */
+  /** What a bound edge measures on any kind where its author says nothing. */
+  export const BINDING: Readonly<Partial<Record<Dimension, number>>> =
+    SHIELD_BINDING;
+
+  /**
+   * What each kind measures where its author says nothing, with the edge it has
+   * then: only a round shield's is bound.
+   */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = {
-    buckler: { ...SHIELD_REFERENCE.buckler, ...SHIELD_BINDING },
-    round: { ...SHIELD_REFERENCE.round, ...SHIELD_BINDING },
-    strapped: { ...SHIELD_REFERENCE.strapped, ...SHIELD_BINDING },
+    buckler: SHIELD_REFERENCE.buckler,
+    round: { ...SHIELD_REFERENCE.round, ...BINDING },
+    strapped: SHIELD_REFERENCE.strapped,
   };
 
   /**

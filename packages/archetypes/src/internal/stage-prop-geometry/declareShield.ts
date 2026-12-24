@@ -78,6 +78,7 @@ export function declareShield(
       segments: SIDES,
     }) as const;
   const front = { part: "board", align: { y: "max" } } as const;
+  /** The board lies turned, so a part on its back turns to the model's axes. */
   const back = {
     part: "board",
     align: { y: "min" },
@@ -169,6 +170,7 @@ export function declareShield(
             x: side,
             y: scaled(up, sum(scaled(0.5, gripLength), bar)),
           },
+          turn: {},
         },
         child: { part: id, align: { z: "max" } },
       });
@@ -199,6 +201,7 @@ export function declareShield(
               sum(scaled(0.5, strapSpan), scaled(0.5, strapThickness)),
             ),
           },
+          turn: {},
         },
         child: { part: id, align: { z: "max" } },
       });
@@ -215,7 +218,11 @@ export function declareShield(
       },
     });
     connections.push({
-      parent: { ...back, offset: { x: strapX, z: scaled(-1, armRoom) } },
+      parent: {
+        ...back,
+        offset: { x: strapX, z: scaled(-1, armRoom) },
+        turn: {},
+      },
       child: { part: "forearm-strap", align: { z: "max" } },
     });
   }
