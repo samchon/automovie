@@ -6,5 +6,5 @@ export interface ILinkReading {
   children: readonly number[];
 
   /* The surface of its own body in link coordinates, prepared at the first use. */
-  surface: () => AutoMovieGeometryPhysicalShapeRay.Surface;
+  surface: () => AutoMovieGeometryPhysicalShapeRay.ISurface;
 }

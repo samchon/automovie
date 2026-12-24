@@ -95,7 +95,7 @@ export function prepareEntityReader<Link extends string>(
                   structuredClone(own.shapes),
               )
           : [];
-      let surface: AutoMovieGeometryPhysicalShapeRay.Surface | undefined;
+      let surface: AutoMovieGeometryPhysicalShapeRay.ISurface | undefined;
       return {
         children,
         surface: () => (surface ??= preparePhysicalShapeSurface(shapes)),
@@ -190,13 +190,13 @@ export function prepareEntityReader<Link extends string>(
             rotation: from.rotation,
           };
         };
+      const body: AutoMovieGeometryPhysicalShapeRay.ISurface = reading.surface();
       const refusal: string =
-        `Entity ${plan.entity.id} reads no ${face} collider surface on ${link} at ${share}`;
-      const surfaceOf: ISegmentFace = prepareReadSegmentFace(
-        reading.surface(),
-        share,
-        face,
-      );
+        `Entity ${plan.entity.id} reads no ${face} collider surface on ${link} at ${share}` +
+        body.without
+          .map(({ shape, reason }): string => `; ${shape} was not read: ${reason}`)
+          .join("");
+      const surfaceOf: ISegmentFace = prepareReadSegmentFace(body, share, face);
       return (t: number): IAutoMovieRigidTransform => {
         const { from, axis }: ISegmentEnds = ends(t);
         const surface: IAutoMovieRigidTransform | undefined = surfaceOf(

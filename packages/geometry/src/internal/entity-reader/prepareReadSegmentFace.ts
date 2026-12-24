@@ -34,7 +34,7 @@ const TANGENT_SHARE: number = Math.sqrt(Number.EPSILON);
  * then place its frame.
  */
 export function prepareReadSegmentFace(
-  surface: AutoMovieGeometryPhysicalShapeRay.Surface,
+  surface: AutoMovieGeometryPhysicalShapeRay.ISurface,
   ratio: number,
   face: IAutoMovieMotionFrameTargetSegment.Face,
 ): ISegmentFace {
@@ -50,7 +50,7 @@ export function prepareReadSegmentFace(
       worldAxis,
     );
     const hit: AutoMovieGeometryPhysicalShapeRay.ISurfacePoint | undefined =
-      surface(scale(axis, ratio), outward);
+      surface.read(scale(axis, ratio), outward);
     if (hit === undefined) return undefined;
     const y: IAutoMovieVector3 = hit.normal;
     let along: IAutoMovieVector3 = addScaled(axis, y, -dot(axis, y));

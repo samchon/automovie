@@ -85,30 +85,48 @@ export namespace AutoMovieGeometryPhysicalShapeRay {
     normal: IAutoMovieVector3;
   }
 
-  /**
-   * The outer surface of the shapes one body carries.
-   *
-   * @param from Any point in the body's frame, metres, inside a shape or not.
-   * @param direction The nonzero direction to look in, of any length.
-   * @returns The outermost surface point that way, or undefined where no shape
-   *   lies in this direction.
-   */
-  export type Surface = (
-    from: IAutoMovieVector3,
-    direction: IAutoMovieVector3,
-  ) => ISurfacePoint | undefined;
+  /** The outer surface of the shapes one body carries. */
+  export interface ISurface {
+    /** The shapes that have no surface. {@link read} answers as if they were absent. */
+    readonly without: readonly IWithoutSurface[];
+
+    /**
+     * Read the outermost surface point in a direction.
+     *
+     * @param from Any point in the body's frame, metres, inside a shape or not.
+     * @param direction The nonzero direction to look in, of any length.
+     * @returns The point, or undefined where no shape lies in this direction.
+     */
+    readonly read: (
+      from: IAutoMovieVector3,
+      direction: IAutoMovieVector3,
+    ) => ISurfacePoint | undefined;
+  }
+
+  /** A shape that has no surface to read. */
+  export interface IWithoutSurface {
+    /** Its id. */
+    readonly shape: string;
+
+    /** Why, such as that it encloses no volume. */
+    readonly reason: string;
+  }
 
   /**
    * Prepare to read the outer surface of a body in any direction, such as the side
    * of a hull, the sole of a foot or the roof of a car. How many other bodies are
    * joined to this one makes no difference.
    *
+   * A shape without a surface does not keep the others from being read. The answer
+   * names it.
+   *
    * @param shapes All shapes the body carries, in its frame, read once here.
-   * @throws {RangeError} For a shape that encloses no volume, by its id.
+   * @throws {RangeError} When none of the shapes has a surface, naming each. A body
+   *   without shapes is no error, and nothing is read on it.
    */
   export function prepareSurface(
     shapes: readonly IAutoMoviePhysicalShape[],
-  ): Surface {
+  ): ISurface {
     return preparePhysicalShapeSurface(shapes);
   }
 
