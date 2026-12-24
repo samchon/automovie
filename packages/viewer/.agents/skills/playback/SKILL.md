@@ -5,7 +5,7 @@ description: Connects viewer clocks and audio output to compiler playback plans 
 
 # Playback
 
-Send the transport's and the inspector playhead's elapsed wall time, selected interval, speed and play state to the [compiler SDK](../../../../../.agents/skills/project/SKILL.md#compiler-ownership). A clock selects the second to show. Never change the motion of that second, for example to smooth a seek or cover a late placement.
+Send the transport's and the inspector playhead's elapsed wall time, selected interval, speed and play state to the compiler SDK. A clock selects the second to show. Never change the motion of that second, for example to smooth a seek or cover a late placement.
 
 ## Choose the clock
 
