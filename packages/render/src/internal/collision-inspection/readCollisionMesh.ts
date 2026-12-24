@@ -77,7 +77,10 @@ export function readCollisionMesh(
     if (bounds === null) return withoutGeometry("no-displayed-geometry");
     return add(
       { ...identity, geometry: { kind: "envelope", bounds } },
-      { read: readSkin(skin, topology, budget, admitted) },
+      {
+        vertices: topology.positions.count,
+        read: readSkin(skin, topology, budget, admitted),
+      },
     );
   }
   let rigid: IRigidGeometry | undefined =

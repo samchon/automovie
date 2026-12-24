@@ -223,8 +223,8 @@ export namespace AutoMovieRenderInspection {
    * The next piece of work of an observation, named before it starts.
    */
   export interface IPlacedSceneCollisionWork {
-    /** Vertices of a deforming surface to pose. */
-    readonly kind: "vertex";
+    /** Vertices of a deforming surface to pose, or instants to place. */
+    readonly kind: "vertex" | "placement";
     /** How many of them. */
     readonly count: number;
   }
@@ -234,8 +234,10 @@ export namespace AutoMovieRenderInspection {
     /** Extra instants that may be placed, including the preceding one. */
     placements: number | null;
     /**
-     * Halvings of the span allowed for one pair. It is always limited, for a
-     * pair that stays in contact is never proven apart by halving.
+     * Halvings of a span whose parts are not proven apart at both of its ends.
+     * It is always limited, for a pair that stays in contact is never proven
+     * apart by halving. While there is room between the parts at both ends,
+     * halving goes on until the span is decided.
      */
     depth: number;
     /** Candidate pairs and their contact and witness comparisons. */
@@ -269,6 +271,12 @@ export namespace AutoMovieRenderInspection {
     >;
     /** Work the observation may spend. */
     readonly limits: IPlacedSceneCollisionMotionLimits;
+    /**
+     * Whether the time is used up, as in {@link IPlacedSceneCollisionProps}.
+     * A layer with pairs left over is reported as not checked, with the reason
+     * `time-limit`.
+     */
+    readonly expired?: (next?: IPlacedSceneCollisionWork) => boolean;
     /** Filled at return with the work spent. */
     readonly spent?: IPlacedSceneCollisionMotionLimits;
   }

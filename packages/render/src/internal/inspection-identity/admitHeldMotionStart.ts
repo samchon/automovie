@@ -1,25 +1,31 @@
-import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
-import { samePlainValue } from "../scene-assembly/samePlainValue";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { IHeldMotionStart } from "./IHeldMotionStart";
+import { samePlacedParts } from "./samePlacedParts";
 
 /**
- * Whether placing the first instant again would read what `held` holds.
+ * What a check from `from` to `end` can take over from an earlier one: its
+ * start with its outcomes when the span is the same, its start alone when only
+ * the drawn second differs, or nothing.
  *
- * A repeated second is a redraw of a scene that the host may have edited, so it reads
- * again. So does a check whose parts or remaining work differ.
+ * A repeated second is a redraw of a scene that the host may have edited, so its parts
+ * must stand where they stood. A scene with other parts is read again.
  */
 export function admitHeldMotionStart(
   held: IHeldMotionStart,
   from: number,
   end: ICollisionMotionInstant,
-  budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits,
-): boolean {
-  if (held.instant.seconds !== from || held.to === end.seconds || held.parts.size !== end.layers.size) return false;
+): IHeldMotionStart | null {
+  if (held.instant.seconds !== from || held.end.layers.size !== end.layers.size) return null;
+  const repeated: boolean = held.end.seconds === end.seconds;
   for (const [id, { collected }] of end.layers) {
-    const parts: readonly string[] | undefined = held.parts.get(id);
-    if (parts?.length !== collected.parts.length || collected.parts.some((part, i): boolean => part.id !== parts[i]))
-      return false;
+    const parts = held.end.layers.get(id)?.collected.parts;
+    const same: boolean = repeated
+      ? samePlacedParts(parts, collected.parts)
+      : parts?.length === collected.parts.length &&
+        collected.parts.every((part, i): boolean => part.id === parts[i]!.id);
+    if (!same) return null;
   }
-  return samePlainValue(held.before, budget);
+  return repeated
+    ? { ...held, end }
+    : { instant: held.instant, end, outcomes: new Map(), open: new Map() };
 }

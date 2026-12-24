@@ -149,6 +149,7 @@ export function readCollisionInstances(
     add(
       { ...owner, geometry: { kind: "envelope", bounds } },
       {
+        vertices: topology.positions.count,
         read: prepareLazyCollisionSurface(
           budget,
           topology,

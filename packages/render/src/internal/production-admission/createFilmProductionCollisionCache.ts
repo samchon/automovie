@@ -7,5 +7,6 @@ export function createFilmProductionCollisionCache(): IFilmProductionCollisionCa
     readings: createVersionedGeometryReadings(),
     pairCache: new Map(),
     worlds: new Map(),
+    costs: { units: new Map(), debt: 0 },
   };
 }

@@ -9,6 +9,9 @@ export interface IBisectPair {
   b: string;
   at: (seconds: number) => ICollisionMotionInstant | "budget";
   exact: (state: ILayerState) => ILayerState | "budget" | undefined;
+  /** Read the pair's live surfaces while the scene stands at the state. */
+  pose: (state: ILayerState) => void;
   budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits;
+  /** Halvings of a span whose parts are not proven apart at its ends. */
   depth: number;
 }

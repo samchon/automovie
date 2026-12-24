@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IReportNearSurfaceProps } from "./IReportNearSurfaceProps";
 import type { IRow } from "./IRow";
+import { NOT_REACHED } from "./NOT_REACHED";
 import { measureInspectionNearSurface } from "./measureInspectionNearSurface";
 
 /**
@@ -15,8 +16,8 @@ import { measureInspectionNearSurface } from "./measureInspectionNearSurface";
  *
  * The row is required and a breach an error. A limit outside its domain, one
  * relative to a subject no camera depth is known of, or a scene whose materials
- * an override hides leaves the row unsupported; a budget stop leaves it
- * deferred. Meshes the measure had to
+ * an override hides leaves the row unsupported; one the time did not
+ * reach leaves it deferred. Meshes the measure had to
  * skip inside the distance leave the row unsupported, naming them, and make a
  * breach the measured surfaces still show a candidate.
  */
@@ -78,14 +79,7 @@ export function reportNearSurface(
       distance,
       triangleBudget,
     });
-  if (!measured.success)
-    return {
-      ...row,
-      success: false,
-      type: "deferred",
-      code: measured.errors[0]!.cause,
-      reason: measured.errors[0]!.reason,
-    };
+  if (!measured.success) return { ...row, success: false, ...NOT_REACHED };
   const {
     fraction,
     nodes,

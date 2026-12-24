@@ -74,6 +74,7 @@ export function placePersistentProxyGeometry(
       return setUnbounded(proxy, "no-displayed-geometry");
     proxy.part = partOf(proxy, { kind: "envelope", bounds });
     proxy.surface = {
+      vertices: topology.positions.count,
       read: readSkin(skin, topology, UNBOUNDED_SURFACE_BUDGET, admitted),
     };
     applyProxyBounds(proxy, bounds);

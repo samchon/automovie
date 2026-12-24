@@ -5,13 +5,20 @@ import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMot
 import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
 import { isDeformingPairSeparatedOverSpan } from "../collision-inspection/isDeformingPairSeparatedOverSpan";
 import { isRigidPairSeparatedOverSpan } from "../collision-inspection/isRigidPairSeparatedOverSpan";
+import { cellAllowance } from "../collision-inspection/cellAllowance";
+import { isPairKeptApartByPlane } from "../collision-inspection/isPairKeptApartByPlane";
+import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
 import type { INeedsSplitPair } from "./INeedsSplitPair";
+import { isPosedAt } from "./isPosedAt";
 import { measurePartDisplacement } from "./measurePartDisplacement";
 
 /**
  * Whether the pair's motion over a span can still hide a crossing.
+ *
+ * Parts that touch at an end of the span are never proven apart. For them it is
+ * enough that they do not sink into each other more than the pair may.
  */
 export function needsSplit(
   pair: INeedsSplitPair,
@@ -47,17 +54,35 @@ export function needsSplit(
     isRigidPairSeparatedOverSpan(surfA0, surfA1, surfB0, surfB1, true)
   )
     return false;
-  // Tight-Inclusion CCD for snapshotted non-rigid (e.g. scaled/sheared) pairs
-  // whose rigid conservative advancement could not apply.
   if (
-    surfA0?.snapshot === true &&
-    surfA1?.snapshot === true &&
-    surfB0?.snapshot === true &&
-    surfB1?.snapshot === true &&
-    (surfA0.rigidSnapshot === undefined ||
-      surfB0.rigidSnapshot === undefined) &&
-    isDeformingPairSeparatedOverSpan(surfA0, surfA1, surfB0, surfB1, 0)
+    !isPosedAt(first!, pair.a) ||
+    !isPosedAt(last!, pair.a) ||
+    !isPosedAt(first!, pair.b) ||
+    !isPosedAt(last!, pair.b)
+  )
+    return true;
+  const allowed: number | "split" = cellAllowance(
+    first!.allowances ?? [],
+    [pair.a, pair.b],
+    first!.localSeconds,
+    last!.localSeconds,
+  );
+  if (
+    isPairKeptApartByPlane(
+      [surfA0, surfA1],
+      [surfB0, surfB1],
+      Math.max(
+        allowed === "split" ? 0 : allowed,
+        readCollisionAllowance(first!.collected, pair.a, pair.b),
+      ),
+    )
   )
     return false;
-  return true;
+  // Tight-Inclusion CCD for the pairs that conservative advancement of rigid
+  // parts cannot read.
+  return !(
+    (surfA0!.rigidSnapshot === undefined ||
+      surfB0!.rigidSnapshot === undefined) &&
+    isDeformingPairSeparatedOverSpan(surfA0, surfA1, surfB0, surfB1, 0)
+  );
 }

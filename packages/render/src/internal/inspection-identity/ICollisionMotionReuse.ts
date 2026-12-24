@@ -20,7 +20,13 @@ export interface ICollisionMotionReuse {
   /** Callback receiving the constructed `end` instant at `to`. */
   readonly onEndInstant?: (instant: ICollisionMotionInstant) => void;
 
-  /** The start of an earlier check with a comparison limit, which may begin at `fromSeconds` too. */
+  /** An earlier drawn instant, whose parts that did not move keep their pose. */
+  readonly poses?: ICollisionMotionInstant;
+
+  /** Whether the preceding frame showed the same instant, so a longer frame is not seen. */
+  readonly still?: boolean;
+
+  /** The start of an earlier check without a comparison limit, which may begin at `fromSeconds` too. */
   readonly heldStart?: IHeldMotionStart;
 
   /** Receives the start that the next check can hold. */

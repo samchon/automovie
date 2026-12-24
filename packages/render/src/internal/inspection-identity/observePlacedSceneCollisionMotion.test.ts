@@ -290,3 +290,47 @@ test("finds a needle that crosses a thin diagonal sheet by a small motion", (): 
   needle.geometry.dispose();
   material.dispose();
 });
+
+/**
+ * A pair that touches is never proven by halving its span: its parts are at
+ * distance zero at every instant. The plane between them proves it at once.
+ */
+test("proves a ball that slides on a floor without any instant between", (): void => {
+  const root: THREE.Scene = new THREE.Scene();
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  const floor: THREE.Mesh = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 0.2, 24), material);
+  const ball: THREE.Mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.25, 2), material);
+  floor.name = "floor";
+  ball.name = "ball";
+  root.add(floor, ball);
+  const placed: number[] = [];
+  function place(seconds: number): void {
+    placed.push(seconds);
+    ball.position.set(0.02 * seconds, 0.35, 0);
+    root.updateMatrixWorld(true);
+  }
+  place(1);
+  placed.length = 0;
+  const result: AutoMovieRenderInspection.IPlacedSceneCollisionResult =
+    AutoMovieRenderInspection.observePlacedSceneCollisionMotion({
+      time: { filmTime: 1 },
+      fromSeconds: 0,
+      continuous: true,
+      place,
+      layers: (localSeconds: number) => [{ id: "main", root, localSeconds }],
+      geometry: { contact: (): never => assert.fail("both are drawn surfaces") },
+      limits: {
+        placements: null,
+        depth: 2,
+        comparisons: null,
+        posedVertices: null,
+        surfaceTriangles: null,
+      },
+    });
+  assert.deepEqual(result.findings, []);
+  assert.ok(result.coverage.every(({ success }) => success));
+  assert.deepEqual(placed, [0, 1]);
+  floor.geometry.dispose();
+  ball.geometry.dispose();
+  material.dispose();
+});

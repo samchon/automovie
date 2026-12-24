@@ -505,7 +505,7 @@ describe("inspectFilmProduction collision reuse", (): void => {
       place(filmTime);
       seeks = [];
       return inspectFilmProduction({
-        name: "film", production, fps: 24, geometry, collisions,
+        name: "film", production, fps: 24, geometry, collisions, now: (): number => 0,
         sample: { scene, camera, width: 320, height: 320, mode: "viewer", time: { filmTime }, place },
       });
     }
@@ -526,12 +526,14 @@ describe("inspectFilmProduction collision reuse", (): void => {
       }
       assert.ok(found.slice(0, 10).every((count) => count === 0) && found.slice(10).some((count) => count > 0));
 
-      // A repeated second and a changed set of parts read the scene again.
+      // A repeated second goes on from what it holds. A changed set of parts
+      // reads the scene again.
       speed = 0.5;
       const edited: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
       read(edited, 1 / 120);
-      read(edited, 1 / 120);
       assert.deepEqual(seeks, [0, 1 / 120]);
+      read(edited, 1 / 120);
+      assert.deepEqual(seeks, []);
       extra.visible = false;
       read(edited, 2 / 120);
       assert.deepEqual(seeks, [0, 2 / 120]);
@@ -539,6 +541,65 @@ describe("inspectFilmProduction collision reuse", (): void => {
       assert.deepEqual(seeks, []);
     } finally {
       box.dispose();
+      material.dispose();
+    }
+  });
+
+  test("a viewer that stands still ends with the report of a capture, however slow the checks are", async (): Promise<void> => {
+    const geometry: IInspectFilmProductionProps["geometry"] = await AutoMoviePhysicsPhysicalGeometry.prepare();
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
+    camera.position.z = 8;
+    scene.add(camera);
+    const box: THREE.BoxGeometry = new THREE.BoxGeometry(0.4, 0.4, 0.4);
+    const ball: THREE.IcosahedronGeometry = new THREE.IcosahedronGeometry(0.2, 2);
+    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+    const meshes: readonly THREE.Mesh[] = Array.from({ length: 12 }, (_, i): THREE.Mesh => {
+      const mesh: THREE.Mesh = new THREE.Mesh(i % 2 === 0 ? ball : box, material);
+      mesh.name = `part-${i}`;
+      mesh.position.y = Math.floor(i / 2) * 0.41 - 1;
+      scene.add(mesh);
+      return mesh;
+    });
+    // One ball jumps through the box beside it, the other balls come nearer.
+    function place(at: number): void {
+      meshes.forEach((mesh, i): void => {
+        if (i % 2 === 0) mesh.position.x = 1 - (i === 4 ? 60 : 1 + i) * at;
+      });
+      scene.updateMatrixWorld(true);
+    }
+    // Each look at the clock takes a quarter of a viewer's share or more.
+    let time: number = 0;
+    function read(
+      mode: "viewer" | "capture",
+      collisions: IFilmProductionCollisionCache,
+    ): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
+      place(1 / 24);
+      const { findings, coverage } = inspectFilmProduction({
+        name: "film", fps: 24, geometry, collisions, now: (): number => (time += 1), milliseconds: 4,
+        production: {
+          scene, camera, seek: place, dispose: (): void => {},
+          inspectionCamera: () => ({ targets: [{ path: "ball", target: meshes[0]! }] }),
+        },
+        sample: { scene, camera, width: 320, height: 320, mode, time: { filmTime: 1 / 24 }, place },
+      });
+      return { findings, coverage };
+    }
+    try {
+      const exact: ReturnType<typeof read> = read("capture", createFilmProductionCollisionCache());
+      assert.deepEqual(
+        exact.findings.map(({ code, paths }) => [code, paths]),
+        [["swept-penetration", ["part-4", "part-5"]]],
+      );
+      const kept: IFilmProductionCollisionCache = createFilmProductionCollisionCache();
+      const first: ReturnType<typeof read> = read("viewer", kept);
+      assert.ok(first.coverage.some((row) => !row.success && row.code === "time-limit"));
+      let last: ReturnType<typeof read> = first;
+      for (let i: number = 0; i < 40; ++i) last = read("viewer", kept);
+      assert.deepEqual(last, exact);
+    } finally {
+      box.dispose();
+      ball.dispose();
       material.dispose();
     }
   });

@@ -69,6 +69,7 @@ export function readInstant(
           layer.localSeconds,
         ),
       geometry,
+      posed: new Set(),
       collected,
       parts,
       motion,

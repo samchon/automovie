@@ -27,6 +27,9 @@ export interface ICollisionPartSurface {
    */
   snapshot?: true;
 
+  /** Vertices that the first `read` of a live surface poses. */
+  readonly vertices?: number;
+
   /** Immutable rigid snapshot attached when `read` comes from one rigid placement. */
   readonly rigidSnapshot?: IRigidSurfaceSnapshot;
 }

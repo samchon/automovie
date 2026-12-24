@@ -20,6 +20,8 @@ export interface ILayerState {
   readonly parts: ReadonlyMap<string, IAutoMovieSceneCollision.IPart>;
   readonly motion: ReadonlyMap<string, ICollisionMotionPose>;
   readonly solidOf: IFindCollisionWitnessProps["solidOf"];
+  /** Parts whose live surface was read while the scene stood at this instant. */
+  readonly posed: Set<string>;
   readonly geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">;
   /**
    * Non-clear outcomes keyed by `${min(a,b)}\u0000${max(a,b)}` when this layer

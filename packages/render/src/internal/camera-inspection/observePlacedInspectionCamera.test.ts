@@ -2,31 +2,32 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import {
-  AutoMovieRenderInspectionCamera,
+  type AutoMovieRenderInspectionCamera,
   AutoMovieRenderSkinnedMesh,
   type IAutoMovieRenderDrawScene,
 } from "../../index";
 import * as THREE from "three";
 
+import type { ICameraInspectionWork } from "./ICameraInspectionWork";
+import { observePlacedInspectionCamera } from "./observePlacedInspectionCamera";
+
 /**
- * The Viewer budgets camera checks per painted frame; capture and delivery
- * finish them, and an uncheckable subject is unsupported in every host.
+ * A caller whose time is used up defers the camera checks of surfaces; capture
+ * and delivery finish them, and an uncheckable subject is unsupported in every
+ * host. The Viewer below refuses each check it is asked for.
  *
  * Scenarios:
  *
  * 1. A 262,144-triangle sphere reaching 0.25 m in front of the near plane leaves
- *    its required near-clip check deferred in the Viewer, whose
- *    200,000-triangle cap it exceeds, and is confirmed clipped with a checked
- *    row in capture and in delivery. Reaching inside 1 m, it also leaves the
- *    frame's near-surface check deferred past the Viewer's 50,000-triangle
- *    snapshot cap, and checked, as the excluded subject, in capture and
- *    delivery. Moved across the right edge at depth 5 m, its frame-edge surface
+ *    its required near-clip check deferred in the Viewer, and is confirmed
+ *    clipped with a checked row in capture and in delivery. Reaching inside 1 m,
+ *    it also leaves the frame's near-surface check deferred, and checked, as the
+ *    excluded subject, in capture and delivery. Moved across the right edge at depth 5 m, its frame-edge surface
  *    check is deferred with a candidate cut in the Viewer, while its framing
  *    row stays checked, and is checked with a confirmed cut in capture and
  *    delivery.
  * 2. A dense opaque sphere of 32,768 triangles hides a box. The optional sparse
- *    occlusion check is deferred in the Viewer, past its 3,000-triangle ray
- *    cap, and finds the blocker as a candidate with a checked row in capture
+ *    occlusion check is deferred in the Viewer, and finds the blocker as a candidate with a checked row in capture
  *    and delivery.
  * 3. A subject drawing a line has no certified bounds: framing is unsupported in
  *    every host, never deferred.
@@ -56,9 +57,7 @@ test("defers costly camera checks in the viewer and finishes them in capture and
   type IPacket = Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
   /** Source requirements active in the sample. */
-  type ITargets = Parameters<
-    typeof AutoMovieRenderInspectionCamera.observePlaced
-  >[0]["targets"];
+  type ITargets = AutoMovieRenderInspectionCamera.IObservePlacedProps["targets"];
   function observe(
     mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
     targets: ITargets,
@@ -67,7 +66,7 @@ test("defers costly camera checks in the viewer and finishes them in capture and
   ): IPacket {
     scene.updateMatrixWorld(true);
     camera.updateWorldMatrix(true, false);
-    return AutoMovieRenderInspectionCamera.observePlaced({
+    return observePlacedInspectionCamera({
       sample: {
         time: { filmTime: 0 },
         scene,
@@ -79,14 +78,22 @@ test("defers costly camera checks in the viewer and finishes them in capture and
       },
       targets,
       ...(nearSurface === undefined ? {} : { nearSurface }),
-    });
+    }, mode === "viewer"
+      ? ({ kind }: ICameraInspectionWork): boolean => {
+          asked.add(kind);
+          return true;
+        }
+      : undefined);
   }
+  const asked: Set<ICameraInspectionWork["kind"]> = new Set();
   function status(packet: IPacket, check: string): string | undefined {
     const row: IAutoMovieInspectionDiagnostics.ICoverage | undefined =
       packet.coverage.find(
         (candidate: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
           candidate.check === check,
       );
+    if (row?.success === false && row.type === "deferred" && row.code !== "needs-renderer-audit")
+      assert.equal(row.code, "time-limit");
     return row === undefined ? undefined : row.success ? "checked" : row.type;
   }
   function codes(packet: IPacket): string[] {
@@ -197,6 +204,7 @@ test("defers costly camera checks in the viewer and finishes them in capture and
     ["camera-subject-occluded:candidate"],
     ["camera-subject-occluded:candidate"],
   ]);
+  assert.deepEqual([...asked], ["camera-rays", "camera-planes", "camera-surfaces"]);
   blocker.removeFromParent();
 
   // 3. An uncheckable subject.

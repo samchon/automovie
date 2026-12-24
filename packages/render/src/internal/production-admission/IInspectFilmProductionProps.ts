@@ -51,6 +51,15 @@ export interface IInspectFilmProductionProps {
   /** Admission findings from the independently supplied film cut. */
   playbackDiagnostics?: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
+  /**
+   * Milliseconds that the checks of a viewer sample may take, a quarter of a
+   * 60 Hz frame when absent. A capture or delivery has no limit.
+   */
+  milliseconds?: number;
+
+  /** Milliseconds of a steady clock, `performance.now` when absent. */
+  now?: () => number;
+
   /** The one settled draw sample. */
   sample: IAutoMovieRenderDrawScene.IPlacedSample;
 }
