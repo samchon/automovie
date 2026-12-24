@@ -131,11 +131,10 @@ export namespace IAutoMovieExportSource {
   export interface IChannel {
     /**
      * Structured source path in the delivery report. A standalone joint
-     * uses ["model", modelId, "joint", boneId]. A staged root uses
+     * uses ["model", modelId, "joint", linkId]. A staged root uses
      * ["scene", sceneId, "placement", placementId]. Append "part" and
      * the part ID for its local transform or morph weights. Joint frames are
-     * rigid. For a weighted stretch helper append "stretch" and the helper
-     * name to the model or placement path and address only its scale.
+     * rigid, so a scale on one is left out with a finding.
      *
      * @minItems 1
      */
