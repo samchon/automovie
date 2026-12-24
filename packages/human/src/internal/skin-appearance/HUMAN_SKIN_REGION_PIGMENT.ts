@@ -17,10 +17,10 @@ import type { IHumanSkinRegionPigment } from "./IHumanSkinRegionPigment";
  * - `edge`, the free edge of a nail. It has no bed behind it, and the blood of
  *   the fingertip shows weakly through a short one. ESTIMATE.
  *
- * The vermilion has no entry. Fitting measured lip colours by chromophores gave
- * no plausible fractions, so `HUMAN_LIP_REFLECTANCE` scales the colour itself.
- * `HUMAN_SHADE_REFLECTANCE` does the same under the eye, where enough blood to
- * darken the skin as measured would redden it several times too much.
+ * The vermilion has no entry, for its pigments change with those of the skin
+ * (`pigmentHumanLips`). `HUMAN_SHADE_REFLECTANCE` scales the colour itself under the
+ * eye, where enough blood to darken the skin as measured would redden it several times
+ * too much.
  */
 export const HUMAN_SKIN_REGION_PIGMENT: Readonly<
   Record<"edge" | "flush" | "nail" | "palm" | "tan", IHumanSkinRegionPigment>

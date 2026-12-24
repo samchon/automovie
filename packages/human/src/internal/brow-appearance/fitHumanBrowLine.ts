@@ -1,21 +1,16 @@
 import type { IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
-import { HUMAN_BROW_LANDMARKS } from "./HUMAN_BROW_LANDMARKS";
 import type { IHumanBrowLine } from "./IHumanBrowLine";
 import type { IHumanBrowSkin } from "./IHumanBrowSkin";
 import type { IHumanBrowSurface } from "./IHumanBrowSurface";
+import { spanHumanBrow } from "./spanHumanBrow";
 
 /**
  * Place the average face's brow over one eye.
  *
- * A generated head has no landmarks but its eye corners, so an average face is
- * scaled and raised until its corners lie closest to them, by least squares. Two
- * mirrored sides leave no turn and no sideways shift. The middles of its five brow
- * pairs then give the stations.
- *
- * @reference charbaby blender/brow_attachment.py at 047e164d (MIT), `brow_layout`: the
- *   middle of five landmark pairs. It reads them from a fitted face.
+ * A generated head has no landmarks but its eye corners, so `spanHumanBrow` tells the
+ * stations from them.
  *
  * @param skin Skin whose eye frames are read.
  * @param surface Rest skin.
@@ -47,22 +42,7 @@ export function fitHumanBrowLine(
   const corners: [number, number][] = [corner(-1), corner(1)];
   if (corners[0]![0] <= 0 || corners[0]![0] >= corners[1]![0]) return null;
 
-  const { canthi, edges }: typeof HUMAN_BROW_LANDMARKS = HUMAN_BROW_LANDMARKS;
-  const from: number = (canthi[0][1] + canthi[1][1]) / 2;
-  const to: number = (corners[0]![1] + corners[1]![1]) / 2;
-  let shared: number = 0;
-  let size: number = 0;
-  canthi.forEach(([lateral, height]: readonly [number, number], k: number): void => {
-    shared += lateral * corners[k]![0] + (height - from) * (corners[k]![1] - to);
-    size += lateral * lateral + (height - from) * (height - from);
-  });
-  const scale: number = shared / size;
-  const stations: [number, number][] = edges.map((
-    [lower, upper]: (typeof edges)[number],
-  ): [number, number] => [
-    scale * (lower[0] + upper[0]) / 2,
-    to + scale * ((lower[1] + upper[1]) / 2 - from),
-  ]);
+  const stations: [number, number][] = spanHumanBrow(corners[0]!, corners[1]!);
 
   const span: number = stations.at(-1)![0] - stations[0]![0];
   const middle: number = stations.reduce(

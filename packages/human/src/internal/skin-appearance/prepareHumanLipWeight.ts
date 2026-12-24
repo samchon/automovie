@@ -3,7 +3,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { readHumanMouthRimSides } from "../skin-rig/readHumanMouthRimSides";
 import type { IHumanLipWeight } from "./IHumanLipWeight";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
-import { foldHumanLips } from "./foldHumanLips";
 import { listHumanLipRim } from "./listHumanLipRim";
 import { placeHumanLips } from "./placeHumanLips";
 import { wetHumanLips } from "./wetHumanLips";
@@ -47,7 +46,6 @@ export function prepareHumanLipWeight(
     const heights: readonly [number, number] = [skin.mouth.upper / 1000, skin.mouth.lower / 1000];
     return {
       owners, wet, weigh,
-      fold: foldHumanLips(skin.coordinates, positions, rim, wet, owners, heights),
       place: placeHumanLips(positions, rim, skin.mouth.vermilion, heights),
     };
   };

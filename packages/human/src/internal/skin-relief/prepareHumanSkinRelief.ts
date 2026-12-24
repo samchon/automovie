@@ -24,12 +24,14 @@ import { weighHumanFaceSkin } from "./weighHumanFaceSkin";
  * @param seed Unsigned 32-bit seed.
  * @param scale Share of the relief's slopes that the material draws. It softens
  *   the lines of young skin. The pores keep their measured depth under it.
+ * @param pores Depth of the pores over the usual ones. Zero draws none.
  */
 export function prepareHumanSkinRelief(
   face: IHumanFaceLandmarks,
   wrinkles: number,
   seed: number,
   scale: number,
+  pores: number = 1,
 ): (
   x: number,
   y: number,
@@ -55,7 +57,7 @@ export function prepareHumanSkinRelief(
     if (weight <= 0) return 0;
     return (
       depth * lines(unwrapHumanFacePoint(face, x, z), 1000 * y, facing) +
-      weight * (1 - vermilion) * sampleHumanPores(x, y, z, seed) / scale
+      (pores === 0 ? 0 : pores * weight * (1 - vermilion) * sampleHumanPores(x, y, z, seed) / scale)
     ) / 1000;
   };
 }

@@ -5,6 +5,7 @@ import { test } from "vitest";
 import type { IHumanNailTexels } from "./IHumanNailTexels";
 import { placeHumanNails } from "./placeHumanNails";
 import { prepareHumanNailTexels } from "./prepareHumanNailTexels";
+import { weighHumanNailMoon } from "./weighHumanNailMoon";
 
 /** Height of the free border of the fixture beside the middle, millimetres. */
 const border = (z: number): number => 10 - 0.12 * z * z;
@@ -144,7 +145,7 @@ test("an image draws both borders of a nail's free edge", (): void => {
   const places: AutoMovieVector3Tuple[] = [];
   for (let a: number = 0; a < 10; ++a)
     for (let b: number = 0; a + b < 10; ++b) places.push([(a + 1 / 3) / 10, (b + 1 / 3) / 10, (28 / 3 - a - b) / 10]);
-  const seen: Record<"bed" | "edge" | "skin", number> = { bed: 0, edge: 0, skin: 0 };
+  const seen: Record<"bed" | "edge" | "moon" | "skin", number> = { bed: 0, edge: 0, moon: 0, skin: 0 };
   for (let t: number = 0; t < indices.length / 3; ++t) {
     const corners: number[] = indices.slice(3 * t, 3 * t + 3);
     const count: number = corners.filter(on).length;
@@ -168,7 +169,13 @@ test("an image draws both borders of a nail's free edge", (): void => {
       // The edge is 0.8 mm wide in the middle and runs out at the sides. Its blend is 0.4 mm wide, and the
       // triangles' chords fall short of the arcs by less than 0.1 mm.
       const past: number = border(z!) - y! - (0.8 - 0.8 * (z! / 4) ** 2);
-      if (past > 0.3) {
+      // The half moon at the root is paler than the bed, and no chord draws it 0.1 mm beside its place.
+      const moon: number = weighHumanNailMoon(1 - (border(z!) - y! + 0.1) / 10, (z! / 4) ** 2);
+      if (past > 0.3 && moon > 0) {
+        assert.ok(drawn[0]! > bed[0] - 1e-6 && drawn[0]! < edge[0], where);
+        ++seen.moon;
+      }
+      if (past > 0.3 && moon === 0) {
         near(drawn, bed, where);
         assert.equal(nails.weigh(t, weights), 1);
         ++seen.bed;
@@ -179,7 +186,7 @@ test("an image draws both borders of a nail's free edge", (): void => {
       }
     }
   }
-  assert.ok(seen.bed > 1000 && seen.edge > 50 && seen.skin > 500, JSON.stringify(seen));
+  assert.ok(seen.bed > 1000 && seen.edge > 50 && seen.moon > 200 && seen.skin > 500, JSON.stringify(seen));
   // A gutter texel repeats the edge of its triangle.
   const inner: number = [...nails.triangles.keys()].find((t: number): boolean => indices.slice(3 * t, 3 * t + 3).every(on))!;
   const beside: AutoMovieVector3Tuple = [0, 0, 0];

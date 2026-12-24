@@ -9,11 +9,11 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { HUMAN_LIP_REFLECTANCE } from "./HUMAN_LIP_REFLECTANCE";
 import type { IHumanSkinAppearanceProfile } from "./IHumanSkinAppearanceProfile";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
+import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
 
 /** Prepared base colour and oral tint of the fixture, linear RGB. */
 const BASE: AutoMovieVector3Tuple = [0.85, 0.72, 0.64];
@@ -187,7 +187,7 @@ test("parted lips show their own colour behind the rim, on fair and on dark skin
   for (const melanin of [0, 0.43]) {
     const paint: IHumanSkinPaint = prepareHumanSkinAppearance(near)(pigment(melanin))!;
     drawn(paint, at.band!)!.forEach((value: number, c: number): void =>
-      assert.ok(nclose(value, paint.base![c]! * HUMAN_LIP_REFLECTANCE.lower[c]!, 1e-6), `${melanin} ${c}`));
+      assert.ok(nclose(value, prepareHumanSkinTone(pigment(melanin)).lip.rgb[c]!, 1e-6), `${melanin} ${c}`));
     // An image colours the lips there too, so the vertex keeps the skin under it.
     const imaged: IHumanSkinPaint = prepareHumanSkinAppearance(near, undefined, true)(pigment(melanin))!;
     drawn(imaged, at.band!)!.forEach((value: number, c: number): void =>
@@ -224,9 +224,9 @@ test("vermilion and glabrous skin blend at their anatomical boundaries", (): voi
   const border: AutoMovieVector3Tuple = drawn(paint, at.border!)!;
   // Blood absorbs green, so the vermilion is redder than the cheek.
   assert.ok(redness(upper) > redness(base) && redness(lower) > redness(base));
-  // The reflectance of the lower lip over the cheek, per channel.
-  HUMAN_LIP_REFLECTANCE.lower.forEach((ratio: number, k: number): void =>
-    assert.ok(nclose(lower[k]!, base[k]! * ratio, 1e-6)));
+  // Both lips take the colour of their own pigments.
+  prepareHumanSkinTone(pigment(0.43)).lip.rgb.forEach((value: number, k: number): void =>
+    assert.ok(nclose(lower[k]!, value, 1e-6) && nclose(upper[k]!, value, 1e-6)));
   // The upper border lies exactly at its 8 mm height: half vermilion.
   for (let k: number = 0; k < 3; ++k) assert.ok(nclose(border[k]!, (base[k]! + upper[k]!) / 2, 1e-6));
   for (const outside of ["philtrum", "cheek", "back", "top"])

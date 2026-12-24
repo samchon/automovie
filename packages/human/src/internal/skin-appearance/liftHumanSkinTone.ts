@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IHumanSkinHeadroom } from "./IHumanSkinHeadroom";
+import { decodeHumanSrgb } from "./decodeHumanSrgb";
 
 /**
  * Raise the base under a multiplying image far enough for marks that lighten the
@@ -97,7 +98,5 @@ function snap(lift: number): number {
     : 1.055 * AutoMovieGeometryMath.pow(linear, 1 / 2.4) - 0.055;
   // The rounding error of the transfer must not cost a whole byte at one.
   const byte: number = Math.floor(255 * encoded + 1e-6) / 255;
-  return 1 / (byte <= 0.04045
-    ? byte / 12.92
-    : AutoMovieGeometryMath.pow((byte + 0.055) / 1.055, 2.4));
+  return 1 / decodeHumanSrgb(byte);
 }

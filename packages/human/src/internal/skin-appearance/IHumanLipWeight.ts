@@ -10,9 +10,6 @@ export interface IHumanLipWeight {
    */
   readonly wet: Float32Array;
 
-  /** Depth per vertex of the fold in which the lips meet, one at their rim. */
-  readonly fold: Float32Array;
-
   /**
    * Share in `[0, 1]` at a point on such an owner or behind it, metres.
    *

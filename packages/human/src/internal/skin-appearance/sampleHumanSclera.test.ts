@@ -2,61 +2,69 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { growHumanVessels } from "./growHumanVessels";
+import { measureHumanConjunctiva } from "./measureHumanConjunctiva";
 import { sampleHumanSclera } from "./sampleHumanSclera";
+import { tintHumanSclera } from "./tintHumanSclera";
 
 const WHITE: AutoMovieVector3Tuple = [0.94, 0.94, 0.95];
 
 /** Radius of the globe over that of the iris, about 12 mm over 5.9 mm. */
 const EQUATOR: number = 2.05;
 
-/** Colours round a ring, by the angle from the wearer's right. */
-function ring(radius: number, inside: (angle: number) => boolean = (): boolean => true): AutoMovieVector3Tuple[] {
-  const colors: AutoMovieVector3Tuple[] = [];
-  for (let k: number = 0; k < 3600; ++k) {
-    const angle: number = 2 * Math.PI * (k + 0.5) / 3600;
-    if (!inside(angle)) continue;
-    const out: AutoMovieVector3Tuple = [0, 0, 0];
-    sampleHumanSclera(radius * Math.cos(angle), radius * Math.sin(angle), EQUATOR, WHITE, out);
-    colors.push(out);
-  }
-  return colors;
+const SIZE: number = 512;
+const SCALE: number = 0.009;
+
+function sample(radius: number): AutoMovieVector3Tuple {
+  const out: AutoMovieVector3Tuple = [0, 0, 0];
+  sampleHumanSclera(radius, 0, EQUATOR, WHITE, [1, 1, 1], out);
+  return out;
 }
 
-function mean(colors: readonly AutoMovieVector3Tuple[], channel: number): number {
-  return colors.reduce((sum: number, color: AutoMovieVector3Tuple): number => sum + color[channel]!, 0) / colors.length;
+/** Mean factors between two radii, iris radii. */
+function mean(tint: Float32Array, from: number, to: number): AutoMovieVector3Tuple {
+  const sum: AutoMovieVector3Tuple = [0, 0, 0];
+  let count: number = 0;
+  for (let y: number = 0; y < SIZE; ++y)
+    for (let x: number = 0; x < SIZE; ++x) {
+      const r: number = SCALE * Math.hypot(x + 0.5 - SIZE / 2, y + 0.5 - SIZE / 2);
+      if (r < from || r > to) continue;
+      ++count;
+      for (let c: number = 0; c < 3; ++c) sum[c]! += tint[3 * (SIZE * y + x) + c]!;
+    }
+  return [sum[0] / count, sum[1] / count, sum[2] / count];
 }
 
-test("the white darkens at the limbus and reddens toward the corners of the eye", (): void => {
-  const middle: AutoMovieVector3Tuple[] = ring(1.3);
-  for (let c: number = 0; c < 3; ++c) assert.ok(mean(ring(1.01), c) < 0.9 * mean(middle, c));
-  function redness(inside: (angle: number) => boolean): number {
-    const colors: AutoMovieVector3Tuple[] = ring(1.9, inside);
-    return mean(colors, 0) / mean(colors, 1);
-  }
-  const beside: number = redness((angle: number): boolean => Math.abs(Math.cos(angle)) > 0.9);
-  const above: number = redness((angle: number): boolean => Math.abs(Math.cos(angle)) < 0.4);
-  assert.ok(beside > 1.03 * above, `${beside} ${above}`);
+test("the white darkens at the limbus, and the back of the globe keeps the prepared white", (): void => {
+  for (let c: number = 0; c < 3; ++c) assert.ok(sample(1.01)[c]! < 0.9 * sample(1.3)[c]!);
+  assert.deepEqual(sample(1.2 * EQUATOR), WHITE);
 });
 
-test("the back of the globe keeps the prepared white", (): void => {
-  for (const color of ring(1.2 * EQUATOR)) assert.deepEqual(color, WHITE);
+test("the white reddens toward the equator, where the wall behind the lids goes on in its colour", (): void => {
+  const tint: Float32Array = tintHumanSclera(SIZE, SCALE, 0);
+  const inner: AutoMovieVector3Tuple = mean(tint, 1.1, 1.3);
+  const outer: AutoMovieVector3Tuple = mean(tint, 0.9 * EQUATOR, EQUATOR);
+  assert.ok(outer[0] / outer[1] > 1.1 * inner[0] / inner[1], `${outer[0] / outer[1]} ${inner[0] / inner[1]}`);
+  measureHumanConjunctiva(tint, SIZE, SCALE, EQUATOR).forEach((value: number, c: number): void =>
+    assert.ok(Math.abs(value - outer[c]!) < 1e-6));
 });
 
 test("vessels cross the white as thin lines and keep off the iris", (): void => {
-  const size: number = 512;
-  const scale: number = 0.009;
-  const vessels: Uint8Array = growHumanVessels(size, scale);
+  const tint: Float32Array = tintHumanSclera(SIZE, SCALE, 0);
   let marked: number = 0;
   let whole: number = 0;
-  for (let y: number = 0; y < size; ++y)
-    for (let x: number = 0; x < size; ++x) {
-      const away: number = scale * Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2);
-      const fine: number = vessels[2 * (y * size + x)]!;
-      if (away < 0.95) assert.equal(fine, 0);
-      if (away < 1.4 || away > 1.9) continue;
+  for (let y: number = 0; y < SIZE; ++y)
+    for (let x: number = 0; x < SIZE; ++x) {
+      const r: number = SCALE * Math.hypot(x + 0.5 - SIZE / 2, y + 0.5 - SIZE / 2);
+      if (r < 1.4 || r > 1.9) continue;
       ++whole;
-      if (fine > 60) ++marked;
+      // A vessel takes up to 33 bytes of 190 from the green, and no other part as much beside the red.
+      const at: number = 3 * (SIZE * y + x);
+      if (tint[at + 1]! / tint[at]! < 0.7) ++marked;
     }
   assert.ok(marked / whole > 0.005 && marked / whole < 0.3, `${marked / whole}`);
+});
+
+test("another person has other vessels", (): void => {
+  const [one, other]: Float32Array[] = [tintHumanSclera(64, 0.07, 0), tintHumanSclera(64, 0.07, 1)];
+  assert.ok(one!.some((value: number, i: number): boolean => Math.abs(value - other![i]!) > 0.05));
 });

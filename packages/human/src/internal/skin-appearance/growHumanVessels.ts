@@ -3,91 +3,64 @@ import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 /**
  * Grow the vessels of the white of an eye over an image centred on its iris.
  *
- * Each starts beside the equator and wanders toward the iris, splits into thinner ones
- * and fades out. Those at the surface are fine and winding, and some of them curl along
- * the border of the iris. Fewer and broader ones lie blurred beneath.
+ * Each starts beside the equator and wanders toward the iris. It splits twice into thinner
+ * ones on its way and fades out.
  *
- * @reference [Humanoit](https://github.com/azakhary/humanoit): the growth of the vessels, ported
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the tributaries of its sclera, ported
  *
  * @param size Image edge, pixels.
- * @param scale Iris radii per pixel.
- * @returns Strength of the surface vessels and of those beneath, zero to 255, two bytes per pixel.
+ * @param pixel Edge of a pixel, millimetres of the source's eye.
+ * @param random Draws between zero and one.
+ * @returns Strength of the vessels, zero to one, one per pixel.
  */
-export function growHumanVessels(size: number, scale: number): Uint8Array {
-  const pixels: number = 1 / (scale * LIMBUS);
-  const out: Uint8Array = new Uint8Array(2 * size * size);
-  let state: number = SEED;
-  const rand = (): number => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-  const stroke = (x: number, y: number, width: number, strength: number, deep: boolean): void => {
-    const u: number = x * pixels + size / 2 - 0.5;
-    const v: number = y * pixels + size / 2 - 0.5;
-    const radius: number = width * pixels + (deep ? 1.22 : 0.47);
-    const extent: number = Math.ceil(1.85 * radius);
-    for (let j: number = Math.max(0, Math.floor(v) - extent); j <= Math.min(size - 1, Math.ceil(v) + extent); ++j)
-      for (let i: number = Math.max(0, Math.floor(u) - extent); i <= Math.min(size - 1, Math.ceil(u) + extent); ++i) {
-        const at: number = 2 * (j * size + i) + Number(deep);
-        out[at] = Math.max(
-          out[at]!, Math.round(strength * Math.exp(-((i - u) ** 2 + (j - v) ** 2) / (radius * radius))),
-        );
-      }
-  };
-  const grow = (
-    x: number, y: number, angle: number, width: number, limit: number, level: number, deep: boolean,
-  ): void => {
-    const phase: number = 2 * Math.PI * rand();
-    const sway: number = deep ? 0.12 : 0.38;
-    let drift: number = 0;
-    let fork: number = 0.48 + rand();
-    let heading: number = angle;
-    for (let d: number = 0; d < limit; d += STEP) {
-      const distance: number = Math.hypot(x, y);
-      if (distance < 6.21 || distance > 14.5) break;
-      const fade: number = 1 - d / limit;
-      const taper: number = (0.46 + 0.54 * fade) * smoothHumanRelief(0, 0.24, fade);
-      const alpha: number = (deep ? 65 : 174) * taper * Math.min(1, width / 0.025);
-      stroke(x, y, width * taper, alpha, deep);
-      if (!deep && distance < 6.75 && fade > 0.1) {
-        const sign: number = rand() < 0.5 ? -1 : 1;
-        for (let k: number = 0; k < 33; ++k) {
-          heading += 0.085 * sign;
-          x += 0.021 * Math.cos(heading);
-          y += 0.021 * Math.sin(heading);
-          stroke(x, y, 0.78 * width * taper, alpha * (1 - k / 33), false);
+export function growHumanVessels(size: number, pixel: number, random: () => number): Float32Array {
+  const field: Float32Array = new Float32Array(size * size);
+  const grow = (x: number, y: number, angle: number, width: number, length: number, level: number): void => {
+    let next: number = 0.32 + 0.95 * random();
+    let bearing: number = angle;
+    let turn: number = 0;
+    const phase: number = 2 * Math.PI * random();
+    for (let d: number = 0; d < length; d += STEP) {
+      const square: number = x * x + y * y;
+      if (square < 23 || square > 18 * 18) break;
+      const taper: number = smoothHumanRelief(0, 0.55, 1 - d / length);
+      const radius: number = (FINEST + width * (0.24 + 0.58 * taper)) / pixel;
+      const gain: number = taper * Math.min(1, 25 * width) * (level === 2 ? smoothHumanRelief(0, 2.5, d) : 1);
+      const u: number = x / pixel + size / 2;
+      const v: number = y / pixel + size / 2;
+      const span: number = Math.ceil(1.65 * radius);
+      for (let j: number = Math.max(0, Math.floor(v) - span); j <= Math.min(size - 1, v + span); ++j)
+        for (let i: number = Math.max(0, Math.floor(u) - span); i <= Math.min(size - 1, u + span); ++i) {
+          const q: number = ((i - u) ** 2 + (j - v) ** 2) / (radius * radius);
+          field[size * j + i] = Math.max(field[size * j + i]!, gain / (1 + q * (1 + 0.6 * q)));
         }
-        break;
-      }
-      drift = 0.86 * drift + (rand() - 0.5) * sway * 0.16;
-      heading += drift + 0.075 * (angle - heading) + sway * 0.043 * Math.sin(7 * d + phase);
-      x += STEP * Math.cos(heading);
-      y += STEP * Math.sin(heading);
-      if (level > 0 && d > fork && fade > 0.19) {
-        const side: number = (rand() < 0.5 ? -1 : 1) * (0.29 + 0.72 * rand());
-        grow(x, y, heading + side, 0.62 * width, (limit - d) * (0.46 + 0.6 * rand()), level - 1, deep);
-        fork = d + 0.75 + 1.75 * rand();
+      turn = 0.72 * turn + 0.28 * (random() - 0.5);
+      bearing += turn + 0.063 * (angle - bearing) + 0.048 * Math.sin(9 * d + phase);
+      x += STEP * Math.cos(bearing);
+      y += STEP * Math.sin(bearing);
+      if (level > 0 && d > next && length - d > 1) {
+        const side: number = (random() < 0.5 ? 1 : -1) * (0.4 + 0.9 * random());
+        grow(x, y, bearing + side, 0.67 * width, (length - d) * (0.4 + 0.55 * random()), level - 1);
+        next = d + 0.46 + 1.45 * random();
       }
     }
   };
-  for (const deep of [true, false]) {
-    const count: number = deep ? 21 : 48;
-    for (let i: number = 0; i < count; ++i) {
-      const a: number = (2 * Math.PI * (i + rand())) / count;
-      const r: number = 11.75 + 1.75 * rand();
-      const width: number = deep ? 0.059 + 0.031 * rand() : 0.019 + 0.024 * rand();
-      const angle: number = a + Math.PI + 0.61 * (rand() - 0.5);
-      grow(r * Math.cos(a), r * Math.sin(a), angle, width, 4 + 5 * rand(), deep ? 1 : 2, deep);
-    }
+  for (let i: number = 0; i < TRUNKS; ++i) {
+    const a: number = 2 * Math.PI * (i + random()) / TRUNKS;
+    const r: number = 10.1 + 4 * random();
+    grow(
+      r * Math.cos(a), r * Math.sin(a), a + Math.PI + 0.75 * (random() - 0.5),
+      0.013 + 0.042 * random(), 5.4 + 4.5 * random(), 2,
+    );
   }
-  return out;
+  return field;
 }
 
-/** Radius of the iris that the lengths of the growth belong to, millimetres. */
-const LIMBUS: number = 6.04;
+/** Vessels that start around the globe. */
+const TRUNKS: number = 52;
 
 /** Way between two dabs of a vessel, millimetres. */
-const STEP: number = 0.032;
+const STEP: number = 0.045;
 
-/** Seed of the pattern, which both globes share. */
-const SEED: number = 7891;
+/** What a pixel of the source adds to the radius of a vessel, millimetres. */
+const FINEST: number = 6.04 / 0.165 / 1024;

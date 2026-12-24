@@ -1,4 +1,3 @@
-import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import type { IHumanLipRelief } from "./IHumanLipRelief";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
 import type { IHumanLipWeight } from "./IHumanLipWeight";
@@ -45,13 +44,8 @@ export function prepareHumanLipTexels(
       }
       return own === 0 ? 0 : (own / whole) * reader.weigh(...point);
     },
-    fold(triangle, weights): number {
-      const share: number = weights.reduce((sum: number, weight: number, k: number): number =>
-        sum + weight * reader.fold[corners[3 * triangle + k]!]!, 0);
-      return Math.max(0, Math.min(1, share));
-    },
-    detail(triangle, weights): readonly [number, number, number] {
-      if (reader.place === null) return PLAIN;
+    detail(triangle, weights): readonly [number, number] {
+      if (reader.place === null || relief === null) return PLAIN;
       let y: number = 0;
       let z: number = 0;
       for (let k: number = 0; k < 3; ++k) {
@@ -59,11 +53,9 @@ export function prepareHumanLipTexels(
         y += weights[k]! * positions[at + 1]!;
         z += weights[k]! * positions[at + 2]!;
       }
-      const [across, place]: readonly [number, number] = reader.place(y, z);
-      const upper: number = smoothHumanRelief(-0.08, 0.2, place);
-      return relief === null ? [upper, 0, 0] : [upper, ...relief(across, place)];
+      return relief(...reader.place(y, z));
     },
   };
 }
 
-const PLAIN: readonly [number, number, number] = [0, 0, 0];
+const PLAIN: readonly [number, number] = [0, 0];

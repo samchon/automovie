@@ -9,8 +9,8 @@ import { noiseHumanIris } from "./noiseHumanIris";
  * Those of the upper lip spread away from the middle, and those of the lower stand
  * straighter. More than half of them fork, and short fine ones lie between. The tissue
  * that a furrow pushes aside stands as a low shoulder on both sides and catches the
- * light. A furrow is deeper coloured than the ridges beside it, and the colour varies in
- * soft patches.
+ * light. The colour varies in soft patches and not with the furrows, whose shade the light
+ * draws.
  *
  * @reference [Humanoit](https://github.com/azakhary/humanoit): the traced furrows of the lips and their colour, ported without dry flakes and moist beads
  *
@@ -78,7 +78,7 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     const roll: number = Math.max(-1, Math.min(1, line(near) + (row - near) * (line(near + 1) - line(near))));
     return [
       fade * DEPTH * roll,
-      fade * (0.14 * wave(32, 24, 3) + 0.12 * wave(10, 8, 4) - 0.28 * roll + 0.31 * Math.max(0, -roll)),
+      fade * (0.14 * wave(32, 24, 3) + 0.12 * wave(10, 8, 4)),
     ];
   };
 }

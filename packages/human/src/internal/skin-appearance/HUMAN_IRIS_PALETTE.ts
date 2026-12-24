@@ -1,7 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieHumanIrisColor } from "@automovie/interface";
 
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
+import { decodeHumanSrgb } from "./decodeHumanSrgb";
 
 /**
  * Iris albedo by category, decoded from the sRGB presets of an artist and not
@@ -41,10 +41,5 @@ function linear(
   g: number,
   b: number,
 ): readonly [number, number, number] {
-  function decode(value: number): number {
-    return value <= 0.04045
-      ? value / 12.92
-      : AutoMovieGeometryMath.pow((value + 0.055) / 1.055, 2.4);
-  }
-  return [decode(r), decode(g), decode(b)];
+  return [decodeHumanSrgb(r), decodeHumanSrgb(g), decodeHumanSrgb(b)];
 }

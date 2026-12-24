@@ -8,6 +8,9 @@ export interface IHumanSkinTone {
   /** Vermilion of both lips. */
   readonly lip: IHumanSkinReflectance;
 
+  /** What is left between each measured lip and the colour of its pigments, CIELAB units (`pigmentHumanLips`). */
+  readonly lipResiduals: readonly number[];
+
   /** Glabrous palms and soles. */
   readonly palm: IHumanSkinReflectance;
 

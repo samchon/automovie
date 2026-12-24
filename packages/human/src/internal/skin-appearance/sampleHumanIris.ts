@@ -24,6 +24,7 @@ import { noiseHumanIris } from "./noiseHumanIris";
  * @param pixel Sample spacing, iris radii, positive.
  * @param pupil Pupil radius, iris radii.
  * @param palette Linear stroma and collarette albedo.
+ * @param seed Pattern of the person.
  * @param out Receives `[r, g, b, coverage]`. The colour is meaningful where
  *   coverage is positive.
  */
@@ -33,6 +34,7 @@ export function sampleHumanIris(
   pixel: number,
   pupil: number,
   palette: IHumanIrisPalette,
+  seed: number,
   out: [number, number, number, number],
 ): void {
   const aa: number = Math.max(1e-5, pixel);
@@ -46,12 +48,12 @@ export function sampleHumanIris(
   const broad: number = noiseHumanIris(
     Math.cos(angle) * 7 + r * 2,
     Math.sin(angle) * 7 + r * 2 * 0.37,
-    SEED + 31,
+    SEED + seed + 31,
   );
   const jitteredAngle: number = angle + Math.PI + 0.018 * Math.sin(r * 13 + broad * 4);
   const resolved: number =
-    sampleRadial(jitteredAngle, FIBERS, 67) * 0.7 +
-    sampleRadial(jitteredAngle, FIBERS * 0.43, 91) * 0.3;
+    sampleRadial(jitteredAngle, FIBERS, 67, SEED + seed) * 0.7 +
+    sampleRadial(jitteredAngle, FIBERS * 0.43, 91, SEED + seed) * 0.3;
   const fine: number = mix(
     resolved,
     0.5,
@@ -78,15 +80,15 @@ export function sampleHumanIris(
   out[3] = 1 - smooth(1 - aa, 1 + aa, r);
 }
 
-function sampleRadial(jitteredAngle: number, count: number, stream: number): number {
+function sampleRadial(jitteredAngle: number, count: number, stream: number, seed: number): number {
   const n: number = Math.round(count);
   const phase: number = (jitteredAngle / (2 * Math.PI)) * n;
   const cell: number = Math.floor(phase);
   const t: number = phase - cell;
   const a: number = ((cell % n) + n) % n;
   return mix(
-    hashHumanIris(a, stream, SEED),
-    hashHumanIris((a + 1) % n, stream, SEED),
+    hashHumanIris(a, stream, seed),
+    hashHumanIris((a + 1) % n, stream, seed),
     t * t * (3 - 2 * t),
   );
 }
@@ -109,7 +111,7 @@ const LIMBAL_DARKNESS: number = 0.75;
 /** Albedo of the pupil. */
 const PUPIL: number = 0.001;
 
-/** Seed of the pattern, which both globes share. */
+/** Seed of the source's pattern. */
 const SEED: number = 1731;
 
 function mix(a: number, b: number, t: number): number {

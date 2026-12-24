@@ -23,7 +23,9 @@ import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMes
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
 import { prepareHumanTexturedSkin } from "./prepareHumanTexturedSkin";
+import { measureHumanConjunctiva } from "./measureHumanConjunctiva";
 import { sampleHumanSclera } from "./sampleHumanSclera";
+import { tintHumanSclera } from "./tintHumanSclera";
 import { weighHumanFaceGloss } from "./weighHumanFaceGloss";
 
 type ISkin = Parameters<typeof prepareHumanTexturedSkin>[0];
@@ -247,9 +249,9 @@ test("pigment alone recolours skin and irises without splitting the body", (): v
     assert.equal(material(drawn).metallicRoughnessTexture, undefined);
     assert.equal(drawn.model.images!.length, 2);
     const pixels: Uint8Array = read(drawn, material(drawn, "human.eye").baseColorTexture);
-    const centre: number = 3 * (256 * 512 + 256);
+    const centre: number = 3 * (512 * 1024 + 512);
     assert.ok(pixels[centre]! < 10 && pixels[centre + 2]! < 10);
-    const stroma: number = centre + 3 * 75;
+    const stroma: number = centre + 3 * 150;
     assert.ok(pixels[stroma + 2]! > 1.3 * pixels[stroma]!, "a blue iris");
     assert.deepEqual([...pixels.subarray(0, 3)], [248, 248, 249]);
     for (const name of ["eye.globe", "eye.globe.mirror"]) {
@@ -529,7 +531,11 @@ test("the wall behind the lids continues the eyeball up to the edge of the margi
   const buffers: NonNullable<ReturnType<typeof readPreparedMeshBuffers>> = readPreparedMeshBuffers(mesh(drawn))!;
   const { r, g, b }: IAutoMovieMaterial["baseColor"] = material(drawn).baseColor;
   const corner: [number, number, number] = [0, 0, 0];
-  sampleHumanSclera(1.95, 0, 12 / 5.85, [0.94, 0.94, 0.95], corner);
+  // The iris image has 1024 pixels, and the equator of the globe lies 0.45 of them from the centre.
+  const equator: number = 12 / 5.85;
+  const scale: number = equator / (0.45 * 1024);
+  const wallTint: number[] = measureHumanConjunctiva(tintHumanSclera(1024, scale, 0), 1024, scale, equator);
+  sampleHumanSclera(1.95, 0, equator, [0.94, 0.94, 0.95], wallTint, corner);
   const first: number = indices!.length;
   for (let i: number = 0; i < 15; ++i) {
     const v: number = buffers.indices![first + i]!;
