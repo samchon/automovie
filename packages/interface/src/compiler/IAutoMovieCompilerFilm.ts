@@ -60,7 +60,6 @@ import type { IAutoMovieCompilerFilmOverlap } from "./IAutoMovieCompilerFilmOver
 import type { IAutoMovieCompilerFilmRetainedPlay } from "./IAutoMovieCompilerFilmRetainedPlay";
 import type { IAutoMovieCompilerFilmStartSample } from "./IAutoMovieCompilerFilmStartSample";
 import type { IAutoMovieCompilerFilmTerminal } from "./IAutoMovieCompilerFilmTerminal";
-import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUncertain";
 import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
 /** Each operation requests only its dependencies from the current source. */
@@ -581,12 +580,11 @@ export declare namespace IAutoMovieCompilerFilm {
     readonly exposure?: IAutoMoviePictureExposure;
   }
 
-  /** Check the origin even for zero travel. Earlier uncertainty precludes a first hit. */
+  /** What a ball meets first on a straight way. The origin counts even for zero travel. */
   export type ISweep =
     | IAutoMovieCompilerFilmClear
     | IAutoMovieCompilerFilmOverlap
-    | IAutoMovieCompilerFilmHit
-    | IAutoMovieCompilerFilmUncertain;
+    | IAutoMovieCompilerFilmHit;
 
   export interface IAnchor extends IAutoMovieCompilerFilm.ISource {
     /** Preserve the version 1 entry index and shot-local sourceSeconds on disk. */

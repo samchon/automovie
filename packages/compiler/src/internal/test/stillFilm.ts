@@ -34,8 +34,6 @@ export function stillFilm(
   iso: number,
   shiftX: number,
   cameraZ: number = 4,
-  travel: boolean = false,
-  radius: number = 0.1,
 ): IAutoMovieSequence {
   const shot: IAutoMovieShot = {
     type: "shot", id: "fixed", name: null,
@@ -49,9 +47,7 @@ export function stillFilm(
     lens: { focalLength: 50, sensorWidth: 36, sensorHeight: 24, shiftX, shiftY: 0, near: 0.1, far: 100 },
     focus: { type: "distance", metres: 4 },
     exposure: { aperture: 4, shutter: 1 / 48, iso, circleOfConfusion: 0.03 },
-    clearance: travel
-      ? { type: "push", radius, safe: { type: "point", point: { x: 0, y: 0, z: 2 } } }
-      : { type: "refuse", radius },
+    clearance: { type: "refuse", radius: 0.1 },
     lightSet: null,
   };
   return {

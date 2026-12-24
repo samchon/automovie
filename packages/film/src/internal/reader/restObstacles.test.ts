@@ -2,7 +2,6 @@ import type { IAutoMovieEnvironment, IAutoMovieEnvironmentCollisionShape } from 
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { candidates } from "./candidates";
 import { placementMatches } from "./placementMatches";
 import { restObstacles } from "./restObstacles";
 
@@ -30,7 +29,5 @@ test("leaves out only the parts of the placement that a body replaces", (): void
     anchored: [shape("wall", "actor", true)],
     movable: [shape("other", "first", false), shape("old", "second", false)],
   }, new Map([["actor", selected]]));
-  assert.deepEqual(candidates(rest, position, position, 1).map((item) => item.id), ["wall", "other"]);
-  const far = { x: 3, y: 0, z: 0 };
-  assert.deepEqual(candidates(rest, far, far, 1), []);
+  assert.deepEqual(rest.map((item) => item.id), ["wall", "other"]);
 });

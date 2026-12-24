@@ -1,22 +1,18 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerFilm,
-  IAutoMovieCompilerRequest,
-  IAutoMovieEnvironmentCollisionShape,
   IAutoMovieFilmView,
   IAutoMovieStagedSample,
   IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { filmQueries } from "../binding/filmQueries";
 import { axialDepth } from "../camera/axialDepth";
 import { blurDiameter } from "../camera/blurDiameter";
 import { picturePoint } from "../camera/picturePoint";
 import { regionPoints } from "../camera/regionPoints";
 import { judgeExposure } from "../exposure/judgeExposure";
 import type { IShotReader } from "../reader/IShotReader";
-import { candidates } from "../reader/candidates";
 import { namedBodies } from "../staged/namedBodies";
 import { sweepStagedCamera } from "../staged/sweepStagedCamera";
 
@@ -26,11 +22,10 @@ import { sweepStagedCamera } from "../staged/sweepStagedCamera";
  * Distances are measured to the solids that stand for the bodies in contact, since
  * these follow the drawn surface as closely as a camera has to keep off it.
  *
- * A body that stands in the way is named by its link, `body/link`.
+ * A body that stands in the way is named by its link, `body/link`, and a thing of the
+ * environment by its own id.
  */
 export function inspectSample(
-  request: IAutoMovieCompilerRequest,
-  queries: ReturnType<typeof filmQueries>,
   check: IAutoMovieCompilerFilm.ICheck,
   reader: IShotReader,
   instant: Pick<IAutoMovieCompilerFilm.ISample, "filmSecond" | "productionSecond" | "origin">,
@@ -106,50 +101,20 @@ export function inspectSample(
     [...namedBodies(check.check === "visibility" ? region?.frames : undefined)]
       .flatMap((id) => staged.names.bodies.get(id) ?? []),
   );
-  const from: IAutoMovieVector3 = view.camera.position;
-  const radius: number = check.check === "visibility"
-    ? 0
-    : shot.clearance.radius;
   let exception: string | null = null;
   let sweep: IAutoMovieCompilerFilm.ISweep | null = null;
-  for (const point of points) {
-    const shapes: IAutoMovieEnvironmentCollisionShape[] = candidates(
-      reader.obstacles,
-      from,
-      point,
-      radius,
-    );
-    for (const shape of shapes) {
-      const hit: ReturnType<typeof queries.check> = queries.check(request, {
-        from,
-        to: point,
-        radius,
-        shapes: [shape],
-      });
-      if (!hit.success) return sample;
-      sweep = hit.value;
-      if (sweep.type === "uncertain")
-        return { ...sample, sweep, blocker: shape.id };
-      if (sweep.type === "clear") continue;
-      if (excepts(shape.id)) {
-        exception = shape.id;
-        continue;
-      }
-      return { ...sample, result: "violated", blocker: shape.id, sweep };
-    }
-    const allowed: Set<string> = new Set();
+  const allowed: Set<string> = new Set();
+  for (const point of points)
     for (;;) {
       sweep = sweepStagedCamera(staged.links, bodies, {
-        from, to: point, ball: check.check === "visibility" ? "sight" : "camera", allowed, excluded,
+        from: view.camera.position, to: point, ball: check.check === "visibility" ? "sight" : "camera", allowed, excluded,
       });
       if (sweep.type === "clear") break;
-      if (sweep.type === "uncertain") return { ...sample, sweep };
       if (!excepts(sweep.obstacle))
         return { ...sample, result: "violated", blocker: sweep.obstacle, sweep };
       exception = sweep.obstacle;
       allowed.add(sweep.obstacle);
     }
-  }
   if (check.check === "clearance")
     for (const push of reader.pushes) {
       if (push.second > filmSecond) break;

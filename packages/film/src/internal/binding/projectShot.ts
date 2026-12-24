@@ -87,12 +87,14 @@ export function projectShot(
   const source: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging> | undefined =
     context.member("staging", staging.id, staging.scope);
   if (!source) return nothing(missing(staging, ["scene", "staging"]));
+  const environment: IBinding["environment"] =
+    surroundings(stage.field("environment")!.value, scene, ["scene", "environment"]);
   const value: Omit<IBinding, "range"> = {
     selection,
     scene,
     sceneName: stage.field("name")!.value,
-    ...projectStaging(context, staging, source),
-    environment: surroundings(stage.field("environment")!.value, scene, ["scene", "environment"]),
+    ...projectStaging(context, staging, source, environment),
+    environment,
     shot: {
       type: "shot",
       id: selection.id,

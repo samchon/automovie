@@ -22,7 +22,7 @@ export interface IStagedScene {
   /** The placement of the environment that a body stands for, by the id of the body. */
   readonly placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>;
 
-  /** Null when the shot asks for no distance, and when the solids of a body cannot be prepared. */
+  /** Null when the shot asks for no distance. */
   readonly links: ICameraLinks | null;
 
   /**

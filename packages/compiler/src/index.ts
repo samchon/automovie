@@ -11,7 +11,6 @@ export type {
   IAutoMovieCompilerFilmRetainedPlay,
   IAutoMovieCompilerFilmStartSample,
   IAutoMovieCompilerFilmTerminal,
-  IAutoMovieCompilerFilmUncertain,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerSampled,

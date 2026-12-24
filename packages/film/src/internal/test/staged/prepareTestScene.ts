@@ -1,4 +1,4 @@
-import type { IAutoMovieEnvironment, IAutoMovieStagedMotion, IAutoMovieStagingBody, IAutoMovieTolerance } from "@automovie/interface";
+import type { IAutoMovieEnvironment, IAutoMovieEnvironmentCollisionWorld, IAutoMovieStagedMotion, IAutoMovieStagingBody, IAutoMovieTolerance } from "@automovie/interface";
 
 import type { IBinding } from "../../binding/IBinding";
 import type { IFilmResult } from "../../binding/IFilmResult";
@@ -9,7 +9,8 @@ import { prepareStagedScene } from "../../staged/prepareStagedScene";
 /**
  * Prepare a compiled motion as the staging of a scene, for a shot whose camera rests.
  *
- * `radius` is what the camera keeps free, metres. Absent, nobody asks for a distance.
+ * `radius` is what the camera keeps free, metres, also of what stands in the `world`.
+ * Absent, nobody asks for a distance.
  */
 export function prepareTestScene(motion: IAutoMovieStagedMotion, options: {
   readonly subjects?: readonly unknown[];
@@ -17,8 +18,9 @@ export function prepareTestScene(motion: IAutoMovieStagedMotion, options: {
   readonly replaces?: ReadonlyMap<string, IAutoMovieStagingBody.IPlacement>;
   readonly placements?: readonly Pick<IAutoMovieEnvironment.IPlacement, "id" | "path" | "iterations" | "frame">[];
   readonly radius?: number;
+  readonly world?: IAutoMovieEnvironmentCollisionWorld;
 } = {}): IFilmResult<IStagedScene, IStagedScene | null> {
-  const { subjects = [], events = [], replaces = new Map(), placements = [], radius = null } = options;
+  const { subjects = [], events = [], replaces = new Map(), placements = [], radius, world = null } = options;
   const tolerance: IAutoMovieTolerance = { distance: 5e-3, angle: 0.1, time: 1e-4 };
   const shot: IBinding["shot"] = {
     id: "shot", subjects, events, focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0 },
@@ -28,6 +30,6 @@ export function prepareTestScene(motion: IAutoMovieStagedMotion, options: {
     staging: { compile: () => ({ success: true, value: { motion, report: { statements: [] } } }) },
   } as unknown as Parameters<typeof prepareStagedScene>[0];
   return prepareStagedScene(request,
-    { shot, staging: { selection: { target: "staging", id: "yard" }, tolerance, replaces } },
-    frameInputs(shot), placements as readonly IAutoMovieEnvironment.IPlacement[], radius);
+    { shot, staging: { selection: { target: "staging", id: "yard" }, tolerance, replaces, grounds: new Set() } },
+    frameInputs(shot), placements as readonly IAutoMovieEnvironment.IPlacement[], radius === undefined ? null : { radius, world });
 }

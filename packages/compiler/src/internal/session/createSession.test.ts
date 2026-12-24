@@ -81,34 +81,15 @@ test("reuse a fixed camera across exposure and gate edits while matching fresh a
   assert.deepEqual(calls, []);
 });
 
-test("share equal push and clearance samples until a geometric input changes", (): void => {
-  const calls: string[] = [];
-  const session: ISession = createSession({
-    observe(event: IAutoMovieCompilerExecution): void {
-      if (event.type === "service" && (event.name === "film.push" || event.name === "film.check"))
-        calls.push(event.name);
-    },
-  }, productionServices);
+test("a camera that stands inside of a body violates its clearance at every sample", (): void => {
+  const session: ISession = createSession({}, productionServices);
   const film: IAutoMovieCompilerFilm = session.open("").film;
-  for (const radius of [0.1, 0.2]) {
-    const source: IAutoMovieSequence = stillFilm(100, 0, 4, true, radius);
-    const first: IAutoMovieProductionReader = prepare(session, source);
-    assert.equal(samples(film, first), samples(film, prepare(session, source)));
-    assert.deepEqual(calls.splice(0), ["film.push"]);
-  }
-  for (const radius of [0.1, 0.2]) {
-    const production: IAutoMovieProductionReader = prepare(session, stillFilm(100, 0, 0, false, radius));
-    const check: IAutoMovieCompilerFilm.ICheck = {
-      check: "clearance", target: "camera", interval: [0, 1],
-      grid: { rate: { numerator: 2, denominator: 1 }, origin: 0 },
-      subject: { type: "retained", entryId: "play", production },
-    };
-    for (let i: number = 0; i < 2; ++i) {
-      const inspected: ReturnType<typeof film.inspect> = film.inspect(check);
-      assert.ok(inspected.success);
-      assert.deepEqual(inspected.value.samples.map((sample) => sample.result), ["violated", "violated"]);
-    }
-    assert.deepEqual(calls.splice(0), ["film.check"]);
-  }
+  const inspected: ReturnType<typeof film.inspect> = film.inspect({
+    check: "clearance", target: "camera", interval: [0, 1],
+    grid: { rate: { numerator: 2, denominator: 1 }, origin: 0 },
+    subject: { type: "retained", entryId: "play", production: prepare(session, stillFilm(100, 0, 0)) },
+  });
+  assert.ok(inspected.success);
+  assert.deepEqual(inspected.value.samples.map((sample) => sample.result), ["violated", "violated"]);
   session.database.close();
 });

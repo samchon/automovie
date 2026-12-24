@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieShotRegion, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieCompilerFilm, IAutoMovieEnvironmentCollisionShape, IAutoMovieShotRegion, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -12,18 +12,21 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Check a shot from the origin along -z, with 0.1 m kept free, that frames the base of a
- * post 4 m ahead, 0.5 m below its middle. A wall of the same form stands at a place.
+ * post 4 m ahead, 0.5 m below its middle. A wall of the same form stands at a place, and
+ * the environment may have a board.
  */
-function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.ICheck>): Pick<IAutoMovieCompilerFilm.ISample, "result" | "blocker"> {
+function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.ICheck>,
+  board?: IAutoMovieEnvironmentCollisionShape): Pick<IAutoMovieCompilerFilm.ISample, "result" | "blocker"> {
   const subjects: readonly IAutoMovieShotRegion[] = [{ id: "hero", hard: null, dead: null, frames: [{ type: "body", body: "post", frame: "base" }] }];
   const motion = pairMotion(postMotion({ x: 0, y: 0, z: -4 }, ORIGIN), postMotion(wall, ORIGIN), "wall");
-  const staged: ReturnType<typeof prepareTestScene> = prepareTestScene(motion, { subjects, radius: 0.1 });
+  const staged: ReturnType<typeof prepareTestScene> = prepareTestScene(motion, { subjects, radius: 0.1,
+    ...(board ? { world: { key: "set", anchored: [board], movable: [] } } : {}) });
   assert.ok(staged.success);
   const shot = { subjects, clearance: { type: "refuse", radius: 0.1 }, focus: { type: "distance", metres: 4 },
     placement: { type: "fixed" } };
-  const { result, blocker } = inspectSample(...([{}, {},
+  const { result, blocker } = inspectSample(...([
     { target: "hero", ...check },
-    { binding: { shot }, inputs: frameInputs(shot as unknown as Parameters<typeof frameInputs>[0]), obstacles: [], pushes: [], staged: staged.value,
+    { binding: { shot }, inputs: frameInputs(shot as unknown as Parameters<typeof frameInputs>[0]), pushes: [], staged: staged.value,
       read: () => ({ success: true, value: {
         camera: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } }, projection: { left: -1, right: 1, bottom: -1, top: 1, near: 1, far: 10 },
         staged: { motion, sample: staged.value.read(1) },
@@ -42,6 +45,21 @@ test("a body of a staging hides what stands behind it, unless the author allows 
   assert.deepEqual(inspect(between, { check: "visibility", occlusions }), { result: "excepted", blocker: "wall/post" });
   assert.deepEqual(inspect(between, { check: "visibility", occlusions: [{ ...occlusions[0]!, interval: [0, 1] }] }),
     { result: "violated", blocker: "wall/post" });
+});
+
+test("a thing of the environment hides by its own id, but not what stands on it", (): void => {
+  const away: IAutoMovieVector3 = { x: 3, y: 0, z: 0 };
+  function board(y: number, z: number): IAutoMovieEnvironmentCollisionShape {
+    const half: IAutoMovieVector3 = { x: 1, y: 0.05, z: 0.5 };
+    return { id: "board", entryId: "board", partId: null, anchored: true, material: null,
+      frame: { position: { x: 0, y, z }, rotation: { ...ORIGIN, w: 1 } },
+      bounds: { min: { x: -1, y: y - 0.05, z: z - 0.5 }, max: { x: 1, y: y + 0.05, z: z + 0.5 } },
+      geometry: { kind: "box", halfExtents: half } };
+  }
+  assert.deepEqual(inspect(away, { check: "visibility" }, board(-0.25, -2)), { result: "violated", blocker: "board" });
+  // The base of the post, 0.5 m below the camera, stands on its upper face.
+  assert.deepEqual(inspect(away, { check: "visibility" }, board(-0.55, -4)), { result: "passed", blocker: null });
+  assert.deepEqual(inspect(away, { check: "visibility" }, board(-0.4, -4)), { result: "violated", blocker: "board" });
 });
 
 test("a body of a staging that enters the ball of the camera is named, and one beside it is not", (): void => {

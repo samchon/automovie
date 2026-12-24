@@ -1,7 +1,6 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerFilm,
-  IAutoMovieEnvironmentCollisionShape,
   IAutoMovieFilmView,
   IAutoMovieProductionSoundEvent,
   IAutoMovieVector3,
@@ -18,7 +17,6 @@ export interface IShotReader {
   readonly staged: IStagedScene;
   readonly inputs: ReturnType<typeof frameInputs>;
   readonly stage: IAutoMovieFilmView["environment"];
-  readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
   /** Where the push holds the camera from each second on. Null where it could not place it, so the camera stands as intended. */
   readonly pushes: readonly {
     readonly second: number;

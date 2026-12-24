@@ -4,7 +4,6 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentAnchor,
-  IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentLightSet,
   IAutoMovieFilmView,
   IAutoMovieResolvedCamera,
@@ -43,7 +42,6 @@ import { cameraParent } from "./cameraParent";
 import { contactParticipants } from "./contactParticipants";
 import { practicalMaterials } from "./practicalMaterials";
 import { prepareOptics } from "./prepareOptics";
-import { restObstacles } from "./restObstacles";
 import { stagedScene } from "./stagedScene";
 import { surfaceGraphics } from "./surfaceGraphics";
 
@@ -129,11 +127,18 @@ export function prepareShot(
   const held: number | null = solve.type === "hold" ? solve.seconds : null;
   const stage: IAutoMovieFilmView["environment"] = environment &&
     take("scene", "The scene is drawn without its environment.", request.environment.compile(environment));
+  const world = physical && stage
+    ? take(
+        "clearance",
+        "The camera is held clear of nothing that stands in the environment.",
+        request.environment.collisionWorld(stage),
+      )
+    : null;
   const played: IStagedScene | null = gather(found, prepareStagedScene(request, { shot, staging }, inputs,
-    stage?.placements ?? [], physical ? clearance.radius : null));
+    stage?.placements ?? [], physical ? { radius: clearance.radius, world } : null));
   if (!played) return conclude<IShotReader | null>(null, found);
   const { placed } = played;
-  const scene: ISceneReader = stagedScene(request, queries, played);
+  const scene: ISceneReader = stagedScene(played);
 
   const plan: ReturnType<typeof preparePlacement>["value"] =
     gather(
@@ -204,13 +209,6 @@ export function prepareShot(
     stage?.placements ?? [],
     lighting,
   );
-  const world = physical && stage
-    ? take(
-        "clearance",
-        "The camera is held clear of nothing that stands in the environment.",
-        request.environment.collisionWorld(stage),
-      )
-    : null;
   function anchor(
     path: IAutoMovieEnvironmentAnchor["path"],
   ): IAutoMovieRigidTransform | null {
@@ -243,9 +241,6 @@ export function prepareShot(
   }
   const openingSecond: number = held ?? interval[0];
   const opening: ISceneReader.ISample | null = scene.read(openingSecond);
-  const obstacles: readonly IAutoMovieEnvironmentCollisionShape[] = world
-    ? restObstacles(world, placed)
-    : [];
   // A camera that follows nobody has its place without a pose of the scene.
   const initial: IAutoMovieResolvedCamera | null = desired(
     opening?.camera ?? { filmSecond: openingSecond, ...NOBODY },
@@ -264,7 +259,7 @@ export function prepareShot(
 
   const pushes: IShotReader["pushes"][number][] = [];
   if (clearance.type === "push") {
-    const { safe, radius } = clearance;
+    const { safe } = clearance;
     /** Why the push could not hold the camera: the field, the first second and how often. */
     const free: Map<string, { readonly field: string; readonly first: number; count: number }> = new Map();
     function push(second: number): IShotReader["pushes"][number] {
@@ -290,28 +285,16 @@ export function prepareShot(
         ? (safeAnchor?.position ?? null)
         : targetPoint(inputs, sample.camera, safe);
       if (!from) return give("clearance", "The safe point is unavailable.");
-      const swept: IFilmResult<IAutoMovieCompilerFilm.ISweep> = sample.sweep({
+      sweep = sample.sweep({
         from,
         to: pose.position,
-        radius,
-        obstacles,
         excluded: safe.type === "frame" ? namedBodies(safe.frame) : new Set(),
       });
-      if (!swept.success) return give("clearance", swept.errors[0]!.reason);
-      sweep = swept.value;
-      const position: IAutoMovieVector3 | null = pushPosition(
-        from,
-        pose.position,
-        sweep,
-      );
+      const position: IAutoMovieVector3 | null = sweep &&
+        pushPosition(from, pose.position, sweep);
       return position
         ? { second, position, sweep }
-        : give(
-            "clearance",
-            sweep.type === "uncertain"
-              ? sweep.reason
-              : "The safe point is blocked.",
-          );
+        : give("clearance", "The safe point is blocked.");
     }
     for (const second of samples) pushes.push(push(second));
     if (!samples.length) tell("clearance",
@@ -404,7 +387,7 @@ export function prepareShot(
     played.motion.events.filter((event): boolean => isTouch(event) && event.second >= start && event.second < end)
       .flatMap(({ bodies }) => [...bodies].map((body): string => played.motion.bodies[body]!.id))) : new Map();
   return conclude<IShotReader | null>(
-    { binding, stage, staged: played, inputs, obstacles, pushes, contacts, read, camera },
+    { binding, stage, staged: played, inputs, pushes, contacts, read, camera },
     found,
   );
 }

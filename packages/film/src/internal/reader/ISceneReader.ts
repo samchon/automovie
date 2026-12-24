@@ -1,14 +1,12 @@
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerFilm,
-  IAutoMovieEnvironmentCollisionShape,
   IAutoMovieFilmView,
   IAutoMovieRigidTransform,
   IAutoMovieStagingBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IFilmResult } from "../binding/IFilmResult";
 import type { ICameraSample } from "../camera/ICameraSample";
 
 /** What moves in a scene. */
@@ -40,15 +38,12 @@ export namespace ISceneReader {
     /** What a view shows of it. */
     view(): Pick<IAutoMovieFilmView, "staged">;
 
-    /** Move the camera's ball along a line until something of the scene or an obstacle stops it. */
+    /** Move the camera's ball along a line until something stops it. Null when the scene was prepared for no camera. */
     sweep(way: {
       readonly from: IAutoMovieVector3;
       readonly to: IAutoMovieVector3;
-      readonly radius: number;
-      /** What stands still beside the scene. */
-      readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
       /** Ids of the bodies that do not count. */
       readonly excluded: ReadonlySet<string>;
-    }): IFilmResult<IAutoMovieCompilerFilm.ISweep>;
+    }): IAutoMovieCompilerFilm.ISweep | null;
   }
 }

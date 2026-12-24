@@ -34,5 +34,7 @@ export namespace IBinding {
     readonly tolerance: IAutoMovieTolerance;
     /** The placement of the environment that a body stands for, by the id of the body. */
     readonly replaces: ReadonlyMap<string, IAutoMovieStagingBody.IPlacement>;
+    /** Ids of the bodies that are the environment of the scene itself. */
+    readonly grounds: ReadonlySet<string>;
   }
 }

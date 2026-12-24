@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieEnvironmentCollisionShape,
   IAutoMovieRigSolid,
   IAutoMovieStagedMotion,
   IAutoMovieTolerance,
@@ -6,82 +7,87 @@ import type {
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { IFilmResult } from "../binding/IFilmResult";
-import { refuse } from "../diagnostics/refuse";
+import type { IFilmFinding } from "../diagnostics/IFilmFinding";
+import { conclude } from "../diagnostics/conclude";
+import { filmFinding } from "../diagnostics/filmFinding";
 import type { ICameraLinks } from "./ICameraLinks";
+import { obstacleSolid } from "./obstacleSolid";
 
 /**
- * Prepare the solids of a motion beside the ball of a camera.
+ * Prepare the solids of a motion, and of what stands still around it, beside the balls
+ * of a camera.
  *
- * @param radius Metres that the camera keeps free around itself.
+ * What is wrong with a solid is told once with the name of its owner. All that can be
+ * read of it is met, and every other solid as if it had come alone.
  */
 export function prepareCameraLinks(
-  motion: Pick<IAutoMovieStagedMotion, "bodies" | "staging">,
-  radius: number,
-  tolerance: IAutoMovieTolerance,
-): IFilmResult<ICameraLinks> {
+  motion: Pick<IAutoMovieStagedMotion, "bodies">,
+  { radius, tolerance, obstacles, left }: {
+    /** Metres that the camera keeps free around itself. */
+    readonly radius: number;
+    readonly tolerance: IAutoMovieTolerance;
+    /** What stands still in the world. */
+    readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
+    /** Ids of the bodies whose solids stand among the obstacles already. */
+    readonly left: ReadonlySet<string>;
+  },
+): IFilmResult<ICameraLinks, ICameraLinks> {
   const slack: number = tolerance.distance / 2;
-  function ball(
-    id: string,
-    size: number,
-  ): AutoMoviePhysicsClearancePreparing.ILink {
-    return {
-      parent: -1,
-      line: null,
-      solids: [
-        {
-          kind: "sphere",
-          id,
-          material: id,
-          radius: size,
-          transform: {
-            position: { x: 0, y: 0, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
-          },
-        },
-      ],
-    };
-  }
-  const links: AutoMoviePhysicsClearancePreparing.ILink[] =
-    [
-      ball("camera", radius + slack),
-      ball("sight", slack),
-    ];
-  const first: number[] = [];
+  const links: AutoMoviePhysicsClearancePreparing.ILink[] = [];
   const solids: ICameraLinks["solids"][number][] = [];
+  function add(
+    id: string,
+    of: ICameraLinks["solids"][number]["of"] | null,
+    own: readonly IAutoMovieRigSolid[],
+  ): number {
+    if (own.length && of !== null) solids.push({ link: links.length, id, of });
+    return links.push({ parent: -1, line: null, solids: own }) - 1;
+  }
+  function ball(id: string, size: number): number {
+    return add(id, null, [
+      {
+        kind: "sphere",
+        id,
+        material: id,
+        radius: size,
+        transform: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+    ]);
+  }
+  const camera: number = ball("camera", radius + slack);
+  const sight: number = ball("sight", slack);
+  const first: number[] = [];
   for (const [body, { id, rig }] of motion.bodies.entries()) {
     first.push(links.length);
-    for (const link of rig.links) {
-      const own: readonly IAutoMovieRigSolid[] = rig.rig.links.find(
-        (declared): boolean => declared.id === link.id,
-      )!.solids;
-      if (own.length)
-        solids.push({ body, link: links.length, id: `${id}/${link.id}` });
-      links.push({ parent: -1, line: null, solids: own });
-    }
+    for (const link of rig.links)
+      add(`${id}/${link.id}`, body, left.has(id)
+        ? []
+        : rig.rig.links.find((declared): boolean => declared.id === link.id)!.solids);
+  }
+  const reach: number = radius + slack;
+  for (const shape of obstacles) {
+    const { min, max } = shape.bounds;
+    add(shape.id, {
+      min: { x: min.x - reach, y: min.y - reach, z: min.z - reach },
+      max: { x: max.x + reach, y: max.y + reach, z: max.z + reach },
+    }, [obstacleSolid(shape)]);
   }
   const prepared: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepare> =
     AutoMoviePhysicsClearancePreparing.prepare({ links });
-  if (!prepared.success) {
-    const { expected, reason, fix } = prepared.errors[0]!;
-    return refuse(
-      "film.prepare",
-      "clearance",
-      ["scene", "staging"],
-      motion.staging,
-      expected,
-      reason,
-      fix,
+  const errors: IFilmFinding[] = (prepared.success ? [] : prepared.errors).map((
+    { segments: [, link], value, expected, reason, fix },
+  ) => {
+    const owner: ICameraLinks["solids"][number] | undefined = solids.find(
+      (solid): boolean => solid.link === link,
     );
-  }
-  return {
-    success: true,
-    value: {
-      camera: 0,
-      sight: 1,
-      slack,
-      first,
-      solids,
-      bodies: prepared.value,
-    },
-  };
+    return filmFinding("film.prepare", "clearance", ["scene", typeof owner?.of === "number" ? "staging" : "environment"],
+      value, expected, `"${owner?.id ?? "camera"}": ${reason}`, fix);
+  });
+  return conclude<ICameraLinks>(
+    { camera, sight, slack, first, solids, bodies: prepared.value },
+    { errors, warnings: [] },
+  );
 }

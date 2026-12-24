@@ -148,8 +148,8 @@ export function inspectFilm(
   );
   if (!times) return nothing();
   for (const instant of times)
-    samples.push(inspectSample(request, queries, check, reader, instant));
-  if (check.terminal) samples.push(inspectSample(request, queries, check, reader,
+    samples.push(inspectSample(check, reader, instant));
+  if (check.terminal) samples.push(inspectSample(check, reader,
     { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }));
   return publish<IAutoMovieCompilerFilm.IReport>(
     conclude<IAutoMovieCompilerFilm.IReport | null>(

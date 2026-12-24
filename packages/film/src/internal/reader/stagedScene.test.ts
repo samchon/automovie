@@ -14,7 +14,7 @@ test("a view of a staged scene has its bodies where they are at that second", ()
   const motion: IAutoMovieStagedMotion = postMotion({ x: -4, y: 0, z: 0 }, { x: 2, y: 0, z: 0 });
   const scene: ReturnType<typeof prepareTestScene> = prepareTestScene(motion);
   assert.ok(scene.success);
-  const reader: ISceneReader = stagedScene(...([{}, {}, scene.value] as unknown as Parameters<typeof stagedScene>));
+  const reader: ISceneReader = stagedScene(scene.value);
   const read: ISceneReader.ISample | null = reader.read(1);
   assert.ok(read);
   const shown: IAutoMovieFilmView = publishView({ shotId: "shot", shotSecond: 1, ...read.view() } as unknown as IAutoMovieFilmView);

@@ -31,9 +31,7 @@ export function inspectionFindings(
         },
         `A passing ${request.check} check for ${request.target}`,
         uncertain
-          ? sample.sweep?.type === "uncertain"
-            ? sample.sweep.reason
-            : "The requested sample lacks sufficient evidence."
+          ? "The requested sample lacks sufficient evidence."
           : `The requested ${request.check} condition failed.`,
         uncertain
           ? "Correct what the sample reads, such as a target without a place."

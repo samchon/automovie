@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironment,
+  IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieFrameReference,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
@@ -23,6 +24,7 @@ import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { gather } from "../diagnostics/gather";
 import { placementMatches } from "../reader/placementMatches";
+import { restObstacles } from "../reader/restObstacles";
 import type { ICameraLinks } from "./ICameraLinks";
 import type { IStagedScene } from "./IStagedScene";
 import { prepareCameraLinks } from "./prepareCameraLinks";
@@ -36,17 +38,17 @@ import { prepareCameraLinks } from "./prepareCameraLinks";
  * binding of the shot has told what differs. Null remains where there is no motion.
  *
  * @param placements What stands in the environment of the scene.
- * @param radius Metres that the camera keeps free, or null when nobody asks for
- *   a distance.
+ * @param room Metres that the camera keeps free around itself, and what stands still
+ *   in the environment, if it has one. Null when nobody asks for a distance.
  */
 export function prepareStagedScene(
   request: Pick<IAutoMovieCompilerRequest, "staging">,
   { shot, staging }: { readonly shot: IBinding["shot"]; readonly staging: IBinding.IStaging },
   inputs: Pick<ReturnType<typeof frameInputs>, "frames" | "regions">,
   placements: readonly IAutoMovieEnvironment.IPlacement[],
-  radius: number | null,
+  room: { readonly radius: number; readonly world: IAutoMovieEnvironmentCollisionWorld | null } | null,
 ): IFilmResult<IStagedScene, IStagedScene | null> {
-  const { selection, tolerance, replaces } = staging;
+  const { selection, tolerance, replaces, grounds } = staging;
   const compiled: ReturnType<typeof request.staging.compile> = request.staging.compile(
     { staging: selection },
   );
@@ -126,9 +128,14 @@ export function prepareStagedScene(
       `The body "${body}" stands for a placement that the environment does not have.`,
       "Name an existing placement with its passes, or leave the body to stand for itself."));
   }
-  const links: ICameraLinks | null = radius === null
-    ? null
-    : gather(told, prepareCameraLinks(motion, radius, tolerance));
+  // The environment stands among the obstacles by the id of each thing, so the body that is the same is not met twice.
+  const links: ICameraLinks | null = room &&
+    gather(told, prepareCameraLinks(motion, {
+      radius: room.radius,
+      tolerance,
+      obstacles: room.world ? restObstacles(room.world, placed) : [],
+      left: room.world ? grounds : new Set(),
+    }));
 
   const numbers: ReadonlyMap<object, number> = new Map(
     keys.map((key, i) => [key, i]),

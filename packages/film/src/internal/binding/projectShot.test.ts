@@ -26,6 +26,7 @@ const staging = { type: "staging", id: "work", tolerance, bodies: [
   { id: "first", rig: { type: "reference", target: "model", id: "shared" } },
   { id: "second", rig: { type: "rig", id: "own" } },
   { id: "third", rig: { type: "reference", target: "environment", id: "court" }, replaces: door },
+  { id: "floor", rig: { type: "reference", target: "environment", id: "court" } },
 ] };
 
 test("a body of a staging with a pictured declaration has a model", (): void => {
@@ -34,7 +35,7 @@ test("a body of a staging with a pictured declaration has a model", (): void => 
   assert.deepEqual(result.environment, { target: "environment", id: "court", scope: [] });
   assert.deepEqual(result.models, [{ id: "first", selection: { target: "model", id: "shared", scope: [] } }]);
   assert.deepEqual(result.staging, { selection: { target: "staging", id: "work", scope: [] }, tolerance,
-    replaces: new Map([["third", door]]) });
+    replaces: new Map([["third", door]]), grounds: new Set(["floor"]) });
 });
 
 test("a scene without its staging has nothing to show, and one without its environment is read without it", (): void => {
