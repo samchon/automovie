@@ -35,6 +35,7 @@ export type * from "./IAutoMovieCaptureResolution";
 export type * from "./IAutoMovieCaptureSampling";
 export type * from "./IAutoMovieCaptureSamplingEven";
 export type * from "./IAutoMovieCaptureSamplingExplicit";
+export type * from "./IAutoMovieCaptureSamplingMovement";
 export type * from "./IAutoMovieCaptureSelection";
 export type * from "./IAutoMovieCaptureSelectionSwept";
 export type * from "./IAutoMovieCaptureSelectionWhole";

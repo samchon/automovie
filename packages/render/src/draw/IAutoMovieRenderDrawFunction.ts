@@ -5,6 +5,8 @@ import type {
   IAutoMovieDrawDescription,
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawFlowResult,
+  IAutoMovieDrawMovementCall,
+  IAutoMovieDrawMovementResult,
   IAutoMovieDrawResult,
 } from "@automovie/interface";
 
@@ -50,4 +52,12 @@ export interface IAutoMovieRenderDrawFunction {
    * `call.seconds` shows, in turn with the draw calls.
    */
   depth?(call: IAutoMovieDrawDepthCall): Promise<IAutoMovieDrawDepthResult>;
+
+  /**
+   * Choose the frames that show the subject's movement on the film picture, in
+   * turn with the draw calls. Nothing is drawn.
+   */
+  movement?(
+    call: IAutoMovieDrawMovementCall,
+  ): Promise<IAutoMovieDrawMovementResult>;
 }

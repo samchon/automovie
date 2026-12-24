@@ -7,6 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { REVIEW_CADENCE } from "../capture-host/REVIEW_CADENCE";
 import { refuseCaptureAdmission } from "../capture-host/refuseCaptureAdmission";
 import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 
@@ -25,6 +26,10 @@ import { withFrameGrid } from "../encoded-timing/withFrameGrid";
  * runs the same number of frames to each side, cut at the first and
  * last frame. The result is in time order with every frame once, and each
  * window is listed with whether the bounds cut it.
+ *
+ * A sampling by movement comes here as the seconds the drawn subject chose. One
+ * that comes unchosen, as for a video file, is sampled at a review's even
+ * cadence, with a warning.
  *
  * It reports a frame rate or duration that is not positive, a sampling that
  * starts at or after the subject's end or ends past it, an explicit second,
@@ -47,6 +52,32 @@ export function planCaptureFrames(
   props: IAutoMovieCaptureFramePlanProps,
 ): IAutoMovieResult<IAutoMovieCaptureFramePlan, IAutoMovieCaptureAdmissionError, null> {
   const { durationSeconds, fps, sampling } = props;
+  if (sampling.kind === "movement") {
+    const [seconds, parts]: readonly [number, number] = REVIEW_CADENCE;
+    const rate: number = parts / seconds;
+    const planned: ReturnType<typeof planCaptureFrames> = planCaptureFrames({
+      ...props,
+      sampling: { kind: "even", from: sampling.from, to: sampling.to, rate },
+    });
+    if (!planned.success) return planned;
+    return {
+      ...planned,
+      warnings: [
+        ...(planned.warnings ?? []),
+        {
+          domain: "inspection",
+          kind: "capture-admission",
+          severity: "warning",
+          type: "clock",
+          path: "request.sampling",
+          value: sampling,
+          expected: "A drawn subject, whose movement can be read.",
+          reason: `This source does not tell its movement, so it was sampled ${rate} times a second; a faster movement may lie between two stills`,
+          fix: "Capture the drawn subject, or state a rate or events.",
+        },
+      ],
+    };
+  }
   if (fps <= 0)
     return refuseCaptureAdmission(
       "clock", "subject.fps", fps, "A positive frame rate.",

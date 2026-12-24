@@ -1,5 +1,6 @@
 import type { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
-import { measurePictureStep } from "./measurePictureStep";
+import type { IMovingFrameChoice } from "./IMovingFrameChoice";
+import { chooseMovingFrame } from "./chooseMovingFrame";
 
 /**
  * Frames between two ends such that no point goes farther than a share of the
@@ -14,26 +15,24 @@ export function chooseMovingFrames(props: {
   share: number;
   picture: (frame: number) => AutoMovieRenderCapture.IPicturePoints;
 }): { frames: number[]; largestStep: number } {
-  const frames: number[] = [props.first];
-  let chosen: number = props.first;
-  let from: AutoMovieRenderCapture.IPicturePoints = props.picture(props.first);
-  let previous: AutoMovieRenderCapture.IPicturePoints = from;
-  let largestStep: number = 0;
-  for (let frame: number = props.first + 1; frame <= props.last; ++frame) {
-    const picture: AutoMovieRenderCapture.IPicturePoints = props.picture(frame);
-    const step: number = measurePictureStep(previous, picture);
-    largestStep = Math.max(largestStep, step);
-    if (
-      frame - 1 > chosen &&
-      (frame - chosen > props.stride ||
-        measurePictureStep(from, picture) > props.share)
-    ) {
-      chosen = frame - 1;
-      from = previous;
-      frames.push(chosen);
-    }
-    previous = picture;
+  const { first, last }: typeof props = props;
+  const frames: number[] = [first];
+  const picture: AutoMovieRenderCapture.IPicturePoints = props.picture(first);
+  const choice: IMovingFrameChoice = {
+    chosen: first,
+    from: picture,
+    previous: picture,
+    largestStep: 0,
+  };
+  for (let frame: number = first + 1; frame <= last; ++frame) {
+    const chosen: number | null = chooseMovingFrame(
+      choice,
+      props,
+      frame,
+      props.picture(frame),
+    );
+    if (chosen !== null) frames.push(chosen);
   }
-  if (props.last > chosen) frames.push(props.last);
-  return { frames, largestStep };
+  if (last > choice.chosen) frames.push(last);
+  return { frames, largestStep: choice.largestStep };
 }

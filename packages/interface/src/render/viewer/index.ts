@@ -6,6 +6,8 @@ export type * from "./IAutoMovieDrawDepthResult";
 export type * from "./IAutoMovieDrawDescription";
 export type * from "./IAutoMovieDrawFlowCall";
 export type * from "./IAutoMovieDrawFlowResult";
+export type * from "./IAutoMovieDrawMovementCall";
+export type * from "./IAutoMovieDrawMovementResult";
 export type * from "./IAutoMovieDrawResult";
 export type * from "./IAutoMovieDrawnFilmCameras";
 export type * from "./IAutoMovieDrawnPass";

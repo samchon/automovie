@@ -1,4 +1,4 @@
-import type { IAutoMovieCaptureSampling } from "@automovie/interface";
+import type { IAutoMovieCaptureSamplingEven } from "@automovie/interface";
 
 import { CAPTURE_PLAN_DEFAULT_RATE } from "./CAPTURE_PLAN_DEFAULT_RATE";
 import { boundedCapturePlanNumber } from "./boundedCapturePlanNumber";
@@ -9,7 +9,7 @@ import { refuseCapturePlanValue } from "./refuseCapturePlanValue";
  */
 export function evenCapturePlanSampling(
   read: (key: string) => string | null,
-): IAutoMovieCaptureSampling {
+): IAutoMovieCaptureSamplingEven {
   const from: number =
     boundedCapturePlanNumber("from", read("from"), 0, Infinity) ?? 0;
   const to: number | null = boundedCapturePlanNumber(

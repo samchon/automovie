@@ -16,6 +16,7 @@ export const CAPTURE_PLAN_KEYS: readonly string[] = [
   "from",
   "to",
   "rate",
+  "movement",
   "at",
   "events",
   "cue",

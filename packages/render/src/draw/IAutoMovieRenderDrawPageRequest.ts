@@ -2,6 +2,7 @@ import type {
   IAutoMovieDrawCall,
   IAutoMovieDrawDepthCall,
   IAutoMovieDrawFlowCall,
+  IAutoMovieDrawMovementCall,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderDrawGlobals } from "./AutoMovieRenderDrawGlobals";
@@ -16,9 +17,10 @@ export type IAutoMovieRenderDrawPageRequest =
   | IAutoMovieRenderDrawPageRequest.IDescribe
   | IAutoMovieRenderDrawPageRequest.IDraw
   | IAutoMovieRenderDrawPageRequest.IFlow
-  | IAutoMovieRenderDrawPageRequest.IDepth;
+  | IAutoMovieRenderDrawPageRequest.IDepth
+  | IAutoMovieRenderDrawPageRequest.IMovement;
 
-/** The describe, draw, flow and depth requests. */
+/** The describe, draw, flow, depth and movement requests. */
 export namespace IAutoMovieRenderDrawPageRequest {
   /** Describe the page's subject and renderer. */
   export interface IDescribe {
@@ -57,6 +59,18 @@ export namespace IAutoMovieRenderDrawPageRequest {
 
     /** The second to measure. */
     call: IAutoMovieDrawDepthCall;
+  }
+
+  /** Choose frames by their movement. */
+  export interface IMovement {
+    /** The request's kind. */
+    kind: "movement";
+
+    /** The draw function's global name. */
+    name: AutoMovieRenderDrawGlobals.INames["draw"];
+
+    /** The frames to judge. */
+    call: IAutoMovieDrawMovementCall;
   }
 
   /** Measure one forward flow. */

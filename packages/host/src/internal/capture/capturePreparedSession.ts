@@ -4,6 +4,7 @@ import type {
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
+  IAutoMovieCaptureSampling,
   IAutoMovieConstraintError,
   IAutoMovieInspectionViewError,
   IAutoMovieResult,
@@ -25,7 +26,7 @@ export async function capturePreparedSession(
   host: Pick<IOpenedCaptureHost, "render" | "root" | "observe">,
   session: Pick<
     AutoMovieRenderDrawSession,
-    "subject" | "drawing" | "close"
+    "subject" | "drawing" | "movement" | "close"
   >,
   props: IAutoMovieHostCaptureInput,
 ): Promise<
@@ -50,6 +51,15 @@ export async function capturePreparedSession(
       session.subject.name,
     );
     props.admitFolder?.(root);
+    // Only the placed subject knows which frames show its movement.
+    const { sampling }: Pick<typeof props.request, "sampling"> = props.request;
+    const sampled: IAutoMovieCaptureSampling =
+      sampling.kind === "movement" && props.request.cue === undefined
+        ? await session.movement(
+            sampling,
+            `Choosing the frames of ${session.subject.name} by movement`,
+          )
+        : sampling;
     const planned: IAutoMovieResult<
       IAutoMovieCapturePlan,
       | IAutoMovieCaptureAdmissionError
@@ -57,7 +67,7 @@ export async function capturePreparedSession(
       | IAutoMovieInspectionViewError,
       null
     > = render.AutoMovieRenderCapture.plan({
-      request: props.request,
+      request: { ...props.request, sampling: sampled },
       subject: session.subject,
       cuts: [],
     });

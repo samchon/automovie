@@ -5,6 +5,8 @@ import type {
   IAutoMovieDrawDescription,
   IAutoMovieDrawFlowCall,
   IAutoMovieDrawFlowResult,
+  IAutoMovieDrawMovementCall,
+  IAutoMovieDrawMovementResult,
   IAutoMovieDrawResult,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -33,6 +35,7 @@ import { sortTransparentByDepth } from "../render-order/sortTransparentByDepth";
 import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import type { ILoaded } from "./ILoaded";
+import { chooseDrawMovement } from "./chooseDrawMovement";
 import { createDrawDownsampler } from "./createDrawDownsampler";
 import { createDrawInspection } from "./createDrawInspection";
 import { createDrawPlacement } from "./createDrawPlacement";
@@ -247,6 +250,10 @@ export function installDraw<Props = unknown>(
       call: IAutoMovieDrawDepthCall,
     ): Promise<IAutoMovieDrawDepthResult> =>
       measureDrawDepth(await load(), call),
+    movement: async (
+      call: IAutoMovieDrawMovementCall,
+    ): Promise<IAutoMovieDrawMovementResult> =>
+      chooseDrawMovement(await load(), call),
   };
   target[DRAW_GLOBALS.draw] = draw;
 

@@ -9,6 +9,7 @@ The inspector URL and the CLI accept the same capture request keys. In a command
 | `subject` | The film or other subject to draw |
 | `at` | One or more exact seconds, separated by commas |
 | `from`, `to`, `rate` | Even samples snapped to source frames, five per second by default |
+| `from`, `to`, `movement` | The frames between which nothing goes farther than this part of the picture's height, 0.02 without a value, and one every two seconds of a still shot |
 | `events`, `window` | Consecutive source frames around each event: a time such as `0.1s`, half of it on each side, or a number of frames on each side; `0.25s` by default, three frames on each side at 24 frames per second |
 | `cue`, `entry` | The exact id of a played source event with its native frames, and which play of it by the sequence entry from 0 when it plays more than once |
 | `threshold` | Video cut score for FFmpeg scene detection, 10 by default |

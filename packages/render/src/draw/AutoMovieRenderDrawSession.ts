@@ -2,6 +2,8 @@ import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
+  IAutoMovieCaptureSampling,
+  IAutoMovieCaptureSamplingMovement,
   IAutoMovieCaptureSubject,
   IAutoMovieDrawCall,
   IAutoMovieDrawDepthCall,
@@ -18,6 +20,7 @@ import { drawSessionCall } from "../internal/draw-session/drawSessionCall";
 import { drawSessionCell } from "../internal/draw-session/drawSessionCell";
 import { drawSessionFrame } from "../internal/draw-session/drawSessionFrame";
 import { flowDrawSession } from "../internal/draw-session/flowDrawSession";
+import { movementDrawSession } from "../internal/draw-session/movementDrawSession";
 import { openDrawSession } from "../internal/draw-session/openDrawSession";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";
 import type { IAutoMovieRenderDrawFrameOptions } from "./IAutoMovieRenderDrawFrameOptions";
@@ -188,6 +191,19 @@ export class AutoMovieRenderDrawSession {
     what: string,
   ): Promise<IAutoMovieDrawDepthResult> {
     return depthDrawSession(this.session_, call, what);
+  }
+
+  /**
+   * The seconds a capture by movement draws: the frames between which nothing
+   * goes farther than the stated share of the picture through the subject's own
+   * camera. A range outside the subject comes back as it is, for the plan to
+   * refuse. It rejects naming `what`.
+   */
+  public movement(
+    sampling: IAutoMovieCaptureSamplingMovement,
+    what: string,
+  ): Promise<IAutoMovieCaptureSampling> {
+    return movementDrawSession(this.session_, sampling, what);
   }
 
   /** Close the page. */

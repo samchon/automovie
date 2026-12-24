@@ -42,6 +42,7 @@ export namespace IAutoMovieRenderDrawActivity {
       | "draw-pass"
       | "draw-flow"
       | "measure-depth"
+      | "measure-movement"
       | "write-frame"
       | "encode"
       | "audit"

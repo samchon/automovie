@@ -257,15 +257,16 @@ describe("motion trails", (): void => {
       task: unknown,
       request:
         | IAutoMovieRenderDrawPageRequest.IFlow
-        | IAutoMovieRenderDrawPageRequest.IDepth,
+        | IAutoMovieRenderDrawPageRequest.IDepth
+        | IAutoMovieRenderDrawPageRequest.IMovement,
     ): Promise<never>;
     async function evaluate(
       _task: unknown,
       request: IAutoMovieRenderDrawPageRequest,
     ): Promise<IAutoMovieDrawDescription | IAutoMovieDrawResult> {
       if (request.kind === "describe") return { subject, renderer: "fixture" };
-      // A capture measures neither flow nor a shot's depth.
-      if (request.kind === "flow" || request.kind === "depth")
+      // A capture of stated seconds measures no flow, depth or movement.
+      if (request.kind !== "draw")
         throw new Error(`measured ${request.kind} while capturing`);
       const filmTime: number = request.call.seconds;
       times.push(filmTime);
