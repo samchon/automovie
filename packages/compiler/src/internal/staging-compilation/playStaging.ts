@@ -37,7 +37,8 @@ interface IDrawn {
  * times, a counted number of times. Nothing changes a curve behind that, so the report speaks
  * of what is played. Findings of a round that was done again are gone with it.
  *
- * A failure names what could not be played, and its caller leaves that out. What the staging would
+ * A motion that could be written is played, also with a fault in it, and the fault is told. A
+ * failure names what could not be played, and its caller leaves that out. What the staging would
  * be without its corrections is only told in the report, so nothing is left out for it.
  */
 export function playStaging(
@@ -79,15 +80,18 @@ export function playStaging(
   }
   findings.push(...tellFree(timed));
 
-  const motion: IAutoMovieStagingResult<IAutoMovieStagedMotion> = writeMovement(timed, played.movement, "");
-  if (!motion.success) return motion;
-  const bare: IAutoMovieStagingResult<IAutoMovieStagedMotion | null> = writeLaid(timed, played.movement);
+  const written: ReturnType<typeof writeMovement> = writeMovement(timed, played.movement, "");
+  const motion: IAutoMovieStagedMotion | null = written.value;
+  const faults: readonly IPasses.IFinding[] = written.success ? [] : written.errors;
+  if (motion === null) return { success: false, value: null, errors: [...faults] };
+  findings.push(...faults);
+  const bare: ReturnType<typeof writeLaid> = writeLaid(timed, played.movement);
   if (!bare.success) findings.push(...bare.errors);
   const report: IAutoMovieStagingResult<IAutoMovieStagingReport> = passes.reportStaging(staging.staging.id, {
     // What was left out for its times has no entry, only its finding.
     staging: timed.staging,
     schedule: timed.schedule,
-    motion: motion.value,
+    motion,
     masses: played.movement.masses,
     laid: bare.value,
     held: played.held,
@@ -102,14 +106,17 @@ export function playStaging(
   return {
     success: true,
     value: {
-      compilation: { motion: motion.value, report: report.value },
+      compilation: { motion, report: report.value },
       findings: [...findings, ...timed.told, ...failMissed({ staging: timed.staging, report: report.value })],
     },
   };
 }
 
 /** The motion before anything was corrected, or `null` where nothing states one. */
-function writeLaid(timed: ITimed, movement: IMovement): IAutoMovieStagingResult<IAutoMovieStagedMotion | null> {
+function writeLaid(
+  timed: ITimed,
+  movement: IMovement,
+): IAutoMovieStagingResult<IAutoMovieStagedMotion | null, IAutoMovieStagedMotion | null> {
   const isStated: boolean = timed.staging.statements.some(
     ({ statement }) => statement.type === "base" || statement.type === "path",
   );
@@ -122,7 +129,7 @@ function writeMovement(
   { passes, staging, schedule }: ITimed,
   { pieces, masses }: IMovement,
   part: string,
-): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
+): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> {
   return locateFindings(
     staging,
     staging.statements,
