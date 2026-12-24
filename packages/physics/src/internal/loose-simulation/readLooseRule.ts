@@ -20,7 +20,8 @@ const ASSUMED: Readonly<Record<"friction" | "restitution", number>> = { friction
 /**
  * Read what two parts do where they meet at a second.
  *
- * The last statement that names both counts. Without one it is what both materials say. Where only
+ * The last statement that names both counts. Without one, and for every number that it leaves to
+ * the materials, it is what both of these say. Where only
  * one of them tells a number it counts for both, and where they contradict each other the first
  * does. What is taken so is kept as a guess, and is told only when the two really meet. The friction
  * of a touch that slides is never above that of one that holds, which counts for both else.
@@ -41,9 +42,10 @@ export function readLooseRule(
     at >= one.during.start && at < one.during.end
     && ((namesPart(one.a, a) && namesPart(one.b, b)) || (namesPart(one.a, b) && namesPart(one.b, a))));
   const rolling: number = (first?.rolling ?? 0) + (second?.rolling ?? 0);
-  if (named) {
+  const own: AutoMoviePhysicsLooseSimulation.IMeets | null = named && typeof named.response !== "string" && "type" in named.response ? named.response : null;
+  if (named && !own) {
     const { statement, response, resists, breaks } = named;
-    if (typeof response !== "string") {
+    if (typeof response !== "string" && !("type" in response)) {
       const { friction, restitution, stated, compliance, pressed } = response;
       const sliding: number = readSliding(response);
       const guesses: readonly ILooseGuess[] = response.sliding !== undefined && response.sliding > friction ? [{ field: "order", value: friction, stated: [friction, response.sliding] }] : [];
@@ -53,14 +55,16 @@ export function readLooseRule(
       return { statement, kind: "meets", friction, sliding, restitution, guesses, stated, ratio: readDampingRatio(restitution), ...soft, rolling, resists: 0, breaks: null };
     }
     return {
-      statement, kind: response, friction: 0, sliding: 0, restitution: 0, guesses: [], stated: false, ratio: 0, give: null, layers: [], sides: null, rolling: 0,
+      statement, kind: response === "sticks" ? "sticks" : "passes", friction: 0, sliding: 0, restitution: 0, guesses: [], stated: false, ratio: 0, give: null, layers: [], sides: null, rolling: 0,
       resists: response === "passes" ? resists ?? 0 : 0, breaks,
     };
   }
   const guesses: ILooseGuess[] = [];
   const moving: number | null | readonly [number, number] = readSlidingPair(first, second);
-  const slides: number | null = typeof moving === "object" ? moving?.[0] ?? null : moving;
+  // One stated friction counts for a touch that slides too.
+  const slides: number | null = own?.friction !== undefined ? null : typeof moving === "object" ? moving?.[0] ?? null : moving;
   function read(field: "friction" | "restitution"): number {
+    if (own?.[field] !== undefined) return own[field];
     const found: number | null | readonly [number, number] = readMaterialPair(first, second, field);
     if (typeof found === "number") return found;
     const value: number = found ? found[0] : first?.[field] ?? second?.[field] ?? (field === "friction" ? slides : null) ?? ASSUMED[field];
@@ -70,7 +74,11 @@ export function readLooseRule(
   const [friction, restitution]: readonly number[] = [read("friction"), read("restitution")];
   if (slides !== null && typeof moving === "object") guesses.push({ field: "sliding", value: slides, stated: moving });
   if (slides !== null && slides > friction) guesses.push({ field: "order", value: friction, stated: [friction, slides] });
-  return { statement: -1, kind: "meets", friction, sliding: Math.min(slides ?? friction, friction), restitution, guesses, stated: false, ratio: readDampingRatio(restitution), ...readSoftness(first, second, false), rolling, resists: 0, breaks: null };
+  const stated: boolean = own?.restitution !== undefined;
+  return {
+    statement: named?.statement ?? -1, kind: "meets", friction, sliding: Math.min(slides ?? friction, friction), restitution, guesses, stated,
+    ratio: readDampingRatio(restitution), ...readSoftness(first, second, stated), rolling, resists: 0, breaks: null,
+  };
 }
 
 /** What of a rule tells how both give way. */

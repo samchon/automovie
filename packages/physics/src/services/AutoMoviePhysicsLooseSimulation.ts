@@ -168,10 +168,10 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly during: IAutoMovieMotionInterval;
 
     /**
-     * What happens: they pass, they stay together where they first touch, or they
-     * answer with the given numbers.
+     * What happens: they pass, they stay together where they first touch, they answer with
+     * the given numbers, or they meet as their materials say.
      */
-    readonly response: "passes" | "sticks" | AutoMoviePhysicsImpact.IResponse;
+    readonly response: "passes" | "sticks" | AutoMoviePhysicsImpact.IResponse | IMeets;
 
     /**
      * Force against the motion through the other while both overlap, newtons, or
@@ -187,6 +187,28 @@ export namespace AutoMoviePhysicsLooseSimulation {
      * @exclusiveMinimum 0
      */
     readonly breaks: number | null;
+  }
+
+  /** A touch of which the author tells some numbers, and the materials the rest. */
+  export interface IMeets {
+    /** The variant. */
+    readonly type: "meets";
+
+    /**
+     * Coefficient of friction, for a touch that holds and for one that slides. Absent, that of
+     * the materials.
+     *
+     * @minimum 0
+     */
+    readonly friction?: number;
+
+    /**
+     * Share of the closing speed with which they part. It is reached exactly. Absent, the
+     * materials tell it.
+     *
+     * @minimum 0
+     */
+    readonly restitution?: number;
   }
 
   /** A link or a loose part of a body. */
