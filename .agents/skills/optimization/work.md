@@ -16,14 +16,14 @@ Check the conditions the method assumes, such as a fixed topology, a straight pa
 - Compute each value at the first stage that has all its inputs. Judge each field separately: a moving prop can have fixed dimensions and a fixed grip.
 - Return the prepared values as a function of the remaining inputs. Once prepared, calling it runs no solve, search or integration.
 - Delay a preparation to the first call only if it cannot refuse.
-- Build that function where only the data it uses is in scope. A closure can keep every rejected candidate in memory.
+- Build that function where only the data it uses is in scope, so its closure keeps no rejected candidate in memory.
 - Derive keys, interval splits and integration steps from the motion and its tolerance, never from the output frame rate.
 
 ## Demand
 
 - Follow each requested output back to its inputs. Stop at the first intermediate value that gives the output exactly.
-- Make each choice first, then compute only the chosen branch. Work prepared for another branch can refuse a request that never needed it.
-- Describe costly work as data before running it, so a planner can skip or share it. An argument the caller already solved has already cost its time.
+- Make each choice first, then compute only the chosen branch.
+- Describe costly work as data before running it, so a planner can skip or share it.
 - Give outputs with different inputs separate operations. Keep limits that must hold together in one solve.
 - Run a callback at every place that calls it, unless you record what it reads. Never call it to discover its dependencies.
 - When you share a value, keep every event, random draw, check and refusal of each use, in declared order. When you skip a value, only its own refusal may disappear.

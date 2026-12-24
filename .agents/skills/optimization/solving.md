@@ -6,7 +6,7 @@
 - Describe the remaining freedom with the fewest parameters. Two fixed points on a rigid body leave one angle.
 - Compute the range each limit allows for a parameter and intersect the ranges. Search only where you cannot compute a range.
 - An empty intersection proves infeasibility only if no range leaves out a feasible value. If a range includes infeasible values, check the chosen point against the original limit.
-- Choose a branch, such as the side an elbow bends to, over all the keys it must serve. A choice made key by key can lead to a key where that branch has no solution.
+- Choose a branch, such as the side an elbow bends to, over all the keys it must serve, never key by key.
 - Solve groups separately, and join two groups only where a limit connects them.
 - Prepare once what all candidates share. For each candidate, compute only what its next test reads.
 
@@ -21,10 +21,9 @@
 ## Start and stop
 
 - Start from a closed-form estimate, or from the previous key's solution if both keys share a branch and contacts. If that start fails, solve again from the estimate.
-- Use the previous key only during preparation, in key order. A start taken from the last call makes the result depend on call order.
+- Use the previous key only during preparation, in key order, never the last call's result.
 - Put limits inside the solve. Never clamp a solution to meet a limit the solve left out.
-- Stop when the result meets the consumer's tolerance.
-- Never require a zero error. Take each tolerance from the consumer or from an established engine, and use it in the solver and in the verdict.
+- Take each tolerance from the consumer or from an established engine, and use it in the solver and in the verdict. Stop when the result meets it. Never require a zero error.
 - When a target is missed, keep the best pose found and measure its error.
 
 ## Accept

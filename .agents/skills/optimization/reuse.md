@@ -13,7 +13,7 @@ Never hold a result anywhere else, such as a module-level cache, a `WeakMap` mem
 - Include every input that can change the result or its findings: values, units, frame, clock, seed, options and the version of the code.
 - Leave out fields the calculation does not read.
 - Compare inputs exactly within a process, including the sign of zero. Across runs, compare a cryptographic digest of all inputs.
-- Never round an input or match it within a tolerance. The result would depend on which input came first.
+- Never round an input or match it within a tolerance.
 - Record each live value the calculation reads, including a lookup that finds nothing. Reuse the result only while the same reads return equal values.
 - Raise a version number kept by hand in the change that alters the output.
 
