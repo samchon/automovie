@@ -5,11 +5,11 @@ description: Reports corrections an author can make, causes of failure and verdi
 
 # Findings
 
-An operation returns its value and its findings together. Type its value as the nearest one it can give, and as `null` only for the case where nothing can be given.
+Type an operation's value as the nearest one it can give beside its findings, and as `null` only for the case where nothing can be given. In the documentation of a declaration, say what is still produced when something is wrong. A text that says "refuse" makes every implementation below throw a drawable result away.
 
 ## Corrections
 
-A finding tells an author what to change. Give it the input path the author can edit, the authored value or measurement, the condition the operation requires, the reason the value missed it and a correction, such as a range with its unit or the alternatives the author can enter. Add the subject, action occurrence, time and witness point where known.
+A finding tells an author what to change. Give it the input path the author can edit, the authored value or measurement, the condition the operation requires, the reason the value missed it and a correction, such as a range with its unit. Add the subject, action occurrence, time and witness point where known.
 
 Tell each finding once, by the operation that found it. Mark it as a warning only when the requested result is still usable. Keep execution counters and store diagnostics separate.
 
@@ -17,7 +17,7 @@ Tell each finding once, by the operation that found it. Mark it as a warning onl
 
 Carry an upstream finding as typed data instead of copying its text. When an action fails through a declared hard dependency on another action, name that other action.
 
-Type a missing input as its own cause, and a solver's termination, such as infeasible, unbounded or stalled, apart from the prose. When a required law is [missing](../../../../../.agents/skills/development/foreign-source.md#method), the finding names the unsupported request and the service that owns it. Represent an alternative the author declares for that case in the contract and let the compiler evaluate it.
+Type a missing input as its own cause, and a solver's termination, such as infeasible, unbounded or stalled, apart from the prose. When a required law is [missing](../../../../../.agents/skills/development/foreign-source.md#method), name the unsupported request and the service that owns it. An alternative the author declares for that case belongs in the contract, where the compiler evaluates it.
 
 ## Verdicts
 

@@ -5,11 +5,9 @@ description: Decides which motion and rig types, union variants and fields the c
 
 # Types
 
-## What a type may name
-
 A type that describes a motion, a rig or the result of compiling them names only what the engine works on: joint hierarchies with limits and masses, frames, constraints with priorities and tolerances, contacts and attachments that begin and end, paths, time and dependencies. The engine knows no action, body part or human, so a new motion or body needs no new type.
 
-Express an action, body part or body as a value, such as a parameter, a path or the identifier of a joint that the rig declares, never as its own type, union variant, field or string literal. The input of a figure generator may use anatomical names, but the figure it generates uses the rig types of every other body.
+Express an action, body part or body as a value, such as a parameter, a path or the identifier of a joint that the rig declares, never as a type, union variant, field or string literal. One list of names here becomes a branch in every package below. Only the input of a figure generator may use anatomical names, and the figure it generates uses the rig types of every other body.
 
 ## Test a type
 
