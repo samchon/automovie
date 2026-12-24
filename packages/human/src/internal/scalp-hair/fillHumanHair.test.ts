@@ -114,7 +114,7 @@ test("added hairs close the scalp beside a part and leave a full sheet as it is"
 test("thin hair covers its share of what a full head covers beside a part", (): void => {
   const [thin, full]: number[] = [0.4, 1].map((part: number): number => {
     const own: IHumanHairRoots = plant(part * roots.count);
-    const filled: IHumanHairStrands = fillHumanHair(own, Math.min(3_000, own.count), (): number => 0, [0, 0, 0], part, comb);
+    const filled: IHumanHairStrands = fillHumanHair(own, 3_000, (): number => 0, [0, 0, 0], part, comb);
     return measure(filled, 0.004, 0.006);
   });
   assert.ok(Math.abs(thin! / full! / 0.4 - 1) < 0.1, `${thin} of ${full}`);

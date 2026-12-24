@@ -1,53 +1,40 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { IAutoMovieMesh } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { HUMAN_HAIR_STRIP_COLUMNS } from "./HUMAN_HAIR_STRIP_COLUMNS";
-import type { IHumanHairStrip } from "./IHumanHairStrip";
+import type { IHumanHairLockCard } from "./IHumanHairLockCard";
 import { emitHumanHairCards } from "./emitHumanHairCards";
-import { meetHumanHairSides } from "./meetHumanHairSides";
-import { selectHumanHairStations } from "./selectHumanHairStations";
 
-function strip(rows: number): IHumanHairStrip {
-  const count: number = rows * HUMAN_HAIR_STRIP_COLUMNS;
+/** An upright strip of 2 centimetres ahead of the head, `rows` stations long. */
+function strip(ahead: number, columns: number, rows: number): IHumanHairLockCard {
   return {
-    rows,
-    positions: new Float64Array(3 * count), normals: new Float64Array(3 * count),
-    uvs: new Float64Array(2 * count), colors: new Float64Array(3 * count),
+    group: { members: [0], leader: 0 }, deep: false, crossed: false, columns, length: 0.1,
+    rows: Array.from({ length: rows }, (_: unknown, i: number): number => i),
+    along: Float64Array.from({ length: rows }, (_: unknown, i: number): number => i / (rows - 1)),
+    rails: Float64Array.from({ length: 3 * columns * rows }, (_: unknown, i: number): number => {
+      const at: number = Math.floor(i / 3);
+      return [ahead, -0.1 * Math.floor(at / columns) / (rows - 1), 0.02 * ((at % columns) / (columns - 1) - 0.5)][i % 3]!;
+    }),
+    paths: new Float64Array(3 * rows), halves: new Float64Array(2 * rows).fill(0.01),
   };
 }
 
-test("cards share no vertex and use each of theirs", (): void => {
-  const { positions, indices } = emitHumanHairCards([strip(2), strip(4)]);
-  assert.equal(positions.length, 3 * 6 * HUMAN_HAIR_STRIP_COLUMNS);
-  assert.equal(indices!.length, 12 * (HUMAN_HAIR_STRIP_COLUMNS - 1) * (1 + 3));
+test("strips share no vertex, use each of theirs and come from the inside out", (): void => {
+  const outer: IHumanHairLockCard = strip(0.12, 2, 4);
+  const inner: IHumanHairLockCard = strip(0.1, 3, 2);
+  const tile = (x: number) => ({ x, y: 8, width: 32, height: 64 });
+  const { positions, indices, uvs }: IAutoMovieMesh = emitHumanHairCards(
+    [outer, inner], { size: 128, tiles: [tile(0), tile(64)] }, [0, 0, 0],
+  );
+  assert.equal(positions.length, 3 * (2 * 4 + 3 * 2));
+  assert.equal(indices!.length, 12 * (1 * 3 + 2 * 1));
   assert.equal(new Set(indices!).size, positions.length / 3);
-  const second: number = 2 * HUMAN_HAIR_STRIP_COLUMNS;
+  // The inner strip was given second and is drawn first, with its own picture.
+  for (let vertex: number = 0; vertex < positions.length / 3; ++vertex) {
+    assert.equal(positions[3 * vertex], vertex < 6 ? 0.1 : 0.12);
+    const u: number = 128 * uvs![2 * vertex]!;
+    assert.ok(vertex < 6 ? u >= 64 && u <= 96 : u >= 0 && u <= 32, `${vertex}: ${u}`);
+  }
   for (let i: number = 0; i < indices!.length; i += 3)
-    assert.equal(new Set([0, 1, 2].map((k: number): boolean => indices![i + k]! < second)).size, 1);
-});
-
-test("two hairs meet unless a part lies between them", (): void => {
-  // The first part weighs three times the second.
-  const sum = (a: number, b: number): number => 3 * a + b;
-  for (const a of [-1, 0, 1])
-    for (const b of [-1, 0, 1])
-      for (const c of [-1, 0, 1])
-        for (const d of [-1, 0, 1])
-          assert.equal(meetHumanHairSides(sum(a, b), sum(c, d)), a * c >= 0 && b * d >= 0, `${a} ${b} ${c} ${d}`);
-});
-
-test("stations go to the bend of a card and keep its ends", (): void => {
-  // Straight down for 30 mm, then around a corner for 5 mm.
-  const path: AutoMovieVector3Tuple[] = Array.from({ length: 36 }, (_: unknown, i: number): AutoMovieVector3Tuple =>
-    [0.001 * Math.max(0, i - 30), -0.001 * Math.min(30, i), 0]);
-  const arcs: number[] = path.map((_: unknown, i: number): number => 0.001 * i);
-  const four: number[] = selectHumanHairStations(path, arcs, 4);
-  assert.equal(four.length, 4);
-  assert.equal(four[0], 0);
-  assert.equal(four[3], 35);
-  assert.ok(four.includes(30));
-  const all: number[] = selectHumanHairStations(path, arcs, 40);
-  // A piece longer than 9.5 mm is split near its middle, so none is left that long.
-  all.slice(1).forEach((row: number, i: number): void => assert.ok(row > all[i]! && row - all[i]! <= 10));
+    assert.equal(new Set([0, 1, 2].map((k: number): boolean => indices![i + k]! < 6)).size, 1);
 });

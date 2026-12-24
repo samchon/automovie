@@ -73,15 +73,16 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     { length: 100, curl: "II" }, { length: 100, curl: "III" }, { length: 100, curl: "IV" },
   ] satisfies Partial<IAutoMovieHumanScalpHair>[])("wears %j outside the head", (edit): void => {
     const hair: IHumanScalpHair = prepareHumanHeadHair(skin, { ...CROP, ...edit })!;
-    const { count, points, positions }: IHumanScalpHair["strands"] = hair.strands;
+    const { count, points, positions, radii }: IHumanScalpHair["strands"] = hair.strands;
     assert.deepEqual(prepareHumanHeadHair(decoded, { ...CROP, ...edit })!.strands.positions, positions);
-    const { cards, ribbons }: IHumanHairCover = hair.create();
-    // Hung hair keeps its single hairs, and every other hair lies on a card.
+    const { cards, strokes, ribbons }: IHumanHairCover = hair.create();
+    // Hung hair keeps its single hairs, and every other hair lies on a strip.
     const singles: number = hair.strands.locks === undefined
       ? count
       : hair.strands.locks.singles.reduce((sum: number, one: number): number => sum + one, 0);
     assert.equal(ribbons.positions.length, 6 * points * singles);
     assert.equal(cards === null, singles === count);
+    assert.equal(strokes === null, cards === null);
     const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
     const longest: number = ("length" in edit ? edit.length! : CROP.length) / 1000;
     let inside: number = 0;
@@ -90,10 +91,14 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     const checked: number = Math.min(count, 4000);
     for (let i: number = 0; i < checked; ++i) {
       let reach: number = 0;
+      // A wave and a gathering lock lengthen a hair by a few hundredths.
       for (let k: number = 1; k < points; ++k) {
         const at: number = i * points + k;
-        reach += Math.hypot(...difference(positions, at,
+        // A follicle may draw several short hairs, joined by links without width.
+        reach = radii[at - 1] === 0 && radii[at] === 0 ? 0 : reach + Math.hypot(...difference(positions, at,
           [positions[3 * at - 3]!, positions[3 * at - 2]!, positions[3 * at - 1]!]));
+        if (!("style" in edit) || edit.style !== "bob")
+          assert.ok(reach <= 1.05 * longest, `${name}: a hair of ${1000 * reach} mm`);
         const ray: AutoMovieVector3Tuple = difference(positions, at, cranium.centre);
         const away: number = Math.hypot(...ray);
         const skull: number | null = cranium.radius([ray[0] / away, ray[1] / away, ray[2] / away]);
@@ -101,9 +106,6 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
         ++inside;
         deepest = Math.max(deepest, skull - away);
       }
-      // A wave and a gathering lock lengthen a hair by a few hundredths.
-      if (!("style" in edit) || edit.style !== "bob")
-        assert.ok(reach <= 1.05 * longest, `${name}: a hair of ${1000 * reach} mm`);
     }
     assert.equal(
       inside, 0,

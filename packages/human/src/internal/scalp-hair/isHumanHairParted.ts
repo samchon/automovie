@@ -9,17 +9,15 @@ import { reachHumanHair } from "./reachHumanHair";
  *
  * @param hair Authored hair.
  */
-export function isHumanHairParted(
-  hair: Pick<IAutoMovieHumanScalpHair, "style" | "length" | "curl">,
-): boolean {
+export function isHumanHairParted(hair: Pick<IAutoMovieHumanScalpHair, "style" | "length" | "curl">): boolean {
   return hair.style === "bob" ||
     hair.style === "crop" && reachHumanHair(hair.length / 1000, HUMAN_HAIR_HELICES[hair.curl]!) > FALLING;
 }
 
 /**
- * Longest hair that lies as combed, metres.
+ * Longest hair that lies as combed, metres, by the contract.
  *
  * @reference HumanGenProc crates/body-render/src/pages/head_hair.rs at 63a1591e (MIT), `grow`: the
- *   22 + 11 + 10 + 4 mm of its profile 4.
+ *   22 + 11 + 10 + 4 mm of its longest cut.
  */
 const FALLING: number = 0.047;

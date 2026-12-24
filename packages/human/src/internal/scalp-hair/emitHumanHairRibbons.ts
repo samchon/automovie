@@ -1,13 +1,11 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieMesh,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairShade } from "./IHumanHairShade";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
 import { bendHumanHairNormal } from "./bendHumanHairNormal";
 import { createHumanHairRandom } from "./createHumanHairRandom";
+import { enterHumanHair } from "./enterHumanHair";
 
 /**
  * Draw hairs as one narrow ribbon each.
@@ -16,7 +14,8 @@ import { createHumanHairRandom } from "./createHumanHairRandom";
  * about its hair by a random angle. The light falls on the outward direction of
  * the head and not on the side of each hair. The two edges lean it to either
  * side, which lights the ribbon as the round shaft it stands for. It is wound
- * both ways, so its normals face out of the head from either side.
+ * both ways, so its normals face out of the head from either side. It is opaque, so near its
+ * root it is as narrow as it shows there.
  *
  * @reference Humanoit at ab8ca9cf (MIT), src/hair-studio/render.js, the vertex
  *   shader of its strands: one strip for each hair, lit by the way out of the
@@ -44,11 +43,17 @@ export function emitHumanHairRibbons(
   const colors: number[] = new Array<number>(3 * corners);
   const uvs: number[] = new Array<number>(2 * corners);
   const indices: number[] = new Array<number>(12 * count * (points - 1));
+  const arc: Float64Array = new Float64Array(points);
   let entry: number = 0;
   for (let row: number = 0; row < count; ++row) {
     const i: number = hairs[row]!;
     const random: IHumanHairRandom = createHumanHairRandom(keys[i]! ^ SHADES);
     const roll: number = ROLL * random.signed();
+    const chance: number = random.next();
+    for (let k: number = 1; k < points; ++k) {
+      const at: number = 3 * (points * i + k);
+      arc[k] = arc[k - 1]! + Math.hypot(way[at]! - way[at - 3]!, way[at + 1]! - way[at - 2]!, way[at + 2]! - way[at - 1]!);
+    }
     const cosine: number = Math.cos(roll);
     const sine: number = Math.sin(roll);
     for (let k: number = 0; k < points; ++k) {
@@ -69,11 +74,7 @@ export function emitHumanHairRibbons(
       // The light takes this normal as it is. Squared to a hair that points at
       // the camera, it would turn aside and reflect as a grazed mirror.
       const [lx, ly, lz]: AutoMovieVector3Tuple = bendHumanHairNormal(
-        x - centre[0],
-        y - centre[1],
-        z - centre[2],
-        shade.tilts[at]!,
-        shade.tilts[at + 2]!,
+        x - centre[0], y - centre[1], z - centre[2], shade.tilts[at]!, shade.tilts[at + 2]!,
       );
       let nx: number = lx;
       let ny: number = ly;
@@ -98,7 +99,7 @@ export function emitHumanHairRibbons(
       const by: number = tz * nx - tx * nz;
       const bz: number = tx * ny - ty * nx;
       const t: number = k / (points - 1);
-      const half: number = radii[point]!;
+      const half: number = radii[point]! * enterHumanHair(arc[k]!, arc[points - 1]!, chance);
       for (let side: number = 0; side < 2; ++side) {
         const sign: number = 2 * side - 1;
         const corner: number = 2 * (points * row + k) + side;
@@ -110,19 +111,13 @@ export function emitHumanHairRibbons(
         normals[3 * corner] = ROUND * lx + sign * SIDE * bx;
         normals[3 * corner + 1] = ROUND * ly + sign * SIDE * by;
         normals[3 * corner + 2] = ROUND * lz + sign * SIDE * bz;
-        for (let c: number = 0; c < 3; ++c)
-          colors[3 * corner +
-          c] = colours[at +
-          c]!;
+        for (let c: number = 0; c < 3; ++c) colors[3 * corner + c] = colours[at + c]!;
         uvs[2 * corner] = side;
         uvs[2 * corner + 1] = t;
       }
       if (k > 0) {
         const c: number = 2 * (points * row + k);
-        for (
-          const value of
-          [c - 2, c - 1, c, c, c - 1, c + 1, c - 2, c, c - 1, c, c + 1, c - 1]
-        )
+        for (const value of [c - 2, c - 1, c, c, c - 1, c + 1, c - 2, c, c - 1, c, c + 1, c - 1])
           indices[entry++] = value;
       }
     }

@@ -38,8 +38,7 @@ export function shadeHumanHair(
     high[i % 3] = Math.max(high[i % 3]!, positions[i]!);
   }
   const cell: number = Math.max(
-    0.005,
-    Math.max(high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!) / 96,
+    0.005, Math.max(high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!) / 96,
   );
   const [w, h, l]: number[] = low.map((from: number, k: number): number =>
     Math.ceil((high[k]! - from) / cell) + 4);
@@ -61,12 +60,7 @@ export function shadeHumanHair(
       const dx: number = (positions[at]! - ox!) * scale - x;
       const dy: number = (positions[at + 1]! - oy!) * scale - y;
       const dz: number = (positions[at + 2]! - oz!) * scale - z;
-      const share: number = extinction * (radii[points * i + k -
-        1]! +
-        radii[points * i +
-        k]!) /
-        (2 *
-        roots);
+      const share: number = extinction * (radii[points * i + k - 1]! + radii[points * i + k]!) / (2 * roots);
       const length: number = Math.hypot(dx, dy, dz);
       const steps: number = Math.ceil(length);
       const amount: number = length * share * scale / steps;
@@ -75,61 +69,48 @@ export function shadeHumanHair(
         const a: number = x + t * dx;
         const b: number = y + t * dy;
         const c: number = z + t * dz;
-        const base: number = Math.floor(a) +
-          w! * Math.floor(b) +
-          plane * Math.floor(c);
+        const base: number = Math.floor(a) + w! * Math.floor(b) + plane * Math.floor(c);
         const u: number = a - Math.floor(a);
         const v: number = b - Math.floor(b);
         const f: number = c - Math.floor(c);
         for (let corner: number = 0; corner < 8; ++corner)
-          data[base +
-            (corner &
-            1) +
-            (corner & 2 ? w! : 0) +
-            (corner & 4 ? plane : 0)]! += amount *
+          data[base + (corner & 1) + (corner & 2 ? w! : 0) + (corner & 4 ? plane : 0)]! += amount *
             (corner & 1 ? u : 1 - u) * (corner & 2 ? v : 1 - v) * (corner & 4 ? f : 1 - f);
       }
     }
 
   function sample(x: number, y: number, z: number): number {
-    if (x <= 0 || y <= 0 || z <= 0 || x >= w! - 1 || y >= h! - 1 || z >= l! - 1)
-      return 0;
-    const base: number = Math.floor(x) +
-      w! * Math.floor(y) +
-      plane * Math.floor(z);
+    if (x <= 0 || y <= 0 || z <= 0 || x >= w! - 1 || y >= h! - 1 || z >= l! - 1) return 0;
+    const base: number = Math.floor(x) + w! * Math.floor(y) + plane * Math.floor(z);
     const u: number = x - Math.floor(x);
     const v: number = y - Math.floor(y);
     const f: number = z - Math.floor(z);
-    const near: number = (1 -
-      v) * (data[base]! * (1 -
-      u) +
-      data[base +
-      1]! * u) +
+    const near: number = (1 - v) * (data[base]! * (1 - u) + data[base + 1]! * u) +
       v * (data[base + w!]! * (1 - u) + data[base + w! + 1]! * u);
-    const far: number = (1 -
-      v) * (data[base +
-      plane]! * (1 -
-      u) +
-      data[base +
-      plane +
-      1]! * u) +
-      v * (data[base +
-        plane +
-        w!]! * (1 -
-        u) +
-        data[base +
-        plane +
-        w! +
-        1]! * u);
+    const far: number = (1 - v) * (data[base + plane]! * (1 - u) + data[base + plane + 1]! * u) +
+      v * (data[base + plane + w!]! * (1 - u) + data[base + plane + w! + 1]! * u);
     return near * (1 - f) + far * f;
   }
 
   const sky: Float32Array = new Float32Array(count * points);
   const tilts: Float32Array = new Float32Array(3 * count * points);
   for (let i: number = 0; i < sky.length; ++i) {
-    const px: number = positions[3 * i]!;
-    const py: number = positions[3 * i + 1]!;
-    const pz: number = positions[3 * i + 2]!;
+    const [px, py, pz]: number[] = [positions[3 * i]!, positions[3 * i + 1]!, positions[3 * i + 2]!];
+    const x: number = (px! - ox!) * scale;
+    const y: number = (py! - oy!) * scale;
+    const z: number = (pz! - oz!) * scale;
+    sky[i] = open(px!, py!, pz!);
+    tilts[3 * i] = sample(x - 1, y, z) - sample(x + 1, y, z);
+    tilts[3 * i + 1] = sample(x, y - 1, z) - sample(x, y + 1, z);
+    tilts[3 * i + 2] = sample(x, y, z - 1) - sample(x, y, z + 1);
+  }
+
+  const wide: ReturnType<typeof coarsenHumanHairGrid> = coarsenHumanHairGrid(
+    data.map((depth: number): number => Math.min(FULL, depth)), [w!, h!, l!],
+  );
+
+  /** Light that comes down a cone, outward and up, from the hair it crosses. */
+  function open(px: number, py: number, pz: number): number {
     const x: number = (px - ox!) * scale;
     const y: number = (py - oy!) * scale;
     const z: number = (pz - oz!) * scale;
@@ -144,25 +125,13 @@ export function shadeHumanHair(
     let depth: number = 0;
     for (let ring: number = 0; ring < CONE.length; ring += 2) {
       const reach: number = CONE[ring + 1]!;
-      depth +=
-        CONE[ring]! * sample(x + reach * dx, y + reach * dy, z + reach * dz);
+      depth += CONE[ring]! * sample(x + reach * dx, y + reach * dy, z + reach * dz);
     }
-    sky[i] = Math.exp(-1.9 * STRENGTH * depth);
-    tilts[3 * i] = sample(x - 1, y, z) - sample(x + 1, y, z);
-    tilts[3 * i + 1] = sample(x, y - 1, z) - sample(x, y + 1, z);
-    tilts[3 * i + 2] = sample(x, y, z - 1) - sample(x, y, z + 1);
+    return Math.exp(-1.9 * STRENGTH * depth);
   }
 
-  const wide: ReturnType<typeof coarsenHumanHairGrid> = coarsenHumanHairGrid(
-    data.map((depth: number): number => Math.min(FULL, depth)),
-    [w!, h!, l!],
-  );
-
   /** `strandVisibility` of the source, its light from the sky alone. */
-  function reach(
-    point: AutoMovieVector3Tuple,
-    normal: AutoMovieVector3Tuple,
-  ): number {
+  function reach(point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number {
     const step: number = Math.min(1, 0.0062 * scale);
     const [nx, ny, nz]: AutoMovieVector3Tuple = normal;
     const size: number = Math.hypot(nx, ny + 0.82, nz) || 1;
@@ -178,14 +147,11 @@ export function shadeHumanHair(
     for (let ring: number = 0; ring < SKIN.length; ring += 2) {
       const far: number = SKIN[ring + 1]!;
       const away: number = far * step;
-      depth +=
-        SKIN[ring]! * wide(x + away * nx, y + away * ny, z + away * nz, far * spread);
+      depth += SKIN[ring]! * wide(x + away * nx, y + away * ny, z + away * nz, far * spread);
     }
     // Light also comes in from the side, and the source lets four tenths through
     // whatever lies over the skin. Skin between hairs on every side has none.
-    const [ax, ay, az]: AutoMovieVector3Tuple = nx * nx < 0.5
-      ? [0, nz, -ny]
-      : [-nz, 0, nx];
+    const [ax, ay, az]: AutoMovieVector3Tuple = nx * nx < 0.5 ? [0, nz, -ny] : [-nz, 0, nx];
     const flat: number = Math.hypot(ax, ay, az);
     let least: number = Infinity;
     for (let turn: number = 0; turn < 8; ++turn) {
@@ -197,16 +163,14 @@ export function shadeHumanHair(
       let side: number = 0;
       for (let ring: number = 0; ring < SKIN.length; ring += 2) {
         const away: number = SKIN[ring + 1]! * step;
-        side +=
-          SKIN[ring]! * wide(x + away * dx, y + away * dy, z + away * dz, 0);
+        side += SKIN[ring]! * wide(x + away * dx, y + away * dy, z + away * dz, 0);
       }
       least = Math.min(least, side);
     }
-    return 0.4 * Math.exp(-2.9 * step * least) +
-      0.6 * Math.exp(-2.9 * step * depth);
+    return 0.4 * Math.exp(-2.9 * step * least) + 0.6 * Math.exp(-2.9 * step * depth);
   }
 
-  return { sky, tilts, reach };
+  return { sky, tilts, open, reach };
 }
 
 /** Weight and distance in steps of each sample over the skin, straight out of it. */
@@ -219,9 +183,7 @@ const FULL: number = 2;
 const SPREAD: number = 0.7;
 
 /** Weight and distance in cells of each ring of the cone. */
-const CONE: readonly number[] = [
-  0.56, 0.32, 1, 1.12, 1.38, 2.35, 1.84, 3.9, 2.25, 6,
-];
+const CONE: readonly number[] = [0.56, 0.32, 1, 1.12, 1.38, 2.35, 1.84, 3.9, 2.25, 6];
 
 /** Default depth of the source's shadow. */
 const STRENGTH: number = 0.65;

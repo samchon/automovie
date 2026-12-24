@@ -1,90 +1,87 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
-import type { IHumanHairBed } from "./IHumanHairBed";
+import { HUMAN_STRAY_HAIR } from "./HUMAN_STRAY_HAIR";
 import type { IHumanHairCover } from "./IHumanHairCover";
+import type { IHumanHairGroup } from "./IHumanHairGroup";
+import type { IHumanHairLockCard } from "./IHumanHairLockCard";
 import type { IHumanHairShade } from "./IHumanHairShade";
-import type { IHumanHairShell } from "./IHumanHairShell";
 import type { IHumanHairStrands } from "./IHumanHairStrands";
-import type { IHumanHairStrip } from "./IHumanHairStrip";
+import { bakeHumanHairLocks } from "./bakeHumanHairLocks";
 import { colourHumanHair } from "./colourHumanHair";
-import { drawHumanHairTiles } from "./drawHumanHairTiles";
+import { coreHumanHair } from "./coreHumanHair";
 import { emitHumanHairCards } from "./emitHumanHairCards";
 import { emitHumanHairRibbons } from "./emitHumanHairRibbons";
-import { gridHumanHair } from "./gridHumanHair";
-import { measureHumanHairOutside } from "./measureHumanHairOutside";
-import { pickHumanHairStrips } from "./pickHumanHairStrips";
-import { spaceHumanHairCards } from "./spaceHumanHairCards";
+import { groupHumanHair } from "./groupHumanHair";
+import { layHumanHairCards } from "./layHumanHairCards";
+import { strokeHumanHair } from "./strokeHumanHair";
 
 /**
- * Cover a cut with cards that share a few tiles of hair.
+ * Cover a cut with an opaque core, strips baked from its own hairs and strokes over them.
  *
- * Single hairs stay where a card fails: the short ones along the hairline, those
- * beside the part and the loose ones over the locks. Hair that lies or stands by
- * itself has no locks and stays single.
+ * The locks are found again from the finished hairs, four for the root of their number and
+ * at most 960. Hair that lies in none stays hair by hair: short hair, stray hair, hair that
+ * stands, curls and ropes. A curl and a rope still close over a core. A lock too thin to
+ * close and a hair that leaves the mass stay hair by hair too, for a strip would show them
+ * as pale bands.
  *
- * Seen from outside the cut has the colour of its swatch. A mixture is in the tiles,
- * hair by hair, and in the single hairs.
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the number of locks, the
+ *   vertices of its portrait and the order in which it is made. Its portrait has no core,
+ *   which its game mesh has
  *
  * @param strands Hair of the cut.
  * @param shade Light that reaches it.
  * @param centre Middle of the head, figure metres.
- * @param shell Skin of the head, null where the hair needs no clearance.
  * @param blend Pigmented strands of a mixture, null for a single colour.
  */
 export function coverHumanHair(
   strands: IHumanHairStrands,
-  shade: IHumanHairShade,
+  shade: Pick<IHumanHairShade, "open" | "sky" | "tilts">,
   centre: AutoMovieVector3Tuple,
-  shell: IHumanHairShell | null,
   blend: IHumanHairBlend | null,
 ): IHumanHairCover {
-  const shades: Float32Array = colourHumanHair(strands, shade.sky, null);
-  const outside: number = measureHumanHairOutside(strands, shades, centre);
-  const over = (colours: Float32Array): Float32Array =>
-    colours.map((value: number): number => Math.min(1, value / outside));
-  const colours: Float32Array = over(
-    blend === null ? shades : colourHumanHair(strands, shade.sky, blend),
-  );
-  const every: number[] = Array.from(
-    { length: strands.count },
-    (_: unknown, i: number): number => i,
-  );
+  const { sky }: typeof shade = shade;
+  const colours: Float32Array = colourHumanHair(strands, sky, blend);
+  const every: number[] = Array.from({ length: strands.count }, (_: unknown, i: number): number => i);
   const { locks }: IHumanHairStrands = strands;
-  if (locks === undefined)
-    return { cards: null, ribbons: emitHumanHairRibbons(strands, shade, centre, colours, every) };
-  const hung: number[] = every.filter(
-    (hair: number): boolean => locks.singles[hair] === 0,
+  const mass: ReturnType<typeof coreHumanHair> = locks === undefined ? null : coreHumanHair(
+    strands, every.filter((hair: number): boolean => locks.massed[hair] === 1), shade.open, centre, blend,
   );
-  const ribbons: IHumanHairCover["ribbons"] = emitHumanHairRibbons(
-    strands,
-    shade,
-    centre,
-    colours,
-    every.filter((hair: number): boolean => locks.singles[hair] === 1),
+  const strays: Set<number> = new Set(mass === null ? [] : every.filter((hair: number): boolean =>
+    locks?.singles[hair] === 0 && mass.outside(hair) >= APART));
+  const hung: number[] = every.filter((hair: number): boolean => locks?.singles[hair] === 0 && !strays.has(hair));
+  const groups: readonly IHumanHairGroup[] = locks === undefined || hung.length === 0
+    ? []
+    : groupHumanHair(strands, locks, hung, centre, Math.min(960, Math.round(4 * Math.sqrt(hung.length))));
+  const wide: readonly IHumanHairGroup[] = groups.filter(({ members }: IHumanHairGroup): boolean => members.length > THIN);
+  const carried: Uint8Array = new Uint8Array(strands.count);
+  for (const { members } of wide) for (const hair of members) carried[hair] = 1;
+  const ribbons: IAutoMovieMesh = emitHumanHairRibbons(
+    { ...strands, radii: strands.radii.map((radius: number, point: number): number =>
+      strays.has(Math.floor(point / strands.points)) ? Math.min(HUMAN_STRAY_HAIR, radius) : radius) },
+    shade, centre, colours, every.filter((hair: number): boolean => carried[hair] === 0),
   );
-  const plain: Float32Array = over(shades);
-  const bed: IHumanHairBed = {
-    strands,
-    locks,
-    centre,
-    shell,
-    colours: plain,
-    field: gridHumanHair(strands, hung, locks.sides, shade.tilts, plain),
-    pitch: spaceHumanHairCards(strands, locks, hung),
+  const core: IHumanHairCover["core"] = mass === null ? null : { mesh: mass.mesh, atlas: mass.atlas };
+  if (wide.length === 0) return { core, cards: null, strokes: null, ribbons };
+  const cards: readonly IHumanHairLockCard[] = layHumanHairCards(strands, wide, centre, CARDS);
+  const atlas: ReturnType<typeof bakeHumanHairLocks> = bakeHumanHairLocks(strands, sky, centre, cards, blend);
+  const mesh: ReturnType<typeof emitHumanHairCards> = emitHumanHairCards(cards, atlas, centre);
+  return {
+    core,
+    cards: { mesh, atlas },
+    strokes: strokeHumanHair(strands, sky, colours, cards, centre, ALL - mesh.positions.length / 3),
+    ribbons,
   };
-  const strips: readonly IHumanHairStrip[] = pickHumanHairStrips(
-    bed,
-    hung,
-    shade.sky,
-  );
-  return strips.length === 0
-    ? { cards: null, ribbons }
-    : {
-        cards: {
-          mesh: emitHumanHairCards(strips),
-          atlas: drawHumanHairTiles(blend),
-        },
-        ribbons,
-      };
 }
+
+/** Most hairs of a lock that `bakeHumanHairLocks` draws thinner than a full one. */
+const THIN: number = 8;
+
+/** ESTIMATE: share of its way outside the mass from which a hair is seen by itself. */
+const APART: number = 0.5;
+
+/** Vertices of all strips. */
+const CARDS: number = 34_000;
+
+/** Vertices of strips and strokes together. */
+const ALL: number = 64_000;

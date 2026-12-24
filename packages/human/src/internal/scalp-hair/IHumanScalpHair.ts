@@ -17,6 +17,14 @@ export interface IHumanScalpHair {
    */
   readonly guides: number;
 
+  /**
+   * Hairs of the head that they stand for.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  readonly follicles: number;
+
   /** Hairs of the cut. */
   readonly strands: IHumanHairStrands;
 

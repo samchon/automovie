@@ -1,0 +1,253 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
+import type { IHumanHairAtlas } from "./IHumanHairAtlas";
+import type { IHumanHairLockCard } from "./IHumanHairLockCard";
+import type { IHumanHairStrands } from "./IHumanHairStrands";
+import type { IHumanHairTile } from "./IHumanHairTile";
+import { dyeHumanHair } from "./dyeHumanHair";
+import { easeHumanHair as ease } from "./easeHumanHair";
+import { encodeHumanHairShade } from "./encodeHumanHairShade";
+
+/**
+ * Draw the hairs of every lock into the picture of its own strip.
+ *
+ * A hair is drawn as itself and three thin ones beside it, a little shorter, each along
+ * its own way over the rows that the strip kept. Their optical depths add up before they
+ * become a coverage, so a dense place closes and a thin one stays open. A strip fades
+ * beside its hairs, at its root and at its tip, and its coverage is bounded, so no strip
+ * wipes out those under it. Directions are averaged as doubled angles, because a hair has
+ * no sign.
+ *
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the raster of its card
+ *   atlas, and the opacity and shade that its portrait takes from it
+ *
+ * @param strands Hair of the cut.
+ * @param sky Share of the sky's light at every point.
+ * @param centre Middle of the head, figure metres.
+ * @param cards Strips that carry it.
+ * @param blend Pigmented strands of a mixture, null for a single colour.
+ * @returns Pictures whose fourth channel of `flow` is the light that reaches the hair.
+ */
+export function bakeHumanHairLocks(
+  strands: IHumanHairStrands,
+  sky: Float32Array,
+  centre: AutoMovieVector3Tuple,
+  cards: readonly IHumanHairLockCard[],
+  blend: IHumanHairBlend | null,
+): Omit<IHumanHairAtlas, "cutoff"> {
+  const { count, points, positions, keys }: IHumanHairStrands = strands;
+  const { pad, tiles }: ReturnType<typeof arrange> = arrange(cards.length);
+  const shade: Uint8Array = new Uint8Array(4 * SIZE * SIZE);
+  const flow: Uint8Array = new Uint8Array(4 * SIZE * SIZE);
+  // The colour of a mixture where no hair says which it is.
+  const mean: AutoMovieVector3Tuple = blend === null
+    ? [1, 1, 1]
+    : [blend.pigment[0], blend.pigment[1], blend.pigment[2]]
+      .map((value: number): number => blend.share + (1 - blend.share) * value) as AutoMovieVector3Tuple;
+  const diameter: number = DIAMETER * FULL / count;
+  cards.forEach((card: IHumanHairLockCard, i: number): void => draw(card, tiles[i]!));
+  return { size: SIZE, tiles, shade, flow };
+
+  function draw(card: IHumanHairLockCard, { x, y, width: w, height: h }: IHumanHairTile): void {
+    const { group: { members }, paths, deep, crossed, length }: IHumanHairLockCard = card;
+    const axis: number = deep ? 1 : 0;
+    const cells: Float32Array = new Float32Array(CELL * w * h);
+    const sparse: number = Math.min(1, 0.35 + 0.08 * members.length);
+    const strength: number = diameter * (crossed ? 0.78 : 1) * sparse;
+    members.forEach((member: number, m: number): void => {
+      const key: number = keys[member]!;
+      const seed: number = hash(key + 137);
+      const variation: number = 0.5 + 0.5 * (hash(key + 349) - 0.5);
+      const dye: readonly number[] = dyeHumanHair(key, blend);
+      const base: number = 3 * points * m;
+      const start: number = paths[base + 2]!;
+      const inverse: number = 1 / Math.max(1e-8, paths[base + 3 * points - 1]! - start);
+      const way: Float64Array = project(card, m);
+      const copies: readonly { readonly aside: number; readonly end: number; readonly taper: number }[] =
+        [0, 1, 2, 3].map((copy: number) => ({
+          aside: copy === 0 ? 0 : 2 * hash(Math.imul(key, 31) + copy) - 1,
+          end: copy === 0 ? 1 : 1 / (1 - 0.075 * hash(Math.imul(key, 53) + copy)),
+          taper: 0.56 + 0.22 * hash(Math.imul(key, 71) + copy),
+        }));
+      for (let j: number = 1; j < points; ++j) {
+        const from: number = base + 3 * (j - 1);
+        const to: number = from + 3;
+        const v0: number = paths[from + 2]!;
+        const span: number = paths[to + 2]! - v0;
+        const first: number = Math.max(0, Math.ceil(v0 * h - 0.5));
+        const last: number = Math.min(h, Math.ceil(paths[to + 2]! * h - 0.5));
+        if (first >= last || span <= 0) continue;
+        const wing: number = (way[2 * j - 1]! + way[2 * j + 1]!) / 2;
+        const left: number = way[2 * j - 2]!;
+        const across: number = way[2 * j]! - left;
+        const over: number = across * wing;
+        const down: number = span * length;
+        const norm: number = 1 / Math.max(1e-15, over * over + down * down);
+        const cosine: number = (down * down - over * over) * norm;
+        const sine: number = 2 * over * down * norm;
+        const point: number = points * member + j;
+        const scale: number = strength * w / (2 * wing) * thin(point);
+        const spread: number = Math.min(0.32, 0.0008 / wing) * w / 2;
+        for (let row: number = first; row < last; ++row) {
+          const v: number = (row + 0.5) / h;
+          const t: number = Math.min(1, Math.max(0, (v - v0) / span));
+          const share: number = Math.min(1, Math.max(0, (v - start) * inverse));
+          const height: number = paths[from + 1 - axis]! + t * (paths[to + 1 - axis]! - paths[from + 1 - axis]!);
+          const depth: number = Math.min(1, Math.max(0, 0.5 + (deep ? -0.5 : 0.5) * height));
+          const open: number = sky[point - 1]! + t * (sky[point]! - sky[point - 1]!);
+          const middle: number = ((left + t * across) / 2 + 0.5) * w;
+          for (const { aside, end, taper } of copies) {
+            const progress: number = share * end;
+            if (progress >= 1) continue;
+            const mass: number = scale * (1 - ease(taper, 1, progress));
+            const place: number = middle + aside * spread * (0.45 + 0.55 * share);
+            // Under a texel the weight goes to the two that it lies between.
+            const half: number = Math.max(1, mass) / 2;
+            const low: number = place - half;
+            const high: number = place + half;
+            for (let column: number = Math.max(0, Math.floor(low)); column < Math.min(w, high); ++column) {
+              const part: number = (Math.min(column + 1, high) - Math.max(column, low)) * mass / (2 * half);
+              const at: number = CELL * (w * row + column);
+              cells[at]! += part;
+              cells[at + 1]! += part * seed;
+              cells[at + 2]! += part * variation;
+              cells[at + 3]! += part * cosine;
+              cells[at + 4]! += part * sine;
+              cells[at + 5]! += part * depth;
+              cells[at + 6]! += part * open;
+              for (let c: number = 0; c < 3; ++c) cells[at + 7 + c]! += part * dye[c]!;
+            }
+          }
+        }
+      }
+    });
+    for (let row: number = -pad; row < h + pad; ++row)
+      for (let column: number = -pad; column < w + pad; ++column) {
+        const inner: number = Math.max(0, Math.min(w - 1, column));
+        const level: number = Math.max(0, Math.min(h - 1, row));
+        const at: number = CELL * (w * level + inner);
+        const to: number = 4 * (SIZE * (y + row) + x + column);
+        const mass: number = cells[at]!;
+        const over = (channel: number, empty: number): number => mass > 0 ? cells[at + channel]! / mass : empty;
+        const edge: number = Math.min(1, Math.min(inner + 0.5, w - inner - 0.5) / Math.max(1.5, 0.095 * w));
+        const cover: number = Math.min(254 / 255, 1 - Math.exp(-mass * edge * (1 + 0.22 * edge * mass / (0.65 + mass))));
+        const tone: number = Math.min(1, Math.max(0, 0.5 + (over(2, 0.5) - 0.5) * Math.sqrt(1 + Math.min(2, mass))));
+        const grey: number = (229 + 0.27 * (255 * over(1, 0.5) - 128) + 0.38 * (255 * tone - 128) +
+          0.08 * (255 * over(5, 0.5) - 128)) / 255;
+        const light: number = grey <= 0.04045 ? grey / 12.92 : AutoMovieGeometryMath.pow((Math.min(1, grey) + 0.055) / 1.055, 2.4);
+        for (let c: number = 0; c < 3; ++c) shade[to + c] = encodeHumanHairShade(light * over(7 + c, mean[c]!));
+        const t: number = (level + 0.5) / h;
+        const opacity: number = MOST * Math.tanh((1 - AutoMovieGeometryMath.pow(1 - cover, DEPTH)) / MOST);
+        shade[to + 3] = Math.round(255 * opacity * (0.19 + 0.81 * ease(0, 0.047, t)) * (1 - ease(0.9, 1, t)));
+        const cosine: number = over(3, 1);
+        const sine: number = over(4, 0);
+        // Half the doubled angle, then a quarter turn to across the hair.
+        const angle: number = Math.atan2(sine, cosine) / 2;
+        flow[to] = Math.round(127.5 + 127.5 * Math.cos(angle));
+        flow[to + 1] = Math.round(127.5 - 127.5 * Math.sin(angle));
+        flow[to + 2] = Math.round(255 * Math.min(1, Math.hypot(cosine, sine)));
+        flow[to + 3] = Math.round(255 * over(6, 1));
+      }
+  }
+
+  /** Put a hair on the rows that its strip kept: where it lies across, and half the strip's width there. */
+  function project({ group: { members }, rails, along, rows, columns, paths, halves, deep }: IHumanHairLockCard, m: number): Float64Array {
+    const out: Float64Array = new Float64Array(2 * points);
+    const size: number = 3 * columns;
+    let row: number = 1;
+    for (let j: number = 0; j < points; ++j) {
+      const at: number = 3 * (points * m + j);
+      const v: number = paths[at + 2]!;
+      while (row < rows.length - 1 && v > along[rows[row]!]!) ++row;
+      const a: number = rows[row - 1]!;
+      const b: number = rows[row]!;
+      const t: number = Math.min(1, Math.max(0, (v - along[a]!) / (along[b]! - along[a]! || 1)));
+      let dot: number = 0;
+      let square: number = 0;
+      for (let k: number = 0; k < 3; ++k) {
+        const rail = (side: number): number =>
+          rails[size * a + side + k]! + t * (rails[size * b + side + k]! - rails[size * a + side + k]!);
+        const left: number = rail(0);
+        const half: number = (rail(size - 3) - left) / 2;
+        dot += (positions[3 * (points * members[m]! + j) + k]! - left - half) * half;
+        square += half * half;
+      }
+      // Where the rails all but fold, the place in the lock is the safer one.
+      const width: number = halves[2 * j + (deep ? 1 : 0)]!;
+      const base: number = paths[at + (deep ? 1 : 0)]!;
+      const trust: number = Math.min(1, 2 * square / (width * width));
+      out[2 * j] = base + trust * Math.max(-0.8, Math.min(0.8, dot / Math.max(1e-12, square) - base));
+      out[2 * j + 1] = Math.max(0.0003, 0.42 * width, Math.sqrt(square));
+    }
+    return out;
+  }
+
+  /**
+   * Over the forehead the single hairs carry the fringe, so a strip is thinner there.
+   * Over the temple few layers lie, so it is denser.
+   */
+  function thin(point: number): number {
+    const ahead: number = positions[3 * point]! - centre[0] + 0.01;
+    const up: number = positions[3 * point + 1]! - centre[1];
+    const aside: number = Math.abs(positions[3 * point + 2]! - centre[2]);
+    const fringe: number = part((0.079 - aside) / 0.035) * part((ahead - 0.056) / 0.03) * part((up + 0.15) / 0.08);
+    const temple: number = part((aside - 0.07) / 0.018) * part((0.075 - Math.abs(ahead)) / 0.045) *
+      part((0.086 - Math.abs(up + 0.022)) / 0.05);
+    return (1 - 0.75 * fringe) * (1 + 1.15 * temple);
+  }
+}
+
+/** Set the pictures in a grid whose gaps last for the smaller levels of the image. */
+function arrange(count: number): { readonly pad: number; readonly tiles: IHumanHairTile[] } {
+  let least: number = Infinity;
+  let columns: number = 1;
+  let rows: number = count;
+  for (let x: number = 1; x <= Math.min(count, Math.floor(SIZE / 6)); ++x) {
+    const y: number = Math.ceil(count / x);
+    if (y > Math.floor(SIZE / 6)) continue;
+    const cost: number = (x * y - count) / count + 0.25 * Math.abs(Math.log(x / (1.6 * y)));
+    if (cost < least) [least, columns, rows] = [cost, x, y];
+  }
+  let pad: number = 1;
+  while (pad < 8 && SIZE % (2 * pad) === 0 && SIZE >= Math.max(columns, rows) * 12 * pad) pad *= 2;
+  const width: number = Math.floor(SIZE / (columns * pad)) * pad;
+  const height: number = Math.floor(SIZE / (rows * pad)) * pad;
+  return {
+    pad,
+    tiles: Array.from({ length: count }, (_: unknown, i: number): IHumanHairTile => ({
+      x: i % columns * width + pad, y: Math.floor(i / columns) * height + pad, width: width - 2 * pad, height: height - 2 * pad,
+    })),
+  };
+}
+
+function part(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+/** One number from zero to one for each whole number. */
+function hash(value: number): number {
+  let v: number = value | 0;
+  v = Math.imul(v ^ (v >>> 16), 0x7feb352d);
+  v = Math.imul(v ^ (v >>> 15), 0x846ca68b);
+  return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Edge of the pictures, texels. */
+const SIZE: number = 2048;
+
+/** Numbers of one texel while it is drawn. */
+const CELL: number = 10;
+
+/** Optical width of one hair of the portrait, metres. */
+const DIAMETER: number = 0.000155;
+
+/** Hairs of the source's fullest cut, for which that width stands. */
+const FULL: number = 20_000;
+
+/** Greatest opacity of one strip. */
+const MOST: number = 0.62;
+
+/** Optical depth of a strip over its coverage at a full cut. */
+const DEPTH: number = 0.55 + 0.83;

@@ -1,4 +1,4 @@
-import type { IAutoMovieFilmOptics } from "@automovie/interface";
+import type { IAutoMovieFilmOptics, IAutoMovieFilmShading } from "@automovie/interface";
 import { AutoMovieRenderSceneShadow } from "@automovie/render";
 import * as THREE from "three";
 
@@ -14,7 +14,9 @@ import type { IHumanMatrixStage } from "./IHumanMatrixStage";
  * The lights are a daylight sky over a pale floor, a key over the camera's left
  * that casts the figure's shadow, a weak fill and two lamps behind the figure.
  * Their sum passes display white on a pale surface, so the response keeps unit
- * exposure and compresses highlights instead of clipping them.
+ * exposure and compresses highlights instead of clipping them. The light of the sky and
+ * the floor is held back in the hollows of the figure as it stands, so no colour of the
+ * figure has to hold that shade.
  *
  * @reference Humanoit, src/studio/rig-light.js at ab8ca9cf (MIT), makeLight and the daylight mood; https://github.com/azakhary/humanoit
  * @reference Khronos PBR Neutral Tone Mapper; https://github.com/KhronosGroup/ToneMapping/tree/main/PBR_Neutral
@@ -64,12 +66,16 @@ export function createHumanMatrixStage(
         ev100: -Math.log2(1.2),
         toneMapping: "neutral",
       }),
+      shading: (): IAutoMovieFilmShading => ({ occlusion: { radius: HOLLOW } }),
       beforeDraw: (renderer: THREE.WebGLRenderer): void => {
         renderer.shadowMap.enabled = true;
       },
     },
   };
 }
+
+/** ESTIMATE: breadth of the widest hollows of a face, an eye socket and the shell of an ear, metres. */
+const HOLLOW: number = 0.04;
 
 /** Give the key lamp the source's shadow frustum, map, bias and strength. */
 function castKeyShadow(lamp: THREE.DirectionalLight): void {

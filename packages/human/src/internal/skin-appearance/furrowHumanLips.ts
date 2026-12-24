@@ -9,10 +9,11 @@ import { noiseHumanIris } from "./noiseHumanIris";
  * Those of the upper lip spread away from the middle, and those of the lower stand
  * straighter. More than half of them fork, and short fine ones lie between. The tissue
  * that a furrow pushes aside stands as a low shoulder on both sides and catches the
- * light. The colour varies in soft patches and not with the furrows, whose shade the light
- * draws.
+ * light. Ridges are a little pale and dry, and the recesses keep the deeper colour of
+ * the lip. That is pigment: the shade of a furrow is left to the light. Soft patches, a
+ * fine grain and few dry flakes break the lines up.
  *
- * @reference [Humanoit](https://github.com/azakhary/humanoit): the traced furrows of the lips and their colour, ported without dry flakes and moist beads
+ * @reference [Humanoit](https://github.com/azakhary/humanoit): the traced furrows of the lips, their surface and their colour, ported without its moist beads and the noise of single texels
  *
  * @param seed Pattern, an unsigned 32-bit integer.
  */
@@ -26,31 +27,15 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
     const rate: number = 4 + 6 * rand();
     for (let y: number = Math.ceil(begin); y < end; ++y) {
       const t: number = (y - begin) / (end - begin);
-      const envelope: number = smoothHumanRelief(0, 0.24, t) *
-        (1 -
-        smoothHumanRelief(0.58, 1, t));
+      const envelope: number = smoothHumanRelief(0, 0.24, t) * (1 - smoothHumanRelief(0.58, 1, t));
       const drift: number = Math.sin(phase + t * rate);
-      const centre: number = x +
-        bend * t +
-        0.85 * drift +
-        0.22 * Math.sin(phase + 15 * t);
+      const centre: number = x + bend * t + 0.85 * drift + 0.22 * Math.sin(phase + 15 * t);
       const radius: number = span * (0.71 + 0.29 * envelope + 0.11 * drift);
-      const strength: number = envelope *
-        depth *
-        (1 +
-        0.17 * Math.cos(phase + 19 * t));
+      const strength: number = envelope * depth * (1 + 0.17 * Math.cos(phase + 19 * t));
       const row: number = WIDTH * (upper ? HALF - 1 - y : HALF + y);
-      for (
-        let i: number = Math.max(0, Math.ceil(centre - 5 * radius));
-        i < WIDTH && i <= centre + 5 * radius;
-        ++i
-      ) {
+      for (let i: number = Math.max(0, Math.ceil(centre - 5 * radius)); i < WIDTH && i <= centre + 5 * radius; ++i) {
         const away: number = ((i - centre) / radius) ** 2;
-        field[row +
-          i]! +=
-          (strength /
-          127) * (0.5 * Math.exp(-away / 4) -
-          Math.exp(-away));
+        field[row + i]! += (strength / 127) * (0.5 * Math.exp(-away / 4) - Math.exp(-away));
       }
     }
   };
@@ -64,50 +49,26 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
       trace(upper, x, start, end, bend, 2.1 + 2.6 * rand(), depth);
       if (rand() >= 0.63) continue;
       const split: number = 0.18 + 0.36 * rand();
-      const fork: number = bend * (1 -
-        split) +
-        (rand() < 0.5 ? -1 : 1) * (4 +
-        10 * rand());
-      trace(
-        upper,
-        x + split * bend,
-        start + (end - start) * split,
-        end,
-        fork,
-        1.4 + rand(),
-        depth * 0.34,
-      );
+      const fork: number = bend * (1 - split) + (rand() < 0.5 ? -1 : 1) * (4 + 10 * rand());
+      trace(upper, x + split * bend, start + (end - start) * split, end, fork, 1.4 + rand(), depth * 0.34);
     }
     for (let n: number = 0; n < 105; ++n) {
       const start: number = 0.72 * HALF * rand();
       trace(
-        upper,
-        WIDTH * rand(),
-        start,
-        Math.min(HALF, start + 15 + 49 * rand()),
-        15 * (rand() - 0.5),
-        1.2 + 0.9 * rand(),
-        9 + 16 * rand(),
+        upper, WIDTH * rand(), start, Math.min(HALF, start + 15 + 49 * rand()), 15 * (rand() - 0.5),
+        1.2 + 0.9 * rand(), 9 + 16 * rand(),
       );
     }
   }
-  return (
-    across: number,
-    place: number,
-  ): readonly [height: number, pigment: number] => {
+  return (across: number, place: number): readonly [height: number, pigment: number] => {
     const x: number = across * WIDTH;
     const h: number = Math.abs(place) * HALF;
     // The seam, the border and the corners stay level.
-    const fade: number = smoothHumanRelief(0, 12, Math.min(h, HALF - h)) *
-      smoothHumanRelief(0, 52, Math.min(x, WIDTH - x));
+    const fade: number = smoothHumanRelief(0, 12, Math.min(h, HALF - h)) * smoothHumanRelief(0, 52, Math.min(x, WIDTH - x));
     if (fade === 0) return LEVEL;
     const y: number = place > 0 ? HALF - h : HALF + h;
-    const wave = (sx: number, sy: number, stage: number): number => 2 * noiseHumanIris(x / sx, y / sy, seed + stage) -
-      1;
-    const bent: number = Math.max(
-      0,
-      Math.min(WIDTH - 1.001, x + 3.7 * wave(18, 32, 1) + 1.1 * wave(5, 11, 2)),
-    );
+    const wave = (sx: number, sy: number, stage: number): number => 2 * noiseHumanIris(x / sx, y / sy, seed + stage) - 1;
+    const bent: number = Math.max(0, Math.min(WIDTH - 1.001, x + 3.7 * wave(18, 32, 1) + 1.1 * wave(5, 11, 2)));
     const at: number = Math.floor(bent);
     const row: number = Math.min(HALF - 1.001, Math.max(0, h - 0.5));
     const near: number = Math.floor(row);
@@ -115,13 +76,14 @@ export function furrowHumanLips(seed: number): IHumanLipRelief {
       const start: number = WIDTH * (place > 0 ? HALF - 1 - r : HALF + r) + at;
       return field[start]! + (bent - at) * (field[start + 1]! - field[start]!);
     };
-    const roll: number = Math.max(
-      -1,
-      Math.min(1, line(near) + (row - near) * (line(near + 1) - line(near))),
-    );
+    const roll: number = Math.max(-1, Math.min(1, line(near) + (row - near) * (line(near + 1) - line(near))));
+    const group: number = wave(10, 8, 4);
+    const fine: number = wave(3, 4, 5);
+    const flake: number = smoothHumanRelief(0.47, 0.94, 0.48 * group + 0.63 * fine + 0.23 * wave(7, 39, 6)) *
+      smoothHumanRelief(21, 60, h);
     return [
-      fade * DEPTH * roll,
-      fade * (0.14 * wave(32, 24, 3) + 0.12 * wave(10, 8, 4)),
+      fade * DEPTH * Math.max(-1, Math.min(1, roll + (0.048 * fine + 0.058 * group + 0.22 * flake) / 1.34)),
+      fade * (0.14 * wave(32, 24, 3) + 0.12 * group + 0.075 * fine - 0.28 * roll + 0.31 * Math.max(0, -roll) - 0.24 * flake),
     ];
   };
 }

@@ -50,35 +50,14 @@ export function dressHumanHair(
   const centre: AutoMovieVector3Tuple = cranium.centre;
   const body: IHumanHairBody = prepareHumanHairBody(skin, centre, cranium.neck);
   const points: number = countHumanHairDesignPoints(design, length, helix);
-  const count: number = Math.min(
-    roots.count,
-    Math.floor(vertices / (2 * points)),
-  );
+  const budget: number = Math.floor(vertices / (2 * points));
   const grow = (picked: IHumanPickedHairRoots): IHumanHairStrands =>
-    growHumanHairDesign(
-      design,
-      { centre, height: cranium.height },
-      shell,
-      body,
-      picked,
-      points,
-      length,
-      helix,
-    );
-  const full: boolean = design.locks.every((
-    lock: IAutoMovieHumanHairLock,
-  ): boolean =>
+    growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, points, length, helix);
+  const full: boolean = design.locks.every((lock: IAutoMovieHumanHairLock): boolean =>
     lock.weight === 1 && lock.rope === null && lock.length * length >= SHEET && lock.hold < STANDS);
   return full
-    ? fillHumanHair(
-        roots,
-        count,
-        showHumanHairDesign(design, roots, centre),
-        centre,
-        Math.min(1, share),
-        grow,
-      )
-    : grow(pickHumanHairRoots(roots, count, (): number => 0));
+    ? fillHumanHair(roots, Math.min(Math.round(roots.count / Math.min(1, share)), budget), showHumanHairDesign(design, roots, centre), centre, Math.min(1, share), grow)
+    : grow(pickHumanHairRoots(roots, Math.min(roots.count, budget), (): number => 0));
 }
 
 /** Shortest hair that lies over other hair as a sheet, metres. */

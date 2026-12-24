@@ -1,11 +1,12 @@
-import type { AutoMovieHumanHairColor, IAutoMovieTextureReference } from "@automovie/interface";
+import type { AutoMovieHumanHairColor, IAutoMovieMaterial, IAutoMovieTextureReference } from "@automovie/interface";
 import { AutoMovieRenderMaterial } from "@automovie/render";
 import * as THREE from "three";
 
 import { humanHairCardMaterial } from "../../../internal/hair-material/humanHairCardMaterial";
 import { humanHairMaterial } from "../../../internal/hair-material/humanHairMaterial";
-import type { IHumanHairAtlas } from "../../../internal/scalp-hair";
+import type { IHumanHairAtlas, IHumanHairPicture } from "../../../internal/scalp-hair";
 import type { IHumanHairMaterials } from "./IHumanHairMaterials";
+import type { IHumanHairSurface } from "./IHumanHairSurface";
 
 /**
  * Borrow one immutable surface per requested colour, for a head of strands or
@@ -16,7 +17,7 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
   let disposed: boolean = false;
 
   function borrow(color: AutoMovieHumanHairColor, strands: boolean): THREE.MeshPhysicalMaterial {
-    if (disposed) throw new Error("The hair materials have been disposed.");
+    check();
     const key: string = `${strands ? "strands" : "shaft"} ${color}`;
     let material: THREE.MeshPhysicalMaterial | undefined = surfaces.get(key);
     if (material === undefined) {
@@ -27,34 +28,42 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
     return material;
   }
 
+  function check(): void {
+    if (disposed) throw new Error("The hair materials have been disposed.");
+  }
+
+  function paint(surface: IAutoMovieMaterial, pictures: Record<string, IHumanHairPicture>): IHumanHairSurface {
+    check();
+    const textures: Record<string, THREE.DataTexture> = {};
+    for (const [name, { width, height, shade }] of Object.entries(pictures)) {
+      const texture: THREE.DataTexture = textures[name] = new THREE.DataTexture(shade, width, height);
+      texture.generateMipmaps = true;
+      texture.anisotropy = 8;
+    }
+    const material: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(
+      surface, ({ asset }: IAutoMovieTextureReference): THREE.Texture | undefined => textures[asset],
+    );
+    // The mesh carries the shade of its place, and the picture that of each hair.
+    material.vertexColors = true;
+    return {
+      material,
+      dispose(): void {
+        material.dispose();
+        for (const texture of Object.values(textures)) texture.dispose();
+      },
+    };
+  }
+
   return {
     strands: (color: AutoMovieHumanHairColor): THREE.MeshPhysicalMaterial => borrow(color, true),
     shaft: (color: AutoMovieHumanHairColor): THREE.MeshPhysicalMaterial => borrow(color, false),
-    cards(color: AutoMovieHumanHairColor, atlas: IHumanHairAtlas): ReturnType<IHumanHairMaterials["cards"]> {
-      if (disposed) throw new Error("The hair materials have been disposed.");
-      const { size, shade, flow, cutoff }: IHumanHairAtlas = atlas;
-      const pictures: Record<string, THREE.DataTexture> = {
-        shade: new THREE.DataTexture(shade, size, size),
-        flow: new THREE.DataTexture(flow, size, size),
-      };
-      for (const picture of Object.values(pictures)) {
-        picture.generateMipmaps = true;
-        picture.anisotropy = 8;
-      }
-      const material: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(
-        humanHairCardMaterial(color, { shade: "shade", flow: "flow", cutoff }),
-        ({ asset }: IAutoMovieTextureReference): THREE.Texture | undefined => pictures[asset],
-      );
-      // The cards carry the shade of their place, and the picture that of each hair.
-      material.vertexColors = true;
-      return {
-        material,
-        dispose(): void {
-          material.dispose();
-          for (const picture of Object.values(pictures)) picture.dispose();
-        },
-      };
-    },
+    cards: (
+      id: "hair.cards" | "hair.core" | "hair.strokes",
+      color: AutoMovieHumanHairColor,
+      { size, shade, flow }: Pick<IHumanHairAtlas, "flow" | "shade" | "size">,
+    ): IHumanHairSurface => paint(humanHairCardMaterial(id, color, { shade: "shade", flow: "flow" }), {
+      shade: { width: size, height: size, shade }, flow: { width: size, height: size, shade: flow },
+    }),
     get materialCount(): number { return surfaces.size; },
     dispose(): void {
       if (disposed) return;

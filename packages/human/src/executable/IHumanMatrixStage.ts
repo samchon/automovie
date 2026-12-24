@@ -18,6 +18,6 @@ export interface IHumanMatrixStage {
   /** Diagonal of the figure's world bounds, metres. */
   readonly size: number;
 
-  /** Camera response and shadow policy the stage's lamps are drawn under. */
-  readonly response: Required<Pick<IAutoMovieRenderDrawScene, "optics" | "beforeDraw">>;
+  /** Camera response, shade of the hollows and shadow policy the stage's lamps are drawn under. */
+  readonly response: Required<Pick<IAutoMovieRenderDrawScene, "optics" | "beforeDraw" | "shading">>;
 }

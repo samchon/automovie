@@ -13,6 +13,8 @@ test("the furrows run from the seam to the border and leave both level", (): voi
   let deepest: number = 0;
   let deeper: number = 0;
   let count: number = 0;
+  let paler: number = 0;
+  let ridges: number = 0;
   for (let u: number = 0.15; u < 0.85; u += 0.002)
     for (let v: number = -0.85; v < 0.85; v += 0.05) {
       const [height, pigment]: readonly [number, number] = lips(u, v);
@@ -21,6 +23,10 @@ test("the furrows run from the seam to the border and leave both level", (): voi
         deeper += pigment;
         ++count;
       }
+      if (height > 0.00001) {
+        paler += pigment;
+        ++ridges;
+      }
       deepest = Math.min(deepest, height);
       // A fifth of a millimetre on a mouth of 50 mm with lips of 10 mm.
       across += Math.abs(lips(u + 0.004, v)[0] - height);
@@ -28,8 +34,9 @@ test("the furrows run from the seam to the border and leave both level", (): voi
     }
   assert.ok(deepest < -0.00005, String(deepest));
   assert.ok(across > 2 * along, `${across} ${along}`);
-  // The light shades a furrow, so its colour is that of the lip around it.
-  assert.ok(count > 0 && Math.abs(deeper / count) < 0.1, String(deeper / count));
+  // A recess keeps the deeper colour of the lip, and a ridge is a little paler.
+  assert.ok(count > 0 && deeper / count > 0.15, String(deeper / count));
+  assert.ok(ridges > 0 && paler / ridges < 0, String(paler / ridges));
   for (const [u, v] of [[0.5, 0], [0.5, 1], [0.5, -1], [0, 0.5], [1, 0.5]] as const)
     assert.ok(lips(u, v).every((value: number): boolean => Math.abs(value) < 1e-12));
   assert.notEqual(lips(0.4, 0.5)[0], furrowHumanLips(10)(0.4, 0.5)[0]);

@@ -51,7 +51,9 @@ test("backs of ribbons have corners of their own, half a hair behind the front",
   for (let i: number = 0; i < corners; ++i) {
     const step: number[] = [0, 1, 2].map((axis: number): number =>
       thick.positions[3 * (corners + i) + axis]! - thin.positions[3 * i + axis]!);
-    assert.ok(Math.abs(Math.hypot(...step) - RADIUS) < 1e-9);
+    // A hair is a thirty-third as wide where it comes out of the skin.
+    const width: number = Math.floor(i / 2) % POINTS === 0 ? 0.03 * RADIUS : RADIUS;
+    assert.ok(Math.abs(Math.hypot(...step) - width) < 1e-9);
     // The back is on the side of the head.
     assert.ok(step[0]! < 0);
   }
