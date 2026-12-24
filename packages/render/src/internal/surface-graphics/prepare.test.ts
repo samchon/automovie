@@ -52,8 +52,7 @@ function setup(
 
 function keyGroups(prop: IAutoMovieRenderModelObject): THREE.Object3D[] {
   const [root] = prop.object.children;
-  const [lifted] = root?.children ?? [];
-  return lifted?.children ?? [];
+  return root?.children ?? [];
 }
 
 function renderer(onRender: (target: THREE.WebGLRenderTarget | null) => void): IAutoMovieRenderFilmResponseRenderer {
@@ -78,7 +77,7 @@ async function mounted(props: Parameters<typeof prepare>[0]): Promise<IAutoMovie
 }
 
 describe("prepare", (): void => {
-  test("mounts one tagged root per track at the surface frame, its keys lifted and hidden", async (): Promise<void> => {
+  test("mounts one tagged root per track at the surface frame, its keys hidden", async (): Promise<void> => {
     const [props, prop] = setup([{ time: 0, graphic: plain }, { time: 1, graphic: plain }]);
     await mounted(props);
     const [root] = prop.object.children;
@@ -87,7 +86,6 @@ describe("prepare", (): void => {
       [root.name, root.userData[SURFACE_GRAPHIC_KEY], root.position.toArray()],
       [AutoMovieFilmRenderNode.autoMovieSurfaceGraphicNodeName("booth", "screen"), true, [0, 1, 0]],
     );
-    assert.equal(root.children[0]?.position.y, 0.0005);
     assert.deepEqual(keyGroups(prop).map((group: THREE.Object3D): boolean => group.visible), [false, false]);
   });
 

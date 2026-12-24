@@ -6,6 +6,7 @@ import type {
 import type * as THREE from "three";
 
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
+import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 import type { ISurfaceOutlinePoint } from "./ISurfaceOutlinePoint";
 
 /** What one surface graphic key is built from and where its meshes go. */
@@ -33,6 +34,9 @@ export interface IBuildSurfaceGraphicKeyProps {
    * face rectangle.
    */
   outline?: readonly ISurfaceOutlinePoint[];
+
+  /** The drawn surface under the face; absent, the face is a plane of its own. */
+  relief?: readonly ISurfaceOutlineCell[];
 
   /**
    * The decoded texture for an image layer's asset. Undefined leaves the layer out.

@@ -5,6 +5,7 @@ import type {
 import * as THREE from "three";
 
 import type { ISurfaceGraphicMaterialParameters } from "./ISurfaceGraphicMaterialParameters";
+import { SURFACE_GRAPHIC_OFFSET } from "./SURFACE_GRAPHIC_OFFSET";
 
 /**
  * The material one surface graphic layer, or its background, draws with.
@@ -33,6 +34,7 @@ export function createSurfaceGraphicMaterial(
     opacity: color.a ?? 1,
     transparent: true,
     depthWrite: false,
+    ...SURFACE_GRAPHIC_OFFSET,
   };
   return emission.kind === "emissive"
     ? new THREE.MeshBasicMaterial(parameters)

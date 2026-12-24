@@ -18,6 +18,10 @@ export function applyGuideCoverage(
 ): void {
   target.visible = source.visible;
   target.side = source.side;
+  // What lies on a surface is drawn before it in every pass.
+  target.polygonOffset = source.polygonOffset;
+  target.polygonOffsetFactor = source.polygonOffsetFactor;
+  target.polygonOffsetUnits = source.polygonOffsetUnits;
   if (source.alphaTest <= 0) return;
   const map: THREE.Texture | null = source.map ?? null;
   const alphaMap: THREE.Texture | null = source.alphaMap ?? null;

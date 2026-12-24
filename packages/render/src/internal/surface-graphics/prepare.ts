@@ -33,19 +33,23 @@ import { assignTextureColorSpace } from "../material-textures/assignTextureColor
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { ISurfaceGraphicFeed } from "./ISurfaceGraphicFeed";
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
+import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
-import { SURFACE_GRAPHIC_LIFT } from "./SURFACE_GRAPHIC_LIFT";
+import { SURFACE_GRAPHIC_OFFSET } from "./SURFACE_GRAPHIC_OFFSET";
 import { bindSurfaceGraphicReadingFrame } from "./bindSurfaceGraphicReadingFrame";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { decodeSurfaceFeedPatch } from "./decodeSurfaceFeedPatch";
 import { loadSurfaceGraphicImage } from "./loadSurfaceGraphicImage";
+import { readSurfaceRelief } from "./readSurfaceRelief";
 import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
 
 /**
  * Mount the graphics of one shot and prepare their key playback.
  *
- * Each track mounts a named group half a millimetre above its surface. A
+ * Each track mounts a named group on its surface, laid on the triangles the
+ * prop draws there, or in the plane of the declared frame where the prop does not
+ * carry the whole face. A
  * fixed surface rides the mounted model root. An articulated surface rides
  * its built rigid part, keeping the authored model-rest reading frame even
  * when that part is already posed.
@@ -239,9 +243,11 @@ export async function prepare(
         tell("surface", track.surface, "A surface on a part with an extent along every axis.",
           `Surface graphic "${label}" rides the part "${carrier.id}", whose scale of 0 leaves no place for it`,
           "Give the part a scale that is not 0.");
-      const lifted: THREE.Group = new THREE.Group();
-      lifted.position.y = SURFACE_GRAPHIC_LIFT;
-      root.add(lifted);
+      parent.add(root);
+      roots.push(root);
+      const relief: readonly ISurfaceOutlineCell[] | undefined = readSurfaceRelief(
+        parent, root, surface.width!, surface.depth!, surface.outline,
+      );
       const groups: THREE.Group[] = track.keys.map(
         (
           key: IAutoMovieSurfaceGraphicTrack["keys"][number],
@@ -264,6 +270,7 @@ export async function prepare(
                       colorWrite: false,
                       depthWrite: false,
                       transparent: true,
+                      ...SURFACE_GRAPHIC_OFFSET,
                     })
                   : createSurfaceGraphicMaterial(
                       key.graphic.emission,
@@ -286,6 +293,7 @@ export async function prepare(
             ...(surface.outline === undefined
               ? {}
               : { outline: surface.outline }),
+            ...(relief === undefined ? {} : { relief }),
             image: (asset: string): THREE.Texture | undefined =>
               textures.get(surfaceGraphicImageKey(model, asset)),
             font: (id: string): IAutoMovieFont | undefined => fonts.get(id),
@@ -302,12 +310,10 @@ export async function prepare(
             );
           });
           group.visible = false;
-          lifted.add(group);
+          root.add(group);
           return group;
         },
       );
-      parent.add(root);
-      roots.push(root);
       keyGroups.push(groups);
       activeTracks.push(track);
     }
@@ -340,7 +346,7 @@ export async function prepare(
     ): void => {
       const shown: ISurfaceGraphicFeed[] = feeds.filter(
         (feed: ISurfaceGraphicFeed): boolean =>
-          feed.group.visible && feed.group.parent?.parent?.visible === true,
+          feed.group.visible && feed.group.parent?.visible === true,
       );
       if (shown.length === 0) return;
       encoded.value = response === undefined ? 0 : 1;

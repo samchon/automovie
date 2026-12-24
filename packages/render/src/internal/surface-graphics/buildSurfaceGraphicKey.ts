@@ -8,18 +8,21 @@ import * as THREE from "three";
 import { fixShadowRole } from "../environment-lighting/fixShadowRole";
 import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
 import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
+import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
+import { SURFACE_GRAPHIC_OFFSET } from "./SURFACE_GRAPHIC_OFFSET";
 import { SURFACE_GRAPHIC_ORDER } from "./SURFACE_GRAPHIC_ORDER";
 import { SURFACE_GRAPHIC_SEAL_ALPHA } from "./SURFACE_GRAPHIC_SEAL_ALPHA";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
+import { cutSurfaceOutline } from "./cutSurfaceOutline";
 import { surfaceGraphicImageMesh } from "./surfaceGraphicImageMesh";
 import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
 import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
 
 /**
- * Build one key's graphic as a group of flat meshes on the face.
+ * Build one key's graphic as a group of meshes on the face.
  *
  * The first mesh covers the whole face: the background's colour, or, for a
  * `null` background, a material that writes no colour, so the face still exists
@@ -53,7 +56,9 @@ import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
  *
  * With an `outline`, every mesh, the face included, is clipped to it by
  * `clipSurfaceGraphicGeometry`, so neither the face the mask paints
- * nor any layer reaches past the surface, whatever pass draws them.
+ * nor any layer reaches past the surface, whatever pass draws them. With a
+ * `relief`, every mesh is laid on the triangles of the drawn surface, so it
+ * bends as the surface does and keeps no distance from it.
  *
  * Every geometry, material and system-font texture is pushed to `owned` as it
  * is made, so the caller releases them even when a later layer throws.
@@ -72,6 +77,7 @@ export function buildSurfaceGraphicKey(
           colorWrite: false,
           depthWrite: false,
           transparent: true,
+          ...SURFACE_GRAPHIC_OFFSET,
         })
       : createSurfaceGraphicMaterial(graphic.emission, graphic.background),
     owned,
@@ -129,12 +135,15 @@ export function buildSurfaceGraphicKey(
     layered.push(drawn);
   }
 
-  // Nothing paints past the surface's outline, in any pass.
-  if (props.outline !== undefined)
+  // Nothing paints past the surface's outline or off the surface, in any pass.
+  const cuts: (readonly ISurfaceOutlineCell[])[] = [];
+  if (props.outline !== undefined) cuts.push(cutSurfaceOutline(props.outline));
+  if (props.relief !== undefined) cuts.push(props.relief);
+  for (const cells of cuts)
     for (const child of layered) {
       const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
         child.geometry,
-        props.outline,
+        cells,
       );
       owned.push(clipped);
       child.geometry = clipped;
@@ -156,9 +165,15 @@ export function buildSurfaceGraphicKey(
           opacity: material.opacity,
           alphaTest: SURFACE_GRAPHIC_SEAL_ALPHA,
           side: material.side,
+          ...SURFACE_GRAPHIC_OFFSET,
         }),
       );
     owned.push(seal.material);
+    // A layer may change its picture with the view; its seal covers the same.
+    if (!fed.has(child))
+      seal.onBeforeRender = (): void => {
+        seal.material.map = material.map;
+      };
     fixShadowRole(seal, { cast: false, receive: false });
     seal.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + graphic.layers.length;
     group.add(seal);
