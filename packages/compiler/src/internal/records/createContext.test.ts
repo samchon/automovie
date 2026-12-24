@@ -18,7 +18,7 @@ test("only a computation that is kept writes down what it reads", (): void => {
   const forest: IForest = staged.value;
   const request: IRequest = {
     store: createStore({}), number: 1, base: forest, bases: new Set([forest]), running: new Map(),
-    aside: new Map(), admitted: new Set(), loose: new Set(),
+    aside: new Map(), units: new Set(), admitted: new Set(), loose: new Set(),
   };
   const place: IPlace = { entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined };
   function project(edges: IFrame["edges"]): void {

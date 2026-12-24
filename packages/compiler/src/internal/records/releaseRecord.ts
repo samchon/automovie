@@ -18,6 +18,12 @@ export function releaseRecord(store: IStore, record: IRecord): void {
     charge(store, next, "answer", new Map());
     if (next.address !== null) store.records.delete(next.address);
     next.address = null;
+    if (next.beside !== null) {
+      const others: Set<IRecord> | undefined = store.beside.get(next.beside);
+      others?.delete(next);
+      if (others?.size === 0) store.beside.delete(next.beside);
+      next.beside = null;
+    }
     for (const edge of next.edges)
       if (edge.type === "record" && --edge.record.readers === 0 && (!edge.record.answer || edge.record.address === null))
         left.push(edge.record);

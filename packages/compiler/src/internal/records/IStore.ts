@@ -17,6 +17,9 @@ export interface IStore {
   /** The records by their address. */
   readonly records: Map<string, IRecord>;
 
+  /** The further versions of an address that the last request for it used. All of them read nothing. */
+  readonly beside: Map<string, Set<IRecord>>;
+
   /** The values of plain answers. */
   readonly kept: WeakMap<object, IKept>;
 

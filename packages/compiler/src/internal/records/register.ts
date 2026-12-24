@@ -14,6 +14,7 @@ import type { IRecord } from "./IRecord";
 import type { IRecordEdge } from "./IRecordEdge";
 import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
+import { besideOf } from "./besideOf";
 import { captureAnswer } from "./captureAnswer";
 import { createRecord } from "./createRecord";
 import { findRecord } from "./findRecord";
@@ -80,7 +81,12 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   readonly answer: IAnswer;
 } {
   const { store }: IRequest = request;
+  if (query.identity) request.units.add(placeOf(query, frame.view, asked));
   const known: IRecord | undefined = findRecord(store, query, frame, asked);
+  if (known?.version !== asked.version) {
+    const other: IRecord | undefined = findBeside(request, frame, query, asked);
+    if (other?.answer) return { record: other, answer: reuse(store, other, other.answer, frame) };
+  }
   if (!known) {
     const { record, input } = begin(query, frame, asked);
     record.address = placeOf(query, frame.view, asked);
@@ -98,18 +104,29 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   return { record: known, answer: reuse(store, known, known.answer, frame) };
 }
 
+/** A further version of a unit that an earlier request has asked for. It read nothing, so it is right here. */
+function findBeside(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): IRecord | undefined {
+  const { store }: IRequest = request;
+  if (!query.identity || store.beside.size === 0) return undefined;
+  const other: IRecord | undefined = store.records.get(besideOf(placeOf(query, frame.view, asked), asked.version));
+  if (other) other.used = request.number;
+  return other;
+}
+
 /**
  * Serve a call whose place this request uses for another input or for other
  * declarations. The record has no address and lives as long as an edge names it. So
  * a computation that reads both versions finds both again after an edit elsewhere.
+ * One that read nothing has no edge, and `keepBeside` gives it an address.
  */
 function findAside(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): ReturnType<typeof find> {
-  const place: string = `${placeOf(query, frame.view, asked)}|${frame.forest.stamp}|${asked.version}`;
-  const known: IRecord | undefined = request.aside.get(place);
+  const unit: string = placeOf(query, frame.view, asked);
+  const place: string = `${unit}|${frame.forest.stamp}|${asked.version}`;
+  const known: IRecord | undefined = request.aside.get(place)?.record;
   if (known?.answer) return { record: known, answer: reuse(request.store, known, known.answer, frame) };
   const { record, input } = begin(query, frame, asked);
   const answer: IAnswer = make(request, record, frame, input);
-  request.aside.set(place, record);
+  request.aside.set(place, { unit, record });
   return { record, answer };
 }
 

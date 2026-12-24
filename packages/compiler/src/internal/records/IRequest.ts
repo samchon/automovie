@@ -18,8 +18,11 @@ export interface IRequest extends ISelection {
   /** The computations that run now, outermost first, with their names. */
   readonly running: Map<string, string>;
 
-  /** Records without an address, by the address that another version of them holds in this request. */
-  readonly aside: Map<string, IRecord>;
+  /** Records without an address, with the address that another version of them holds in this request. */
+  readonly aside: Map<string, { readonly unit: string; readonly record: IRecord }>;
+
+  /** The addresses with further versions that were asked for. */
+  readonly units: Set<string>;
 
   /** Records that ran in this request, and those that lost their last reader. */
   readonly admitted: Set<IRecord>;

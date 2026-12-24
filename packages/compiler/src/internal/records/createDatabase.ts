@@ -170,7 +170,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
       }
       const request: IRequest = outer ?? {
         store, number: ++store.requests, base, bases: new Set(), running: new Map(),
-        aside: new Map(), admitted: new Set(), loose: new Set(),
+        aside: new Map(), units: new Set(), admitted: new Set(), loose: new Set(),
       };
       if (!outer) {
         active = request;
@@ -238,6 +238,7 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}): IDatabase 
     entries.clear();
     pins.clear();
     store.records.clear();
+    store.beside.clear();
     store.charges.clear();
     store.queries.clear();
     store.newest = undefined;

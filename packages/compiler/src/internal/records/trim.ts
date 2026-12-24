@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerExecution } from "../../session";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
+import { keepBeside } from "./keepBeside";
 import { releaseAnswer } from "./releaseAnswer";
 import { releaseRecord } from "./releaseRecord";
 import { sieve } from "./sieve";
@@ -12,8 +13,10 @@ import { workOf } from "./workOf";
  * do not fit alone, then those that were not asked for since the hand last passed.
  * During a request nothing is dropped.
  */
-export function trim({ store, base, admitted, loose }: IRequest): void {
+export function trim(request: IRequest): void {
+  const { store, base, admitted, loose }: IRequest = request;
   const events: IAutoMovieCompilerExecution[] = [];
+  keepBeside(request);
   for (const record of [...loose, ...admitted])
     if (record.readers === 0 && (!record.answer || record.address === null)) releaseRecord(store, record);
   function drop(record: IRecord): void {
