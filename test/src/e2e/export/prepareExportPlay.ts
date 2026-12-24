@@ -1,6 +1,6 @@
+import type { IAutoMovieExportSource } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
 import type { IPlayedModel } from "../../internal/export/IPlayedModel";
 import { deliverPlayed } from "../../internal/export/deliverPlayed";
 import { exportProbes } from "../../internal/export/exportProbes";
@@ -21,7 +21,7 @@ export function prepareExportPlay(
   recipient: string,
   skin: (seconds: number, frame: IPlayedModel.IFrame) => readonly number[],
 ): IExportPlay {
-  const clip: modelExport.IMeasuredClip = played.clip(BOUND);
+  const clip: IAutoMovieExportSource.IClip = played.clip();
   const probes: number[] = exportProbes(played.times);
   const nodes: number[][][] = [];
   const vertices: number[] = [];
@@ -44,7 +44,7 @@ export function prepareExportPlay(
     radii: [...playedRadii(played.model).values()],
     vertices,
     deliver: (format: "glb" | "gltf"): ReturnType<IExportPlay["deliver"]> =>
-      deliverPlayed(played, clip, format, recipient),
+      deliverPlayed(played, clip, BOUND, format, recipient),
   };
 }
 

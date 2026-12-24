@@ -10,6 +10,9 @@ export interface IGltfClipTargets {
     readonly binding: IAutoMovieFilmDeliveryPlan.IBinding;
     readonly outputs: readonly IGltfOutput[];
 
+    /** Whether keys only approach the track, which then has an error to bound. */
+    readonly sampled: boolean;
+
     /** Whether the file holds the track. The film compiler can leave one out. */
     written: boolean;
   }[];

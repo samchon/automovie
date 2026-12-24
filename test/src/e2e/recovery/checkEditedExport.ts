@@ -9,7 +9,6 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
-import { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
 
 /** One synthetic marker on the chest follows the recovered spine pivot. */
 export async function checkEditedExport(
@@ -81,14 +80,13 @@ export async function checkEditedExport(
   });
   if (!captured.success) assert.fail(JSON.stringify(captured.errors));
   const shape = captured.value;
-  const pending = deliverExport(modelExport({
+  const pending = deliverExport(AutoMovieExport.model({
     model: shape.model,
     format: "glb",
     recipient: `Three r${THREE.REVISION}`,
     // The capture is exact in binary32, so no loss is allowed.
     request: { revision: shape.revision, required: ["geometry", "skin", "morph"], budgets: [], allow: [] },
     generation: {
-      revision: shape.revision,
       captureBytes: shape.captureBytes,
       morphWeights: () => shape.weights,
     },

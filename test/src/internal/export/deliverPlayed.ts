@@ -1,28 +1,34 @@
+import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportFile,
   IAutoMovieExportOutcome,
+  IAutoMovieExportSource,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
-import { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
 import type { IPlayedModel } from "./IPlayedModel";
 import { playedFrames } from "./playedFrames";
 
 /**
  * Write a moving model and find in the report where each of its frames went.
  *
+ * @param bound Largest distance in metres of any point of the skin from the source.
  * @returns The files, and the pointer of the node of each bone or part in the
  *   order of `playedFrames`.
  */
 export async function deliverPlayed(
   { model }: IPlayedModel,
-  clip: modelExport.IMeasuredClip,
+  clip: IAutoMovieExportSource.IClip,
+  bound: number,
   format: "glb" | "gltf",
   recipient: string,
 ): Promise<{ readonly files: readonly IAutoMovieExportFile[]; readonly pointers: readonly string[] }> {
   const { files, report } = await deliverExport(
-    modelExport({ model, clip, format, recipient }),
+    AutoMovieExport.model({
+      model, clips: [clip], format, recipient,
+      request: { surfaceTolerance: bound },
+    }),
   );
   const feature: IAutoMovieExportOutcome["feature"] = model.skeleton
     ? "hierarchy"

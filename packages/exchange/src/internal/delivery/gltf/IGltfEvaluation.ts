@@ -8,6 +8,7 @@ import type {
 
 import type { IGltfClipTargets } from "./IGltfClipTargets";
 import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
+import type { IGltfLevers } from "./IGltfLevers";
 import type { IGltfPayload } from "./IGltfPayload";
 import type { indexGltfAnimation } from "./indexGltfAnimation";
 
@@ -24,6 +25,9 @@ export interface IGltfEvaluation {
     readonly evidence: IAutoMovieExportObservation[];
   }[];
   readonly targets: IGltfClipTargets[];
+
+  /** The greatest levers of all documents. The bound on the surface is divided by them. */
+  readonly levers: IGltfLevers;
 
   /** Local streams and embedded payloads live only through static planning. */
   readonly geometry?: Map<IAutoMovieGeometry, IGltfGeometryBlock>;

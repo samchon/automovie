@@ -8,6 +8,7 @@ import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportPrepared,
   IAutoMovieExportReport,
+  IAutoMovieExportRequest,
   IAutoMovieExportResource,
   IAutoMovieExportSignal,
   IAutoMovieExportSource,
@@ -111,6 +112,7 @@ export function createExportAdmission(
       );
       clearCatalog();
       if (interrupted() || batch === null) return failure(errors);
+      const request: IAutoMovieExportRequest = { ...report.request, budgets: batch.budgets };
       for (const resource of report.resources) {
         const bindings: ((bytes: Uint8Array<ArrayBuffer> | null) => void)[] | undefined = pending.get(
           resource.id,
@@ -148,7 +150,7 @@ export function createExportAdmission(
       if (capture?.() === false) return failure(errors);
       if (interrupted()) return failure(errors);
       outcomes.sort(compareExportOutcomes);
-      judge(outcomes, errors);
+      judge(request, outcomes, errors);
       if (report.outcomes.length !== 0) {
         // Both sequences are already sorted. Merge backwards so a tie keeps
         // the writer's decision first and no unread writer entry is clobbered.
@@ -164,7 +166,7 @@ export function createExportAdmission(
         }
       }
       audit =
-        { ...report, activeCamera: report.request.type === "production" ? undefined : batch.documents[0]?.value.activeCamera, outcomes };
+        { ...report, request, activeCamera: report.request.type === "production" ? undefined : batch.documents[0]?.value.activeCamera, outcomes };
       let total: number = batch.manifest?.bytes.length ?? 0;
       const documents: IGltfBatch<IGltfLayout>["documents"] = [];
       for (const { prefix, value } of batch.documents) {
@@ -342,6 +344,7 @@ export function createExportAdmission(
 
   /** Hold the decisions of the writer against the required features, grants and budgets. */
   function judge(
+    request: IAutoMovieExportRequest,
     outcomes: readonly IAutoMovieExportOutcome[],
     errors: IAutoMovieExportError[],
   ): void {
@@ -355,7 +358,7 @@ export function createExportAdmission(
       errors.push(exportError("loss", "required", feature, "A represented output feature",
         "No writer produced this required channel.", "Choose a compatible subject and evaluation."));
     const checked = catalog.compiler().film.admitDelivery({
-      request: report.request,
+      request,
       capture: report.capture,
       resources: report.resources,
       outcomes: [...outcomes],

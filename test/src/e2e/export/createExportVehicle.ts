@@ -1,9 +1,11 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieExportSource,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import type * as THREE from "three";
 
-import type { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
 import { sdkCruise } from "../../fixtures/e2e-template-sdk/internal/sdkCruise";
 import { sdkDrive } from "../../fixtures/e2e-template-sdk/internal/sdkDrive";
 import { sdkFrames } from "../../fixtures/e2e-template-sdk/internal/sdkFrames";
@@ -54,7 +56,7 @@ export function createExportVehicle(
       tolerance: TOLERANCE,
     }, [{ body: id, speed, seconds }])),
   });
-  const clip: modelExport.IMeasuredClip = played.clip(BOUND);
+  const clip: IAutoMovieExportSource.IClip = played.clip();
   return {
     name: id,
     seconds: SECONDS,
@@ -70,6 +72,6 @@ export function createExportVehicle(
       return { radius, parts };
     }),
     deliver: (format: "glb" | "gltf"): ReturnType<IExportVehicle["deliver"]> =>
-      deliverPlayed(played, clip, format, recipient),
+      deliverPlayed(played, clip, BOUND, format, recipient),
   };
 }

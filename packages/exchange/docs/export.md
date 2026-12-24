@@ -2,6 +2,36 @@
 
 Use `AutoMovieExport.admit` from `@automovie/exchange` to check a proposed glTF or GLB delivery before resolving files or writing bytes. Browser and Node callers use `IAutoMovieExportRequest` and `IAutoMovieExportSource` from `@automovie/interface`. The source keeps the requested generation immutable until disposal.
 
+## Write one model
+
+Use `AutoMovieExport.model` to state the request and the source of a model from the model itself, and `AutoMovieExport.write` to write the files in one call.
+
+```ts
+import { AutoMovieExport } from "@automovie/exchange";
+import type {
+  IAutoMovieExportFile,
+  IAutoMovieExportSource,
+  IAutoMovieModel,
+} from "@automovie/interface";
+
+export async function writeModel(
+  model: IAutoMovieModel,
+  clips: readonly IAutoMovieExportSource.IClip[],
+): Promise<readonly IAutoMovieExportFile[]> {
+  const result = await AutoMovieExport.write(
+    AutoMovieExport.model({ model, clips, format: "glb", recipient: "Three 0.187" }),
+  );
+  for (const warning of result.warnings ?? [])
+    console.warn(warning.path, warning.reason, warning.fix);
+  if (!result.success) throw new Error(JSON.stringify(result.errors));
+  return result.value.files;
+}
+```
+
+The request follows from the model. It requires every feature the model has and sets no limit of size. The skin stays within 0.5 mm of the source. State another distance as `request: { surfaceTolerance }`, and any other field of the request in the same place.
+
+`surfaceTolerance` is one bound for all sampled channels of a clip. Exchange measures how far each joint carries the surface, divides the bound between the channels and places keys until each keeps its share. Joints near the root get the smallest errors, since they carry the most. The shares are listed in the `budgets` of the report. They hold for links that keep the length they have at rest.
+
 [Compare recipient formats](#compare-recipient-formats) before choosing a container, weight limit or external conversion.
 
 ## Check a staged selection
@@ -36,7 +66,7 @@ export function checkSelection(
         extensions: [],
         influences: 4,
       },
-      limits: { captureBytes: 1048576, outputBytes: 67108864, samples: 1024 },
+      limits: { captureBytes: 1048576, outputBytes: 67108864 },
       required: ["geometry"],
       budgets: [
         {
@@ -74,7 +104,7 @@ Exchange writes the file and names what is wrong with it. A successful result ca
 | A request past the end of a clip or production | Ends there |
 | A scene without a usable `aspectRatio` | Is framed for 16 to 9 |
 | A spot light without a usable `spotPenumbra` | Fades over 0.01 of the cone |
-| A sampled channel without a budget | Keeps 0.001 of the channel's unit, 1/255 for a color and 1 for an intensity |
+| A sampled channel without a budget or a `surfaceTolerance` | Keeps 0.001 of the channel's unit, 1/255 for a color and 1 for an intensity |
 
 A result fails only where no file can come of the request: an exceeded byte or sample limit, another revision, a cancellation, or nothing left to write. Exchange checks the request before calling `source.acquire`, so a request that fails by itself leaves the provider untouched. A cleanup failure can add another finding after the first failure.
 
@@ -132,7 +162,7 @@ export const exportRequest: IAutoMovieExportModel = {
   revision: "box-v1",
   evaluation: { type: "rest" },
   target: { format: "glb", recipient: "glTF 2.0", extensions: [], influences: 4 },
-  limits: { captureBytes: 1024, outputBytes: 65536, samples: 32 },
+  limits: { captureBytes: 1024, outputBytes: 65536 },
   required: ["geometry"],
   budgets: [],
   allow: [],
@@ -332,14 +362,14 @@ Snapshots use seconds on a bound evaluation. Clip spans include the terminal sam
 
 For timed delivery, supply the bound clip's `channels` and `sample(seconds, side)`. Resolve constraints, attachments and retiming before exposing the final local translations, rotations, scales, morph weights or [optical properties](#cameras-and-lights). Use structured paths from the report to address the selected hierarchy. A rigid joint accepts translation and rotation. Use the weighted helper's separate `stretch` path for scale so rigid descendants keep their frame. A snapshot writes the evaluated pose directly on nodes, which bakes `animation`.
 
-Declare every change of law and mandatory verification time in the channel's `times`. At each such time and at the clipped endpoints, return the actual value for `at` and the corresponding one-sided limits for `before` and `after`. Use the exact supplied second for all three. For a clip with `n` distinct boundaries including both endpoints, reserve `3n - 2` evaluations for these checks. A [posed comparison of changed influences](#deliver-a-model-at-rest) also checks each intervening midpoint, adding `n - 1` evaluations. Adaptive channels can reuse those samples. Cubic derivatives and further refinement also consume `limits.samples`. One snapshot costs one evaluation. All occurrences share the limit.
+Declare every change of law and mandatory verification time in the channel's `times`. At each such time and at the clipped endpoints, return the actual value for `at` and the corresponding one-sided limits for `before` and `after`. Use the exact supplied second for all three. For a clip with `n` distinct boundaries including both endpoints, reserve `3n - 2` evaluations for these checks. A [posed comparison of changed influences](#deliver-a-model-at-rest) also checks each intervening midpoint, adding `n - 1` evaluations. Adaptive channels can reuse those samples. Cubic derivatives and further refinement also count. One snapshot costs one evaluation. `limits.samples` stops an export that needs more, over all occurrences together. Omit it unless the evaluator is costly.
 
 | Interpolation | Source guarantee |
 | --- | --- |
 | `LINEAR` | Interpolate vectors linearly and rotations along the shortest spherical arc. Add an intermediate orientation for a half-turn or if float32 rounding changes which arc is shortest. |
 | `STEP` | Hold each value up to the next key. The value at a jump owns the right side. A jump whose time float32 cannot hold moves to the nearest instant, with a finding. |
 | `CUBICSPLINE` | Supply Hermite translations, rotations, scales or morph weights with incoming and outgoing derivatives per clip second after retiming. A rotation is the polynomial of its four numbers divided by its length. A time, value or rate that float32 rounds is a finding. |
-| `sampled` | Give a continuous evaluator and a sampled animation budget for each local metric, and permit baking. Sampled error cannot certify the whole interval. |
+| `sampled` | Give a continuous evaluator and a `surfaceTolerance`, or a sampled animation budget for each local metric, and permit baking. Sampled error cannot certify the whole interval. |
 
 At a half-turn two spherical arcs are equally short. Exchange compares the sign of the unit quaternion dot product before and after rounding the components to float32. Zero and a sign change are findings, and the file holds the arc of the rounded components. The dot product itself uses JavaScript number precision. A reader that rounds each product or accumulates in another order can still choose a different arc near zero. Supply a key on the intended path and inspect intermediate orientations in the recipient.
 

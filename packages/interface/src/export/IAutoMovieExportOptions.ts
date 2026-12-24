@@ -32,6 +32,17 @@ export interface IAutoMovieExportOptions {
    */
   readonly budgets: readonly IAutoMovieExportOptions.IBudget[];
 
+  /**
+   * Largest distance in metres of any drawn point in a clip from the source. Exchange
+   * divides it between the sampled channels by how far each of them carries the surface,
+   * and adds what follows to the budgets of `animation`. A budget that the request states
+   * for the same unit stands. Without this bound or a budget a sampled channel is written
+   * within a fixed error, with a finding.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly surfaceTolerance?: number;
+
   /** Changes to source semantics that the author accepts. A finding names any other. */
   readonly allow: readonly IAutoMovieExportOptions.IGrant[];
 }
@@ -131,13 +142,14 @@ export namespace IAutoMovieExportOptions {
     readonly outputBytes: number;
 
     /**
-     * Maximum evaluations including independent checks.
+     * Maximum evaluations including independent checks. Omit it for as many as the
+     * budgets need.
      *
      * @exclusiveMinimum 0
      * @maximum 9007199254740991
      * @multipleOf 1
      */
-    readonly samples: number;
+    readonly samples?: number;
   }
 
   /** A required bound on each conversion of one feature. */

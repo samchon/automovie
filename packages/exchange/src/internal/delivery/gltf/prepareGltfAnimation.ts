@@ -81,6 +81,7 @@ export function prepareGltfAnimation(
         const path: string[] = [entryId, ...channel.source, property];
         return {
           outputs,
+          sampled: !snapshot && channel.interpolation === "sampled",
           written: false,
           // The film compiler plans the other outputs of a coupled value itself.
           binding: isGltfNodePath(property)

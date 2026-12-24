@@ -1,3 +1,4 @@
+import { AutoMovieExport } from "@automovie/exchange";
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   IAutoMovieExportFile,
@@ -5,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
-import { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
 
 /** A two-sided metre-scale square carrying the same image as color and packed data. */
 export async function createExportCard(
@@ -111,7 +111,7 @@ export async function createExportCard(
   }
   // Every coordinate and every pixel is exact in the file, so no loss is allowed.
   return (await deliverExport(
-    modelExport({
+    AutoMovieExport.model({
       model,
       format,
       recipient,

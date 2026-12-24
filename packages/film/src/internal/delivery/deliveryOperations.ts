@@ -47,8 +47,9 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
       ? input.request
       : input;
     const { limits } = options;
+    const readable: number = limits.samples ?? Number.MAX_SAFE_INTEGER;
     if (
-      ![limits.samples, limits.captureBytes, limits.outputBytes].every((
+      ![readable, limits.captureBytes, limits.outputBytes].every((
       n: number,
     ): boolean => Number.isSafeInteger(n) && n > 0)
     )
@@ -155,7 +156,7 @@ export function deliveryOperations(request: IAutoMovieCompilerRequest, clock: IA
         if (own) ++used;
       }
       const captured: ReturnType<typeof captureDelivery> = captureDelivery(span, bound,
-        limits.samples - samples, options, studies.some((study): boolean =>
+        readable - samples, options, studies.some((study): boolean =>
           study.document === (span.source ? span.entryId : spans[0]!.entryId)), samples);
       if (!captured.success)
         return { ...captured, value: structuredClone(outcomes) };

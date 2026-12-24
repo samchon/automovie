@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieAffordance,
   IAutoMovieCompilerFinding,
@@ -12,7 +13,6 @@ import assert from "node:assert/strict";
 
 import { deliverExport } from "./internal/deliverExport";
 import { exportSedan } from "./internal/exportSedan";
-import { modelExport } from "./internal/modelExport";
 
 /** Check the installed construction and delivery packages against the same wheel centres. */
 export async function test_sdk_export_vehicle(): Promise<void> {
@@ -37,7 +37,7 @@ export async function test_sdk_export_vehicle(): Promise<void> {
   assert.ok(chassis !== null && chassis.type === "ackermann");
   let releases: number = 0;
   const { files, report } = await deliverExport(
-    modelExport({
+    AutoMovieExport.model({
       model,
       format: "gltf",
       recipient: "glTF 2.0",

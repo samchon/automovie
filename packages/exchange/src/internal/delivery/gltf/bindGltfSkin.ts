@@ -14,6 +14,7 @@ import type {
 
 import { exportError } from "../admission/exportError";
 import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfDrawn } from "./IGltfDrawn";
 import type { IGltfGeometry } from "./IGltfGeometry";
 import type { IGltfInfluencePlan } from "./IGltfInfluencePlan";
 import type { IGltfJoint } from "./IGltfJoint";
@@ -40,6 +41,7 @@ export function bindGltfSkin(
   geometry: IGltfGeometry,
   outcomes: IAutoMovieExportOutcome[],
   studies: IGltfReduction[],
+  drawn: IGltfDrawn[],
   requireSpatial: boolean,
   posed: boolean,
 ): number | IAutoMovieExportError {
@@ -177,6 +179,7 @@ export function bindGltfSkin(
     file,
     pointer: `/skins/${index}`,
   };
+  drawn.push({ node: asset.nodes.length, geometry, skin: { joints, inverse: values } });
   const weights: IGltfInfluencePlan = geometry.influences!;
   const evidence: IAutoMovieExportObservation[] = [
     weights.coefficient,

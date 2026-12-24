@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieIngestExternalModel } from "@automovie/exchange";
+import { AutoMovieExport, AutoMovieIngestExternalModel } from "@automovie/exchange";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieExportDelivery,
@@ -12,7 +12,6 @@ import type {
 import assert from "node:assert/strict";
 
 import { deliverExport } from "./internal/deliverExport";
-import { modelExport } from "./internal/modelExport";
 
 /**
  * Deliver an asymmetric box through the installed SDK. Decode the binary
@@ -57,7 +56,7 @@ export async function test_sdk_export_static(): Promise<void> {
   const model: IAutoMovieModel = scene.value;
   let releases: number = 0;
   const { files, report }: IAutoMovieExportDelivery = await deliverExport(
-    modelExport({
+    AutoMovieExport.model({
       model,
       format: "glb",
       recipient: "glTF 2.0",

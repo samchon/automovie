@@ -39,6 +39,11 @@ export function admitExport(
     outcomes: [],
   });
   const told: Set<string> = new Set();
+  const { surfaceTolerance } = request;
+  if (surfaceTolerance !== undefined && !(surfaceTolerance > 0))
+    errors.push(exportError("policy", "surfaceTolerance", surfaceTolerance, "A positive distance in metres",
+      "No distance is left between the drawn surface and its source. The request goes on without this bound.",
+      "State the largest distance that the picture allows."));
   tell(precheck);
   const empty: IAutoMovieExportReport = {
     request,

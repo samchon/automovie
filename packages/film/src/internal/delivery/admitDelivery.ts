@@ -165,13 +165,14 @@ function validateRequest(
   warnings: IAutoMovieExportError[],
 ): void {
   for (const limit of ["captureBytes", "outputBytes", "samples"] as const) {
-    const value: number = request.limits[limit];
-    if (!Number.isSafeInteger(value) || value <= 0)
+    const value: number | undefined = request.limits[limit];
+    if (limit === "samples" && value === undefined) continue;
+    if (!Number.isSafeInteger(value) || value! <= 0)
       errors.push(
         deliveryTrackError(
           "capacity",
           `limits.${limit}`,
-          value,
+          value ?? null,
           "A positive safe integer",
           "This limit cannot bound capture or delivery.",
           "Specify a positive integral limit.",

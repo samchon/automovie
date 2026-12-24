@@ -1,5 +1,6 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieExportSource,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieModelProducts,
@@ -15,10 +16,8 @@ import {
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
-import type { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
 import type { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
 import type { IPlayedModel } from "./IPlayedModel";
-import { playedAccuracy } from "./playedAccuracy";
 import { stagedTimes } from "./stagedTimes";
 
 /**
@@ -83,7 +82,7 @@ export function playStaged(
   };
   return {
     ...one,
-    clip(bound: number): modelExport.IMeasuredClip {
+    clip(): IAutoMovieExportSource.IClip {
       const exported = AutoMovieRenderExport.prepareStaged({
         id: "take",
         source: ["model", model.id],
@@ -99,14 +98,7 @@ export function playStaged(
         times: seconds,
       });
       if (!exported.success) assert.fail(JSON.stringify(exported.errors));
-      const { id, channels, sample } = exported.value;
-      return {
-        id,
-        duration: exported.value.duration,
-        channels,
-        sample,
-        accuracy: playedAccuracy(one, bound),
-      };
+      return exported.value;
     },
   };
 }
@@ -135,12 +127,8 @@ export declare namespace playStaged {
 
   /** The moving model. */
   export interface IPlayed extends IPlayedModel {
-    /**
-     * Make the clip of a production.
-     *
-     * @param bound Largest distance in metres of any point from the source.
-     */
-    clip(bound: number): modelExport.IMeasuredClip;
+    /** Make the clip of a production. */
+    clip(): IAutoMovieExportSource.IClip;
   }
 }
 

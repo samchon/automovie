@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeDog } from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieExport } from "@automovie/exchange";
 import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerLocation,
@@ -13,7 +14,6 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
-import { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
 import { sdkCruise } from "../../fixtures/e2e-template-sdk/internal/sdkCruise";
 import { sdkFrames } from "../../fixtures/e2e-template-sdk/internal/sdkFrames";
 import { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
@@ -96,7 +96,7 @@ export function createExportCoat(
     async deliver(
       format: "glb" | "gltf",
     ): Promise<readonly IAutoMovieExportFile[]> {
-      return (await deliverExport(modelExport({ model: opening, format, recipient }))).files;
+      return (await deliverExport(AutoMovieExport.model({ model: opening, format, recipient }))).files;
     },
   };
 }

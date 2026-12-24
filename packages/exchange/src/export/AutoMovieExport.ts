@@ -25,8 +25,10 @@ import type {
 } from "@automovie/interface";
 
 import { admitExport } from "../internal/delivery/admission/admitExport";
+import { exportModel } from "../internal/delivery/admission/exportModel";
 import { garmentExport } from "../internal/delivery/admission/garmentExport";
 import { garmentSource as bindGarmentSource } from "../internal/delivery/admission/garmentSource";
+import { writeExport } from "../internal/delivery/admission/writeExport";
 import { captureEditedShape } from "../internal/delivery/shape/captureEditedShape";
 import { garmentSurfaces as stateGarmentSurfaces } from "../internal/delivery/surface/garmentSurfaces";
 import { surfaceSource } from "../internal/delivery/surface/surfaceSource";
@@ -190,6 +192,65 @@ export namespace AutoMovieExport {
     props: IProps,
   ): IAutoMovieResult<IAutoMovieExportAdmission, IAutoMovieExportError, IAutoMovieExportReport> {
     return admitExport(props);
+  }
+
+  /**
+   * State the request and the source of one model at rest or with its clips.
+   *
+   * Every feature that the model has is required, only what a file of binary32 numbers
+   * and linear keys has to change is allowed, and nothing limits the size. Pass the
+   * result to {@link write}, or to {@link admit} to look at the plan first.
+   */
+  export function model(props: IModelProps): IProps {
+    return exportModel(props);
+  }
+
+  /** One model and the program that will read it. */
+  export interface IModelProps {
+    /** The model to write. Keep it unchanged until the export has captured it. */
+    readonly model: IAutoMovieModel;
+
+    /** One binary file, or a document with its buffers. */
+    readonly format: IAutoMovieExportModel["target"]["format"];
+
+    /**
+     * Name and version of the program that reads the file.
+     *
+     * @minLength 1
+     */
+    readonly recipient: string;
+
+    /** Motions of the model, each written whole. Omit them for the model at rest. */
+    readonly clips?: readonly IAutoMovieExportSource.IClip[];
+
+    /** Fields of the request that differ from what follows from the model. */
+    readonly request?: Partial<Omit<IAutoMovieExportModel, "type" | "model">>;
+
+    /** What the model itself does not hold, such as external pictures or morph weights. */
+    readonly generation?: Partial<Omit<IAutoMovieExportSource.IGeneration, "revision">>;
+  }
+
+  /**
+   * Admit, prepare and write an export in one call.
+   *
+   * The source is captured before this returns. The `warnings` name what the files are
+   * written without. It fails only where no file can come of the request.
+   */
+  export function write(
+    props: IWriteProps,
+  ): Promise<IAutoMovieResult<IAutoMovieExportDelivery, IAutoMovieExportError, IAutoMovieExportReport>> {
+    return writeExport(props);
+  }
+
+  /** An export and what its preparation waits for. */
+  export interface IWriteProps extends IProps {
+    /** Read an external resource of the source, or null if it is not available. */
+    readonly resolve?: (
+      resource: IAutoMovieExportResource,
+    ) => Promise<Uint8Array | null>;
+
+    /** Stops reads that have not begun. */
+    readonly signal?: IAutoMovieExportSignal;
   }
 
   /**

@@ -29,8 +29,10 @@ import { exportError } from "../admission/exportError";
 import { mergeExportEvidence } from "../admission/mergeExportEvidence";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfCoordinates } from "./IGltfCoordinates";
+import type { IGltfDrawn } from "./IGltfDrawn";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IGltfGeometry } from "./IGltfGeometry";
+import type { IGltfLevers } from "./IGltfLevers";
 import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
 import type { IGltfSurface } from "./IGltfSurface";
@@ -44,6 +46,7 @@ import { isClosedGltfVolume } from "./isClosedGltfVolume";
 import { levelGltfTransform } from "./levelGltfTransform";
 import { mapGltfUvs } from "./mapGltfUvs";
 import { measureGltfFrameStretch } from "./measureGltfFrameStretch";
+import { measureGltfLevers } from "./measureGltfLevers";
 import { measureLength3 } from "./measureLength3";
 import { placeGltfGeometry } from "./placeGltfGeometry";
 import { planGltfAttribute } from "./planGltfAttribute";
@@ -100,6 +103,7 @@ export function prepareGltfAsset(
   };
   const geometry: Map<IAutoMovieGeometry, IGltfGeometry> = new Map();
   const studies: IGltfReduction[] = [];
+  const drawn: IGltfDrawn[] = [];
   const requireSpatial: boolean = request.budgets.some((
     budget: IAutoMovieExportOptions.IBudget,
   ): boolean =>
@@ -176,6 +180,21 @@ export function prepareGltfAsset(
       errors,
       evaluation,
     );
+    if (request.surfaceTolerance !== undefined) {
+      const levers: IGltfLevers = measureGltfLevers(
+        asset,
+        drawn,
+        evaluation.targets.slice(first).flatMap(({ tracks }) =>
+          tracks.flatMap(({ binding, sampled }) =>
+            sampled && binding.type === "node"
+              ? [{ node: binding.node, path: binding.property }]
+              : [],
+          ),
+        ),
+      );
+      for (const path of Object.keys(levers) as (keyof IGltfLevers)[])
+        evaluation.levers[path] = Math.max(evaluation.levers[path], levers[path]);
+    }
     const document: string | undefined = evaluation.origin ??
       evaluation.targets[first]?.name;
     if (document !== undefined) {
@@ -404,6 +423,7 @@ export function prepareGltfAsset(
             form,
             outcomes,
             studies,
+            drawn,
             requireSpatial,
             request.evaluation.type !== "rest",
           );
@@ -630,6 +650,7 @@ export function prepareGltfAsset(
           mesh,
           matrix: local,
         });
+        drawn.push({ node: index, geometry: form });
       }
       let maximum: number = 0;
       let witness: number = 0;

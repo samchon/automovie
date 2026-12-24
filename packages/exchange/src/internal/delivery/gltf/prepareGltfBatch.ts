@@ -1,5 +1,6 @@
 import type {
   IAutoMovieExportError,
+  IAutoMovieExportOptions,
   IAutoMovieExportOutcome,
   IAutoMovieExportScene,
   IAutoMovieExportSource,
@@ -19,6 +20,7 @@ import type { IGltfShotSource } from "./IGltfShotSource";
 import { indexGltfAnimation } from "./indexGltfAnimation";
 import { prepareGltfAsset } from "./prepareGltfAsset";
 import { settleGltfShots } from "./settleGltfShots";
+import { shareSurfaceTolerance } from "./shareSurfaceTolerance";
 import { staticResources } from "./staticResources";
 
 /**
@@ -29,7 +31,8 @@ import { staticResources } from "./staticResources";
  * @param errors Receives what the delivery goes on without, and what stops it last.
  * @param defer Receives the evaluation of the clips, which answers whether the
  *   delivery can go on. It runs after the external pictures have arrived.
- * @returns Null when nothing can be written.
+ * @returns The files and the budgets that their channels keep, or null when nothing can
+ *   be written.
  */
 export function prepareGltfBatch(
   settled: ISettledExport,
@@ -45,7 +48,7 @@ export function prepareGltfBatch(
     identities: IDeliveryDocument[],
   ) => void,
   names: "source" | "none",
-): IGltfBatch<IGltfAsset> | null {
+): (IGltfBatch<IGltfAsset> & Pick<IAutoMovieExportOptions, "budgets">) | null {
   const { request } = settled;
   const known: number = errors.length;
   const identities: IDeliveryDocument[] = [];
@@ -73,6 +76,7 @@ export function prepareGltfBatch(
     defaults: [],
     clips: [],
     targets: [],
+    levers: { translation: 0, rotation: 0, scale: 0, weights: 0 },
     influences: [],
     geometry: shared ? new Map() : undefined,
     images: shared ? new Map() : undefined,
@@ -95,7 +99,7 @@ export function prepareGltfBatch(
     );
     if (!evaluate(() => {})) return null;
     for (const [id, bind] of resources) pending.set(id, [bind]);
-    return { documents };
+    return { documents, budgets: divided() };
   }
   const { frameRate } = settled.clock!;
   const collect: (() => void)[] = [];
@@ -218,8 +222,13 @@ export function prepareGltfBatch(
   );
   return {
     documents,
+    budgets: divided(),
     manifest: { name: "timeline.json", mimeType: "application/json", bytes },
   };
+
+  function divided(): IAutoMovieExportOptions["budgets"] {
+    return shareSurfaceTolerance(request, evaluation.levers);
+  }
 
   function identify(
     asset: IGltfAsset,
@@ -318,13 +327,14 @@ export function prepareGltfBatch(
       request: request.type === "production" && request.evaluation.type === "range"
         ? {
             ...request,
+            budgets: divided(),
             evaluation: {
               type: "range",
               start: segments[0]!.segment.start,
               end: segments.at(-1)!.segment.end,
             },
           }
-        : request,
+        : { ...request, budgets: divided() },
       generation: {
         revision: generation.revision,
         basis: generation.basis,

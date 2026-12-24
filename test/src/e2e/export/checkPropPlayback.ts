@@ -1,13 +1,14 @@
+import { AutoMovieExport } from "@automovie/exchange";
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieExportFile,
+  IAutoMovieExportSource,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
-import { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
 import { exportProbes } from "../../internal/export/exportProbes";
 import type { createExportProp } from "./createExportProp";
 
@@ -28,9 +29,12 @@ export async function checkPropPlayback(
   ) => Promise<number[][][]>,
 ): Promise<void> {
   const { model, times } = played;
-  const clip: modelExport.IMeasuredClip = played.clip(BOUND);
+  const clip: IAutoMovieExportSource.IClip = played.clip();
   const { files, report } = await deliverExport(
-    modelExport({ model, clip, format, recipient }),
+    AutoMovieExport.model({
+      model, clips: [clip], format, recipient,
+      request: { surfaceTolerance: BOUND },
+    }),
   );
   const pointers = handles.map(({ part }) => {
     const partIds = new Set(

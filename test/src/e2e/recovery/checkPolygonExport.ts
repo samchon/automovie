@@ -1,10 +1,10 @@
+import { AutoMovieExport } from "@automovie/exchange";
 import type { IAutoMovieModel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
-import { modelExport } from "../../fixtures/e2e-template-sdk/internal/modelExport";
 import { exportPolygonMesh } from "../export/exportPolygonMesh";
 import { validateGltf } from "../export/validateGltf";
 import type { IRegeneration } from "./IRegeneration";
@@ -45,7 +45,7 @@ export async function checkPolygonExport(
     ],
   };
   const { files, report } = await deliverExport(
-    modelExport({
+    AutoMovieExport.model({
       model,
       format: "glb",
       recipient: `Three r${THREE.REVISION}`,
