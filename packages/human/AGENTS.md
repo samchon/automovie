@@ -14,8 +14,8 @@ Automatic likeness from photographs, strand physics and photographed skin textur
 
 - Solve a fit, infer a joint centre or select a contact only in a registered query with every input explicit. Presets, declarations and consumers hold inputs alone.
 - Use one resolved body, skeleton and joint table for the polygon man, realistic skin, motion and garment fitting. Rigging, binding and contact projection never rewrite rest geometry.
-- Draw every person, skin and pose as near to the request as possible and name each miss. Refuse only a damaged archive or a person that nothing describes.
-- What the engine is to calculate is added there in general form or reported to its owner, never made here.
+- Draw every person, skin and pose as near to the request as possible and name each miss. Refuse only a damaged archive or a request that describes no person.
+- When the compiler lacks a calculation, add it there in general form or report it to its owner. Never make it here.
 - In shipped source, import only `@automovie/geometry` and `@automovie/interface`, and no `node:` module or `three`. Of the packages that calculate, only `@automovie/film` imports this one. The engine receives a body as data.
 
 ## Code

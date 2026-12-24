@@ -5,8 +5,6 @@ description: Parameterizes anatomical inputs and formulas, and builds body geome
 
 # Construction
 
-The way from body parameters to a prepared, bound and coloured skin.
-
 | Task | Read |
 | --- | --- |
 | Choose a body parameter, or write a formula or preset | [Parameters](parameters.md) |

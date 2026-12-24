@@ -8,7 +8,7 @@ Choose each [join or cut](../../../../../.agents/skills/3d-modeling/crafting/lof
 
 | Connection | Operation |
 | --- | --- |
-| A limb or the neck leaves the trunk, or a foot leaves the leg | One and the same skin over a band at the root. Past the band each part dives under the other, and a blend rounds what is left. State its width as a share of the half breadth of the smaller part |
+| A limb or the neck leaves the trunk, or a foot leaves the leg | One shared skin over a band at the root. Past the band, each part continues inside the other and a blend rounds the edge between them. State the width of the blend as a share of the half breadth of the smaller part |
 | Digits leave the palm or the foot | Union with the carrier, keeping the web and the gap between digits |
 | A feature stands out from the face or head, such as the nose, a lip, a lid or an ear | Union of its own part with a narrow blend |
 | The surface opens at the eye, mouth or nostril | Difference with a cutter shaped to the rim, continued into the lining |
