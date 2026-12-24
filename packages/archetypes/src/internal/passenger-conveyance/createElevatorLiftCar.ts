@@ -8,7 +8,6 @@ import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ELEVATOR_COLORS } from "./ELEVATOR_COLORS";
 import { declareElevatorCab } from "./declareElevatorCab";
-import { declareElevatorLeaves } from "./declareElevatorLeaves";
 import { declareElevatorPanel } from "./declareElevatorPanel";
 
 /**
@@ -16,26 +15,18 @@ import { declareElevatorPanel } from "./declareElevatorPanel";
  * station of one landing.
  *
  * Its `sill` is the part of the floor that is as wide as the door, over which a
- * body steps in and out.
+ * body steps in and out, at the rear as well where the car has a door there.
  */
 export function createElevatorLiftCar(
   params: AutoMovieArchetypeElevator.IParams,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeElevator.Dimension>,
 ): IAutoMovieModelDeclaration<
-  "entrance" | "floor" | "sill" | "leftDoor" | "rightDoor" | AutoMovieArchetypeElevator.FloorButton,
+  "entrance" | "rearEntrance" | "floor" | "sill" | AutoMovieArchetypeElevator.Leaf | AutoMovieArchetypeElevator.RearLeaf | AutoMovieArchetypeElevator.FloorButton,
   AutoMovieArchetypeElevator.Dimension
 > {
   const colors = { ...ELEVATOR_COLORS, ...params.colors };
-  const cab = declareElevatorCab(params.wall, colors);
-  const leaves = declareElevatorLeaves(
-    params.leaf,
-    { side: "min", z: 0 },
-    colors.doors,
-  );
-  const boxes = declareBoxes<AutoMovieArchetypeElevator.Dimension>([
-    ...cab.rows,
-    ...leaves.rows,
-  ]);
+  const cab = declareElevatorCab(params, colors);
+  const boxes = declareBoxes<AutoMovieArchetypeElevator.Dimension>(cab.rows);
   const panel = params.panel === undefined
     ? undefined
     : declareElevatorPanel(params.panel, colors);
@@ -47,13 +38,13 @@ export function createElevatorLiftCar(
     draw,
     parts: [...boxes.parts, ...(panel?.parts ?? [])],
     connections: [...boxes.connections, ...(panel?.connections ?? [])],
-    joints: leaves.joints,
+    joints: cab.joints,
     ...(panel === undefined ? {} : { repeats: panel.repeats }),
     sites: touching([
       ...cab.sites,
       {
         id: "sill",
-        at: { part: "floor", align: { y: "max" } },
+        at: { part: "floor", align: { y: "max" }, offset: { x: params.aside ?? 0 } },
         width: { dimension: "door" },
         depth: { dimension: "depth" },
       },

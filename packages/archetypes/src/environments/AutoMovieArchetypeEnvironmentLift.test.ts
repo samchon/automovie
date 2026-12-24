@@ -77,6 +77,20 @@ describe("a lift of the stock elevator", (): void => {
     }
   });
 
+  test("lets one leave a car with two doors at the end that each stop names", (): void => {
+    const content = lift({
+      stops: { lobby: 0, roof: { type: "height", height: 8, side: "rear" }, deck: 4 },
+      gap: 0.09,
+      car: { mass: 750, wall: 0.05, leaf: 0.03, width: 2.6, rear: true, leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }] },
+    });
+    assert.deepEqual(content.cars[0]!.joints, ["rearLeftDoor2", "rearLeftDoor"]);
+    const place = compile(content);
+    const [lobby, roof] = ["lobby", "roof"].map((id) => environmentAnchor(place, "lift", "stops", id));
+    // The way out of the rear door turns back.
+    assert.ok(roof!.position.z < lobby!.position.z);
+    assert.ok(nclose(Math.abs(lobby!.rotation.x * roof!.rotation.x + lobby!.rotation.y * roof!.rotation.y + lobby!.rotation.z * roof!.rotation.z + lobby!.rotation.w * roof!.rotation.w), 0, 1e-9));
+  });
+
   test("opens one door set at each stop", (): void => {
     const place = compile(lift());
     const openings = mechanism(place).stops.map(({ doorId }) => doorId);

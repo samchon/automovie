@@ -11,26 +11,20 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { ELEVATOR_COLORS } from "./ELEVATOR_COLORS";
 import { declareElevatorCab } from "./declareElevatorCab";
 import { declareElevatorCall } from "./declareElevatorCall";
-import { declareElevatorLeaves } from "./declareElevatorLeaves";
 import { declareElevatorPanel } from "./declareElevatorPanel";
 import { drawElevator } from "./drawElevator";
+import { elevatorLeaves } from "./elevatorLeaves";
 
-/** A passenger lift's car behind the wall of its landing, with a centre-opening door. */
+/** A passenger lift's car behind the wall of its landing. */
 export function createElevatorArchetype(
   params: AutoMovieArchetypeElevator.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeElevator.Affordance, Dimension> {
   const draw = drawElevator(params, seed);
   const colors = { ...ELEVATOR_COLORS, ...params.colors };
-  const cab = declareElevatorCab(params.wall, colors);
-  const leaves = declareElevatorLeaves(
-    params.leaf,
-    { side: "min", z: 0 },
-    colors.doors,
-  );
+  const cab = declareElevatorCab(params, colors);
   const boxes = declareBoxes<Dimension>([
     ...cab.rows,
-    ...leaves.rows,
     ...declareLanding(params, colors.landing),
   ]);
   // Midway across the wall beside the door.
@@ -54,11 +48,11 @@ export function createElevatorArchetype(
       ...call.connections,
       ...(panel?.connections ?? []),
     ],
-    joints: [...leaves.joints, { ...call.joint, id: "call" }],
+    joints: [...cab.joints, { ...call.joint, id: "call" }],
     relations: [
       {
         type: "apart",
-        things: ["leftDoor-leaf", "rightDoor-leaf"],
+        things: elevatorLeaves(params.leaves).map(({ id }) => `${id}-leaf`),
         from: [
           "return-left",
           "return-right",
@@ -90,16 +84,17 @@ function declareLanding(
   params: AutoMovieArchetypeElevator.IParams,
   color: string,
 ): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>[] {
-  const { wall, leaf } = params;
+  const { wall, leaf, leaves, aside = 0 } = params;
   const door = quantity<Dimension>("door");
   const height = quantity<Dimension>("height");
   const doorHeight = quantity<Dimension>("doorHeight");
-  const face = sum(leaf, quantity<Dimension>("leafGap"));
+  const layers: number = 1 + Math.max(...elevatorLeaves(leaves).map(({ layer }) => layer));
+  const face = scaled(layers, sum(leaf, quantity<Dimension>("leafGap")));
   return [
     {
       id: "landing-head",
       size: [door, difference(height, doorHeight), wall],
-      on: { part: null, offset: { y: doorHeight, z: face } },
+      on: { part: null, offset: { x: aside, y: doorHeight, z: face } },
       by: { y: "min", z: "min" },
       color,
     },
@@ -112,8 +107,8 @@ function declareLanding(
       [side, sign, inner],
     ): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension> => ({
       id: `landing-${side}`,
-      size: [sum(scaled(0.5, difference(quantity<Dimension>("width"), door)), wall), height, wall],
-      on: { part: null, offset: { x: scaled<Dimension>(sign / 2, door), z: face } },
+      size: [sum(scaled(0.5, difference(quantity<Dimension>("width"), door)), wall - sign * aside), height, wall],
+      on: { part: null, offset: { x: sum(scaled<Dimension>(sign / 2, door), aside), z: face } },
       by: { x: inner, y: "min", z: "min" },
       color,
     })),

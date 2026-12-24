@@ -184,10 +184,45 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  // Two halves that overtake each other to one side of a door that stands aside.
+  "elevator-side-opening": {
+    create: () => AutoMovieArchetypeElevator.create({ ...HOME, width: 1.5, aside: -0.25, leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }] }),
+    state: { leftDoor: 0.4, leftDoor2: 0.8 },
+    promises: [
+      {
+        name: "both leaves clear the door",
+        read: { type: "distance", from: { site: "entrance" }, to: { parts: ["leftDoor2-leaf"], align: { x: "min" } }, along: "x" },
+        equals: 0.4,
+        within: PLACED,
+      },
+      {
+        name: "the leaf behind stops where the first one does",
+        read: { type: "distance", from: { parts: ["leftDoor-leaf"], align: { x: "min" } }, to: { parts: ["leftDoor2-leaf"], align: { x: "min" } }, along: "x" },
+        equals: 0,
+        within: PLACED,
+      },
+    ],
+  },
+  "elevator-doors-at-both-ends": {
+    create: () => AutoMovieArchetypeElevator.create({ ...HOME, rear: true }),
+    promises: [
+      facingPromise("rearEntrance", "z", 180),
+      {
+        name: "the rear door closes the car at its depth",
+        read: { type: "distance", from: { parts: ["rearLeftDoor-leaf"], align: { z: "max" } }, to: { at: {} }, along: "z" },
+        equals: HOME.depth,
+        within: PLACED,
+      },
+    ],
+  },
   ...faultyCases((change: Partial<AutoMovieArchetypeElevator.IParams>) => AutoMovieArchetypeElevator.create({ ...HOME, ...change }), {
     "elevator-door-as-high-as-its-car": [
       { heights: { car: 2, door: 2 } },
       "A header closes the car over the door.",
+    ],
+    "elevator-door-beyond-its-return": [
+      { aside: 0.2 },
+      "A front return stands on each side of the door.",
     ],
     "elevator-returns-in-the-leaves-way": [
       { returnDepth: 1.38 },

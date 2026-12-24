@@ -4,60 +4,66 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { elevatorLeaves } from "./elevatorLeaves";
+import { rearElevatorLeaf } from "./rearElevatorLeaf";
+
+type Dimension = AutoMovieArchetypeElevator.Dimension;
+type Leaf = AutoMovieArchetypeElevator.Leaf | AutoMovieArchetypeElevator.RearLeaf;
 
 /**
- * The two leaves of a centre-opening lift door, closed, each sliding out toward
- * its own side by half the clear width.
+ * The leaves of a lift's door, closed, each sliding to its own side until it clears
+ * the door.
  *
- * @param leaf Panel thickness in metres.
- * @param face Which face of the leaves lies in a plane, and its height along
- *   `+Z`, metres.
+ * @param params The leaves, their thickness and how far the door stands aside.
+ * @param face The plane of the leaves in the first layer, metres along `Z`, and the
+ *   way along `Z` in which they and the layers behind them stand from it.
+ * @param out The way out of the car along `Z`; back, the leaves are those of its rear
+ *   door.
  * @param color The leaves' colour.
  */
 export function declareElevatorLeaves(
-  leaf: number,
-  face: { side: "min" | "max"; z: number },
+  { leaf, leaves, aside = 0 }: Pick<AutoMovieArchetypeElevator.IParams, "leaf" | "leaves" | "aside">,
+  face: { readonly z: IAutoMovieModelDeclaration.IBind<number, Dimension>; readonly into: 1 | -1 },
+  out: 1 | -1,
   color: string,
 ): {
-  rows: IAutoMovieModelDeclaration.IBind<IBoxRow, AutoMovieArchetypeElevator.Dimension>[];
-  joints: IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<"leftDoor" | "rightDoor">, AutoMovieArchetypeElevator.Dimension>[];
+  rows: IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>[];
+  joints: IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Leaf>, Dimension>[];
 } {
-  const half = {
-    operator: "/",
-    left: { dimension: "door" },
-    right: 2,
-  } as const;
-  const sides = [
-    ["leftDoor", 1, "min"],
-    ["rightDoor", -1, "max"],
-  ] as const;
+  const door = quantity<Dimension>("door");
+  const rows = elevatorLeaves(leaves).map((each) => ({ ...each, id: out === 1 ? each.id : rearElevatorLeaf(each.id) }));
   return {
-    rows: sides.map(
-      (
-        [id, , inner],
-      ): IAutoMovieModelDeclaration.IBind<IBoxRow, AutoMovieArchetypeElevator.Dimension> => ({
-        id: `${id}-leaf`,
-        size: [half, { dimension: "doorHeight" }, leaf],
-        on: { part: null, offset: { z: face.z } },
-        by: { x: inner, y: "min", z: face.side },
-        color,
-      }),
-    ),
-    joints: sides.map(([id, sign]) => ({
+    rows: rows.map(({ id, from, width, layer }): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension> => ({
+      id: `${id}-leaf`,
+      size: [scaled(width, door), quantity("doorHeight"), leaf],
+      on: {
+        part: null,
+        offset: {
+          x: sum(scaled(from, door), aside),
+          z: layer === 0 ? face.z : sum(face.z, scaled(layer * face.into, sum(leaf, quantity<Dimension>("leafGap")))),
+        },
+      },
+      by: { x: "min", y: "min", z: face.into === 1 ? "min" : "max" },
+      color,
+    })),
+    joints: rows.map(({ id, sign, travel }) => ({
       id,
       kind: "slider",
       at: {
         part: `${id}-leaf`,
-        align: { z: "max" },
+        align: { z: out === 1 ? "max" : "min" },
         facing: {
-          out: { x: 0, y: 0, z: 1 },
+          out: { x: 0, y: 0, z: out },
           along: { x: sign, y: 0, z: 0 },
         },
       },
       carries: [`${id}-leaf`],
       rides: null,
-      travel: half,
+      travel: scaled(travel, door),
     })),
   };
 }

@@ -376,6 +376,8 @@ export namespace AutoMovieArchetypeEnvironment {
     anchor: readonly [entry: string, ...anchors: string[]];
     /** Not admitted: the anchor sets the stop's height. */
     height?: never;
+    /** The door over which one leaves the car there; the front one when absent. */
+    side?: "front" | "rear";
   }
 
   /** A tagged stop at a lift-local floor height. */
@@ -386,6 +388,8 @@ export namespace AutoMovieArchetypeEnvironment {
     height: number;
     /** Not admitted: the height places the stop. */
     anchor?: never;
+    /** The door over which one leaves the car there; the front one when absent. */
+    side?: "front" | "rear";
   }
 
   /** A local metre height or a named world sill constraint. */
@@ -416,7 +420,7 @@ export namespace AutoMovieArchetypeEnvironment {
     rest: ILiftRest;
 
     /**
-     * Metres between the cab floor edge and the fixed landing edge, at least the authored panel thickness.
+     * Metres between the cab floor edge and the fixed landing edge, at least as much as the layers of the car's leaves take.
      *
      * @exclusiveMinimum 0
      */
@@ -586,9 +590,9 @@ export namespace AutoMovieArchetypeEnvironment {
    * entry's scoped id.
    *
    * The connector `travel` joins the neighbouring stops. Each stop's landing door
-   * opening states its two leaves' travel as an `operation`:
-   * prismatic panels `leftDoor` and `rightDoor`, each sliding out toward its own
-   * side by half the clear width, with states `closed` and `open`. The swept
+   * opening states its leaves' travel as an `operation`:
+   * prismatic panels, such as `leftDoor` and `rightDoor`, each sliding out toward its
+   * own side until it clears the door, with states `closed` and `open`. The swept
    * volume and the environment's `clearance` findings read it.
    *
    * @param input The stops, the rest state and the clearances.

@@ -52,7 +52,7 @@ export function drawElevator(
         },
         {
           terms: { width: 1, door: -1 },
-          minimum: 0,
+          minimum: 2 * Math.abs(params.aside ?? 0),
           open: "minimum",
           reason: "A front return stands on each side of the door.",
         },

@@ -14,21 +14,27 @@ import { ELEVATOR_COLORS } from "./ELEVATOR_COLORS";
 import { declareElevatorLeaves } from "./declareElevatorLeaves";
 
 /**
- * The doors of one landing of a lift: a frame as deep as the shaft's wall, and two
- * leaves that slide apart behind it.
+ * The doors of one landing of a lift: a frame as deep as the shaft's wall, and the
+ * leaves that slide behind it as those of the car do.
  *
  * The origin lies at the middle of the frame's foot on the wall's centre line, and
  * `+Z` points to the landing.
+ *
+ * @param layout The leaves as this landing sees them. Those of the car's front door
+ *   when absent.
  */
 export function createElevatorLandingDoors(
   params: AutoMovieArchetypeElevator.IParams,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeElevator.Dimension>,
-): IAutoMovieModelDeclaration<"entrance" | "leftDoor" | "rightDoor", AutoMovieArchetypeElevator.Dimension> {
+  layout: readonly AutoMovieArchetypeElevator.ILeaf[] | undefined = params.leaves,
+): IAutoMovieModelDeclaration<"entrance" | AutoMovieArchetypeElevator.Leaf | AutoMovieArchetypeElevator.RearLeaf, AutoMovieArchetypeElevator.Dimension> {
   const frame = quantity<AutoMovieArchetypeElevator.Dimension>("frame");
   const { doors: color } = { ...ELEVATOR_COLORS, ...params.colors };
+  // The door stands in the middle of its own frame, wherever that is in the shaft.
   const leaves = declareElevatorLeaves(
-    params.leaf,
-    { side: "max", z: -params.wall / 2 },
+    { leaf: params.leaf, leaves: layout },
+    { z: -params.wall / 2, into: -1 },
+    1,
     color,
   );
   return {
