@@ -1,3 +1,23 @@
+# src/primitives/legged/invertebrate/AutoMovieMotionInvertebrate.ts#AutoMovieMotionInvertebrate.alternating
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+Two sets of feet take turns. When each foot leaves and lands, and its path, follow in the compiler from the shares.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+Half a stride of bearing and of delay is what taking turns means. The number of pairs is the author's.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+Bodies of one, two and five pairs are read. Every foot has to land half a stride from its partner and from its neighbours, and a foot named twice is refused.
+
+- satisfied: true
+
 # src/primitives/legged/invertebrate/AutoMovieMotionInvertebrate.ts#AutoMovieMotionInvertebrate.insectTripod
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
@@ -8,7 +28,7 @@ Three feet land at the start of a stride and three at its middle. The path of ea
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The grouping into two sets is what a tripod gait is.
+It calls `alternating` with three pairs. The grouping into two sets is what a tripod gait is.
 
 - satisfied: true
 
@@ -68,7 +88,7 @@ Two groups of four feet alternate. The legs are moved by the stride's law.
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It shares its body with the insect's gait, and the groups are the author's feet.
+It calls `alternating` with four pairs, and the groups are the author's feet.
 
 - satisfied: true
 

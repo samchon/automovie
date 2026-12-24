@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionJellyfish } from "./AutoMovieMotionJellyfish";
+import { AutoMovieMotionJet } from "./AutoMovieMotionJet";
 import { AutoMovieMotionSquid } from "./AutoMovieMotionSquid";
 import { playMovement } from "../../../internal/test/motions/entity/playMovement";
 
@@ -29,6 +30,7 @@ const pulse = {
  */
 for (const [name, movement] of [
   ["jellyfish", AutoMovieMotionJellyfish.pulse(pulse)],
+  ["scallop", AutoMovieMotionJet.swim(pulse)],
   ["squid", AutoMovieMotionSquid.jet(pulse)],
 ] as const)
   test(`a ${name}'s pulses drive it along the course and name their phases`, (): void => {
@@ -51,6 +53,7 @@ for (const [name, movement] of [
 /** A wider bell drives further, another course goes its own way, and a turned jet comes back. */
 for (const [name, swim] of [
   ["jellyfish", AutoMovieMotionJellyfish.pulse],
+  ["scallop", AutoMovieMotionJet.swim],
   ["squid", AutoMovieMotionSquid.jet],
 ] as const)
   test(`a ${name} goes by the size of its bell and turns back when told`, (): void => {

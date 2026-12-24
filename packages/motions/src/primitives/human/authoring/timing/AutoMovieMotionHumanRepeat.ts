@@ -4,6 +4,8 @@ import type {
   IAutoMovieMotionHumanRepeatOrbit,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
+
 /**
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a
  * saw, a stir, a screwdriver's twist, a nod.
@@ -47,7 +49,7 @@ export namespace AutoMovieMotionHumanRepeat {
   export function length(
     operation: IAutoMovieMotionHumanPartOf,
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation };
+    return AutoMovieMotionHumanPhases.lengthOf(operation);
   }
 
   /**

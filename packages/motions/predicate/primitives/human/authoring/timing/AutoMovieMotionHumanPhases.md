@@ -18,6 +18,26 @@ Beats of a tempo and of cues must land on their seconds to within rounding, a sl
 
 - satisfied: true
 
+# src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.lengthOf
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+The operation itself is named as the length, with two of its events when only a span counts. How long it takes is found by the compiler.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+It holds the author's own objects and no second.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
+
+Two people cross a kerb with swings of different seconds, and each phase has to last its swing to a microsecond. An event the operation does not have is refused.
+
+- satisfied: true
+
 # src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.of
 
 ## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
@@ -54,7 +74,7 @@ There is no table of its own.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The words have to give growing seconds, from none upwards.
+The usual words have to give growing seconds, from none upwards, and a word of another production its own.
 
 - satisfied: true
 

@@ -16,6 +16,7 @@ describe("AutoMovieMotionHumanCut", () => {
     assert.ok(seconds.every((value) => Number.isFinite(value) && value > 0));
     for (let i = 1; i < seconds.length; ++i) assert.ok(seconds[i]! >= seconds[i - 1]!);
     assert.ok(seconds[0]! < seconds[3]!);
+    assert.equal(AutoMovieMotionHumanCut.blend("snap", { snap: 0.02, melt: 1.5 }), 0.02);
   });
 
   test("resolves a named window and blend in a row while keeping authored overrides", () => {

@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionMovementEntity,
 } from "@automovie/interface";
 
+import { AutoMovieMotionJet } from "./AutoMovieMotionJet";
+
 /** Jet swimming for a jellyfish bell. */
 export namespace AutoMovieMotionJellyfish {
   /** The bell dimensions, pulse timing and straight world course. */
@@ -17,6 +19,6 @@ export namespace AutoMovieMotionJellyfish {
    * @see {@link https://doi.org/10.1017/jfm.2013.434 | Alben, Miller and Peng, jet-propelled swimming}
    */
   export function pulse(props: IPulse): IAutoMovieMotionMovementEntity {
-    return { type: "entity", course: { type: "jet", ...props } };
+    return AutoMovieMotionJet.swim(props);
   }
 }

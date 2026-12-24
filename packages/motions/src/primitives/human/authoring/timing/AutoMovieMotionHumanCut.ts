@@ -19,8 +19,11 @@ export namespace AutoMovieMotionHumanCut {
   /** Scene-authored seconds for each named transition. */
   export type IBlends = Readonly<Record<IAutoMovieMotionHumanCut.Blend, number>>;
 
-  /** Read the scene's duration for a named transition. */
-  export function blend(name: IAutoMovieMotionHumanCut.Blend, seconds: IBlends): number {
+  /** Read the scene's duration for a named transition, from {@link IBlends} or the scene's own names. */
+  export function blend<Blends extends Readonly<Record<string, number>>>(
+    name: keyof Blends & string,
+    seconds: Blends,
+  ): Blends[keyof Blends & string] {
     return seconds[name];
   }
 

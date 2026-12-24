@@ -16,6 +16,12 @@ export namespace AutoMovieMotionInvertebrate {
   /** A constant stride frequency in hertz and its window in film seconds. */
   export type IStride = Pick<IAutoMovieMotionTravelStride, "start" | "end" | "frequency">;
 
+  /** An alternating stride of a body with any number of leg pairs. */
+  export interface IAlternating extends IStride {
+    /** The pairs from front to back, at least one. */
+    pairs: readonly ILegPair[];
+  }
+
   /** A stride for a six-legged insect with all its feet. */
   export interface ITripod extends IStride {
     /** The front, middle and hind pairs in that order. */
@@ -53,6 +59,20 @@ export namespace AutoMovieMotionInvertebrate {
   export type IWormUndulation = Omit<AutoMovieMotionSnake.ISerpentine, "bias">;
 
   /**
+   * Time a stride of two sets of feet that take turns, each bearing for half of it.
+   *
+   * Neighbours along a side and the two feet of a pair are in different sets. Use it
+   * for a body with any number of leg pairs, such as a lobster. {@link insectTripod}
+   * and {@link spiderTetrapod} are its cases of three and four pairs.
+   */
+  export function alternating(props: IAlternating): IAutoMovieMotionMovementEntity {
+    return {
+      type: "entity",
+      travels: [{ type: "stride", ...props, duty: 0.5, lag: 0.5, opposition: 0.5 }],
+    };
+  }
+
+  /**
    * Time an insect's alternating tripod stride.
    *
    * The front left, middle right and hind left touch down at phase 0 and the
@@ -61,7 +81,7 @@ export namespace AutoMovieMotionInvertebrate {
    * @see {@link https://doi.org/10.1242/jeb.078139 | Wosnitza et al. on tripod coordination in Drosophila}
    */
   export function insectTripod(props: ITripod): IAutoMovieMotionMovementEntity {
-    return alternate(props);
+    return alternating(props);
   }
 
   /**
@@ -74,7 +94,7 @@ export namespace AutoMovieMotionInvertebrate {
    * @see {@link https://doi.org/10.1242/jeb.128.1.427 | Shultz on terrestrial spider footfalls}
    */
   export function spiderTetrapod(props: ITetrapod): IAutoMovieMotionMovementEntity {
-    return alternate(props);
+    return alternating(props);
   }
 
   /**
@@ -141,13 +161,5 @@ export namespace AutoMovieMotionInvertebrate {
     props: IWormUndulation,
   ): IAutoMovieMotionMovementEntity {
     return AutoMovieMotionSnake.serpentine(props);
-  }
-
-  /** Two sets of feet landing half a stride apart, each bearing half of it. */
-  function alternate(props: ITripod | ITetrapod): IAutoMovieMotionMovementEntity {
-    return {
-      type: "entity",
-      travels: [{ type: "stride", ...props, duty: 0.5, lag: 0.5, opposition: 0.5 }],
-    };
   }
 }

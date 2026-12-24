@@ -14,7 +14,7 @@ It reads a table that the author passes in.
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-The durations of the test's table have to come back in order, from reflex to deliberate.
+The durations of the test's table have to come back in order, from reflex to deliberate, and so does one of the scene's own words.
 
 - satisfied: true
 

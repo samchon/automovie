@@ -8,7 +8,7 @@ An entity on a `jet` course without a reversal. The compiler finds the thrust, t
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The bell's dimensions, the pulse timing and the straight course are parameters.
+It calls `AutoMovieMotionJet.swim`. The bell's dimensions, the pulse timing and the straight course are parameters.
 
 - satisfied: true
 

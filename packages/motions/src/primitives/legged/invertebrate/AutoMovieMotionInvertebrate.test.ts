@@ -117,6 +117,25 @@ test("spiderTetrapod lands every other foot around the body half a stride before
   })).success, false);
 });
 
+/** Bodies with other numbers of legs take turns between two sets of feet as well. */
+test("alternating lands neighbours and partners half a stride apart for any number of pairs", (): void => {
+  for (const [count, frequency] of [[1, 2], [2, 5], [5, 2.5]] as const) {
+    const pairs = Array.from({ length: count }, (_, i) => pair(`p${i}`));
+    const { feet, period } = strideFootfalls(AutoMovieMotionInvertebrate.alternating({ start: 0, end: 2, frequency, pairs }));
+    assert.equal(period, 1 / frequency);
+    assert.equal(Object.keys(feet).length, 2 * count);
+    for (let i: number = 0; i < count; ++i)
+      for (const [side, own] of [["Left", 0], ["Right", 1]] as const) {
+        const [lands, bears] = feet[`p${i}${side}`]!;
+        const next = feet[`p${i + 1}${side}`];
+        assert.equal(bears, 0.5);
+        assert.ok(Math.abs(Math.abs(lands - feet[`p${i}${own === 0 ? "Right" : "Left"}`]![0]) - 0.5) <= 1e-9, `pair ${i}`);
+        if (next !== undefined) assert.ok(Math.abs(Math.abs(lands - next[0]) - 0.5) <= 1e-9, `${side} ${i} and ${i + 1}`);
+      }
+  }
+  assert.equal(playMovement(AutoMovieMotionInvertebrate.alternating({ start: 0, end: 2, frequency: 2, pairs: [pair("one"), pair("one")] })).success, false);
+});
+
 /** A myriapod follows its head along the path with a travelling leg wave. */
 test("myriapodTravel draws every segment after its head at its own distance, its legs in a wave", (): void => {
   const crawled = (count: number, length: number, gap: number, rate: number = 2): AutoMovieMotionInvertebrate.IMyriapodTravel => ({

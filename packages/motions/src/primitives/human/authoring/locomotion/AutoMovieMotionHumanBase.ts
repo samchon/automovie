@@ -42,6 +42,8 @@ import type {
   IAutoMovieMotionMovementEntity,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanPhases } from "../timing/AutoMovieMotionHumanPhases";
+
 /**
  * Declares what carries the body.
  *
@@ -388,7 +390,7 @@ export namespace AutoMovieMotionHumanBase {
     operation: IAutoMovieMotionHumanPartStandUp,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /** Instants for a two-knee descent and its optional rise. */
@@ -580,7 +582,7 @@ export namespace AutoMovieMotionHumanBase {
     operation: IAutoMovieMotionHumanPartScoot,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /**
@@ -794,7 +796,7 @@ export namespace AutoMovieMotionHumanBase {
     operation: IAutoMovieMotionHumanPartTravel,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /**
@@ -1166,7 +1168,7 @@ export namespace AutoMovieMotionHumanBase {
       end: "bottom2",
     },
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /**
@@ -1228,7 +1230,7 @@ export namespace AutoMovieMotionHumanBase {
     operation: IAutoMovieMotionHumanPartClimb,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /**
@@ -1283,6 +1285,6 @@ export namespace AutoMovieMotionHumanBase {
     operation: IAutoMovieMotionHumanPartSwim,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 }

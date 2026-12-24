@@ -19,6 +19,7 @@ import type {
 
 import { floorPlace } from "../../../../internal/play/floorPlace";
 import { AutoMovieMotionHumanBase } from "../locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../timing/AutoMovieMotionHumanPhases";
 
 /**
  * Declares movement of the body's support in whole steps.
@@ -60,7 +61,7 @@ export namespace AutoMovieMotionHumanStep {
     operation: IAutoMovieMotionHumanPartStepOver,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /** One foot stepped across the other's line. */
@@ -305,7 +306,7 @@ export namespace AutoMovieMotionHumanStep {
     operation: IAutoMovieMotionHumanPartStepClimb,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /**
@@ -365,7 +366,7 @@ export namespace AutoMovieMotionHumanStep {
     operation: IAutoMovieMotionHumanPartStepLocomote,
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation, ...span };
+    return AutoMovieMotionHumanPhases.lengthOf(operation, span);
   }
 
   /**

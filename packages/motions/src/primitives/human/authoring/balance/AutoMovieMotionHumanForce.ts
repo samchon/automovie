@@ -5,6 +5,8 @@ import type {
   IAutoMovieMotionHumanPartNestle,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanBase } from "../locomotion/AutoMovieMotionHumanBase";
+
 /**
  * Declares the force two performers exchange through their grips: the pull, the
  * pull that breaks a partner's base, the pulled body's answer, and a throw over
@@ -63,16 +65,8 @@ export namespace AutoMovieMotionHumanForce {
   export function enter<Instant extends string>(
     props: IAutoMovieMotionHumanForce.IEnter<Instant>,
   ): IAutoMovieMotionHumanPartNestle<Instant> {
-    return {
-      type: "nestle",
-      props: {
-        partner: props.partner,
-        region: props.fulcrum,
-        partnerRegion: props.on,
-        start: props.start,
-        end: props.end,
-      },
-    };
+    const { partner, fulcrum, on, start, end } = props;
+    return AutoMovieMotionHumanBase.nestle({ partner, region: fulcrum, partnerRegion: on, start, end });
   }
 
   /**

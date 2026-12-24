@@ -8,7 +8,7 @@ An entity on a `jet` course that may reverse. The compiler finds the thrust, the
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The mantle's and funnel's dimensions, the pulse timing, the course and the reversal are parameters.
+It calls `AutoMovieMotionJet.swim`. The mantle's and funnel's dimensions, the pulse timing, the course and the reversal are parameters.
 
 - satisfied: true
 
