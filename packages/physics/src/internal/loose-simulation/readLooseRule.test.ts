@@ -40,4 +40,17 @@ describe("What two parts do where they meet", (): void => {
     const contacts: readonly IContact[] = [{ ...both, statement: 1, response: "passes" }, { ...both, statement: 2, response: { type: "meets" } }];
     assert.deepEqual([contacts, [...contacts].reverse()].map((all) => readLooseRule(all, A, B, WOOD, WOOD, 0.5).kind), ["meets", "passes"]);
   });
+
+  test("the side that goes on as it did is the same one in whichever order both are asked for", (): void => {
+    const both = { statement: 1, a: [A], b: [B], during: { start: 0, end: 1 }, resists: null, breaks: null, response: { type: "meets" } } as const;
+    const stillOf = (moves: "a" | "b"): readonly (number | null)[] =>
+      [[A, B], [B, A]].map(([one, other]) => readLooseRule([{ ...both, moves }], one, other, WOOD, WOOD, 0.5).still);
+    assert.deepEqual([stillOf("a"), stillOf("b"), readLooseRule([both], A, B, WOOD, WOOD, 0.5).still], [[1, 0], [0, 1], null]);
+  });
+
+  test("a statement about one solid of a link counts for no other one, and not for the whole link", (): void => {
+    const passes: IContact = { statement: 1, a: [{ ...A, solids: ["edge"] }], b: [B], during: { start: 0, end: 1 }, resists: null, breaks: null, response: "passes" };
+    const kinds: readonly string[] = [{ ...A, solids: ["edge"] }, { ...A, solids: ["hilt"] }, A].map((one) => readLooseRule([passes], one, B, WOOD, WOOD, 0.5).kind);
+    assert.deepEqual(kinds, ["passes", "meets", "meets"]);
+  });
 });

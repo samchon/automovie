@@ -18,7 +18,8 @@ export function canMeet(one: IRoom, other: IRoom, contacts: readonly AutoMoviePh
 
 /** Whether a group of a statement names a thing, a part of it, or all of its body. */
 function concerns(group: readonly AutoMoviePhysicsLooseSimulation.IPart[], { body, link, loose }: AutoMoviePhysicsLooseSimulation.IPart): boolean {
-  return namesPart(group, { body, link, loose }) || (link === null && loose === null && group.some((part) => part.body === body));
+  return group.some((part) => namesPart([{ body: part.body, link: part.link, loose: part.loose }], { body, link, loose }))
+    || (link === null && loose === null && group.some((part) => part.body === body));
 }
 
 /**

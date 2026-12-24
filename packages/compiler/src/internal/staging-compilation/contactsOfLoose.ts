@@ -1,13 +1,10 @@
 import type { IAutoMovieMotionInterval, IAutoMovieResolvedSet } from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
-import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 import { overlapInTime } from "./overlapInTime";
 import { partOfFrame } from "./partOfFrame";
-import { placeFinding } from "./placeFinding";
 import { reachedSpans } from "./reachedSpans";
-import { stagingFinding } from "./stagingFinding";
 import { statementInterval } from "./statementInterval";
 
 type IPart = AutoMoviePhysicsLooseSimulation.IPart;
@@ -25,9 +22,8 @@ type IContact = AutoMoviePhysicsLooseSimulation.IContact;
  *
  * @param moves Whether a part moves by itself at some second. A whole body does with any of its
  *   parts.
- * @param tell Takes the findings, each at its statement.
  */
-export function contactsOfLoose(timed: ITimed, moves: (part: IPart) => boolean, tell: IPasses["tell"]): readonly IContact[] {
+export function contactsOfLoose(timed: ITimed, moves: (part: IPart) => boolean): readonly IContact[] {
   const { staging, schedule: { seconds } } = timed;
   const joined: IContact[] = [];
   const stated: IContact[] = [];
@@ -47,12 +43,13 @@ export function contactsOfLoose(timed: ITimed, moves: (part: IPart) => boolean, 
 
     const { law } = declared;
     const sides = [declared.a, declared.b].map((side, index) => reachedSpans(timed, sets[index] as IAutoMovieResolvedSet, side.only !== undefined, during));
-    const singles: boolean = sides.flat().some(({ only }) => only?.some(({ body, link, solids }) => solids !== null && moves({ body, link, loose: null })));
     for (const one of sides[0]!)
       for (const other of sides[1]!) {
         if (!overlapInTime(one.during, other.during)) continue;
         const [a, b]: readonly (readonly IPart[])[] = [one, other].map(({ on, only }) =>
-          only === undefined ? on.map((body) => ({ body, link: null, loose: null })) : only.map(({ body, link }) => ({ body, link, loose: null })),
+          only === undefined
+            ? on.map((body) => ({ body, link: null, loose: null }))
+            : only.map(({ body, link, solids }) => ({ body, link, loose: null, ...(solids === null ? {} : { solids: solidNames(timed, body, link!, solids) }) })),
         );
         if (![...a!, ...b!].some(moves)) continue;
         const pair = {
@@ -71,10 +68,10 @@ export function contactsOfLoose(timed: ITimed, moves: (part: IPart) => boolean, 
           ...(friction === undefined ? {} : { friction }),
           ...(rebound === undefined ? {} : { restitution: rebound }),
         };
-        stated.push({ ...pair, a: a!, b: b!, response });
         const answers: "a" | "b" | "none" | undefined = law.type === "solid" ? law.moves : undefined;
+        stated.push({ ...pair, a: a!, b: b!, response, ...(answers === "a" || answers === "b" ? { moves: answers } : {}) });
         if (answers === undefined) continue;
-        // What shall go on as if nothing had met it passes the other side, which leads it alone.
+        // What shall go on as if nothing had met it passes what is led, so neither has to wait for the other.
         const [first, second]: readonly (readonly IPart[])[] = [a!, b!].map((side) => side.flatMap((part) => partsOf(timed, part)));
         const loose: readonly (readonly IPart[])[] = [first!, second!].map((side) => side.filter(moves));
         const led: readonly (readonly IPart[])[] = [first!, second!].map((side) => side.filter((part) => !moves(part)));
@@ -84,43 +81,16 @@ export function contactsOfLoose(timed: ITimed, moves: (part: IPart) => boolean, 
         if (answers !== "a") pass(loose[0]!, led[1]!);
         if (answers !== "b") pass(led[0]!, loose[1]!);
         if (answers === "none") pass(loose[0]!, loose[1]!);
-        else if (loose[0]!.length > 0 && loose[1]!.length > 0)
-          // @todo It waits for a touch in the simulation that names the side that answers. Then `answers` is
-          // handed over with the pair.
-          tell(
-            placeFinding(
-              staging,
-              statement,
-              stagingFinding({
-                kind: "uncalculated",
-                segments: ["law", "moves"],
-                value: answers,
-                expected: "A touch that is calculated as it is stated",
-                reason: "Both sides move by themselves, and the engine does not let such a touch change one of them alone yet. It changes both.",
-                fix: "Leave `moves` out, or lead the side that shall not change.",
-              }),
-            ),
-          );
       }
-    if (singles)
-      // @todo It waits for parts in the simulation that name single solids. Then those of the statement are
-      // handed over with their link.
-      tell(
-        placeFinding(
-          staging,
-          statement,
-          stagingFinding({
-            kind: "uncalculated",
-            segments: ["law"],
-            value: law.type,
-            expected: "A touch of the solids that are named",
-            reason: "It names single solids of a link that moves by itself, and the engine tells touches of such a link by the whole link yet. It counts for all solids of these links.",
-            fix: "Name whole links, or give the solid a link of its own.",
-          }),
-        ),
-      );
   }
   return [...joined, ...stated];
+}
+
+/** Ids of some solids of a link, by their numbers in its declaration. */
+function solidNames({ staging }: Pick<ITimed, "staging">, body: number, link: number, solids: readonly number[]): readonly string[] {
+  const { rig, links } = staging.bodies[body]!.rig;
+  const own = rig.links.find(({ id }) => id === links[link]!.id)!.solids;
+  return solids.map((solid) => own[solid]!.id);
 }
 
 /** The links and the loose parts of what a statement names. */

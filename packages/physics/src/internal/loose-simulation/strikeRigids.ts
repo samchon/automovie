@@ -21,6 +21,7 @@ import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readRows } from "./readRows";
 import { readSpeed } from "./readSpeed";
+import { shareLoad } from "./shareLoad";
 
 /** What carries something: a rigid body, or a mover, and what moves inside the body. */
 type ICarrier = readonly [rigid: number, mover: number, shift: number];
@@ -77,13 +78,19 @@ export function strikeRigids(
     const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => speedAt(solid, place));
     return [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
   }
-  for (const { meet: { a, b, rule }, place, normal, strikes, spot: { slides } } of met) {
-    const { friction, sliding, restitution, stated, statement } = rule;
-    const approach: readonly number[] = approachAt({ a, b, rule }, place);
+  /** A side of a touch. One that the touch does not change goes on as it was, whatever else changes it. */
+  function touchedSide({ a, b, rule: { still } }: ILooseHit["meet"], side: 0 | 1): AutoMoviePhysicsImpact.ISide {
+    const solid: number = side === 0 ? a : b;
+    const own: AutoMoviePhysicsImpact.ISide = sideOf(solids[solid].rigid, carriers[solid], solids[solid].shift);
+    return still === side ? { ...own, answers: false } : own;
+  }
+  for (const { meet, place, normal, strikes, spot: { slides } } of met) {
+    const { friction, sliding, restitution, stated, statement } = meet.rule;
+    const approach: readonly number[] = approachAt(meet, place);
     const closes: number = normal.reduce((sum, value, axis) => sum + value * approach[axis], 0);
     const rises: boolean = (restitution * closes) ** 2 > 2 * weight * RISES * distance;
     touches.push({
-      statement, a: sideOf(solids[a].rigid, carriers[a], solids[a].shift), b: sideOf(solids[b].rigid, carriers[b], solids[b].shift), point: vector(place, 0), normal: vector(normal, 0),
+      statement, a: touchedSide(meet, 0), b: touchedSide(meet, 1), point: vector(place, 0), normal: vector(normal, 0),
       // What held until now has a slip by rounding alone.
       response: { friction, sliding: strikes || slides ? sliding : friction, restitution: rises ? restitution : 0, stated: rises && stated, compliance: null },
     });
@@ -154,11 +161,9 @@ export function strikeRigids(
   }
   const impulses: readonly (readonly [number, number, number])[] = resolved.touches.map(({ impulse: { x, y, z } }) => [x, y, z]);
   const pushes: readonly ILooseLoad[] = [
-    ...met.flatMap(({ meet: { a, b, rule: { statement } }, place: point }, index): readonly ILooseLoad[] => {
+    ...met.flatMap(({ meet, place: point }, index): readonly ILooseLoad[] => {
       const [x, y, z] = impulses[index];
-      return [
-        { statement, mover: carriers[a], rigid: solids[a].rigid, force: [-x, -y, -z], point }, { statement, mover: carriers[b], rigid: solids[b].rigid, force: [x, y, z], point },
-      ];
+      return shareLoad(one, meet, { force: [-x, -y, -z], point });
     }),
     // Joints come first among them.
     ...joins.slice(joints.length).flatMap(({ join: { statement, b, rows, point }, carrier: [rigid, mover] }, index): readonly ILooseLoad[] => {

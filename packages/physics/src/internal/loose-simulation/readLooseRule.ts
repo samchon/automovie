@@ -29,6 +29,9 @@ const ASSUMED: Readonly<Record<"friction" | "restitution", number>> = { friction
  * Matter that gives way takes up a blow over its depth. What it loses there follows from the time
  * in which its compression runs out, and only without one from the share of the speed. A share
  * that somebody stated for the pair comes before both.
+ *
+ * Of a solid the caller names its id in `solids`, so that a statement about other ones of its link does
+ * not count.
  */
 export function readLooseRule(
   contacts: readonly AutoMoviePhysicsLooseSimulation.IContact[],
@@ -41,6 +44,9 @@ export function readLooseRule(
   const named: AutoMoviePhysicsLooseSimulation.IContact | undefined = [...contacts].reverse().find((one) =>
     at >= one.during.start && at < one.during.end
     && ((namesPart(one.a, a) && namesPart(one.b, b)) || (namesPart(one.a, b) && namesPart(one.b, a))));
+  /** Which side goes on as it did, seen from the order in which the statement names both. */
+  const still: ILooseRule["still"] = named?.moves === undefined ? null
+    : (named.moves === "a") === (namesPart(named.a, a) && namesPart(named.b, b)) ? 1 : 0;
   const rolling: number = (first?.rolling ?? 0) + (second?.rolling ?? 0);
   const own: AutoMoviePhysicsLooseSimulation.IMeets | null = named && typeof named.response !== "string" && "type" in named.response ? named.response : null;
   if (named && !own) {
@@ -52,11 +58,11 @@ export function readLooseRule(
       // A give that the statement does not know is still that of the materials.
       const soft: ISoftness = pressed ? { give: null, layers: shareLayer(pressed), sides: null }
         : compliance === null ? readSoftness(first, second, stated) : { give: compliance || null, layers: [], sides: null };
-      return { statement, kind: "meets", friction, sliding, restitution, guesses, stated, ratio: readDampingRatio(restitution), ...soft, rolling, resists: 0, breaks: null };
+      return { statement, kind: "meets", friction, sliding, restitution, guesses, stated, ratio: readDampingRatio(restitution), ...soft, rolling, still, resists: 0, breaks: null };
     }
     return {
       statement, kind: response === "sticks" ? "sticks" : "passes", friction: 0, sliding: 0, restitution: 0, guesses: [], stated: false, ratio: 0, give: null, layers: [], sides: null, rolling: 0,
-      resists: response === "passes" ? resists ?? 0 : 0, breaks,
+      still: null, resists: response === "passes" ? resists ?? 0 : 0, breaks,
     };
   }
   const guesses: ILooseGuess[] = [];
@@ -77,7 +83,7 @@ export function readLooseRule(
   const stated: boolean = own?.restitution !== undefined;
   return {
     statement: named?.statement ?? -1, kind: "meets", friction, sliding: Math.min(slides ?? friction, friction), restitution, guesses, stated,
-    ratio: readDampingRatio(restitution), ...readSoftness(first, second, stated), rolling, resists: 0, breaks: null,
+    ratio: readDampingRatio(restitution), ...readSoftness(first, second, stated), rolling, still, resists: 0, breaks: null,
   };
 }
 

@@ -40,6 +40,9 @@ export interface ILooseRule {
   /** Metres by which the force that bears a rolling body lies ahead of the touch. */
   readonly rolling: number;
 
+  /** Which side goes on as if nothing had met it, 0 for the first and 1 for the second, or `null` when both answer. */
+  readonly still: 0 | 1 | null;
+
   /** Newtons against the way through the other, 0 for none. */
   readonly resists: number;
 

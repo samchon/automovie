@@ -18,6 +18,7 @@ import { countsSliding } from "./countsSliding";
 import { easePress } from "./easePress";
 import { isPoint } from "./isPoint";
 import { isSoft } from "./isSoft";
+import { listAnswering } from "./listAnswering";
 import { measureInert } from "./measureInert";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
@@ -72,6 +73,8 @@ const EVEN: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
  *
  * Firm things strike each other at one second. Matter that gives way takes up a blow over its
  * depth instead, and what it loses there acts against the speed of the compression.
+ *
+ * A side that does not answer moves the place of the touch as the other one does, and gets no force.
  *
  * @param read The pairs with their points at the present places.
  * @param states Thirteen numbers for each rigid body at the present places.
@@ -265,7 +268,8 @@ export function writeMeets(
         stiffness[3 * row + column] = spring.stiffness[3 * row + column] - own * normal[column]
           + (normal[row] + (spring.slips ? friction * spring.along[row] : 0)) * normal[column] * climb;
     }
-    addGrips(system, gripsAt(meet, place), force, stiffness);
+    const grips: readonly ILooseGrip[] = gripsAt(meet, place);
+    addGrips(system, grips, force, stiffness, listAnswering(grips, rule.still));
     const [x, y, z]: readonly number[] = spring.force.map((value) => -give * value);
     return {
       meet, sinks: depth, first: pressed.first, force, place, normal, approach: slip, strikes, turns: stays !== slides, depth: rule.layers.length > 0 ? (from.give / part) * press : depth,

@@ -7,6 +7,7 @@ import type { ILooseRoll } from "./ILooseRoll";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseSystem } from "./ILooseSystem";
 import { addMoment } from "./addMoment";
+import { listAnswering } from "./listAnswering";
 import { multiplyTurns } from "./multiplyTurns";
 import { pushSpring } from "./pushSpring";
 import { readFrameTurn } from "./readFrameTurn";
@@ -52,7 +53,7 @@ export function writeRoll(
   give: number,
   old: ILooseSpot | undefined,
 ): ILooseRoll | null {
-  const { a, b, rule: { rolling, friction, sliding } } = meet;
+  const { a, b, rule: { rolling, friction, sliding, still } } = meet;
   const slides: boolean = sliding < friction && (old?.slides ?? false);
   let [push, drill]: [number, number] = [0, 0];
   const [normal, place]: [number[], number[]] = [[0, 0, 0], [0, 0, 0]];
@@ -91,7 +92,7 @@ export function writeRoll(
     // Each of both springs answers to its own part of the turn alone.
     for (let column: number = 0; column < 3; ++column) stiffness[3 * row + column] = rise[column] - own * n[column] + (holds ? (n[row] * n[column]) / give : 0);
   }
-  addMoment(system, grips, moment, stiffness);
+  addMoment(system, grips, moment, stiffness, listAnswering(grips, still));
   const [x, y, z]: readonly number[] = moment.map((value) => -give * value);
   return {
     meet, moment, turns: stays !== slides, place: [place[0] / push, place[1] / push, place[2] / push],

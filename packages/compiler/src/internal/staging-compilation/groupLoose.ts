@@ -133,8 +133,7 @@ export function groupLoose(timed: ITimed, { pieces }: Pick<IMovement, "pieces">)
     })),
     leaders,
     joins,
-    // The run that reads these statements tells what is wrong with them.
-    contacts: contactsOfLoose(timed, movesIn(staging, members), () => undefined),
+    contacts: contactsOfLoose(timed, movesIn(staging, members)),
   });
 
   const requests: readonly ILooseRequest[] = grouped.value.flatMap(({ members: numbers, leaders: read }): readonly ILooseRequest[] => {

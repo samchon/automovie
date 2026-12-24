@@ -15,6 +15,7 @@ import { countsFoot } from "./countsFoot";
 import { countsSliding } from "./countsSliding";
 import { easePress } from "./easePress";
 import { isSoft } from "./isSoft";
+import { listAnswering } from "./listAnswering";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
 import { readDampingRatio } from "./readDampingRatio";
@@ -38,7 +39,8 @@ interface IWritten {
  *
  * The laws are those of a cord on a solid: one push along the way between both middles, one friction
  * that holds up to its limit, and the same two numbers for a touch that holds and one that slides. Both
- * sides get the opposite force, each at the points of its piece, so nothing is gained or lost.
+ * sides get the opposite force, each at the points of its piece, so nothing is gained or lost. A cord that
+ * does not answer gets none.
  *
  * Each point pushes against the nearest place of the other cord. A piece pushes against a piece only by how
  * much deeper both lie in each other than their ends do. So two cords that lie side by side are held at
@@ -113,6 +115,10 @@ export function writeLaps(
     if (depth <= 0 && !sticks) continue;
 
     const { up, points, shares } = foot;
+    /** Whether the piece `a` lies on the first cord of the rule. */
+    const inOrder: boolean = owners[points[0]] === first;
+    const grips: readonly ILooseGrip[] = gripsOf(foot);
+    const pushed: readonly ILooseGrip[] = listAnswering(grips, rule.still === null || inOrder ? rule.still : rule.still === 0 ? 1 : 0);
     /** How a number of each point adds up to that of the first side against the second. */
     function apart(all: Float64Array): readonly [number, number, number] {
       const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => points.reduce((sum, point, k) => sum + shares[k] * all[3 * point + axis], 0));
@@ -148,7 +154,7 @@ export function writeLaps(
       const rate: number = -(up[0] * goes[0] + up[1] * goes[1] + up[2] * goes[2]);
       slides = !middle && countsSliding(rule, mark === 0 ? null : mark === 5, slip, up, 2 * weight * RISES * tolerance);
       const friction: number = slides ? rule.sliding : rule.friction;
-      const lightness: number = points.reduce((sum, point, k) => sum + (system.points[point] < 0 ? 0 : (shares[k] * shares[k]) / masses[point]), 0);
+      const lightness: number = pushed.reduce((sum, { node, point, share }) => sum + (node < 0 ? 0 : (share * share) / masses[point]), 0);
       const late: number = middle || lightness === 0 ? 0 : readRunOut(isSoft(rule) ? rule : FIRM, pressed.first, depth, 1 / lightness, pressed.force / depth);
       const { press: push, climb, deepen } = easePress(pressed.force, 1 / pressed.give + (lies.area > 0 ? (lies.growth * pressed.force) / lies.area : 0), depth, rate, late, reach);
       if (rule.layers.length > 0) depth = from.give * push;
@@ -172,14 +178,14 @@ export function writeLaps(
       if (deeper) {
         const out: readonly [number, number, number] = deeper.up;
         const eased: readonly number[] = up.map((value, axis) => deepen * (value - (spring.slips ? friction * spring.along[axis] : 0)));
-        addGripBlocks(system, gripsOf(foot), gripsOf(deeper), eased.flatMap((value) => [-value * out[0], -value * out[1], -value * out[2]]));
+        addGripBlocks(system, pushed, gripsOf(deeper), eased.flatMap((value) => [-value * out[0], -value * out[1], -value * out[2]]));
       }
       stays = !middle && staysSliding(rule, slides, spring.slips, slip, goes, up);
       anchor = [-give * spring.force[0], -give * spring.force[1], -give * spring.force[2]];
     }
-    addGrips(system, gripsOf(foot), force, stiffness);
+    addGrips(system, grips, force, stiffness, pushed);
 
-    const sign: 1 | -1 = owners[points[0]] === first ? 1 : -1;
+    const sign: 1 | -1 = inOrder ? 1 : -1;
     const spot: readonly number[] = [0, 1, 2].map((axis) => shares.slice(-2).reduce((sum, share, k) => sum - share * places[3 * [pieces[2 * b], pieces[2 * b + 1]][k] + axis], foot.way[axis] / 2));
     touches.push({
       pair, depth, anchor, feet: foot.feet, strikes, slides: stays, turns: stays !== slides, place: [spot[0], spot[1], spot[2]],

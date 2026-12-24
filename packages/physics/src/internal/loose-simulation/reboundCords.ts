@@ -4,6 +4,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseGrip } from "./ILooseGrip";
 import type { ILooseLapTouch } from "./ILooseLapTouch";
 import type { ILooseLoad } from "./ILooseLoad";
+import type { ILooseRule } from "./ILooseRule";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
@@ -15,6 +16,7 @@ import { addRow } from "./addRow";
 import { eliminateBlocks } from "./eliminateBlocks";
 import { gripEnd } from "./gripEnd";
 import { isSoft } from "./isSoft";
+import { listAnswering } from "./listAnswering";
 import { listCouplings } from "./listCouplings";
 import { readFoot } from "./readFoot";
 import { readGrips } from "./readGrips";
@@ -26,6 +28,7 @@ import { readRigidFrame } from "./readRigidFrame";
 import { readRows } from "./readRows";
 import { readSpeed } from "./readSpeed";
 import { turnSwing } from "./turnSwing";
+import { yieldOfRigid } from "./yieldOfRigid";
 
 /** How many times as heavy as what it stops a touch counts here. So much of a speed is left over at it. */
 const STIFF: number = 1_048_576;
@@ -34,6 +37,9 @@ const STIFF: number = 1_048_576;
 interface IStop {
   /** How the first side goes against the second with each node. */
   readonly grips: readonly ILooseGrip[];
+
+  /** What of them the touch pushes. */
+  readonly pushed: readonly ILooseGrip[];
 
   /** Unit direction in which both part. */
   readonly up: readonly number[];
@@ -67,7 +73,8 @@ interface IRebound {
  * is pressed no deeper. A piece that gives way passes nothing on at once, because its strain needs a time. A
  * rebound that would not rise by what is seen is none.
  *
- * A rigid body gets the opposite momentum. What joins it to others passes that on in the next step.
+ * A rigid body gets the opposite momentum. What joins it to others passes that on in the next step. A side
+ * that does not answer goes on as it did, and the other one alone parts with all of that speed.
  *
  * @param step The step, with everything that touches at its end.
  * @returns `null` when nothing rebounds.
@@ -80,7 +87,7 @@ export function reboundCords(
   span: ILooseSpan,
   { state, touches, laps, second, length }: { readonly state: ILooseState; readonly touches: readonly ILooseTouch[]; readonly laps: readonly ILooseLapTouch[]; readonly second: number; readonly length: number },
 ): IRebound | null {
-  const { props: { gravity }, masses, pieces, gives, cords, solids, carriers, movers, rigids, holds, ties, distance } = one;
+  const { props: { gravity }, masses, pieces, gives, cords, solids, owners, carriers, movers, rigids, holds, ties, distance } = one;
   const weight: number = Math.sqrt(gravity.x ** 2 + gravity.y ** 2 + gravity.z ** 2);
   const { places, speeds, rigids: states } = state;
   /** The speed with which a touch parts, or `null` when it does not rebound. */
@@ -100,15 +107,17 @@ export function reboundCords(
   function armOf(rigid: number, place: readonly number[]): readonly [number, number, number] {
     return [place[0] - states[STATE * rigid], place[1] - states[STATE * rigid + 1], place[2] - states[STATE * rigid + 2]];
   }
-  function stopOf(grips: readonly ILooseGrip[], up: readonly number[], speed: readonly number[], own: number | null): IStop {
-    const lightness: number = grips.reduce((sum, { node, point, share }) => sum + (node < 0 || point < 0 ? 0 : (share * share) / masses[point]), 0);
-    return { grips, up, parts: up[0] * speed[0] + up[1] * speed[1] + up[2] * speed[2], wanted: own, stiffness: lightness > 0 ? STIFF / lightness : 0 };
+  /** @param light How easily a rigid body goes that answers without any point, one over kilograms. */
+  function stopOf(grips: readonly ILooseGrip[], still: ILooseRule["still"], up: readonly number[], speed: readonly number[], own: number | null, light: number): IStop {
+    const pushed: readonly ILooseGrip[] = listAnswering(grips, still);
+    const lightness: number = light + pushed.reduce((sum, { node, point, share }) => sum + (node < 0 || point < 0 ? 0 : (share * share) / masses[point]), 0);
+    return { grips, pushed, up, parts: up[0] * speed[0] + up[1] * speed[1] + up[2] * speed[2], wanted: own, stiffness: lightness > 0 ? STIFF / lightness : 0 };
   }
   function goesOf(points: readonly number[], shares: readonly number[]): readonly number[] {
     return [0, 1, 2].map((axis) => points.reduce((sum, point, k) => sum + shares[k] * speeds[3 * point + axis], 0));
   }
   const stops: readonly IStop[] = [
-    ...touches.map(({ pair: { points, solid, cord }, normal, load: { point: place } }, index): IStop => {
+    ...touches.map(({ pair: { points, solid, cord, rule: { still } }, normal, load: { point: place } }, index): IStop => {
       const up: readonly number[] = normal.map((value) => -value);
       let shares: readonly number[] = [1];
       if (points.length > 1) {
@@ -122,11 +131,13 @@ export function reboundCords(
       const grips: ILooseGrip[] = points.map((point, k) => ({ node: system.points[point], point, share: shares[k], arm: null }));
       if (rigid >= 0) grips.push({ node: system.rigids[rigid], point: -1, share: -1, arm: armOf(rigid, place) });
       const [goes, other]: readonly (readonly number[])[] = [goesOf(points, shares), readSpeed(frames[solid], place)];
-      return stopOf(grips, up, goes.map((value, axis) => value - other[axis]), wanted[index]);
+      const light: number = still === 0 ? yieldOfRigid(rigids[rigid], states.subarray(STATE * rigid, STATE * (rigid + 1)), second, place, up) : 0;
+      return stopOf(grips, still, up, goes.map((value, axis) => value - other[axis]), wanted[index], light);
     }),
-    ...laps.map(({ pair: { a, b }, feet }, index): IStop => {
+    ...laps.map(({ pair: { a, b, cross: { first, rule: { still } } }, feet }, index): IStop => {
       const { points, shares, up } = readFoot(one, a, b, places, feet);
-      return stopOf(points.map((point, k) => ({ node: system.points[point], point, share: shares[k], arm: null })), up, goesOf(points, shares), wanted[touches.length + index]);
+      const other: ILooseRule["still"] = still === null || owners[points[0]] === first ? still : still === 0 ? 1 : 0;
+      return stopOf(points.map((point, k) => ({ node: system.points[point], point, share: shares[k], arm: null })), other, up, goesOf(points, shares), wanted[touches.length + index], 0);
     }),
   ];
 
@@ -184,8 +195,8 @@ export function reboundCords(
       for (const [row, way] of ways.entries())
         if (way) addRow(system, grips, way, 0, 0, { node, row, miss: 0, give: way[0] === 0 && way[1] === 0 && way[2] === 0 ? give / (lever * lever) : give });
         else idle(node, row);
-    for (const { grips, up, parts, wanted: own, stiffness } of active)
-      addMoves(system, readGrips(grips, [...up, 0, 0, 0]), stiffness * (parts - (own ?? 0)), stiffness, null);
+    for (const { grips, pushed, up, parts, wanted: own, stiffness } of active)
+      addMoves(system, readGrips(grips, [...up, 0, 0, 0]), stiffness * (parts - (own ?? 0)), stiffness, null, readGrips(pushed, [...up, 0, 0, 0]));
     for (const [point, node] of system.points.entries())
       if (node >= 0) for (let axis: number = 0; axis < 3; ++axis) system.right[starts[node] + axis] += system.forces[3 * point + axis];
     return eliminateBlocks(system.elimination, system.values, system.right);
@@ -209,8 +220,8 @@ export function reboundCords(
   /** Newton seconds with which each touch parts both. */
   const impulses: readonly number[] = stops.map((stop) => (active.has(stop) ? Math.max(0, stop.stiffness * ((stop.wanted ?? 0) - stop.parts - changeOf(stop))) : 0));
   const pushes: ILooseLoad[] = [];
-  for (const [index, { pair: { solid, rule: { statement } }, normal: [x, y, z], load: { point } }] of touches.entries())
-    if (impulses[index] > 0) pushes.push({ statement, mover: carriers[solid], rigid: solids[solid].rigid, force: [impulses[index] * x, impulses[index] * y, impulses[index] * z], point });
+  for (const [index, { pair: { solid, rule: { statement, still } }, normal: [x, y, z], load: { point } }] of touches.entries())
+    if (impulses[index] > 0 && still !== 1) pushes.push({ statement, mover: carriers[solid], rigid: solids[solid].rigid, force: [impulses[index] * x, impulses[index] * y, impulses[index] * z], point });
   for (const { statement, a, b, node, place, ways, roots } of held) {
     const force: readonly number[] = [0, 1, 2, 3, 4, 5].map((axis) => ways.reduce((sum, way, row) => sum + (way ? system.right[starts[node] + row] * way[axis] : 0), 0));
     for (const [end, sign] of [[a, -1], [b, 1]] as const)
