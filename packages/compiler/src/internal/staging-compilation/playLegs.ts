@@ -14,6 +14,7 @@ import type { ILeg } from "./ILeg";
 import type { ILegAsked } from "./ILegAsked";
 import type { ILegPlayed } from "./ILegPlayed";
 import type { ILegRead } from "./ILegRead";
+import type { ILegTies } from "./ILegTies";
 import type { ILooseLeg } from "./ILooseLeg";
 import type { ILooseRun } from "./ILooseRun";
 import type { IMovement } from "./IMovement";
@@ -26,9 +27,12 @@ import { carryState } from "./carryState";
 import { carryTouches } from "./carryTouches";
 import { coursesOfLegs } from "./coursesOfLegs";
 import { decideAt } from "./decideAt";
+import { declareRigs } from "./declareRigs";
 import { distinctFindings } from "./distinctFindings";
+import { engageBodies } from "./engageBodies";
 import { findingsOf } from "./findingsOf";
 import { finishedSeconds } from "./finishedSeconds";
+import { firstTies } from "./firstTies";
 import { joinBehind } from "./joinBehind";
 import { layRuns } from "./layRuns";
 import { markLocks } from "./markLocks";
@@ -36,7 +40,9 @@ import { momentKeys } from "./momentKeys";
 import { nextDecision } from "./nextDecision";
 import { openLeg } from "./openLeg";
 import { passMoments } from "./passMoments";
+import { passTies } from "./passTies";
 import { placeTold } from "./placeTold";
+import { readBegunTies } from "./readBegunTies";
 import { stopLoose } from "./stopLoose";
 import { withoutTouches } from "./withoutTouches";
 
@@ -49,7 +55,10 @@ import { withoutTouches } from "./withoutTouches";
  * lies before that second stays to the last bit, and so does every body that the decision does not
  * concern.
  *
- * Each leg uses up an event, a choice, a call-off or a cycle, and a lock with a condition stops
+ * A tie of a rig that engages, lets go or turns back ends a leg too. So in each leg every rig has plain
+ * couplings alone, and only what is kept beyond the leg names the declared ones.
+ *
+ * Each leg uses up an event, a choice, a call-off or a cycle, and a lock or a tie with a condition stops
  * changing when it follows itself. So the legs end.
  *
  * @param props.read Reads the staging with what is decided, without what is not calculated.
@@ -89,7 +98,7 @@ export function playLegs(props: {
   };
   let before: IBefore | null = null;
   for (;;) {
-    const answer: { readonly leg: ILeg; readonly before: IBefore } | IAutoMovieStagingResult<IPlayedLegs, ILegRead | null> = playOne(
+    const answer: INext | IAutoMovieStagingResult<IPlayedLegs, ILegRead | null> = playOne(
       next,
       before,
     );
@@ -101,14 +110,25 @@ export function playLegs(props: {
   function playOne(
     begun: ILeg,
     last: IBefore | null,
-  ): { readonly leg: ILeg; readonly before: IBefore } | IAutoMovieStagingResult<IPlayedLegs, ILegRead | null> {
+  ): INext | IAutoMovieStagingResult<IPlayedLegs, ILegRead | null> {
     const got: IAutoMovieStagingResult<ILegRead, ILegRead | null> = props.read(
       begun.decided,
     );
     const reading: ILegRead | null = got.value;
     if (reading === null)
       return { success: false, value: null, errors: [...findingsOf(got)] };
-    const { staging, leg } = markLocks(reading.staging, begun);
+    const ties: ILegTies | null = begun.ties ?? firstTies(reading.staging);
+    const { staging, leg } = markLocks(
+      reading.staging,
+      ties === null ? begun : { ...begun, ties },
+    );
+    /** The times with the rigs as they are declared. */
+    const declare = (timed: ITimed): ITimed => {
+      const { rigs, ...rest } = timed;
+      return rigs === undefined
+        ? timed
+        : { ...rest, staging: declareRigs(timed) };
+    };
     const keys: readonly string[] = momentKeys(staging);
     const state: IPassState =
       last === null
@@ -125,7 +145,7 @@ export function playLegs(props: {
     const open: ILegAsked["open"] = (timed) => {
       opened = openLeg({
         before: last?.declared ?? null,
-        timed,
+        timed: declare(timed),
         requests: timed.requests,
         leg,
       });
@@ -146,13 +166,15 @@ export function playLegs(props: {
         finished: finishedSeconds(timed, loose, done),
       });
     const answer: IAutoMovieStagingResult<ILegPlayed> = props.play({
-      staging,
+      staging: engageBodies(staging, ties),
+      ...(ties === null ? {} : { rigs: staging.bodies.map(({ rig }) => rig) }),
       reads: reading.reads,
       passes,
       leg,
       state,
       open,
-      ends: ({ timed, movement, loose, done }) => {
+      ends: ({ timed: at, movement, loose, done }) => {
+        const timed: ITimed = declare(at);
         const runs: readonly ILooseRun[] = [...(opened?.opened.loose ?? []), ...loose].flatMap(
           (one) => one.runs,
         );
@@ -161,7 +183,10 @@ export function playLegs(props: {
     });
     if (!answer.success) return { ...answer, value: reading };
     const { played, loose, done, told } = answer.value;
-    const timed: ITimed = { ...answer.value.timed, tracks: played.tracks };
+    const timed: ITimed = {
+      ...declare(answer.value.timed),
+      tracks: played.tracks,
+    };
     const whole: IFinished = joinBehind(
       opened,
       timed,
@@ -180,12 +205,27 @@ export function playLegs(props: {
     const runs: readonly ILooseRun[] = whole.loose.flatMap(
       (course) => course.runs,
     );
+    let moving: IAutoMovieStagedMotion | null | undefined;
+    const motion = (): IAutoMovieStagedMotion | null => (moving === undefined
+      ? (moving = draft(timed, whole.movement, runs).value)
+      : moving);
     const found: ReturnType<typeof nextDecision> = decide(
       timed,
       loose,
       done,
-      () => draft(timed, whole.movement, runs).value,
+      motion,
     );
+    const other: ILegTies | null = ties === null
+      ? null
+      : readBegunTies({
+          staging,
+          seconds: timed.schedule.seconds,
+          ties,
+          motion,
+          from: leg.second,
+          until: found.value?.second ?? Infinity,
+        });
+    if (other !== null) return { leg: { ...begun, ties: other }, before: last };
     settled.push(
       ...placeTold(staging, timed, findingsOf(found).map((finding) => ({ finding, second: null }))).map((
         { finding },
@@ -293,6 +333,7 @@ export function playLegs(props: {
           : keys[decision.moments[0]!.moment]!,
         decided: [...leg.decided, ...decided.value],
         locks: [...leg.locks, ...decision.locks],
+        ...(ties === null ? {} : { ties: passTies({ staging, ties, decision, state: there.value }) }),
       },
       before: {
         staging,
@@ -307,6 +348,12 @@ export function playLegs(props: {
       },
     };
   }
+}
+
+/** The leg that is played next. Without `before` it is the first one once more. */
+interface INext {
+  readonly leg: ILeg;
+  readonly before: IBefore | null;
 }
 
 /** What one leg leaves to the next one. */

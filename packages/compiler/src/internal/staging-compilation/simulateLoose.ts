@@ -21,6 +21,7 @@ import { answerWith } from "./answerWith";
 import { beginStates } from "./beginStates";
 import { changesOfLoose } from "./changesOfLoose";
 import { contactsOfLoose } from "./contactsOfLoose";
+import { declareRigs } from "./declareRigs";
 import { drivesOfLoose } from "./drivesOfLoose";
 import { endsOfLoose } from "./endsOfLoose";
 import { findingsOf } from "./findingsOf";
@@ -84,7 +85,9 @@ export function simulateLoose(
   before: ILooseRun | null,
   behind: string = "",
 ): IAutoMovieStagingResult<ILooseRun, ILooseRun> {
-  const { staging, schedule: { seconds } } = timed;
+  const { schedule: { seconds } } = timed;
+  // A run follows the ties of a rig by itself, whatever the leg is that it crosses.
+  const staging: ITimed["staging"] = declareRigs(timed);
   const { gravity, tolerance } = staging.staging;
   const findings: IPasses.IFinding[] = [];
   const tell = (finding: IPasses.IFinding): void => {

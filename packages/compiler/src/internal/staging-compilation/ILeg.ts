@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedDecision } from "@automovie/interface";
 
+import type { ILegTies } from "./ILegTies";
 import type { ILockChange } from "./ILockChange";
 
 /**
@@ -27,4 +28,7 @@ export interface ILeg {
 
   /** Changes of the locks that hold only while something is true, in order of time. */
   readonly locks: readonly ILockChange[];
+
+  /** What the ties of the rigs remember. Absent, no tie can change, or it is the first leg and not read yet. */
+  readonly ties?: ILegTies;
 }

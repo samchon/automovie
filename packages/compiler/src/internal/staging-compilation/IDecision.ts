@@ -1,4 +1,5 @@
 import type { ILockChange } from "./ILockChange";
+import type { ITieChange } from "./ITieChange";
 
 /** The end of a leg: a second at which something is decided. */
 export interface IDecision {
@@ -13,6 +14,9 @@ export interface IDecision {
 
   /** Locks whose condition begins or ceases to hold there. */
   readonly locks: readonly ILockChange[];
+
+  /** Ties of rigs that engage, let go or turn back there. Absent, none. */
+  readonly ties?: readonly ITieChange[];
 }
 export namespace IDecision {
   /** What a moment decides. */

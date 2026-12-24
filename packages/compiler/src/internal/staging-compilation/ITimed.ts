@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedReads,
+  IAutoMovieResolvedRig,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
@@ -26,6 +27,12 @@ export interface ITimed {
 
   /** The staging. */
   readonly staging: IAutoMovieResolvedStaging;
+
+  /**
+   * The rigs of all bodies as they are declared, where those of `staging` bind as their ties do in one
+   * leg. Absent, they are the same.
+   */
+  readonly rigs?: readonly IAutoMovieResolvedRig[];
 
   /** What each statement depends on. */
   readonly reads: IAutoMovieResolvedReads;

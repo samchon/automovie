@@ -91,6 +91,7 @@ export function playLeg(asked: ILegAsked): IAutoMovieStagingResult<ILegPlayed> {
           value: {
             ...timed.value,
             touches,
+            ...(asked.rigs === undefined ? {} : { rigs: asked.rigs }),
             passes: { ...timed.value.passes, tell },
           },
         }

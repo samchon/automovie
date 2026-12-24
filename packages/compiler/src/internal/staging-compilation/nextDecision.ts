@@ -17,6 +17,7 @@ import { declaredCycle } from "./declaredCycle";
 import { locateStatement } from "./locateStatement";
 import { momentKeys } from "./momentKeys";
 import { nextLocks } from "./nextLocks";
+import { nextTies } from "./nextTies";
 import { stagingFinding } from "./stagingFinding";
 
 /** The order in which moments of one second are taken. */
@@ -32,7 +33,8 @@ const ORDER: readonly IDecision.Kind[] = ["event", "cut", "choice", "run"];
  *
  * Events within the tolerance of time come at one second, the first of them. One that lies
  * within it beside a moment of the plan comes with that moment. Where a lock begins or ceases to
- * hold with its condition, that is a decision too.
+ * hold with its condition, that is a decision too, and so is a tie of a rig that engages, lets go or
+ * turns back.
  *
  * Where nobody can tell whether an event has come before, that is told beside the answer.
  *
@@ -48,7 +50,7 @@ export function nextDecision(props: {
   readonly timed: Pick<ITimed, "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">>;
   readonly cut: number | null;
   readonly motion: () => IAutoMovieStagedMotion | null;
-  readonly leg: Pick<ILeg, "second" | "passed" | "locks">;
+  readonly leg: Pick<ILeg, "second" | "passed" | "locks" | "ties">;
   readonly finished: Float64Array;
 }): IAutoMovieStagingResult<IDecision | null, IDecision | null> {
   const { staging, timed, cut, leg, finished } = props;
@@ -73,10 +75,18 @@ export function nextDecision(props: {
     leg,
     finished,
   });
+  const tied: ReturnType<typeof nextTies> = nextTies({
+    staging,
+    timed,
+    motion,
+    leg,
+    finished,
+  });
   const second: number = Math.min(
     ...planned.map((one) => one.second),
     ...events.map(settledSecond),
     ...locked.changes.map((one) => one.second),
+    ...tied.changes.map((one) => one.second),
   );
   const moments: readonly IDecision.IMoment[] = [
     ...events.filter((one) => one.second <= second + tolerance),
@@ -87,12 +97,15 @@ export function nextDecision(props: {
   const locks: IDecision["locks"] = locked.changes.filter(
     (one) => one.second === second,
   );
+  const ties: NonNullable<IDecision["ties"]> = tied.changes.filter(
+    (one) => one.second === second,
+  );
   const value: IDecision | null = second === Infinity
     ? null
-    : { second, moments, locks };
+    : { second, moments, locks, ...(ties.length === 0 ? {} : { ties }) };
   const errors: readonly IPasses.IFinding[] = [
     ...judged.flatMap(tellOpen),
-    ...locked.findings.filter((one) => one.second <= second).map((
+    ...[...locked.findings, ...tied.findings].filter((one) => one.second <= second).map((
       { finding },
     ) => finding),
   ];

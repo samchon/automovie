@@ -1,3 +1,5 @@
+import type { IAutoMovieResolvedRig } from "@automovie/interface";
+
 import type { ILeg } from "./ILeg";
 import type { ILegRead } from "./ILegRead";
 import type { ILooseLeg } from "./ILooseLeg";
@@ -14,6 +16,12 @@ export interface ILegAsked extends ILegRead {
 
   /** What is finished and decided when the leg begins. */
   readonly leg: ILeg;
+
+  /**
+   * The rigs of all bodies as they are declared, where those of the reading bind as their ties do in this
+   * leg. Absent, they are the same.
+   */
+  readonly rigs?: readonly IAutoMovieResolvedRig[];
 
   /** What the rounds of earlier legs have found, in the numbers of this reading. */
   readonly state: IPassState;

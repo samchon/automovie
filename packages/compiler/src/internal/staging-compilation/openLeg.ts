@@ -66,6 +66,9 @@ export function openLeg(props: {
       ...asked.filter((_, index) => !running.some(({ members }) => members === names[index])).flatMap((
         one,
       ) => idsOf(bodiesOfRequest(one))),
+      ...(leg.ties?.changes ?? []).flatMap((one) => (one.second === second
+        ? [one.body]
+        : [])),
       ...staging.statements.flatMap(({ address }, number) => (locks.has(addressKey(address)) ? idsOf(reads.statements[number]!.changes) : [])),
     ],
     together: [

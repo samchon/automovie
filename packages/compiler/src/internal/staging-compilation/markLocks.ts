@@ -3,26 +3,30 @@ import type {
   IAutoMovieResolvedMoment,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
+  IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
 import type { ILeg } from "./ILeg";
+import type { ITieChange } from "./ITieChange";
 import { addressKey } from "./addressKey";
 import { momentKeys } from "./momentKeys";
 
 /**
- * Give each change of a lock a moment of its own in a new reading.
+ * Give each change of a lock and of the ties of a body a moment of its own in a new reading.
  *
- * Every other end of a leg is a moment of the staging. A lock with a condition changes at a second
- * that nobody has named, so its moments stand behind all others, each tied to the change before it.
+ * Every other end of a leg is a moment of the staging. A lock with a condition and a tie of a rig change
+ * at a second that nobody has named, so these moments stand behind all others, each tied to the change
+ * before it.
  *
- * @returns The staging with them, and the leg in which they have passed. A leg that only locks have
- *   ended begins at the first of those that changed there.
+ * @returns The staging with them, and the leg in which they have passed. A leg that only such changes
+ *   have ended begins at the first of those that came there.
  */
 export function markLocks(
   staging: IAutoMovieResolvedStaging,
   leg: ILeg,
 ): { readonly staging: IAutoMovieResolvedStaging; readonly leg: ILeg } {
-  if (leg.locks.length === 0) return { staging, leg };
+  const ties: readonly ITieChange[] = leg.ties?.changes ?? [];
+  if (leg.locks.length === 0 && ties.length === 0) return { staging, leg };
   const statements: ReadonlyMap<string, IAutoMovieResolvedStatement> = new Map(
     staging.statements.map((one) => [addressKey(one.address), one]),
   );
@@ -35,31 +39,11 @@ export function markLocks(
     const resolved: IAutoMovieResolvedStatement | undefined = statements.get(
       lock,
     );
-    if (resolved === undefined) continue;
-    const { address } = resolved;
-    const before: { readonly moment: number; readonly second: number } = last.get(lock) ??
-      { moment: 0, second: begin };
-    const mark = { moment: moments.length, second };
-    const seconds: number = second - before.second;
-    moments.push({
-      statement: address,
-      side: "at",
-      second: null,
-      between: null,
-      shift: 0,
-    });
-    durations.push({
-      from: before.moment,
-      to: mark.moment,
-      least: seconds,
-      most: seconds,
-      prefers: null,
-      statement: address,
-      limit: null,
-    });
-    last.set(lock, mark);
-    marked.push(mark);
+    if (resolved !== undefined) mark(resolved.address, second);
   }
+  // No statement stands for a rig, so its moments have an address of their own.
+  for (const { body, second } of ties)
+    mark({ path: [`ties of "${body}"`], passes: [] }, second);
   const whole: IAutoMovieResolvedStaging = { ...staging, moments, durations };
   const keys: readonly string[] = momentKeys(whole);
   const passed: ReadonlyMap<string, number> = new Map([
@@ -73,4 +57,31 @@ export function markLocks(
     staging: whole,
     leg: { ...leg, passed, by: leg.by ?? (by === undefined ? null : keys[by]!) },
   };
+
+  /** Lay a moment behind all others, tied to the one that the same thing had before. */
+  function mark(address: IAutoMovieStagingAddress, second: number): void {
+    const key: string = addressKey(address);
+    const before: { readonly moment: number; readonly second: number } = last.get(key) ??
+      { moment: 0, second: begin };
+    const now = { moment: moments.length, second };
+    const seconds: number = second - before.second;
+    moments.push({
+      statement: address,
+      side: "at",
+      second: null,
+      between: null,
+      shift: 0,
+    });
+    durations.push({
+      from: before.moment,
+      to: now.moment,
+      least: seconds,
+      most: seconds,
+      prefers: null,
+      statement: address,
+      limit: null,
+    });
+    last.set(key, now);
+    marked.push(now);
+  }
 }

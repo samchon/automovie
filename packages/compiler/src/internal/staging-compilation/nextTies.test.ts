@@ -1,0 +1,151 @@
+import type {
+  IAutoMovieRigCoupling,
+  IAutoMovieStaging,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { playFirstLeg } from "../test/playFirstLeg";
+import { playInLegs } from "../test/playInLegs";
+import { atMoment } from "../test/trial/atMoment";
+import { createDrive } from "../test/trial/createDrive";
+import { createReachRig } from "../test/trial/createReachRig";
+import { near } from "../test/trial/near";
+import { placeBody } from "../test/trial/placeBody";
+import { TRIAL_LOCATION } from "../test/trial/TRIAL_LOCATION";
+import type { ILegTies } from "./ILegTies";
+import type { ITieChange } from "./ITieChange";
+import { coordinatesAt } from "./coordinatesAt";
+import { engageBodies } from "./engageBodies";
+import { firstTies } from "./firstTies";
+import { markLocks } from "./markLocks";
+import { momentKeys } from "./momentKeys";
+import { nextTies } from "./nextTies";
+import { readBegunTies } from "./readBegunTies";
+
+/** Degrees of the first hinge from which on the second one is taken along. */
+const CATCH: number = 30;
+
+/** The first hinge turns from 0 to 60 degrees in 4 s. The second one goes along while the first is beyond a value. */
+const stage = (from: number = CATCH): IAutoMovieStaging => {
+  const drive: IAutoMovieStaging = createDrive([
+    {
+      type: "keys",
+      id: "turns",
+      location: TRIAL_LOCATION,
+      body: "arm",
+      pace: { type: "keyed" },
+      keys: [
+        { at: atMoment("begin"), values: [{ of: "h0", axis: "turn", value: 0 }] },
+        { at: atMoment("end"), values: [{ of: "h0", axis: "turn", value: 60 }] },
+      ],
+    },
+  ]);
+  const catches: IAutoMovieRigCoupling = {
+    type: "table",
+    id: "catches",
+    leader: { of: "h0", axis: "turn" },
+    follower: { of: "h1", axis: "turn" },
+    rows: [
+      { leader: -170, follower: -170 },
+      { leader: 170, follower: 170 },
+    ],
+    while: [
+      {
+        coordinate: { of: "h0", axis: "turn" },
+        range: { least: from, most: 170 },
+      },
+    ],
+    at: "engaged",
+  };
+  const rig = {
+    ...createReachRig("arm", ["y", "y"], 1, 0),
+    couplings: [catches],
+  };
+  return { ...drive, bodies: [placeBody("arm", rig, {}, true), ...drive.bodies] };
+};
+const played = playFirstLeg(stage());
+const first: ILegTies = firstTies(played.staging)!;
+const ask = (ties: ILegTies, second: number = 0, finished: number = 4) =>
+  nextTies({
+    ...played,
+    motion: () => played.motion,
+    leg: { second, ties },
+    finished: Float64Array.from(played.staging.bodies, () => finished),
+  });
+const [change] = ask(first).changes;
+
+describe("A tie between the joints of a rig that binds only while something is true", (): void => {
+  test("the states are those of the declared pose, for bodies with such a tie alone", (): void => {
+    assert.deepEqual([...first.states.keys()], ["arm"]);
+    assert.deepEqual(first.states.get("arm")!.map(({ engaged }) => engaged), [false]);
+    assert.equal(firstTies(playFirstLeg(createDrive([])).staging), null);
+  });
+
+  test("it engages where its condition is met, and nothing is said of what is not finished", (): void => {
+    assert.ok(change !== undefined);
+    assert.deepEqual([change.body, change.stays, change.states[0]!.engaged], ["arm", false, true]);
+    const [turn] = coordinatesAt(played.motion, 0, change.second, "right");
+    near(turn!, CATCH, 0.2, "the turn at which it engages");
+    assert.deepEqual(ask(first, 0, change.second / 2).changes, []);
+  });
+
+  test("in a leg every rig has plain couplings, and a staging without such ties stays the same", (): void => {
+    const engaged = engageBodies(played.staging, { states: new Map([["arm", change!.states]]) });
+    assert.ok(engaged.bodies[0]!.rig.couplings.every((one) => !("while" in one)));
+    assert.equal(engaged.bodies[1], played.staging.bodies[1]);
+    assert.equal(engageBodies(played.staging, null), played.staging);
+  });
+
+  test("ties that come back to the states before two times in a row stay so, and that is told", (): void => {
+    const { second, states } = change!;
+    const own = (at: number, one: ITieChange["states"]): ITieChange => ({ body: "arm", second: at, states: one, stays: false });
+    const changes: readonly ITieChange[] = [own(second - 0.02, states), own(second - 0.01, first.states.get("arm")!)];
+    const { changes: next, findings } = ask({ ...first, changes }, second - 0.01);
+    assert.deepEqual(next.map(({ stays }) => stays), [true]);
+    assert.deepEqual(findings.map(({ finding: { kind, segments } }) => [kind, segments]), [["undecided", ["bodies", 0, "rig"]]]);
+    assert.deepEqual(ask({ ...first, changes: [...changes, ...next] }, second - 0.01).changes, []);
+  });
+
+  test("a body that begins in another pose than its declared one has its ties read there once", (): void => {
+    const read = (ties: ILegTies) =>
+      readBegunTies({
+        staging: played.staging,
+        seconds: played.timed.schedule.seconds,
+        ties,
+        motion: () => played.motion,
+        from: -Infinity,
+        until: Infinity,
+      });
+    assert.equal(read(first), null);
+    const wrong: ILegTies = { ...first, states: new Map([["arm", change!.states]]) };
+    const right: ILegTies | null = read(wrong);
+    assert.deepEqual([right?.isRead, right?.states.get("arm")![0]!.engaged], [true, false]);
+    assert.equal(read({ ...wrong, isRead: true }), null);
+  });
+
+  test("each change is a moment that has passed, with a name of its own", (): void => {
+    const begin: string = momentKeys(played.staging)[0]!;
+    const changes: readonly ITieChange[] = [change!, { ...change!, second: 3 }];
+    const marked = markLocks(played.staging, {
+      second: 3, by: null, decided: [], passed: new Map([[begin, 0]]), curved: new Map(), locks: [], ties: { ...first, changes },
+    });
+    const keys: readonly string[] = momentKeys(marked.staging);
+    assert.equal(new Set(keys).size, keys.length);
+    assert.deepEqual(keys.slice(-2).map((key) => marked.leg.passed.get(key)), [change!.second, 3]);
+    assert.equal(marked.leg.by, keys.at(-1));
+  });
+
+  test("the second hinge stands up to there and goes along from there on, from where it was", (): void => {
+    const { legs, motion, timed } = playInLegs(stage());
+    assert.equal(legs.length, 2);
+    const { second, bodies } = legs[1]!;
+    assert.deepEqual(bodies, ["arm"]);
+    near(coordinatesAt(motion, 0, second, "left")[1]!, 0, 0.06, "the second hinge before");
+    const [leader, follower] = coordinatesAt(motion, 0, 4, "left");
+    near(follower!, leader! - CATCH, 0.2, "the second hinge at the end");
+    // What is given out names the declared rig, whose ties whoever plays it follows by itself.
+    assert.ok("while" in timed.staging.bodies[0]!.rig.couplings[0]!);
+    assert.equal(motion.bodies[0]!.rig.digest, timed.staging.bodies[0]!.rig.digest);
+  });
+});
