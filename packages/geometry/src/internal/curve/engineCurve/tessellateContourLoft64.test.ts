@@ -3,6 +3,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
 import { contourStripOracle as O } from "../../test/engine/contourStripOracle";
+import type { ITurnedFrame } from "../../test/engine/ITurnedFrame";
+import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
 import { realizeContourLoft64 } from "./realizeContourLoft64";
 import { tessellateContourLoft64 } from "./tessellateContourLoft64";
 
@@ -13,52 +15,117 @@ const rectangle = (y: number): O.V[] => [
   [3, y, 1.5],
   [-3, y, 1.5],
 ];
-const prism: IAutoMovieContourLoft64 = {
+// The prism over that rectangle, with its planes turned by a frame.
+const turnedPrism = (frame: ITurnedFrame): IAutoMovieContourLoft64 => ({
   sections: [0, 3].map((y: number, i: number): IAutoMovieContourLoft64.ISection => ({
     coordinateMm: y,
-    loops: [{ curve: O.curve(`prism-${i}`, rectangle(y)), winding: 1 }],
+    loops: [{ curve: O.curve(`prism-${i}`, rectangle(y).map(frame.turn)), winding: 1 }],
   })),
   events: [],
   intervals: [{ beforeMm: 0, afterMm: 3, groups: [{ before: [0], after: [0], supported: true, reason: null }] }],
   chordToleranceMm: 0.25,
+});
+const prism: IAutoMovieContourLoft64 = turnedPrism(TURNED_FRAMES[0]!);
+
+// Turning, scaling and turning back a point within 4.5 mm round by less than ten units of 2^-53 on each axis.
+const TURN_ERROR: number = 1e-17;
+const distance = (a: readonly number[], b: readonly number[]): number =>
+  Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+const surfaceArea = (p: readonly number[], ids: readonly number[]): number => {
+  let area: number = 0;
+  for (let t: number = 0; t < ids.length; t += 3)
+    area += O.area([[ids[t]!, ids[t + 1]!, ids[t + 2]!].map((i): O.V => [p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!]) as O.Triangle]);
+  return area;
 };
 
 describe("tessellateContourLoft64", () => {
   test("tessellates a prism's lateral surface in metres with its exact area", () => {
-    const out: IAutoMovieContourLoft64.IResult = tessellateContourLoft64(prism);
-    assert.deepEqual(out.unresolved, []);
-    assert.equal(out.primitiveRanges!.length, 1);
-    const p: number[] = Array.from(out.mesh.positions);
-    const ids: number[] = Array.from(out.mesh.indices!);
-    assert.equal(ids.length % 3, 0);
-    assert.ok(ids.every((i: number): boolean => i >= 0 && i < p.length / 3));
-    let area: number = 0;
-    for (let t: number = 0; t < ids.length; t += 3) {
-      const [a, b, c] = [ids[t]!, ids[t + 1]!, ids[t + 2]!].map((i: number): number[] => p.slice(3 * i, 3 * i + 3));
-      const u: number[] = [0, 1, 2].map((k: number): number => b![k]! - a![k]!);
-      const v: number[] = [0, 1, 2].map((k: number): number => c![k]! - a![k]!);
-      area += Math.hypot(u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) / 2;
-    }
-    // Perimeter 18 mm times height 3 mm, in square metres.
-    assert.ok(Math.abs(area - 54e-6) < 1e-15, `${area}`);
-    for (let i: number = 0; i < p.length; i += 3) {
-      assert.ok(Math.abs(p[i]!) <= 0.003 + 1e-18 && Math.abs(p[i + 2]!) <= 0.0015 + 1e-18, `${i}`);
-      assert.ok(p[i + 1] === 0 || p[i + 1] === 0.003, `${i}`);
-    }
-    assert.equal(out.mesh.normals!.length, p.length);
-    assert.equal(out.mesh.uvs, null);
-    assert.equal(out.mesh.skin, null);
+    TURNED_FRAMES.forEach((frame: ITurnedFrame, turned: number): void => {
+      const out: IAutoMovieContourLoft64.IResult = tessellateContourLoft64(turnedPrism(frame));
+      assert.deepEqual(out.unresolved, [], `frame ${turned}`);
+      assert.equal(out.primitiveRanges!.length, 1);
+      const p: number[] = Array.from(out.mesh.positions);
+      const ids: number[] = Array.from(out.mesh.indices!);
+      assert.equal(ids.length % 3, 0);
+      assert.ok(ids.every((i: number): boolean => i >= 0 && i < p.length / 3));
+      // Perimeter 18 mm times height 3 mm, in square metres.
+      const area: number = surfaceArea(p, ids);
+      assert.ok(Math.abs(area - 54e-6) < 1e-15, `frame ${turned}: ${area}`);
+      // The eight corners are the only vertices, each held once.
+      const corners: number[][] = [0, 3].flatMap(rectangle).map((corner) => corner.map((x) => x * 0.001));
+      assert.equal(p.length, 24, `frame ${turned}`);
+      const held: Set<number> = new Set();
+      for (let i: number = 0; i < p.length; i += 3) {
+        const at: number[] = frame.back([p[i]!, p[i + 1]!, p[i + 2]!]);
+        held.add(corners.findIndex((corner) => distance(corner, at) <= TURN_ERROR));
+      }
+      assert.ok(held.size === 8 && !held.has(-1), `frame ${turned}: ${[...held]}`);
+      assert.equal(out.mesh.normals!.length, p.length);
+      assert.equal(out.mesh.uvs, null);
+      assert.equal(out.mesh.skin, null);
+    });
+  });
+
+  test("splits one boundary into two in planes of any direction", () => {
+    // Every ring and the pair of corners that the slit joins are unlike the others, so no choice is a tie.
+    const lower: O.V[] = [[-3, 0, -1.5], [3, 0, -1.5], [3.5, 0, 1.5], [-3, 0, 1.5]];
+    const diamond = (x: number, r: number): O.V[] => [[x + r, 3, 0], [x, 3, r], [x - r, 3, 0], [x, 3, -r]];
+    const upper: O.V[][] = [diamond(-2, 0.75), diamond(2, 1)];
+    const rings: O.V[][] = [lower, ...upper];
+    const corners: number[][] = rings.flat().map((corner) => corner.map((x) => x * 0.001));
+    const key = (a: number, b: number): string => (a < b ? `${a}:${b}` : `${b}:${a}`);
+    const expected: string[] = rings.flatMap((_, r) => [0, 1, 2, 3].map((k) => key(4 * r + k, 4 * r + ((k + 1) % 4))));
+    const areas: number[] = TURNED_FRAMES.map((frame: ITurnedFrame, turned: number): number => {
+      const out: IAutoMovieContourLoft64.IResult = tessellateContourLoft64({
+        sections: [[lower], upper].map((loops, i): IAutoMovieContourLoft64.ISection => ({
+          coordinateMm: 3 * i,
+          loops: loops.map((loop, j) => ({ curve: O.curve(`split-${i}-${j}`, loop.map(frame.turn)), winding: 1 })),
+        })),
+        events: [{
+          name: "split", kind: "saddle", regular: true, coordinateMm: 1.5, beforeMm: 0, afterMm: 3,
+          before: [0], after: [0, 1], terminal: null,
+        }],
+        intervals: [{ beforeMm: 0, afterMm: 3, groups: [{ before: [0], after: [0, 1], supported: true, reason: null }] }],
+        chordToleranceMm: 0.25,
+      });
+      assert.deepEqual(out.unresolved, [], `frame ${turned}`);
+      const p: number[] = Array.from(out.mesh.positions);
+      const ids: number[] = Array.from(out.mesh.indices!);
+      const corner: number[] = Array.from({ length: p.length / 3 }, (_, i): number => {
+        const at: number[] = frame.back([p[3 * i]!, p[3 * i + 1]!, p[3 * i + 2]!]);
+        return corners.findIndex((authored) => distance(authored, at) <= TURN_ERROR);
+      });
+      assert.deepEqual([...corner].sort((a, b) => a - b), corners.map((_, i) => i), `frame ${turned}`);
+      const uses: Map<string, number> = new Map();
+      ids.forEach((id, i): void => {
+        const edge: string = key(corner[id]!, corner[ids[i % 3 === 2 ? i - 2 : i + 1]!]!);
+        uses.set(edge, (uses.get(edge) ?? 0) + 1);
+      });
+      // The three rings bound the sheet and every other edge joins two faces.
+      assert.deepEqual([...uses].filter(([, count]) => count === 1).map(([edge]) => edge).sort(), [...expected].sort());
+      assert.ok([...uses.values()].every((count) => count === 1 || count === 2), `frame ${turned}`);
+      // One sheet with three boundaries and no handle: V - E + F = 2 - 3.
+      assert.equal(corner.length - uses.size + ids.length / 3, -1, `frame ${turned}`);
+      return surfaceArea(p, ids);
+    });
+    // The least area is a sum of 14 triangles, each within a few units of 2^-53 of its own size.
+    for (const [turned, area] of areas.entries())
+      assert.ok(Math.abs(area / areas[0]! - 1) < 1e-13, `frame ${turned}: ${area}`);
   });
 
   test("publishes each section ring closed, in metres, with one phase per point", () => {
-    const out: IAutoMovieContourLoft64.IResult = tessellateContourLoft64(prism);
-    assert.equal(out.construction.length, 2);
-    out.construction.forEach((ring, i: number): void => {
-      assert.equal(ring.closed, true);
-      assert.equal(ring.points.length, ring.phases?.length);
-      assert.ok(ring.points.every((q) => q[1] === 0.003 * i));
-      assert.ok(ring.points.some((q) => q[0] === 0.003 && q[2] === 0.0015));
-    });
+    for (const frame of TURNED_FRAMES) {
+      const out: IAutoMovieContourLoft64.IResult = tessellateContourLoft64(turnedPrism(frame));
+      assert.equal(out.construction.length, 2);
+      out.construction.forEach((ring, i: number): void => {
+        assert.equal(ring.closed, true);
+        assert.equal(ring.points.length, ring.phases?.length);
+        const points: number[][] = ring.points.map((q) => frame.back(q));
+        assert.ok(points.every((q) => Math.abs(q[1]! - 0.003 * i) <= TURN_ERROR));
+        for (const corner of rectangle(3 * i))
+          assert.ok(points.some((q) => distance(q, corner.map((x) => x * 0.001)) <= TURN_ERROR));
+      });
+    }
   });
 
   test("retains the original ordinal of an unresolved group in unsorted intervals", () => {
