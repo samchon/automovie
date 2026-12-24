@@ -55,8 +55,9 @@ export namespace IAutoMovieModelShapeSkin {
     end?: number | IAutoMovieModelLengthShare;
 
     /**
-     * Equal steps of angle from a dome's rim to its pole; 4 when absent, as the
-     * `capSegments` of three.js `CapsuleGeometry`.
+     * Equal steps of angle from a dome's rim to its pole. Absent, the fewest that
+     * stay within a millimetre of the dome and turn at most 20 degrees from one to
+     * the next.
      *
      * @type uint32
      * @minimum 1

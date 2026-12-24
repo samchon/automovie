@@ -1,3 +1,4 @@
+import { asinBinary64 } from "../binary64/binary64Operations";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 
 /**
@@ -28,7 +29,7 @@ export function roundSegments(radius: number, degrees: number, { touch, within =
   readonly turn?: number;
 } = {}): number {
   const base: number = touch === "face" ? radius + within : radius;
-  const chord: number = base > within ? 4 * Math.asin(Math.sqrt(within / (2 * base))) * (180 / Math.PI) : 180;
+  const chord: number = base > within ? 4 * asinBinary64(Math.sqrt(within / (2 * base))) * (180 / Math.PI) : 180;
   const multiple: number = degrees === 360 ? 4 : 1;
   // An angle that the step divides must not gain an edge by rounding.
   return multiple * Math.max(1, Math.ceil(degrees / (multiple * Math.min(chord, turn)) * (1 - 1e-12)));

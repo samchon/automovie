@@ -20,10 +20,8 @@ export function skinTube(
   tube: IAutoMovieModelShapeSkin.ITube,
   rows: readonly ISkinSection[],
 ): void {
-  const { latitudes = 4 } = tube;
   const sides: number = tube.sides ?? roundSegments(Math.max(...rows.flatMap(({ across, along }) => [across, along])), 360);
-  if (rows.length < 2 || latitudes < 1 || !Number.isSafeInteger(latitudes))
-    throw new RangeError("A skin tube needs two sections and a positive latitude count");
+  if (rows.length < 2) throw new RangeError("A skin tube needs two sections");
   const last: number = rows.length - 1;
   const tangents: IAutoMovieVector3[] = [];
   let span: number = 0;
@@ -37,6 +35,13 @@ export function skinTube(
   }
   const start: number = depth(tube.start);
   const end: number = depth(tube.end);
+  // An ellipse is a circle of its larger radius pressed flat, which moves no edge
+  // farther off the curve.
+  const widest = (deep: number, { across, along }: ISkinSection): number => deep > 0 ? Math.max(deep, across, along) : 0;
+  const latitudes: number = tube.latitudes ??
+    roundSegments(Math.max(widest(start, rows[0]!), widest(end, rows[last]!)), 90);
+  if (latitudes < 1 || !Number.isSafeInteger(latitudes))
+    throw new RangeError("A skin tube needs a positive latitude count");
   const rings: number = rows.length + (Number(start > 0) + Number(end > 0)) * (latitudes - 1);
   target.reserve(rings * sides + 2, 6 * sides * rings);
   const circle = radialDirections(sides);

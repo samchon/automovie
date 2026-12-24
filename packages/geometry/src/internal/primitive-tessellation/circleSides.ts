@@ -1,3 +1,5 @@
+import { acosBinary64 } from "../binary64/binary64Operations";
+
 /**
  * Fewest equal sides, at least three, whose middles lie at most `deviation`
  * under a circle of the given radius, both in the same unit.
@@ -9,5 +11,5 @@
 export function circleSides(radius: number, deviation: number): number {
   return deviation >= radius
     ? 3
-    : Math.max(3, Math.ceil(Math.PI / Math.acos(1 - deviation / radius)));
+    : Math.max(3, Math.ceil(Math.PI / acosBinary64(1 - deviation / radius)));
 }
