@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
 
-import { ATLAS_CORNERS } from "./ATLAS_CORNERS";
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
 import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
@@ -34,13 +33,14 @@ const beside = (): IAutoMovieBicubicAtlasTessellation64.IInput => {
   return { ...base, controlsMm: controls, patches: [{ id: "first", controlIds: ids }, { id: "second", controlIds: second }] };
 };
 const register = (input: IAutoMovieBicubicAtlasTessellation64.IInput) =>
-  bicubicAtlasRegistry64(input, bicubicAtlasPlan64(input, ATLAS_SIDES, ATLAS_CORNERS), ATLAS_SIDES, ATLAS_CORNERS);
+  bicubicAtlasRegistry64(input, bicubicAtlasPlan64(input, ATLAS_SIDES));
 
 describe("bicubicAtlasRegistry64", () => {
-  test("registers four edges and corners for each independent patch", () => {
+  test("registers four edges and four corner points for each independent patch", () => {
     const out = register(base);
     assert.equal(out.edges.size, 8);
-    assert.equal(out.corners.size, 8);
+    assert.equal(out.lastUses.size, 8);
+    assert.deepEqual([...out.lastUses.values()].sort(), [0, 0, 0, 0, 1, 1, 1, 1]);
     assert.ok(out.patchEdges.every((edges) => edges.length === 4 && edges.every((e) => e !== undefined)));
     assert.equal(out.excessiveIncidence.size, 0);
     assert.equal(out.unprocessed.size, 0);
@@ -49,7 +49,9 @@ describe("bicubicAtlasRegistry64", () => {
   test("shares the edge and the two corners of a common control column", () => {
     const out = register(beside());
     assert.equal(out.edges.size, 7);
-    assert.equal(out.corners.size, 6);
+    assert.equal(out.lastUses.size, 6);
+    // The two common corners stay in use until the second patch is emitted.
+    assert.equal([...out.lastUses.values()].filter((last: number): boolean => last === 1).length, 4);
     // The first patch's right side is the second patch's left side.
     assert.equal(out.patchEdges[0]![1], out.patchEdges[1]![3]);
     assert.equal(out.excessiveIncidence.size, 0);

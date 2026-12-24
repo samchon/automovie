@@ -4,7 +4,6 @@ import type { AutoMovieVector3Tuple, IAutoMovieBicubicAtlasTessellation64 } from
 
 import { sampleSimplex } from "../../test/engine/sampleSimplex";
 import { TURNED_FRAMES } from "../../test/engine/TURNED_FRAMES";
-import { ATLAS_CORNERS } from "./ATLAS_CORNERS";
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
 
@@ -22,7 +21,7 @@ const input: IAutoMovieBicubicAtlasTessellation64.IInput = {
   maxCells: 2,
   maxVerticesPerChunk: 4,
 };
-const plan = (value: IAutoMovieBicubicAtlasTessellation64.IInput) => bicubicAtlasPlan64(value, ATLAS_SIDES, ATLAS_CORNERS);
+const plan = (value: IAutoMovieBicubicAtlasTessellation64.IInput) => bicubicAtlasPlan64(value, ATLAS_SIDES);
 
 describe("bicubicAtlasPlan64", () => {
   test("plans one whole cell per affine patch and keeps its controls", () => {

@@ -1,7 +1,7 @@
 import type { AutoMovieBernsteinGrid64 } from "../curve/AutoMovieBernsteinGrid64";
+import type { IAutoMovieBicubicAtlasTessellation64 } from "../mesh/IAutoMovieBicubicAtlasTessellation64";
 import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieCanonicalBoundaryPhase64 } from "../primitive/IAutoMovieCanonicalBoundaryPhase64";
-import type { IAutoMoviePrepareBicubicAtlasBoundary64 } from "./IAutoMoviePrepareBicubicAtlasBoundary64";
 
 /**
  * Atlas chart, adaptive-cell and shared-boundary records used by planning and
@@ -175,18 +175,6 @@ export namespace IAutoMovieBicubicAtlas64 {
   }
 
   /**
-   * Admitted or transported side binding owned by canonical boundary
-   * preparation.
-   */
-  export type Binding =
-    IAutoMoviePrepareBicubicAtlasBoundary64.IResult["bindings"] extends Map<
-      string,
-      infer Value
-    >
-      ? Value
-      : never;
-
-  /**
    * One retained patch-side use in the shared edge registry; mutable requests
    * remain owned by that tessellation invocation and preserve authored local
    * coordinates.
@@ -197,20 +185,12 @@ export namespace IAutoMovieBicubicAtlas64 {
     /** Patch side ordinal: 0 bottom v=0, 1 right u=1, 2 top v=1, 3 left u=0. */
     side: number;
     /**
-     * Whether the canonical order of the edge's control ids reverses this
-     * side's increasing local coordinate.
-     */
-    reverse: boolean;
-    /**
      * Exact canonical phase key to this incident side's original normalized
      * local coordinate; mutable registry owned by the tessellation invocation.
      */
     requests: Map<string, number>;
-    /**
-     * Declared authority interval and normal fan; absent, the side's four
-     * control ids are its identity.
-     */
-    binding?: IAutoMovieBicubicAtlas64.Binding;
+    /** Prepared curve interval and normal fan of the side. */
+    binding: IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding;
   }
 
   /**
@@ -257,27 +237,15 @@ export namespace IAutoMovieBicubicAtlas64 {
     phase?: IAutoMovieCanonicalBoundaryPhase64;
     /**
      * Explicit incident side ordinal 0 through 3; when absent the vertex owner
-     * infers touching sides and prefers an explicitly bound one.
+     * infers touching sides and prefers one with a stated normal fan.
      */
     side?: number;
   }
 
-  /**
-   * Per-invocation shared boundary registry with exact requested phases and
-   * the render vertices of a side known by its control ids. Canonically bound normal fans use a separate
-   * vertex map.
-   */
+  /** Per-invocation shared boundary curve with its exact requested phases. */
   export interface IEdge {
-    /**
-     * Declared authority identity prefixed by authority:, or the canonically
-     * ordered four control ids.
-     */
-    key: string;
-    /**
-     * Four canonical coefficient registry addresses for this edge; equal
-     * coordinates alone never merge identities.
-     */
-    ids: number[];
+    /** Authority ID of the curve; equal coordinates alone never merge curves. */
+    authority: string;
     /**
      * Incident patch sides in input patch order, sharing this physical boundary
      * identity.
@@ -298,60 +266,7 @@ export namespace IAutoMovieBicubicAtlas64 {
      * retained exact identities.
      */
     roundedCollisions: number;
-    /**
-     * Normalized canonical edge coordinate to emitted global vertex receipt of
-     * an edge known by its control ids, reused until the last incident patch.
-     */
-    vertices: Map<number, IAutoMovieBicubicAtlas64.IVertex>;
-    /**
-     * First retained incident patch side, which supplies the position and
-     * normal of an edge known by its control ids.
-     */
-    owner: IAutoMovieBicubicAtlas64.IOccurrence;
-    /**
-     * Last incident input patch ordinal; its completion permits releasing the
-     * edge's vertex storage.
-     */
+    /** Last incident input patch ordinal. */
     last: number;
-  }
-
-  /**
-   * Shared control-identity corner retained until its last incident patch
-   * emits. The millimetre position may alias the prepared root grid; emitted
-   * receipts are cached lazily.
-   */
-  export interface ICorner {
-    /**
-     * First retained incident patch and its exact unit-corner coordinates,
-     * fixed during registry construction.
-     */
-    owner: ICornerOwner;
-    /**
-     * Admitted shared corner coefficient in millimetres, before render-position
-     * conversion to metres.
-     */
-    position: AutoMovieVector3Tuple;
-    /**
-     * Last incident input patch ordinal; the registry releases this corner
-     * after that patch emits.
-     */
-    last: number;
-    /**
-     * Cached generated render vertex in metres; absent until the first incident
-     * emits it.
-     */
-    vertex?: IAutoMovieBicubicAtlas64.IVertex;
-  }
-
-  /** Deterministic patch and unit coordinates owning a shared corner. */
-  export interface ICornerOwner {
-    /** Zero-based input patch ordinal chosen by the registry. */
-    patch: number;
-
-    /** Owning patch corner's unit U coordinate, either 0 or 1. */
-    u: number;
-
-    /** Owning patch corner's unit V coordinate, either 0 or 1. */
-    v: number;
   }
 }

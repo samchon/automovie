@@ -7,7 +7,7 @@ import type {
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
-import { ATLAS_CORNERS } from "./ATLAS_CORNERS";
+import { phase } from "../engineCanonicalBoundary64/phase";
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
 import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
@@ -32,11 +32,12 @@ interface IHarness {
   chunk: IAutoMovieBicubicAtlasTessellation64.IChunk;
   cursor: IAutoMovieBicubicAtlasVertex64.ICursor;
   summary: IAutoMovieBicubicAtlasTessellation64.ISummary;
+  root: (key: string) => string;
 }
 // The plane's own jet: position (3u, 0, 3v) mm with the y normal, regular unless told otherwise.
 const harness = (jet: IAutoMovieBicubicAtlasVertex64.Jet = (_: number, u: number, v: number) => ({ position: [3 * u, 0, 3 * v], normal: [0, 1, 0], regular: true }), next: number = 0): IHarness => {
-  const prepared = bicubicAtlasPlan64(input, ATLAS_SIDES, ATLAS_CORNERS);
-  const registered = bicubicAtlasRegistry64(input, prepared, ATLAS_SIDES, ATLAS_CORNERS);
+  const prepared = bicubicAtlasPlan64(input, ATLAS_SIDES);
+  const registered = bicubicAtlasRegistry64(input, prepared);
   const phaseMaps: Map<number, IAutoMovieCanonicalBoundaryPhase64[]>[] = [0, 1, 2, 3].map((side: number) => {
     const map: Map<number, IAutoMovieCanonicalBoundaryPhase64[]> = new Map();
     const edge = registered.patchEdges[0]![side];
@@ -70,10 +71,8 @@ const harness = (jet: IAutoMovieBicubicAtlasVertex64.Jet = (_: number, u: number
     cursor,
     () => chunk,
     jet,
-    (_: number, t: number): [number, number] => [t, 0],
-    ATLAS_SIDES,
   );
-  return { vertex, chunk, cursor, summary: registered.summary };
+  return { vertex, chunk, cursor, summary: registered.summary, root: prepared.boundary.root };
 };
 
 describe("bicubicAtlasVertex64", () => {
@@ -97,12 +96,14 @@ describe("bicubicAtlasVertex64", () => {
     assert.equal(h.chunk.counts.vertices, 1);
   });
 
-  test("places a corner at its control and keeps it on the corner record", () => {
+  test("places a corner at its control under the identity of that control", () => {
     const h: IHarness = harness();
     const corner = h.vertex({ u: 1, v: 0 });
     // Control 3 sits at (3, 0, 0) mm.
     assert.deepEqual(corner.position, [0.003, 0, 0]);
-    assert.match(h.chunk.physicalVertexIds[0]!, /^vertex:control:3$/);
+    assert.equal(h.chunk.physicalVertexIds[0], `vertex:${h.root("control:3")}`);
+    // Sides 0 and 1 meet there without a stated normal fan, so they share the vertex.
+    assert.equal(h.vertex({ u: 1, v: 0, side: 1, phase: phase(0, 1, 0) }), corner);
   });
 
   test("counts an irregular normal", () => {

@@ -14,20 +14,17 @@ import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
 import type { IBicubicAtlasRegistry64Part } from "./IBicubicAtlasRegistry64Part";
 
 /**
- * Register shared corners, edge phases and incidence.
+ * Register edge phases, incidence and the last use of each boundary point.
  *
  * Runs before atlas emission.
  */
 export function bicubicAtlasRegistry64(
   input: IAutoMovieBicubicAtlasTessellation64.IInput,
   prepared: IAutoMovieBicubicAtlasPlan64.IResult,
-  SIDES: readonly (readonly number[])[],
-  CORNERS: readonly (readonly [number, number, number])[],
 ): IAutoMovieBicubicAtlasRegistry64.IResult {
   const { plans, boundary }: IAutoMovieBicubicAtlasPlan64.IResult = prepared;
-  const { authorities, bindings, root }: typeof boundary = boundary;
-  const edges: Map<string, IAutoMovieBicubicAtlas64.IEdge> = new Map(),
-    corners: Map<string, IAutoMovieBicubicAtlas64.ICorner> = new Map();
+  const { bindings, root }: typeof boundary = boundary;
+  const edges: Map<string, IAutoMovieBicubicAtlas64.IEdge> = new Map();
   const patchEdges: (IAutoMovieBicubicAtlas64.IEdge | undefined)[][] = plans.map(
     (): (IAutoMovieBicubicAtlas64.IEdge | undefined)[] => [],
   );
@@ -36,25 +33,6 @@ export function bicubicAtlasRegistry64(
   for (let p: number = 0; p < plans.length; p++) {
     const plan: IAutoMovieBicubicAtlas64.IPlan = plans[p]!,
       patch: IAutoMovieBicubicAtlas64.IPatch = input.patches[p]!;
-    for (const [slot, u, v] of CORNERS)
-      if (
-        plan.cells.some(
-          (c: IAutoMovieBicubicAtlas64.ICell): boolean =>
-            (u === 0 ? c.u0 === 0 : c.u1 === 1) &&
-            (v === 0 ? c.v0 === 0 : c.v1 === 1),
-        )
-      ) {
-        const key: string = root(`control:${patch.controlIds[slot]}`),
-          corner: IAutoMovieBicubicAtlas64.ICorner | undefined =
-            corners.get(key);
-        if (corner) corner.last = p;
-        else
-          corners.set(key, {
-            owner: { patch: p, u, v },
-            position: plan.grid[v * 3]![u * 3]!,
-            last: p,
-          });
-      }
     for (let side: number = 0; side < 4; side++) {
       const touching: IAutoMovieBicubicAtlas64.ICell[] = plan.cells.filter(
         (c: IAutoMovieBicubicAtlas64.ICell): boolean =>
@@ -67,48 +45,27 @@ export function bicubicAtlasRegistry64(
                 : c.u0 === 0,
       );
       if (!touching.length) continue;
-      const ids: number[] = SIDES[side]!.map(
-        (i: number): number => patch.controlIds[i]!,
-      );
-      const reverseIds: number[] = [...ids].reverse();
-      let reverse: boolean = false;
-      for (let i: number = 0; i < 4; i++)
-        if (ids[i] !== reverseIds[i]) {
-          reverse = ids[i]! > reverseIds[i]!;
-          break;
-        }
-      const binding: IAutoMovieBicubicAtlas64.Binding | undefined = bindings.get(
-        `${patch.id}:${side}`,
-      );
-      const canonical: number[] = binding
-        ? [...authorities.get(binding.authority)!]
-        : reverse
-          ? reverseIds
-          : ids,
-        key: string = binding
-          ? `authority:${binding.authority}`
-          : canonical.join(","),
+      const binding: IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding =
+          bindings.get(`${patch.id}:${side}`)!,
         occurrence: IAutoMovieBicubicAtlas64.IOccurrence = {
           patch: p,
           side,
-          reverse,
           requests: new Map(),
           binding,
         };
-      let edge: IAutoMovieBicubicAtlas64.IEdge | undefined = edges.get(key);
+      let edge: IAutoMovieBicubicAtlas64.IEdge | undefined = edges.get(
+        binding.authority,
+      );
       if (!edge) {
         edge = {
-          key,
-          ids: canonical,
+          authority: binding.authority,
           incidents: [],
           phases: new Map(),
           samples: [],
           roundedCollisions: 0,
-          vertices: new Map(),
-          owner: occurrence,
           last: p,
         };
-        edges.set(key, edge);
+        edges.set(binding.authority, edge);
       }
       edge.incidents.push(occurrence);
       edge.last = p;
@@ -116,9 +73,11 @@ export function bicubicAtlasRegistry64(
       occurrences[p]![side] = occurrence;
       for (const c of touching)
         for (const t of side % 2 === 0 ? [c.u0, c.u1] : [c.v0, c.v1]) {
-          const phase: IAutoMovieCanonicalBoundaryPhase64 = binding
-            ? canonicalPhase64(binding.start, binding.end, t)
-            : canonicalPhase64(reverse ? 1 : 0, reverse ? 0 : 1, t);
+          const phase: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
+            binding.start,
+            binding.end,
+            t,
+          );
           edge.phases.set(phase.key, phase);
           occurrence.requests.set(phase.key, t);
         }
@@ -146,8 +105,13 @@ export function bicubicAtlasRegistry64(
         (parts[1]!.n << BigInt(parts[1]!.e - exponent));
     return difference < 0n ? -1 : difference > 0n ? 1 : 0;
   }
+  const lastUses: Map<string, number> = new Map();
   for (const edge of edges.values()) {
     edge.samples = [...edge.phases.values()].sort(comparePhase);
+    for (const phase of edge.samples) {
+      const point: string = root(`authority:${edge.authority}:${phase.key}`);
+      lastUses.set(point, Math.max(edge.last, lastUses.get(point) ?? 0));
+    }
     edge.roundedCollisions = edge.samples.reduce(
       (
         count: number,
@@ -182,9 +146,9 @@ export function bicubicAtlasRegistry64(
         }[],
       ][0][number] => ({
         id: `${i}`,
-        authority: edge.key,
-        start: occurrence.binding?.start ?? (occurrence.reverse ? 1 : 0),
-        end: occurrence.binding?.end ?? (occurrence.reverse ? 0 : 1),
+        authority: edge.authority,
+        start: occurrence.binding.start,
+        end: occurrence.binding.end,
         walk: occurrence.side < 2 ? 1 : -1,
       }),
     );
@@ -195,7 +159,7 @@ export function bicubicAtlasRegistry64(
         ): boolean => atom.uses.length > 2,
       )
     )
-      excessiveIncidence.add(edge.key);
+      excessiveIncidence.add(edge.authority);
   }
   const retainedCoarseCells: number = plans.reduce(
     (sum: number, plan: IAutoMovieBicubicAtlas64.IPlan): number =>
@@ -231,7 +195,7 @@ export function bicubicAtlasRegistry64(
 
   return {
     edges,
-    corners,
+    lastUses,
     patchEdges,
     occurrences,
     comparePhase,

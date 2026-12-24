@@ -125,7 +125,6 @@ export namespace AutoMovieGeometryCurve {
    *   Patch and authority coefficient IDs are safe in-range registry indices.
    *   Supply Boolean retention flags when requesting optional output buffers.
    * @param SIDES Control slots for each oriented patch side.
-   * @param CORNERS Unit chart coordinates and control slot for each corner.
    * @returns Prepared boundary data and retained plans with diagnostics.
    * @throws Error for malformed global policy, registry addresses or boundary
    *   declarations. A nonfinite arithmetic estimate leaves an empty local plan
@@ -134,27 +133,19 @@ export namespace AutoMovieGeometryCurve {
   export function bicubicAtlasPlan64(
     input: IAutoMovieBicubicAtlasTessellation64.IInput,
     SIDES: readonly (readonly number[])[],
-    CORNERS: readonly (readonly [number, number, number])[],
   ): IAutoMovieBicubicAtlasPlan64.IResult {
-    return implementation.bicubicAtlasPlan64(input, SIDES, CORNERS);
+    return implementation.bicubicAtlasPlan64(input, SIDES);
   }
 
   /**
-   * Register shared corners, exact edge phases and incidence before atlas
-   * emission.
+   * Register exact edge phases, incidence and the last use of each boundary
+   * point before atlas emission.
    */
   export function bicubicAtlasRegistry64(
     input: IAutoMovieBicubicAtlasTessellation64.IInput,
     prepared: IAutoMovieBicubicAtlasPlan64.IResult,
-    SIDES: readonly (readonly number[])[],
-    CORNERS: readonly (readonly [number, number, number])[],
   ): IAutoMovieBicubicAtlasRegistry64.IResult {
-    return implementation.bicubicAtlasRegistry64(
-      input,
-      prepared,
-      SIDES,
-      CORNERS,
-    );
+    return implementation.bicubicAtlasRegistry64(input, prepared);
   }
 
   /**
@@ -172,8 +163,6 @@ export namespace AutoMovieGeometryCurve {
     cursor: IAutoMovieBicubicAtlasVertex64.ICursor,
     currentChunk: () => IAutoMovieBicubicAtlasTessellation64.IChunk,
     jet: IAutoMovieBicubicAtlasVertex64.Jet,
-    edgeUV: (side: number, t: number) => [number, number],
-    SIDES: readonly (readonly number[])[],
   ): (
     sample: IAutoMovieBicubicAtlas64.ISample,
   ) => IAutoMovieBicubicAtlas64.IVertex {
@@ -188,8 +177,6 @@ export namespace AutoMovieGeometryCurve {
       cursor,
       currentChunk,
       jet,
-      edgeUV,
-      SIDES,
     );
   }
 
@@ -470,10 +457,10 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
-   * Prepare declared canonical curves, coefficient identities and complete edge
-   * uses. Matching four-ID tuples transport one explicit oriented interval to
-   * unbound incident sides. Their render-normal owner remains separate from
-   * explicit normal fans. Every constructed coefficient is shared by its
+   * Prepare canonical curves, coefficient identities and one binding for every
+   * side of every patch. A side without a stated binding takes the interval
+   * stated for a side with the same four control IDs, or the whole of the cubic
+   * of its own four. Every constructed coefficient is shared by its
    * declared ID before tessellation; independently evaluated conflicting
    * assignments omit only incident patches. Exact positions validate existing
    * relations and never create identities. Equal restricted nets with different

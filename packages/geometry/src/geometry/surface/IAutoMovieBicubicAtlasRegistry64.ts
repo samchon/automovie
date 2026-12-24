@@ -4,7 +4,7 @@ import type {
   IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
-/** Shared corner/edge incidence and mutable totals for one atlas emission. */
+/** Shared edge incidence and mutable totals for one atlas emission. */
 export namespace IAutoMovieBicubicAtlasRegistry64 {
   /**
    * Shared per-invocation registries compiled from adaptive patch plans.
@@ -14,18 +14,17 @@ export namespace IAutoMovieBicubicAtlasRegistry64 {
    */
   export interface IResult {
     /**
-     * Mutable per-tessellation edge registry keyed by declared authority or
-     * canonical ordered control-ID sequence. Incidents share exact phase
-     * requests and render vertex caches; coordinate equality alone never merges
+     * Mutable per-tessellation edge registry keyed by authority ID. Incidents
+     * share exact phase requests; coordinate equality alone never merges
      * entries.
      */
     edges: Map<string, IAutoMovieBicubicAtlas64.IEdge>;
     /**
-     * Mutable corner registry keyed by the boundary equivalence root of a
-     * control identity. Positions remain in millimetres before emission, and
-     * last-use patch indices govern cache release.
+     * Boundary equivalence root of every requested boundary point, corners
+     * included, to the last patch ordinal that can ask for it. Completing that
+     * patch permits releasing the point's cached position and vertices.
      */
-    corners: Map<string, IAutoMovieBicubicAtlas64.ICorner>;
+    lastUses: Map<string, number>;
     /**
      * Patch-indexed arrays in bottom/right/top/left side order. A missing entry
      * means no retained cell touches that patch side; present entries reference
@@ -35,7 +34,7 @@ export namespace IAutoMovieBicubicAtlasRegistry64 {
     /**
      * Patch-indexed side occurrences aligned with patchEdges. Missing means no
      * retained side use; present records retain local-to-canonical requests and
-     * optional declared interval binding.
+     * the interval binding.
      */
     occurrences: (IAutoMovieBicubicAtlas64.IOccurrence | undefined)[][];
     /**
@@ -48,7 +47,7 @@ export namespace IAutoMovieBicubicAtlasRegistry64 {
       b: IAutoMovieCanonicalBoundaryPhase64,
     ) => number;
     /**
-     * Edge keys having at least one canonical open atom covered by more than
+     * Authority IDs having at least one canonical open atom covered by more than
      * two declared uses. Counts are per atom, so one coarse use against two
      * disjoint fine uses is not automatically overfull.
      */

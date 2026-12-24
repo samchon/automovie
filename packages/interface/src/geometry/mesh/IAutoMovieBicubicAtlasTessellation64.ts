@@ -31,9 +31,10 @@ export namespace IAutoMovieBicubicAtlasTessellation64 {
     boundaryAuthorities?: readonly IBoundaryAuthority[];
     /**
      * Side restrictions and independent render-normal fans. A side without one
-     * is the cubic of its own four control ids: sides with the same four ids are
-     * one shared edge with one shared normal, and inherit the restriction that
-     * one of them declares.
+     * is bound over [0, 1] to the cubic of its own four control ids: sides with
+     * the same four ids are one shared edge, and take the restriction that one
+     * of them declares. At one boundary point all sides without a stated fan
+     * share one normal.
      */
     boundaryBindings?: readonly IBoundaryBinding[];
     /**

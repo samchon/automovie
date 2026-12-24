@@ -1,7 +1,7 @@
-import type { IAutoMoviePrepareBicubicAtlasBoundary64Binding } from "@automovie/interface";
+import type { IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
 
 export interface IPrepareBicubicAtlasBoundary64DeclaredItem {
-  binding: IAutoMoviePrepareBicubicAtlasBoundary64Binding;
+  binding: IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding;
   start: number;
   end: number;
 }
