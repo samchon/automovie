@@ -8,7 +8,7 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  *   type.
  */
 export namespace IAutoMovieResolveHumanoidRingModules {
-  /** Horizontal trunk calipers in the standing rest frame. */
+  /** Horizontal calipers of the trunk or the head in the standing rest frame. */
   export interface ISection {
     /** Full transverse breadth in metres. */
     readonly breadth: number;
@@ -40,7 +40,11 @@ export namespace IAutoMovieResolveHumanoidRingModules {
      * @exclusiveMinimum 0
      */
     radius: number;
-    /** Optional calipers at the pelvis, natural waist or chest. */
+    /**
+     * Optional calipers at the pelvis, natural waist or chest, or of the head's
+     * vault. The head keeps the girth of its `radius` and takes from the calipers
+     * the share of its breadth in its length.
+     */
     section?: ISection;
     /** Radius of the hand's wrist ring, shared with the forearm, metres. */
     wristRadius?: number;
