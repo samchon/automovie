@@ -5,14 +5,12 @@ import type { IClearanceOpen } from "./IClearanceOpen";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePose } from "./IClearancePose";
 import type { IClearanceWalk } from "./IClearanceWalk";
-import { LOOP_CLOSURE } from "./LOOP_CLOSURE";
 import { boundPairBend } from "./boundPairBend";
 import { boundPairTravel } from "./boundPairTravel";
 import { boundPairWidth } from "./boundPairWidth";
 import { deeperBreach } from "./deeperBreach";
 import { placeClearancePose } from "./placeClearancePose";
 import { readClearanceEnd } from "./readClearanceEnd";
-import { readLoopSize } from "./readLoopSize";
 
 /** A part of the parameter that is still open for some pairs. */
 interface ISpan {
@@ -37,7 +35,7 @@ interface ISpan {
  *   among those that are not proven.
  */
 export function proveOverTime(walk: IClearanceWalk): boolean {
-  const { props, links, pairs, closed, findings, work } = walk;
+  const { props, links, pairs, closed, open: gape, findings, work } = walk;
   const { slack, until, most, domain, bend, empty } = props;
   const { from, to }: AutoMoviePhysicsClearanceProof.IRange = domain[0]!;
   const resolution: number = props.resolution[0]!;
@@ -116,7 +114,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       // The deepest place is looked for only where it can be deeper by more than the slack.
       const deepest: boolean = until === "first" || low >= finding.deepest - slack;
       // Where only the lower bound of a reading is short, a finer step helps no more.
-      const vague: boolean = fine && (first.far + second.far - travel) / 2 >= finding.deepest - slack;
+      const vague: boolean = fine && (first.far + second.far - travel) / 2 >= Math.min(finding.deepest - slack, -slack - gape);
       if (!last && !vague && !(breached && deepest && (fine || below))) return false;
       finding.spans.push({ from: span.from.at, to: span.to.at, worst: deeperBreach(first.breach, second.breach) });
       if (until === "first" && breached) {
@@ -146,7 +144,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
 
   function place(at: number): IClearancePose {
     ++placed;
-    return placeClearancePose(walk, Float64Array.of(at), scratch);
+    return placeClearancePose(walk, Float64Array.of(at));
   }
   function vary(one: IClearancePose, other: IClearancePose): void {
     if (other.at[0]! > one.at[0]!) props.vary(one.at, other.at, moves);
@@ -156,7 +154,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     return boundPairTravel(links, pairs[index]!, one.places, other.places, moves, scratch);
   }
   function read(index: number, pose: IClearancePose, enough: number): IClearanceEnd {
-    const reading: IClearanceEnd = readClearanceEnd(pairs[index]!, pose, enough, slack, work);
+    const reading: IClearanceEnd = readClearanceEnd(pairs[index]!, pose, enough, slack + gape, work);
     const finding: IClearanceFinding = findings[index]!;
     if (reading.breach !== null) finding.deepest = Math.min(finding.deepest, reading.far);
     return reading;
@@ -164,7 +162,6 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   /** Whether the two ends of a loop stay apart over a whole span. */
   function opens(loop: IClearancePair, span: ISpan): boolean {
     const [one, other]: readonly [Float64Array, Float64Array] = [span.from.places, span.to.places];
-    const allowed: number = LOOP_CLOSURE * Math.max(readLoopSize(loop, one, scratch), readLoopSize(loop, other, scratch));
-    return (Math.abs(loop.read!(one)) + Math.abs(loop.read!(other)) - boundPairTravel(links, loop, one, other, moves, scratch)) / 2 > allowed;
+    return (Math.abs(loop.read!(one)) + Math.abs(loop.read!(other)) - boundPairTravel(links, loop, one, other, moves, scratch)) / 2 > gape;
   }
 }

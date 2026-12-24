@@ -57,7 +57,7 @@ export function proveGroup(
     empty: (from, to) => emptyBox(box, from, to),
     closed: loops.map(({ a, b, ballA, ballB, read }): AutoMoviePhysicsClearanceProof.IMeasured => ({ type: "measured", a, b, gap: 0, ballA, ballB, read })),
     // Once the poses are used up a point stays where it is.
-    close: (at) => placed + closing > most ? at : closeLoops(loops, box, place, bodies.links.length, resolution, at),
+    close: (at, open) => placed + closing > most ? at : closeLoops(loops, box, place, bodies.links.length, resolution, at, open),
     slack,
     resolution,
     until: "whole",

@@ -11,6 +11,8 @@ export interface IClearanceWalk {
   readonly pairs: readonly IClearancePair[];
   /** Distances that are 0 in every admitted pose. */
   readonly closed: readonly IClearancePair[];
+  /** Metres by which each of them may miss 0 and count as closed. 0 where there is none. */
+  readonly open: number;
   /** What is known of each pair, in the same order. */
   readonly findings: readonly IClearanceFinding[];
   readonly work: IClearanceWorkspace;

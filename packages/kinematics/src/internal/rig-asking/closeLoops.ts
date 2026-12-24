@@ -14,10 +14,11 @@ const DAMPING: number = 1e-12;
  * These are Newton steps on what each loop misses. A parameter counts by the square of
  * its resolution, so that all of them move the parts alike, and the resolution is also
  * the step over which a slope is read. A step ends at the ends of the ranges. The steps
- * end when they bring the loops no nearer.
+ * end when every loop is closed, or when they bring the loops no nearer.
  *
  * @param place Writes the places of all links at a point.
  * @param resolution Change of each parameter that moves the parts by one small length.
+ * @param open Metres by which a loop may be open and count as closed.
  * @returns The nearest point that was found. It need not close the loops.
  */
 export function closeLoops(
@@ -27,11 +28,13 @@ export function closeLoops(
   links: number,
   resolution: Float64Array,
   start: Float64Array,
+  open: number,
 ): Float64Array {
   const places: Float64Array = new Float64Array(7 * links);
   let at: Float64Array = start;
   let miss: readonly number[] = read(at);
-  for (let round: number = 0; round < CLOSING_ROUNDS && Math.hypot(...miss) > 0; ++round) {
+  let closed: boolean = areClosed();
+  for (let round: number = 0; round < CLOSING_ROUNDS && !closed; ++round) {
     /** What each parameter changes in all misses. One that moves nothing has no width. */
     const slopes: readonly (readonly number[])[] = domain.map((_, k) => {
       const step: number = resolution[k]!;
@@ -58,9 +61,14 @@ export function closeLoops(
     if (!(Math.hypot(...left) < Math.hypot(...miss))) break;
     at = next;
     miss = left;
+    closed = areClosed();
   }
   return at;
 
+  /** Whether the pose that was placed last closes every loop. */
+  function areClosed(): boolean {
+    return loops.every((loop) => loop.read(places) <= open);
+  }
   function read(point: Float64Array): readonly number[] {
     place(point, places);
     return loops.flatMap((loop) => loop.miss(places));

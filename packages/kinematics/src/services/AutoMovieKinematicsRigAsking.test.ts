@@ -420,8 +420,11 @@ describe("What parts of a rig keep to each other", (): void => {
   });
 
   test("a loop that misses by less than a proof tells is not called met", (): void => {
-    // The slider ends 0.02 mm before the nearest place of the rod, and the parts are told to 1 mm.
-    const { outcome } = one(admit(crankRig(true, { least: 0, most: 0.09998 })), apart("head", "axle", 0.07, 0.002));
+    // A loop counts as closed within a tenth of the tolerance, 0.2 mm. A slider that ends 0.1 mm before the nearest place of the rod is within it.
+    const ending = (short: number): Answer => one(admit(crankRig(true, { least: 0, most: 0.1 - short })), apart("head", "axle", 0.07, 0.002));
+    assert.equal(ending(0.0001).outcome.type, "met");
+    // One that ends 0.22 mm before it is not, and the parts are told to 1 mm.
+    const { outcome } = ending(0.00022);
     assert.ok(outcome.type === "undecided");
     assert.equal(outcome.termination, "missingEvidence");
     assert.match(outcome.reason, /No admitted pose/);

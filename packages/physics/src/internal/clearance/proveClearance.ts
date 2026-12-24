@@ -21,6 +21,9 @@ const SLACK: number = 0.001;
 /** Share of a parameter at which halving ends when the request states no resolution. */
 const RESOLUTION: number = 1 / 1_048_576;
 
+/** Share of the slack by which a loop may be open and count as closed. */
+const LOOP_SHARE: number = 0.1;
+
 /**
  * Prove each pair over the domain.
  *
@@ -72,12 +75,14 @@ export function proveClearance(
   });
   const tested: IClearancePair[] = [];
   for (const [number, pair] of pairs.entries()) if (faults[number] === null) tested.push(prepare(pair, number));
+  const closed: readonly IClearancePair[] = props.closed === undefined ? [] : props.closed.map(prepare);
   const findings: IClearanceFinding[] = tested.map(() => ({ least: Infinity, admitted: false, done: false, unbound: false, deepest: 0, spans: [] }));
   const walk: IClearanceWalk = {
     props,
     links,
     pairs: tested,
-    closed: props.closed === undefined ? [] : props.closed.map(prepare),
+    closed,
+    open: closed.length === 0 ? 0 : LOOP_SHARE * slack,
     findings,
     work: createClearanceWorkspace([...parts.values()].flatMap(({ solids }) => solids)),
     met: false,

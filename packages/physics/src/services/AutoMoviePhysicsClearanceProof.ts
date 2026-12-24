@@ -53,14 +53,16 @@ export namespace AutoMoviePhysicsClearanceProof {
     readonly empty?: Empty;
 
     /**
-     * Distances that are 0 in every admitted pose, such as the two ends of a loop. A part
-     * of the domain in which one of them cannot be 0 is dropped. Absent, none.
+     * Distances that are 0 in every admitted pose, such as the two ends of a loop. One
+     * counts as closed within a tenth of the slack. A part of the domain in which one of
+     * them cannot come that near to 0 is dropped, and a pose is a breach only when it
+     * misses its gap by that tenth more than the slack. Absent, none.
      */
     readonly closed?: readonly IMeasured[];
 
     /**
-     * Move a point of the domain to a near one at which every distance of `closed` is 0,
-     * as far as it can. Hardly any point is one by chance, so a breach that is admitted is
+     * Move a point of the domain to a near one at which every distance of `closed` is
+     * closed, as far as it can. Hardly any point is one by chance, so a breach that is admitted is
      * looked for by this alone. The poses that it places are not counted here. Absent, only
      * the middles of the parts are read.
      */
@@ -100,8 +102,8 @@ export namespace AutoMoviePhysicsClearanceProof {
   /** Tell whether a part of the domain holds no admitted pose. */
   export type Empty = (from: Float64Array, to: Float64Array) => boolean;
 
-  /** Give a near point of the domain at which the closed distances are 0. */
-  export type Close = (at: Float64Array) => Float64Array;
+  /** Give a near point of the domain at which no closed distance is above `open` metres. */
+  export type Close = (at: Float64Array, open: number) => Float64Array;
 
   /** Read a distance in metres from the places of all links. */
   export type Read = (places: Float64Array) => number;

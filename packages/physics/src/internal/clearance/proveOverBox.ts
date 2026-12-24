@@ -3,11 +3,9 @@ import type { IClearanceFinding } from "./IClearanceFinding";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePose } from "./IClearancePose";
 import type { IClearanceWalk } from "./IClearanceWalk";
-import { LOOP_CLOSURE } from "./LOOP_CLOSURE";
 import { boundPairTravel } from "./boundPairTravel";
 import { placeClearancePose } from "./placeClearancePose";
 import { readClearanceEnd } from "./readClearanceEnd";
-import { readLoopSize } from "./readLoopSize";
 
 /** A box of the domain that is still open for some pairs. */
 interface IBox {
@@ -48,7 +46,10 @@ interface IGoal {
  * Every place in the box is reached from its centre by one half of each range. So `R`
  * adds the greater half of every parameter, each asked alone.
  *
- * A box in which a closed distance cannot be 0 is dropped, by the same bound. So a box may
+ * A box in which a closed distance cannot come within `open` of 0 is dropped, by the same
+ * bound. A pose that closes them as well as that may be wrong by as much, so it is a breach
+ * only when it misses the gap by the slack and `open` together. What is called clear needs
+ * no such part, because the bound of a box holds for every pose in it. So a box may
  * be halved for its pairs or for such a distance, and it is halved for the one whose
  * travel is nearer to what settles it. A box whose pairs are clear says nothing about the
  * closed distances. It waits, and when no admitted pose has been met at the end, one is
@@ -62,7 +63,7 @@ interface IGoal {
  *   among those that are not proven.
  */
 export function proveOverBox(walk: IClearanceWalk): boolean {
-  const { props, links, pairs, closed, findings, work } = walk;
+  const { props, links, pairs, closed, open, findings, work } = walk;
   const { slack, most, domain, resolution, empty, close } = props;
   const count: number = domain.length;
   /** The moves of the whole box, then those by each parameter alone. */
@@ -96,10 +97,10 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     }
     ++placed;
     const centre: Float64Array = box.from.map((from, k) => from + (box.to[k]! - from) / 2);
-    const pose: IClearancePose = placeClearancePose(walk, centre, scratch);
+    const pose: IClearancePose = placeClearancePose(walk, centre);
     measure(box, centre);
     /** What the travel of each closed distance may not reach if the box is to be dropped. */
-    const misses: readonly number[] = closed.map((loop) => Math.abs(loop.read!(pose.places)) - LOOP_CLOSURE * readLoopSize(loop, pose.places, scratch));
+    const misses: readonly number[] = closed.map((loop) => Math.abs(loop.read!(pose.places)) - open);
     if (closed.some((loop, index) => travelOf(loop, pose, 0) < misses[index]!)) continue;
     admitted ||= pose.counts;
     // A side that no number divides counts as fine.
@@ -139,8 +140,8 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
   for (const finding of findings) finding.admitted = admitted || finding.spans.length > 0;
   return stack.length === 0 && (admitted || waiting.length === 0);
 
-  function leaveOpen({ from, to, pairs: open }: IBox, unknown: boolean): void {
-    for (const index of open) {
+  function leaveOpen({ from, to, pairs: left }: IBox, unknown: boolean): void {
+    for (const index of left) {
       const finding: IClearanceFinding = findings[index]!;
       if (finding.done) continue;
       if (unknown) finding.least = -Infinity;
@@ -160,13 +161,13 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       finding.done = finding.unbound;
       return fine;
     }
-    const reading: IClearanceEnd = readClearanceEnd(pairs[index]!, pose, travel, slack, work);
+    const reading: IClearanceEnd = readClearanceEnd(pairs[index]!, pose, travel, slack + open, work);
     let { breach } = reading;
     if (breach !== null) finding.deepest = Math.min(finding.deepest, reading.far);
     // At the last a place that misses the gap is moved until it is admitted.
     if (fine && breach === null && reading.far < finding.deepest - slack) {
       const near: IClearancePose | null = nearest(read);
-      const there: IClearanceEnd | null = near === null ? null : readClearanceEnd(pairs[index]!, near, 0, slack, work);
+      const there: IClearanceEnd | null = near === null ? null : readClearanceEnd(pairs[index]!, near, 0, slack + open, work);
       if (there !== null && there.breach !== null) {
         ({ breach } = there);
         finding.deepest = Math.min(finding.deepest, there.far);
@@ -187,7 +188,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     if (read.pose.counts) read.near = read.pose;
     else if (close === undefined) read.near = null;
     else {
-      const pose: IClearancePose = placeClearancePose(walk, close(read.pose.at), scratch);
+      const pose: IClearancePose = placeClearancePose(walk, close(read.pose.at, open));
       read.near = pose.counts ? pose : null;
     }
     admitted ||= read.near !== null;
@@ -202,14 +203,14 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
    * The parameter that adds most to the travel of some pairs and can still be halved. Where
    * none of them adds any, it is the one that is farthest from its resolution.
    */
-  function widest(open: readonly IClearancePair[], { from, to }: IBox, centre: Float64Array, pose: IClearancePose): number {
+  function widest(asking: readonly IClearancePair[], { from, to }: IBox, centre: Float64Array, pose: IClearancePose): number {
     let [most, steps]: [number, number] = [-1, -1];
     let across: number = 0;
     for (const [k, middle] of centre.entries()) {
       if (middle <= from[k]! || middle >= to[k]!) continue;
       const left: number = (to[k]! - from[k]!) / resolution[k]!;
       // Beyond its resolution a side is halved only when no other one is left.
-      const part: number = left <= 1 ? 0 : open.reduce((sum, pair) => Math.max(sum, travelOf(pair, pose, k + 1)), 0);
+      const part: number = left <= 1 ? 0 : asking.reduce((sum, pair) => Math.max(sum, travelOf(pair, pose, k + 1)), 0);
       if (part < most || (part === most && (part > 0 || left <= steps))) continue;
       [most, steps, across] = [part, left, k];
     }
