@@ -1,16 +1,18 @@
-/** A limb segment that spreads its twist over helpers, without a side. */
+import type { AutoMovieHumanoidBone } from "@automovie/interface";
+
+/** A segment that spreads its twist over helpers: a limb, a neck or a tail. */
 export interface IHumanTwistSegment {
   /** The segment's bone, whose skin the helpers share. */
-  readonly start: "UpperArm" | "LowerArm" | "UpperLeg" | "LowerLeg";
+  readonly start: AutoMovieHumanoidBone;
 
   /** The bone whose joint ends the segment. */
-  readonly tip: "LowerArm" | "Hand" | "LowerLeg" | "Foot";
+  readonly tip: AutoMovieHumanoidBone;
 
   /**
    * The bone the segment's own twist is measured from, or `null` when the
    * segment keeps its own twist whole.
    */
-  readonly parent: "Shoulder" | "UpperArm" | "hips" | null;
+  readonly parent: AutoMovieHumanoidBone | null;
 
   /** Whether the segment takes up the twist of the bone at its tip. */
   readonly spreadsEnd: boolean;
@@ -21,6 +23,6 @@ export interface IHumanTwistSegment {
    */
   readonly carriesEnd: boolean;
 
-  /** Each helper's place from the segment's start, 0, to its tip, 1. */
+  /** Each helper's place from the segment's start, 0, to its tip, 1, rising. Any number. */
   readonly fractions: readonly number[];
 }

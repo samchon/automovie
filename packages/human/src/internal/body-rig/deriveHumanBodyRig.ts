@@ -7,7 +7,6 @@ import type {
   IAutoMovieHelperSegmentTwist,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,7 +17,7 @@ import type { IHumanTwistSegment } from "./IHumanTwistSegment";
 const Q = AutoMovieGeometryQuaternion;
 
 /**
- * Derive the twist helpers of a Human's limb segments from its rest bones.
+ * Derive the twist helpers of a body's segments from its rest bones.
  *
  * Each helper stands on the line between its segment's two joints at its
  * fraction, and its rest X axis runs along that line
@@ -33,11 +32,16 @@ const Q = AutoMovieGeometryQuaternion;
  * and Z stays the fallback. A twist about the span does not depend on that
  * choice.
  *
+ * A helper turns by its share of the twist alone and never by an angle of its own, so it
+ * states no range.
+ *
  * @param restBones The rest skeleton's resolved bones.
- * @returns The helpers of both sides, in palette order.
+ * @param segments The segments that share their twist, one row each.
+ * @returns The helpers in the order of the rows, which is the order of the palette.
  */
 export function deriveHumanBodyRig(
   restBones: readonly IAutoMovieResolvedBone[],
+  segments: readonly IHumanTwistSegment[] = HUMAN_TWIST_SEGMENTS,
 ): IAutoMovieHelperBone[] {
   const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
     restBones.map(
@@ -52,75 +56,53 @@ export function deriveHumanBodyRig(
       throw new Error(`deriveHumanBodyRig: the rest pose lacks "${bone}"`);
     return found;
   }
-  return (["left", "right"] as const).flatMap(
-    (side: "left" | "right"): IAutoMovieHelperBone[] => {
-      function sided(name: string): AutoMovieHumanoidBone {
-        return `${side}${name}` as AutoMovieHumanoidBone;
-      }
-      return HUMAN_TWIST_SEGMENTS.flatMap(
-        (segment: IHumanTwistSegment): IAutoMovieHelperBone[] => {
-          const bone: AutoMovieHumanoidBone = sided(segment.start);
-          const start: IAutoMovieResolvedBone = restOf(bone);
-          const tip: AutoMovieHumanoidBone = sided(segment.tip);
-          const end: IAutoMovieResolvedBone = restOf(tip);
-          const span: AutoMovieVector3Tuple = [
-            end.worldPosition.x - start.worldPosition.x,
-            end.worldPosition.y - start.worldPosition.y,
-            end.worldPosition.z - start.worldPosition.z,
-          ];
-          if (!(Math.hypot(...span) > 0))
-            throw new Error(
-              `deriveHumanBodyRig: "${bone}" and "${tip}" rest at one place`,
-            );
-          const inverse: IAutoMovieQuaternion = Q.inverse(start.worldRotation);
-          const reach: IAutoMovieVector3 = Q.rotateVector(inverse, {
-            x: span[0],
-            y: span[1],
-            z: span[2],
-          });
-          const rotation: IAutoMovieQuaternion = alignSpan([
-            reach.x,
-            reach.y,
-            reach.z,
-          ]);
-          const twist: Omit<IAutoMovieHelperSegmentTwist, "fraction"> = {
-            parent:
-              segment.parent === null
-                ? null
-                : segment.parent === "hips"
-                  ? "hips"
-                  : sided(segment.parent),
-            end: segment.spreadsEnd ? tip : null,
-            ...(segment.carriesEnd ? { carriesEnd: true } : {}),
-          };
-          return segment.fractions.map(
-            (fraction: number, i: number): IAutoMovieHelperBone => {
-              const local: IAutoMovieTransform = {
-                translation: {
-                  x: fraction * reach.x,
-                  y: fraction * reach.y,
-                  z: fraction * reach.z,
-                },
-                rotation,
-                scale: { x: 1, y: 1, z: 1 },
-              };
-              return {
-                bone: `${bone}Twist${i + 1}` as AutoMovieBodyHelperBone,
-                parent: bone,
-                rest: local,
-                constraint: {
-                  flexion: { min: -180, max: 180 },
-                  abduction: { min: -180, max: 180 },
-                  twist: { min: -180, max: 180 },
-                },
-                segmentTwist: { ...twist, fraction },
-              };
-            },
-          );
-        },
+  return segments.flatMap((segment: IHumanTwistSegment): IAutoMovieHelperBone[] => {
+    const { start: bone, tip }: IHumanTwistSegment = segment;
+    const start: IAutoMovieResolvedBone = restOf(bone);
+    const end: IAutoMovieResolvedBone = restOf(tip);
+    const span: AutoMovieVector3Tuple = [
+      end.worldPosition.x - start.worldPosition.x,
+      end.worldPosition.y - start.worldPosition.y,
+      end.worldPosition.z - start.worldPosition.z,
+    ];
+    if (!(Math.hypot(...span) > 0))
+      throw new Error(
+        `deriveHumanBodyRig: "${bone}" and "${tip}" rest at one place`,
       );
-    },
-  );
+    const inverse: IAutoMovieQuaternion = Q.inverse(start.worldRotation);
+    const reach: IAutoMovieVector3 = Q.rotateVector(inverse, {
+      x: span[0],
+      y: span[1],
+      z: span[2],
+    });
+    const rotation: IAutoMovieQuaternion = alignSpan([
+      reach.x,
+      reach.y,
+      reach.z,
+    ]);
+    const twist: Omit<IAutoMovieHelperSegmentTwist, "fraction"> = {
+      parent: segment.parent,
+      end: segment.spreadsEnd ? tip : null,
+      ...(segment.carriesEnd ? { carriesEnd: true } : {}),
+    };
+    return segment.fractions.map(
+      (fraction: number, i: number): IAutoMovieHelperBone => ({
+        bone: `${bone}Twist${i + 1}` as AutoMovieBodyHelperBone,
+        parent: bone,
+        rest: {
+          translation: {
+            x: fraction * reach.x,
+            y: fraction * reach.y,
+            z: fraction * reach.z,
+          },
+          rotation,
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        constraint: { flexion: null, abduction: null, twist: null },
+        segmentTwist: { ...twist, fraction },
+      }),
+    );
+  });
 }
 
 /** A frame in the start bone's axes whose X runs along a nonzero span. */

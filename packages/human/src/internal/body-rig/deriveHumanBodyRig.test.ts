@@ -18,6 +18,7 @@ import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { HUMAN_TWIST_SEGMENTS } from "./HUMAN_TWIST_SEGMENTS";
+import type { IHumanTwistSegment } from "./IHumanTwistSegment";
 import { deriveHumanBodyRig } from "./deriveHumanBodyRig";
 
 type Side = "left" | "right";
@@ -72,26 +73,38 @@ test("each limb segment carries its helpers on its own line at SOMA-X's fraction
     new Set(helpers.map((helper: IAutoMovieHelperBone): string => helper.bone)).size,
     helpers.length,
   );
-  for (const side of SIDES)
-    for (const segment of HUMAN_TWIST_SEGMENTS) {
-      const start: IAutoMovieResolvedBone = boneOf(rest, side + segment.start);
-      const span: Vector3 = spanOf(rest, side + segment.start, side + segment.tip);
-      const turn: Quaternion = quaternion(start.worldRotation);
-      segment.fractions.forEach((fraction: number, i: number): void => {
-        const helper: IAutoMovieHelperBone = helpers.find(
-          (candidate: IAutoMovieHelperBone): boolean =>
-            candidate.bone === `${side}${segment.start}Twist${i + 1}`,
-        )!;
-        assert.equal(helper.parent, start.bone);
-        assert.equal(helper.segmentTwist!.fraction, fraction);
-        const place: Vector3 = vector(helper.rest.translation).applyQuaternion(turn);
-        assert.ok(place.distanceTo(span.clone().multiplyScalar(fraction)) < 1e-12);
-        const axis: Vector3 = new Vector3(1, 0, 0)
-          .applyQuaternion(quaternion(helper.rest.rotation))
-          .applyQuaternion(turn);
-        assert.ok(axis.distanceTo(span.clone().normalize()) < 1e-12);
-      });
-    }
+  for (const segment of HUMAN_TWIST_SEGMENTS) {
+    const start: IAutoMovieResolvedBone = boneOf(rest, segment.start);
+    const span: Vector3 = spanOf(rest, segment.start, segment.tip);
+    const turn: Quaternion = quaternion(start.worldRotation);
+    segment.fractions.forEach((fraction: number, i: number): void => {
+      const helper: IAutoMovieHelperBone = helpers.find(
+        (candidate: IAutoMovieHelperBone): boolean =>
+          candidate.bone === `${segment.start}Twist${i + 1}`,
+      )!;
+      assert.equal(helper.parent, start.bone);
+      assert.equal(helper.segmentTwist!.fraction, fraction);
+      assert.deepEqual(helper.constraint, { flexion: null, abduction: null, twist: null });
+      const place: Vector3 = vector(helper.rest.translation).applyQuaternion(turn);
+      assert.ok(place.distanceTo(span.clone().multiplyScalar(fraction)) < 1e-12);
+      const axis: Vector3 = new Vector3(1, 0, 0)
+        .applyQuaternion(quaternion(helper.rest.rotation))
+        .applyQuaternion(turn);
+      assert.ok(axis.distanceTo(span.clone().normalize()) < 1e-12);
+    });
+  }
+});
+
+test("a neck shares its twist by one row, with as many helpers as the row has places", (): void => {
+  const neck: IHumanTwistSegment = {
+    start: "neck", tip: "head", parent: "chest", spreadsEnd: true, carriesEnd: false, fractions: [0.25, 0.75],
+  };
+  const helpers: IAutoMovieHelperBone[] = deriveHumanBodyRig(restBonesOf(1), [neck]);
+  assert.deepEqual(helpers.map(({ bone }) => bone), ["neckTwist1", "neckTwist2"]);
+  for (const { parent, segmentTwist } of helpers) {
+    assert.equal(parent, "neck");
+    assert.deepEqual([segmentTwist!.parent, segmentTwist!.end], ["chest", "head"]);
+  }
 });
 
 test("helpers scale with the body while their turns and fractions stay fixed", (): void => {
@@ -130,7 +143,7 @@ test("a collapsed elbow cannot publish a nonfinite helper frame", (): void => {
  * about that line by its own share of the angle.
  */
 function assertShares(
-  segment: (typeof HUMAN_TWIST_SEGMENTS)[number],
+  limb: string,
   turned: readonly string[],
   share: (fraction: number) => number,
 ): void {
@@ -140,7 +153,8 @@ function assertShares(
     AutoMovieGeometrySkinning.prepareHelperLocals(helpers, rest);
   for (const side of SIDES)
     for (const angle of [-1.9, 0.83]) {
-      const axis: Vector3 = spanOf(rest, side + segment.start, side + segment.tip)
+      const segment: IHumanTwistSegment = HUMAN_TWIST_SEGMENTS.find(({ start }) => start === side + limb)!;
+      const axis: Vector3 = spanOf(rest, segment.start, segment.tip)
         .normalize();
       const turn: Quaternion = new Quaternion().setFromAxisAngle(axis, angle);
       const names: ReadonlySet<AutoMovieHumanoidBone> = new Set(
@@ -157,7 +171,7 @@ function assertShares(
       );
       const locals: readonly IAutoMovieTransform[] = read({}, posed);
       helpers.forEach((helper: IAutoMovieHelperBone, i: number): void => {
-        if (helper.parent !== side + segment.start) return;
+        if (helper.parent !== segment.start) return;
         const before: Quaternion = quaternion(boneOf(rest, helper.parent).worldRotation)
           .multiply(quaternion(helper.rest.rotation));
         const after: Quaternion = quaternion(boneOf(posed, helper.parent).worldRotation)
@@ -173,12 +187,7 @@ function assertShares(
     }
 }
 
-const [UPPER_ARM, LOWER_ARM, UPPER_LEG, LOWER_LEG] = HUMAN_TWIST_SEGMENTS as [
-  (typeof HUMAN_TWIST_SEGMENTS)[number],
-  (typeof HUMAN_TWIST_SEGMENTS)[number],
-  (typeof HUMAN_TWIST_SEGMENTS)[number],
-  (typeof HUMAN_TWIST_SEGMENTS)[number],
-];
+const [UPPER_ARM, LOWER_ARM, UPPER_LEG, LOWER_LEG] = ["UpperArm", "LowerArm", "UpperLeg", "LowerLeg"] as const;
 
 test("a turned arm or thigh winds up from its root to its far end", (): void => {
   for (const [segment, bones] of [
