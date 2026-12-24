@@ -12,7 +12,6 @@ import type * as THREE from "three";
 
 import type { IAutoMovieRenderRollHelper } from "../animation/IAutoMovieRenderRollHelper";
 import type { IAutoMovieRenderExpressionTarget } from "../skeletal/IAutoMovieRenderExpressionTarget";
-import type { IAutoMovieRenderViewerFrame } from "../viewer/IAutoMovieRenderViewerFrame";
 import type { IAutoMovieRenderImportedNode } from "./IAutoMovieRenderImportedNode";
 
 /** A built model: its `three.js` root object and a lookup of its bones. */
@@ -70,7 +69,7 @@ export interface IAutoMovieRenderModelObject {
 
   /**
    * The model's gaze declaration, {@link IAutoMovieModel.lookAt}; `buildModel`
-   * copies it. When it is `"bone"`, `AutoMovieRenderPlayer` turns the eye bones
+   * copies it. When it is `"bone"`, a pose turns the eye bones
    * for the gaze channels instead of writing them to morphs and sinks; omitted,
    * gaze stays on morphs and sinks.
    */
@@ -79,14 +78,14 @@ export interface IAutoMovieRenderModelObject {
   /**
    * The joints the model's expression channels move,
    * {@link IAutoMovieModel.expressionJoints}; `buildModel` copies them.
-   * `AutoMovieRenderPlayer` adds them to each sampled pose before gaze.
+   * A pose has them added before gaze.
    */
   expressionJoints?: readonly IAutoMovieExpressionJoint[];
 
   /**
    * The joints the model's visemes move, {@link IAutoMovieModel.visemeJoints};
    * `buildModel` copies them. While the model speaks,
-   * `AutoMovieRenderPlayer` moves them by the visemes in place of their
+   * its visemes move them in place of their
    * expression channels.
    */
   visemeJoints?: readonly IAutoMovieVisemeJoint[];
@@ -108,8 +107,6 @@ export interface IAutoMovieRenderModelObject {
   /** Optional VRM-style roll-constrained helper bones driven from bones. */
   rollHelpers?: readonly IAutoMovieRenderRollHelper[];
 
-  /** Optional imported-runtime flush after pose and expression are written. */
-  afterAutoMovieFrame?: (frame: IAutoMovieRenderViewerFrame) => void;
 }
 
 /** What a drawn copy of a model has alone. */

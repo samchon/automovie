@@ -50,6 +50,5 @@ export function buildImportedModel(
     importedNodes: nodes,
     expressionTargets: options.expressionTargets,
     facialChannels: listFacialChannels(targets),
-    afterAutoMovieFrame: options.afterAutoMovieFrame,
   };
 }

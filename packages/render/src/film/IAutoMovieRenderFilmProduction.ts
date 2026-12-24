@@ -20,7 +20,6 @@ import type { AutoMovieRenderInspection } from "../scene/inspection/AutoMovieRen
 import type { AutoMovieRenderInspectionCamera } from "../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
-import type { IAutoMovieRenderSelectPlacedChecksProps } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMovieRenderMaterialLibrary";
 import type { IAutoMovieRenderBodyBinding } from "../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderBodyPlayer } from "../scene/mesh/IAutoMovieRenderBodyPlayer";
@@ -102,28 +101,16 @@ export interface IAutoMovieRenderFilmProduction {
   ) => AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"];
 
   /**
-   * Supply support, grip, custody and continuity expectations for the output placement.
+   * Supply continuity expectations and checks of the film's own for the output placement.
    *
-   * `AutoMovieRenderInspection.selectPlacedChecks` selects them from authored
-   * windows. The host asks once for each output placement and never for the
-   * instants between two placements, which read `contactRoles`.
+   * `AutoMovieRenderInspection.selectPlacedChecks` selects them from declared
+   * tracks. The host asks once for each output placement and never for the
+   * instants between two placements. What a staging states of touches and
+   * passages is checked from its motion, without this request.
    */
   inspectionChecks?: (
     sample: IAutoMovieRenderDrawScene.IPlacedSample,
   ) => readonly IAutoMovieRenderObservePlacedSceneCheck[];
-
-  /**
-   * State the support and grip windows on the film clock.
-   *
-   * Collision checks between two output placements permit the contact of the
-   * windows open at each instant. Give the windows that `inspectionChecks`
-   * selects from. Without them, those instants keep the contacts of the output
-   * placement.
-   */
-  contactRoles?: Pick<
-    IAutoMovieRenderSelectPlacedChecksProps,
-    "supports" | "grips"
-  >;
 
   /**
    * Supply delivery-camera requirements active for the placed shot.

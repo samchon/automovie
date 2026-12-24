@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import * as THREE from "three";
 
-import { readObservedPlacedMatrix as readCollisionPlacedMatrix } from "../collision-inspection/readObservedPlacedMatrix";
 import { readPlacedMatrix } from "./readPlacedMatrix";
 
 test("reads the settled world matrix of an object under the scene", () => {
@@ -30,16 +29,4 @@ test("has no placement for an object elsewhere or a non-affine matrix", () => {
   scene.add(projected);
   projected.matrixWorld.elements[3] = 0.5;
   assert.equal(readPlacedMatrix(scene, projected), undefined);
-});
-
-test("the collision reader reads each node once per observation through the same law", () => {
-  const scene: THREE.Scene = new THREE.Scene();
-  const leaf: THREE.Object3D = new THREE.Object3D();
-  scene.add(leaf);
-  const reads: Map<THREE.Object3D, THREE.Matrix4 | undefined> = new Map();
-  assert.equal(readCollisionPlacedMatrix(scene, reads, leaf), leaf.matrixWorld);
-  leaf.removeFromParent();
-  // The first read stands for the rest of the observation.
-  assert.equal(readCollisionPlacedMatrix(scene, reads, leaf), leaf.matrixWorld);
-  assert.equal(readCollisionPlacedMatrix(scene, new Map(), leaf), undefined);
 });

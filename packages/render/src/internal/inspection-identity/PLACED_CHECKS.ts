@@ -11,12 +11,7 @@ export const PLACED_CHECKS: Readonly<
     IPlacedCheck
   >
 > = {
-  support: { name: "support", expected: true },
-  "scene-support": { name: "support", expected: true },
-  grip: { name: "grip", expected: true },
-  "scene-grip": { name: "grip", expected: true },
   step: { name: "transform-continuity", expected: true },
-  custody: { name: "custody", expected: true },
   transform: { name: "authored-transform", expected: false },
   track: { name: "authored-track", expected: true },
 };

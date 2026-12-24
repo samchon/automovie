@@ -11,7 +11,6 @@ import {
   AutoMovieRenderDraw,
   AutoMovieRenderDrawPlacement,
   AutoMovieRenderFilm,
-  AutoMovieRenderInspection,
   AutoMovieRenderInspectionMarks,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderFilmProduction,
@@ -25,12 +24,11 @@ describe("film inspection", (): void => {
    *
    * Scenarios:
    *
-   * 1. Playback reports the planted foot's 5 cm lift on frames 3 and 4 only, with
-   *    its measured gap, and the raw authored clip's malformed track on every
-   *    frame.
+   * 1. Playback reports the film's own check of a lifted foot on frames 3 and 4
+   *    only, and the raw authored clip's malformed track on every frame.
    * 2. Seeking back to frame 3 after the last frame reports exactly the packet
    *    playback reported there.
-   * 3. Capture samples produce a support episode first seen on frame 3.
+   * 3. Capture samples produce an episode of the own check first seen on frame 3.
    * 4. A delivery pass over every frame observes the whole schedule and holds a
    *    blocking finding.
    */
@@ -54,6 +52,10 @@ describe("film inspection", (): void => {
     foot.name = "foot";
     scene.add(deck, foot);
 
+    function liftedAt(seconds: number): boolean {
+      const frame: number = Math.round(seconds * FPS);
+      return frame === 3 || frame === 4;
+    }
     const track: IAutoMovieConstraintViolation[] = [{
       kind: "type", severity: "error", path: "film.clips[0].tracks[0].values",
       expected: "Two translation keys with three components each.", value: [0],
@@ -65,10 +67,9 @@ describe("film inspection", (): void => {
         camera,
         seek: (seconds: number): void => {
           deck.position.set(0.3 * seconds, 0, 0);
-          const frame: number = Math.round(seconds * FPS);
           foot.position.set(
             deck.position.x + 0.2,
-            0.05 + (frame === 3 || frame === 4 ? 0.05 : 0),
+            liftedAt(seconds) ? 0.1 : 0.05,
             0,
           );
           scene.updateMatrixWorld(true);
@@ -78,30 +79,17 @@ describe("film inspection", (): void => {
         ): ReturnType<
           NonNullable<IAutoMovieRenderFilmProduction["inspectionChecks"]>
         > => [
-          ...AutoMovieRenderInspection.selectPlacedChecks({
-            scene: sample.scene,
-            time: sample.time,
-            fps: FPS,
-            supports: [
-              {
-                key: "foot",
-                required: true,
-                path: "film.supports[0]",
-                paths: ["foot"],
-                maxGap: 0.01,
-                maxSlip: 0.02,
-                phases: [
-                  {
-                    from: 0,
-                    to: FRAMES / FPS,
-                    socket: foot,
-                    support: top,
-                    anchor: { x: 0.2, y: 0, z: 0 },
-                  },
-                ],
-              },
-            ],
-          }),
+          {
+            key: "foot",
+            required: true,
+            input: {
+              kind: "track", check: "foot-lift", path: "film.foot",
+              violations: liftedAt(sample.time.filmTime) ? [{
+                kind: "range", severity: "error", path: "film.foot.height",
+                expected: "The foot stands on the deck.", value: 0.05,
+              }] : [],
+            },
+          },
           {
             key: "lantern-clip",
             required: true,
@@ -131,18 +119,8 @@ describe("film inspection", (): void => {
         mode,
       )!;
     }
-    function gapOf(
-      packet: IAutoMovieInspectionDiagnostics,
-    ): number | string | undefined {
-      return packet.findings
-        .find(
-          (finding: IAutoMovieInspectionDiagnostics.IFinding): boolean =>
-            finding.check === "support",
-        )
-        ?.witness.measurements?.find(
-          (measure: IAutoMovieInspectionDiagnostics.IMeasurement): boolean =>
-            measure.name === "gap",
-        )?.value;
+    function isLifted(packet: IAutoMovieInspectionDiagnostics): boolean {
+      return packet.findings.some(({ check }): boolean => check === "foot-lift");
     }
     function hasTrack(packet: IAutoMovieInspectionDiagnostics): boolean {
       return packet.findings.some(
@@ -158,12 +136,8 @@ describe("film inspection", (): void => {
       const playback: IAutoMovieInspectionDiagnostics[] = [];
       for (let frame: number = 0; frame < FRAMES; ++frame)
         playback.push(await observe(frame, "viewer"));
-      assert.deepEqual(playback
-          .map(gapOf)
-          .map((gap: number | string | undefined) =>
-            typeof gap === "number" ? Math.round(gap * 1000) / 1000 : gap,
-          ),
-        [undefined, undefined, undefined, 0.05, 0.05, undefined],
+      assert.deepEqual(playback.map(isLifted),
+        [false, false, false, true, true, false],
       );
       assert.ok(playback.every(hasTrack),
       );
@@ -181,7 +155,7 @@ describe("film inspection", (): void => {
       const support: IAutoMovieInspectionDiagnostics.IEpisode | undefined =
         capture.episodes.find(
           (episode: IAutoMovieInspectionDiagnostics.IEpisode): boolean =>
-            episode.first.finding.check === "support",
+            episode.first.finding.check === "foot-lift",
         );
       assert.ok(support?.first.time.outputFrame === 3 && support.samples === 2,
       );

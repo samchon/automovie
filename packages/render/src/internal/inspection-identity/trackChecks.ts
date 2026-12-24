@@ -53,7 +53,7 @@ function checksForTrack(
   live: IAutoMovieClassifyPlaybackBoundary.IAvailable | null,
   edge: IAutoMovieClassifyPlaybackBoundary.IAvailable | null,
 ): IAutoMovieRenderObservePlacedSceneCheck[] {
-  const base: IEnvelope = envelope(track, after);
+  const base: IEnvelope = envelope(track);
   const current: IObservation | null | undefined = live === null
     ? undefined
     : track.observe(live.after.shot, live.after.seconds);

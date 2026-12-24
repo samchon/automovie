@@ -10,7 +10,6 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { POLYGON_CONTACT_PARTS } from "../inspection-identity/POLYGON_CONTACT_PARTS";
 import { markSceneHelper } from "../render-modes/markSceneHelper";
 import { HUMAN_POLYGON_PARALLEL } from "./HUMAN_POLYGON_PARALLEL";
 import { HUMAN_POLYGON_SIDES } from "./HUMAN_POLYGON_SIDES";
@@ -331,7 +330,6 @@ export function buildHumanPolygonModule(
   markSceneHelper(diagnostic);
   const part: THREE.Mesh = new THREE.Mesh(geometry, material);
   group.add(part);
-  POLYGON_CONTACT_PARTS.set(group, part);
   for (const node of [group, diagnostic]) {
     node.position.set(
       placement.position.x,

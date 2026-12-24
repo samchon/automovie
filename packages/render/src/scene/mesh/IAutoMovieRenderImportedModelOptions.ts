@@ -1,15 +1,13 @@
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderExpressionTarget } from "../skeletal/IAutoMovieRenderExpressionTarget";
-import type { IAutoMovieRenderViewerFrame } from "../viewer/IAutoMovieRenderViewerFrame";
 
 /**
  * Runtime adapter for an already-loaded `three.js`/VRM/glTF object.
  *
  * The loader stays with the host application. The viewer only needs a root
- * object, a map of its bones, and optional expression/frame hooks
- * so {@link AutoMovieRenderPlayer} can drive imported assets through the same
- * path as generated automovie models.
+ * object, a map of its bones and optional expression sinks to drive imported
+ * assets through the same path as generated automovie models.
  */
 export interface IAutoMovieRenderImportedModelOptions {
   /**
@@ -32,8 +30,6 @@ export interface IAutoMovieRenderImportedModelOptions {
   /** Optional expression sinks such as a VRM expression manager. */
   expressionTargets?: readonly IAutoMovieRenderExpressionTarget[];
 
-  /** Optional runtime flush after pose and expression are written. */
-  afterAutoMovieFrame?: (frame: IAutoMovieRenderViewerFrame) => void;
 }
 
 /**

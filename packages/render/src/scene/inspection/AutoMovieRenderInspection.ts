@@ -336,12 +336,12 @@ export namespace AutoMovieRenderInspection {
   /**
    * Select active checks in declaration order at the placed sample.
    *
-   * Use support, grip and custody windows at the sample second. Continuity
+   * Continuity
    * uses both shot clocks across the preceding output boundary, with retimes
    * and breaks respected. Compare only when both endpoint records are valid.
    * Repeated, reverse and out-of-order reads select the same checks.
    *
-   * @param props The placed sample, the output rate and the declarations.
+   * @param props The placed sample and the declarations.
    * @returns The observer's checks for this sample, in declaration order.
    */
   export function selectPlacedChecks(

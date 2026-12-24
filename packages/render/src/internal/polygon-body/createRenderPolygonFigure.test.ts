@@ -122,51 +122,6 @@ describe("createRenderPolygonFigure", (): void => {
     }
   });
 
-  test("binds a grip only to the displayed part on its actual joint", (): void => {
-    const figure: AutoMovieRenderHumanPolygon.IFigure = createRenderPolygonFigure({ evaluate: () => fixture });
-    const scene: THREE.Group = new THREE.Group();
-    const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
-    const held: THREE.Mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
-    const socket: THREE.Group = new THREE.Group();
-    const hand: THREE.Object3D | undefined = figure.drawing.bones.get("leftHand");
-    const palm: THREE.Mesh | undefined = figure.drawing.parts.get("leftHand");
-    const torso: THREE.Mesh | undefined = figure.drawing.parts.get("spine");
-    assert.ok(hand !== undefined && palm !== undefined && torso !== undefined);
-    scene.add(figure.object, held);
-    hand.add(socket);
-    function read(
-      anchor: THREE.Object3D,
-      nominated?: THREE.Object3D,
-    ): ReturnType<typeof AutoMovieRenderInspection.selectPlacedChecks>[number]["contactAllowance"] {
-      return AutoMovieRenderInspection.selectPlacedChecks({
-        scene, time: { filmTime: 0.5 }, fps: 30,
-        grips: [{
-          key: "held", required: true, path: "held", maxDistance: 0.05, maxAngle: 0.1,
-          windows: [{
-            from: 0, to: 1, hand: anchor, prop: held,
-            expected: {
-              type: "static",
-              transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-            },
-            ...(nominated === undefined ? {} : { contactParts: { first: nominated, second: held } }),
-          }],
-        }],
-      })[0]?.contactAllowance;
-    }
-    try {
-      assert.equal(read(hand)?.first, palm);
-      assert.equal(read(socket, palm)?.first, palm);
-      assert.equal(read(socket, torso), undefined);
-    } finally {
-      held.geometry.dispose();
-      material.dispose();
-      figure.dispose();
-    }
-  });
-
-  /**
-   * Verify the placed driven face through its collision geometry.
-   */
   test("collects the driven face as closed solids across a blink and expression transition", async (): Promise<void> => {
     const geometry: Awaited<ReturnType<typeof AutoMoviePhysicsPhysicalGeometry.prepare>> =
       await AutoMoviePhysicsPhysicalGeometry.prepare();

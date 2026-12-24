@@ -7,8 +7,6 @@ export * from "./AutoMovieRenderSceneOrder";
 export * from "./AutoMovieRenderSceneResource";
 export * from "./AutoMovieRenderThreeKind";
 export type * from "./IAutoMovieRenderDetachedGpuBytes";
-export type * from "./IAutoMovieRenderObservePlacedSceneNativeGrip";
-export type * from "./IAutoMovieRenderObservePlacedSceneNativeSupport";
 export type * from "./IAutoMovieRenderObservePlacedSceneProps";
 export type * from "./IAutoMovieRenderObservePlacedSceneResult";
 export * from "./IAutoMovieRenderSceneObject";

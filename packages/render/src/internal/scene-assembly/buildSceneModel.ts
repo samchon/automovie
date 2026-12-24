@@ -15,8 +15,7 @@ import { mountModelTemplate } from "./mountModelTemplate";
  * exactly as for a model that is placed many times.
  *
  * The returned `bones` map is what {@link applyPose} drives, and the model's
- * `lookAt` rides along so {@link AutoMovieRenderPlayer} can turn its eye
- * bones. A mesh's morph targets reach `morphTargetDictionary` by name, so
+ * `lookAt` rides along for the gaze of its eye bones. A mesh's morph targets reach `morphTargetDictionary` by name, so
  * {@link applyExpression} drives them.
  *
  * `resolveTexture` is how a declared finish gets its pixels, and it is the

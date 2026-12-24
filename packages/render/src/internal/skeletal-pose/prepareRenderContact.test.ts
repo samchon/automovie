@@ -28,10 +28,7 @@ import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { applySceneExpression } from "./applySceneExpression";
-import { createPlayer } from "./createPlayer";
-import type { IPlayer } from "./IPlayer";
 import { prepareApplyPose } from "./prepareApplyPose";
-import { updatePlayer } from "./updatePlayer";
 
 test("a template reconstructs a driven skin even without contact regions", (): void => {
   const model: IAutoMovieModel = createMorphRegionTubeModel();
@@ -178,16 +175,6 @@ test("a folded polygon skin projects its driven rings independently and clears o
     intensity: 0,
     blendshapes: [{ channel: "mouthSmileLeft", weight: 0.5 }],
   };
-  const player: IPlayer = createPlayer(other.model, skeleton, {
-    id: "speak",
-    skeleton: skeleton.id,
-    duration: 1,
-    loop: "none",
-    keyframes: [
-      { time: 0, pose: bent, expression, easing: "linear", bezier: null },
-      { time: 1, pose: neutral, expression: null, easing: "linear", bezier: null },
-    ],
-  }, undefined, false, undefined);
   try {
     applySceneExpression(first.model, expression, { aa: 1 });
     let updates: number = 0;
@@ -205,13 +192,15 @@ test("a folded polygon skin projects its driven rings independently and clears o
     applySceneExpression(direct, expression, { aa: 1 });
     apply(bent);
     compare(direct, expected);
-    updatePlayer(player, 0, { aa: 1 });
+    applySceneExpression(other.model, expression, { aa: 1 });
+    other.applyPose(bent);
     applySceneExpression(first.model, null);
     first.applyPose(neutral);
     compare(first.model, mesh.positions);
     first.dispose();
     compare(other.model, expected);
-    updatePlayer(player, 1);
+    applySceneExpression(other.model, null);
+    other.applyPose(neutral);
     compare(other.model, mesh.positions);
     applySceneExpression(direct, null);
     apply(neutral);

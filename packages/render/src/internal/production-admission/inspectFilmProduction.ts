@@ -6,7 +6,6 @@ import type {
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
-import { isDisplayed } from "../camera-inspection/isDisplayed";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { prepareSettledCollisionPartsReader } from "../collision-inspection/prepareSettledCollisionPartsReader";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
@@ -18,9 +17,7 @@ import { observePlacedScene } from "../inspection-identity/observePlacedScene";
 import { observePlacedSceneCollisionMotion } from "../inspection-identity/observePlacedSceneCollisionMotion";
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
 import { readInstant } from "../inspection-identity/readInstant";
-import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
 import { samePlacedParts } from "../inspection-identity/samePlacedParts";
-import { selectPlacedContactRoles } from "../inspection-identity/selectPlacedContactRoles";
 import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
 import type { IInspectionClock } from "./IInspectionClock";
@@ -64,18 +61,6 @@ export function inspectFilmProduction(
     production.inspectPlaced?.(sample);
   const checks: readonly IAutoMovieRenderObservePlacedSceneCheck[] | undefined =
     production.inspectionChecks?.(sample);
-  const placedRoles: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[] =
-    (checks ?? []).flatMap(({ input, contactAllowance, contactAllowances }) =>
-      input.kind === "scene-support" || input.kind === "scene-grip"
-        ? contactAllowances !== undefined
-          ? [...contactAllowances]
-          : contactAllowance !== undefined
-            ? [contactAllowance]
-            : []
-        : [],
-    );
-  const contactRoles: IAutoMovieRenderFilmProduction["contactRoles"] =
-    production.contactRoles;
 
   function layersAt(
     seconds: number,
@@ -96,31 +81,13 @@ export function inspectFilmProduction(
     const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
       production.inspectionLayers?.(placed) ??
       [{ id: name, root: sample.scene, localSeconds: seconds }];
-    const roles: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[] =
-      current || contactRoles === undefined
-        ? placedRoles
-        : selectPlacedContactRoles(
-            { scene: sample.scene, ...contactRoles },
-            seconds,
-          );
+    const { bodyAllowances } = props;
     const resolved: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-      roles.length === 0 && props.bodyAllowances === undefined ? layers : layers.map((
-        layer,
-      ) => {
-        const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();
-        const roleWindows: IAutoMovieSceneCollision.IAllowance[] = [];
-        for (const { first, second, ...role } of roles)
-          if (isDisplayed(layer.root, first) && isDisplayed(layer.root, second))
-            roleWindows.push({
-              ...role,
-              first: readRenderInspectionEntityPath({ root: layer.root, object: first, frontiers }),
-              second: readRenderInspectionEntityPath({ root: layer.root, object: second, frontiers }),
-            });
-        if (props.bodyAllowances !== undefined)
-          roleWindows.push(...props.bodyAllowances(layer.root));
-        return roleWindows.length === 0
+      bodyAllowances === undefined ? layers : layers.map((layer) => {
+        const touches: readonly IAutoMovieSceneCollision.IAllowance[] = bodyAllowances(layer.root);
+        return touches.length === 0
           ? layer
-          : { ...layer, filmContactAllowances: [...(layer.filmContactAllowances ?? []), ...roleWindows] };
+          : { ...layer, filmContactAllowances: [...(layer.filmContactAllowances ?? []), ...touches] };
       });
     return sample.place === undefined || props.fps === undefined
       ? resolved

@@ -157,7 +157,7 @@ void test("keeps exact drawn contact within its authored depth visible without r
   }
 });
 
-void test("checks a valid transform without claiming missing solver contact", () => {
+void test("checks a valid transform and names its own coverage", () => {
   const present = observePlacedScene({
     scene: new THREE.Scene(),
     camera: new THREE.PerspectiveCamera(),
@@ -178,13 +178,11 @@ void test("checks a valid transform without claiming missing solver contact", ()
           },
         },
       },
-      observedContact: { success: false, seconds: 2, reason: "solver receipt missing" },
     }],
   });
   assert.deepEqual(present.findings, []);
   const addressed = present.coverage.filter((row) => row.paths?.includes("dancer/hand"));
   assert.deepEqual(addressed.map((row) => [row.check, row.success ? "checked" : row.type]), [
-    ["received-contact", "unsupported"],
     ["authored-transform", "checked"],
   ]);
   assert.ok(present.coverage.some((row) =>

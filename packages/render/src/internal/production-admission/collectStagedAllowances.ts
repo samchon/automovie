@@ -26,7 +26,7 @@ export function collectStagedAllowances(
     let known: readonly string[] | undefined = paths.get(body);
     if (!known) {
       const object: Object3D | undefined = objectOf(body);
-      paths.set(body, known = !object ? [] : resolveContactMeshes(root, undefined, object, undefined)
+      paths.set(body, known = !object ? [] : resolveContactMeshes(root, object)
         .map((mesh: Mesh): string => readRenderInspectionEntityPath({ root, object: mesh, frontiers })));
     }
     return known;
