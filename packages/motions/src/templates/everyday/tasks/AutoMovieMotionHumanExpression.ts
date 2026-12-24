@@ -4,6 +4,7 @@ import type {
   IAutoMovieExpressionRecipe,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanExpressionKey,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
@@ -233,14 +234,26 @@ export namespace AutoMovieMotionHumanExpression {
 
   export type PainSite = "head" | "chest" | "back" | "neck";
 
-  /** The guarding posture and the hand's orientation on the lower back. */
+  /** A hurt place of the author's own: a region of the skin, or a frame measured from one. */
+  export interface IHurtPlace {
+    /** Where the hand lies. It follows the place. */
+    readonly target: IAutoMovieMotionFrameTarget;
+
+    /** The part of the hand that lies on it; the palm when absent. */
+    readonly surface?: IAutoMovieMotionHumanHand.Surface;
+  }
+
+  /**
+   * The guarding posture, and a named place or one of the author's own. The lower back
+   * takes the back of the hand and its orientation there.
+   */
   export type IPainClutch = Phrase & {
     hand: AutoMovieHumanSide;
     hold: number;
     guard: Angles;
-  } & ({ site: "back"; turn: number } | { site: Exclude<PainSite, "back"> });
+  } & ({ site: "back"; turn: number } | { site: Exclude<PainSite, "back"> } | { site: IHurtPlace });
 
-  /** Hold the sore region with the palm, or the hand's back at the lumbar site. */
+  /** Hold the sore place with the palm, or the hand's back at the lumbar site. */
   export function painClutch(p: IPainClutch): IAutoMovieMotionHumanPlay {
     const side = p.hand;
     const left = side === "left";
@@ -248,6 +261,8 @@ export namespace AutoMovieMotionHumanExpression {
       ? AutoMovieMotionHumanGrip.handBack<string>({
           side, site: "lowerBack", turn: p.turn, contact: "grip", release: "release", back: "end",
         })
+      : typeof p.site !== "string"
+      ? guard({ side, ...p.site })
       : AutoMovieMotionHumanGrip.on<string>({
           side, time: "grip", release: "release", back: "end",
           target: {
@@ -671,6 +686,19 @@ export namespace AutoMovieMotionHumanExpression {
     ], p.cover === undefined ? [] : [p.cover]);
   }
 
+  /** One hand on a hurt place. */
+  export interface IHurtHand extends IHurtPlace {
+    readonly side: AutoMovieHumanSide;
+  }
+
+  /** Hurt at places of the author's own, with the hands that guard them. */
+  export interface IHurt {
+    state: "hurt";
+
+    /** The hands, each on its own place; none when the hands do not go there. */
+    hands: readonly IHurtHand[];
+  }
+
   /** A state of pain or distress and the hands that guard it. */
   export type IDistress = Phrase & {
     /** The guarding posture. */
@@ -683,6 +711,8 @@ export namespace AutoMovieMotionHumanExpression {
     | { state: "kneeInjury" | "ankleInjury"; side: AutoMovieHumanSide; hold: number }
     | (IBouts & { state: "coughingFit"; side: AutoMovieHumanSide })
     | (IBouts & { state: "nauseaRetch" })
+    | (IHurt & { hold: number })
+    | (IHurt & IBouts)
   );
 
   /** The repeated heaves that last as long as the state does. */
@@ -700,8 +730,22 @@ export namespace AutoMovieMotionHumanExpression {
     easeSeconds: number;
   }
 
-  /** Where each hand of a distress state lies, each on its own side of the place. */
-  function clutched(p: IDistress, side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
+  /** One hand lies on its place from `grip` to `release`. */
+  function guard({ side, target, surface = "palm" }: IHurtHand): Operation {
+    return handGoal({ side, surface, target, align: "contact", touch: true, start: "grip", end: "release" });
+  }
+
+  /** The hands of a state, each on its own side of the place. */
+  function guarding(p: IDistress): readonly IHurtHand[] {
+    if (p.state === "hurt") return p.hands;
+    if (p.state === "coughingFit") return [{ side: p.side, target: { type: "site", site: "mouth" } }];
+    return (["left", "right"] as const).map((side) => ({ side, target: clutched(p, side) }));
+  }
+
+  /** Where each hand of a state that takes both lies. */
+  function clutched(
+    p: Exclude<IDistress, { state: "hurt" | "coughingFit" }>, side: AutoMovieHumanSide,
+  ): IAutoMovieMotionFrameTarget {
     switch (p.state) {
       // The palms on either flank of the stomach, the fingers over it toward each other.
       case "stomachClutch":
@@ -724,8 +768,6 @@ export namespace AutoMovieMotionHumanExpression {
           outward: { x: side === "left" ? 1 : -1, y: 0, z: 0 }, inset: knee ? 0.1 : 0.25,
         };
       }
-      case "coughingFit":
-        return { type: "site", site: "mouth" };
       case "nauseaRetch":
         return { type: "site", site: sided("knee", side) };
     }
@@ -735,13 +777,14 @@ export namespace AutoMovieMotionHumanExpression {
    * Both hands on the hurt place over a guarding posture, one on either side of it: the
    * stomach, the throat, an injured knee or ankle. A person who retches has a hand on each
    * knee. A coughing fit raises a hand before the mouth and jolts the trunk on every bout,
-   * and so does retching.
+   * and so does retching. `hurt` guards any other place with the hands it lists, and lasts
+   * as long as `hold` or as its bouts.
    */
   export function painAndDistressStates(p: IDistress): IAutoMovieMotionHumanPlay {
-    const hands: readonly AutoMovieHumanSide[] = p.state === "coughingFit" ? [p.side] : ["left", "right"];
+    const hands: readonly IHurtHand[] = guarding(p);
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [{ name: "approach", length: p.approach }];
     const work: Operation[] = [];
-    if (p.state === "coughingFit" || p.state === "nauseaRetch") {
+    if ("bouts" in p) {
       for (let index = 1; index <= p.bouts; ++index) {
         phases.push(
           { name: index === 1 ? "grip" : `heave${index}`, length: p.heaveSeconds },
@@ -758,10 +801,8 @@ export namespace AutoMovieMotionHumanExpression {
       pose(p.guard, "start", "grip", "release", "end"),
       ...work,
       faceEnvelope(p.face, 1, "start", "grip", "release", "end"),
-      ...hands.map((side) => handGoal({
-        side, surface: "palm", target: clutched(p, side), align: "contact", touch: true, start: "grip", end: "release",
-      })),
-    ], hands);
+      ...hands.map(guard),
+    ], hands.map(({ side }) => side));
   }
 
   /** Faces of voiced and breathing acts. The weights are authored choices. */

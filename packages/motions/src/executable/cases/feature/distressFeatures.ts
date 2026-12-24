@@ -56,6 +56,31 @@ function clutching(state: keyof typeof Expression.DISTRESS): IMotionFeatureCase 
   );
 }
 
+/** Any place can hurt: the hand goes where its author says, stays as long as it hurts, and the other one stays away. */
+function hurting(): readonly IMotionFeatureCase[] {
+  const { FACES } = Expression;
+  const hold = actingDuring("grip", "release");
+  const phrase = { approach: 0.6, recover: 0.8 } as const;
+  const idle = { type: "travel", point: { type: "region", region: "palmLeft" }, from: actingEvent("start"), to: actingEvent("end"), maximum: 0.02 } as const;
+  return [
+    actingCase("distress-hurt-shoulder", Expression.painAndDistressStates({
+      ...phrase, state: "hurt", hands: [{ side: "right", target: { type: "site", site: "shoulderLeft" } }], hold: 2, face: FACES.pain,
+      guard: { chest: [10, 0, 0], neck: [0, 8, 0] },
+    }), [actingShows("eyeSquintLeft", "grip", 0.5), actingMeets("palmRight", "shoulderLeft", hold)]),
+    // The back of the hand on the forehead, and three throbs of the head under it.
+    actingCase("distress-hurt-throbbing-head", Expression.painAndDistressStates({
+      ...phrase, state: "hurt", hands: [{ side: "right", target: { type: "site", site: "forehead" }, surface: "handBack" }],
+      bouts: 3, heaveSeconds: 0.4, easeSeconds: 0.5, face: FACES.pain, guard: { head: [8, 0, 0] }, heave: { head: [6, 0, 0] },
+    }), [
+      actingMeets("handBackRight", "forehead", hold), idle,
+      { type: "swings", point: { type: "region", region: "crown" }, along: AHEAD, count: 3, least: 0.005, during: hold },
+    ]),
+    actingCase("distress-pain-clutch-jaw", Expression.painClutch({
+      ...phrase, hand: "right", site: { target: { type: "site", site: "cheekRight" } }, hold: 1.5, guard: { neck: [6, -8, 0] },
+    }), [actingMeets("palmRight", "cheekRight", hold), idle]),
+  ];
+}
+
 /** The mouth opens on the line while the sound lasts. */
 function voiced(from: string, to: string): IMotionFeaturePromise {
   return {
@@ -176,6 +201,7 @@ export function distressFeatures(): readonly IMotionFeatureCase[] {
       { type: "last", from: { type: "event", subject: "a", action: "act", event: "start" }, to: { type: "event", subject: "a", action: "act", event: "snap" }, maximum: 0.12 },
     ]),
     ...(["stomachClutch", "choking", "kneeInjury", "ankleInjury", "coughingFit", "nauseaRetch"] as const).map((state) => clutching(state)),
+    ...hurting(),
     // The hands find the hurt ankle on a short and on a tall body.
     ...(["f-small", "m-tall"] as const).map((body) => ({
       ...clutching("ankleInjury"), name: `distress-ankle-injury-${body}`, performers: [{ subject: "a", body }],

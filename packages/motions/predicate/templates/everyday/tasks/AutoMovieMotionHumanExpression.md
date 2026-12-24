@@ -68,19 +68,19 @@ Unproven: the cases are written, not run. Repair: run them when the engine is fi
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-One guarding pose and one hand on the sore place: `Grip.handBack` at the lower back and `Grip.on` elsewhere.
+One guarding pose and one hand on the sore place: `Grip.handBack` at the lower back, `Grip.on` at the other named places and `Reach.arm` with touch at a place of the author's own.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The hand, the guard, the lengths and the turn of the hand on the back are parameters. The place follows from the site and the hand: the sternum, or the temple or the neck of the same side.
+The hand, the guard, the lengths and the turn of the hand on the back are parameters. A named place follows from the site and the hand: the sternum, or the temple or the neck of the same side. Any other place is a frame target with the part of the hand that lies on it.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The four `expression-pain-clutch-*` cases ask for `grip` before `release`, a standing end, and the hand on its place in between: the palm on the breastbone, the temple or the side of the neck, and the back of the hand on the lower back. The test beside the file asks for the grip each site declares.
+The four `expression-pain-clutch-*` cases ask for `grip` before `release`, a standing end, and the hand on its place in between: the palm on the breastbone, the temple or the side of the neck, and the back of the hand on the lower back. `distress-pain-clutch-jaw` states a place of its own and asks for the palm on the cheek and for a free hand that stays. The test beside the file asks for the grip each named site declares.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
@@ -294,13 +294,13 @@ One guarding pose, one pose for each heave of a fit, a face and one or two hands
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The guard, the face, the heaves and the lengths are parameters. The places of the hands follow from the state: the flanks of the stomach, the sides of the neck, the skin on either side of the hurt knee or ankle, the mouth, or both knees. All of them are named places of any body. `DISTRESS` holds authored values.
+The guard, the face, the heaves and the lengths are parameters. The state `hurt` takes any hands on any places of the author's own. In the named states the places follow from the state: the flanks of the stomach, the sides of the neck, the skin on either side of the hurt knee or ankle, the mouth, or both knees. All of them are named places of any body. `DISTRESS` holds authored values.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The six cases of the states ask for one channel of the face at `grip` and for the hands on their places from there to `release`: the palms on spleen and liver, on the sides of the neck, within 13 cm of the hurt joint on either side of it, on the mouth, or on both knees. The coughing and the retching one count the jolts of the head. The ankle is also played by a short woman and a tall man.
+The six cases of the states ask for one channel of the face at `grip` and for the hands on their places from there to `release`: the palms on spleen and liver, on the sides of the neck, within 13 cm of the hurt joint on either side of it, on the mouth, or on both knees. The coughing and the retching one count the jolts of the head. The ankle is also played by a short woman and a tall man. `distress-hurt-shoulder` and `distress-hurt-throbbing-head` state places of their own: a palm on the far shoulder, and the back of a hand on the forehead over three throbs, with a free hand that stays.
 
 Unproven: the cases are written, not run. Repair: run them when the engine is finished.
 
