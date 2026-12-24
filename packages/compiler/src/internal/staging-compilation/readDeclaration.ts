@@ -55,7 +55,9 @@ export function readDeclaration(props: {
       `${props.staging.id}/${body.id}`,
       { rig: found.value },
     );
-    findings.push(...findingsOf(admitted).map(place));
+    // The answer of another declaration holds the errors of its rig already.
+    const own: readonly IPasses.IFinding[] = findingsOf(admitted).filter(({ severity }) => inPlace || severity !== "error");
+    findings.push(...own.map(place));
     rigs[body.id] = admitted.value;
   });
 
