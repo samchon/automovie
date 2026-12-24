@@ -26,6 +26,7 @@ import { gripOf } from "./gripOf";
 import { knelt } from "./knelt";
 import { limbs } from "./limbs";
 import { propAct } from "./propAct";
+import { runsOut } from "./runsOut";
 import { seated } from "./seated";
 import { tableAt } from "./tableAt";
 
@@ -37,7 +38,7 @@ const { REFERENCE, create } = AutoMovieArchetypePetBowl;
  *
  * All places, degrees and seconds are chosen.
  *
- * What leaves the bag and the scoop is none of the bodies: their tilt over the bowl says it.
+ * The bag and the sack hold less food by what is poured and scooped out of them.
  */
 export function animalCareCases(): readonly IStagedCase[] {
   return [poursAndServes(), scoopsAndServes(), stoops(), crouches(), kneels(), sits(), scratches()];
@@ -97,6 +98,7 @@ function poursAndServes(): IStagedCase {
         id: "pours", location: here(), from: at("takes bag/end"), lip: onPart("bag", "mouth"), mouth: onPart("bowl", "inside"), gap: 0.12, times,
         upright: { turnX: ZERO, turnZ: ZERO }, tipped: { turnX: { type: "held", value: 105 }, turnZ: ZERO }, stance: UNSTATED,
       }),
+      ...runsOut("bag", at("pours/tipped"), times.flow, 0.15),
       propAct.puts({ id: "puts bag", from: at("pours/end"), thing: "bag", on: worldAt(place), arrives: 0.8, returns: { side: "left", arrives: 0.4 } }),
       ...serves(0, poured),
     ],
@@ -129,6 +131,8 @@ function scoopsAndServes(): IStagedCase {
         closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" },
       }),
       propAct.passes("scoops", at("takes scoop/lifts"), strokes),
+      // The scoop comes up out of the food with its cup full.
+      ...runsOut("sack", at("scoops/arrival1"), 0.3, 0.03),
       propAct.puts({ id: "puts scoop", from: at("scoops/end"), thing: "scoop", on: bowlAt(lies), arrives: 0.8, returns: null }),
       seen.moved(inside, "scoops/arrival0", "scoops/arrival1", { most: -0.12 }, seen.UP), seen.moved(inside, "scoops/arrival1", "scoops/arrival2", { least: 0.16 }, seen.UP),
       ...serves(0.16, emptied),
