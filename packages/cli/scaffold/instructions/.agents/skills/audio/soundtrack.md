@@ -38,11 +38,13 @@ Declare what the events sound as.
 - Set an event's `sound.referenceMeters` by how far the source carries.
 - Place an action sound without an event as an adopted cue at the played moment.
 
-<!-- @reference `IAutoMovieSoundRoom`, `IAutoMovieFilmSound` and `IAutoMovieEventSound.room` in `@automovie/interface`, and `AutoMovieFilmSound.applyInteriorAcousticResponse` in `@automovie/film`. -->
+<!-- @reference `IAutoMovieSoundRoom`, `IAutoMovieFilmSound` and `IAutoMovieEventSound.room` in `@automovie/interface`, `AutoMovieFilmSoundRoom.faces` and `AutoMovieFilmSound.applyInteriorAcousticResponse` in `@automovie/film`, and `AutoMovieArchetypeSoundAbsorption` in `@automovie/archetypes`. -->
 
 Declare in `sound.rooms` each place whose reverberation should be heard.
 
 - State its size and reverberation time, and `bands` when its frequencies die away at different rates.
+- For a room of a building, set `faces` when its walls should be heard as the first echoes of events. Make them with `AutoMovieFilmSoundRoom.faces` from the compiler's `environment.roomFaces`. For each material, return the row of `AutoMovieArchetypeSoundAbsorption.SURFACES` that is built like the surface, or null where none was measured.
+- Raise `reflections` above 1 only when later echoes should be heard apart, because each step multiplies the work by the number of faces.
 - Limit it by `shots` or frames when the film plays in several places. Events and footfalls take the first room that holds their shot and frame. Leave `shots` empty for a room that only lines and cues name.
 - Set an event's `sound.room` to null when its recording already carries a room, or to the id of another room.
 - Set `room` on a line or cue only when its recording is dry. State in its `place.referenceMeters` the distance at which it has its own level.
