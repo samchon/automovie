@@ -98,7 +98,7 @@ export function cartoonLightGlsl(normal: string): string {
     #endif
 
     // The key lights by its own step below.
-    cartoonFill = max( vec3( 0.0 ), cartoonFill - 0.5 * smoothstep( 0.0, 0.3, cartoonKey.z ) * cartoonKeyColor );
+    cartoonFill = max( vec3( 0.0 ), cartoonFill - 0.5 * smoothstep( 0.0, ${SIDE}, cartoonKey.z ) * cartoonKeyColor );
     cartoonFill += ambientLightColor;
     #if NUM_HEMI_LIGHTS > 0
     #pragma unroll_loop_start
@@ -116,12 +116,14 @@ export function cartoonLightGlsl(normal: string): string {
   vec3 cartoonLevel = cartoonFill + 0.6667 * cartoonKeyColor;`;
 }
 
+const SIDE: string = writeGlslFloat(CARTOON_TONES.side);
+
 /** Weigh one light and take it as the key when it is the brightest so far. */
 function take(factor: string, open: string): string {
   return `{
         cartoonWeight = ${factor} * dot( cartoonLight.color, vec3( 0.2126, 0.7152, 0.0722 ) );
-        cartoonFill += 0.5 * smoothstep( 0.0, 0.3, cartoonLight.direction.z ) * cartoonLight.color;
-        if ( cartoonWeight > 0.0 ) cartoonRim = max( cartoonRim, smoothstep( 0.0, 0.3, - cartoonLight.direction.z ) * dot( cartoonNormal, cartoonLight.direction ) );
+        cartoonFill += 0.5 * smoothstep( 0.0, ${SIDE}, cartoonLight.direction.z ) * cartoonLight.color;
+        if ( cartoonWeight > 0.0 ) cartoonRim = max( cartoonRim, smoothstep( 0.0, ${SIDE}, - cartoonLight.direction.z ) * dot( cartoonNormal, cartoonLight.direction ) );
         if ( cartoonWeight > cartoonBest ) {
           cartoonBest = cartoonWeight;
           cartoonKey = cartoonLight.direction;

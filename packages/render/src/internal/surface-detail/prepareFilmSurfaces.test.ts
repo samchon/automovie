@@ -8,7 +8,7 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRenderSurfaces } from "../../film/IAutoMovieRenderSurfaces";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import type { ISurfaceFrames } from "./ISurfaceFrames";
-import { boxOfPositions } from "./boxOfPositions";
+import { boxOfPositions } from "../test/render/boxOfPositions";
 import { prepareFilmSurfaces } from "./prepareFilmSurfaces";
 
 /** What a mount has read of its film and its surfaces. */

@@ -26,6 +26,15 @@ export const CARTOON_LINE_RULES = {
    */
   crease: 70,
 
+  /**
+   * How fast the strength of such an edge grows with its angle: thresholds for each
+   * `crease` of angle, from 1. The angle is the same all along an edge.
+   */
+  growth: 4,
+
+  /** How stiffly the walk along a line keeps its way at each pixel: weight of the way against one of the new pixel, from 0. */
+  stiff: 8,
+
   /** Most strength of a step within one body, in thresholds: 1 to 2. */
   sure: 1.5,
 
@@ -77,6 +86,12 @@ export const CARTOON_LINE_RULES = {
    * that is no mass is inked. The outline leaves little of such a hole.
    */
   pore: 0.1,
+
+  /** Share of the disc that is mass, 0 to 1, from which a hole is looked for within a body. */
+  within: 0.2,
+
+  /** How far ink fades out beside `hole`, `pore` and the line on the rim of a mass, in the same shares of the disc, above 0. */
+  soft: { hole: 0.05, pore: 0.04, rim: 0.06 },
 
   /** Narrowest line drawn at full strength, pixels. A finer one fades instead. */
   finest: 1.5,

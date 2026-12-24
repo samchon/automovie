@@ -1,3 +1,5 @@
+import { PANEL_OF_CASTER_GLSL } from "../environment-lighting/PANEL_OF_CASTER_GLSL";
+
 /**
  * Light that enters a body on the side of a lamp and leaves it on the other.
  *
@@ -162,7 +164,7 @@ vec3 subsurfaceDeclared() {
 				subsurfaceShare = vec3( 0.0 );
 			#endif
 			for ( int k = 0; k < NUM_RECT_AREA_LIGHTS; k ++ )
-				if ( distance( rectAreaLights[ k ].position, pointLights[ i ].position ) < 1e-3 ) subsurfacePanel[ k ] = subsurfaceShare;
+				if ( ${PANEL_OF_CASTER_GLSL} ) subsurfacePanel[ k ] = subsurfaceShare;
 		}
 	}
 	#pragma unroll_loop_end

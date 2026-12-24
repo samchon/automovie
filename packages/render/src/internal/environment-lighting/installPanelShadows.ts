@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { PANEL_OF_CASTER_GLSL } from "./PANEL_OF_CASTER_GLSL";
+
 /**
  * Let the shaders of three.js darken an area light by its caster's shadow map.
  *
@@ -30,8 +32,7 @@ const MARK: string = "panelOpen";
  * The visible share of each area light, read before the lights are summed.
  *
  * A black point light that casts at the centre of a panel is its caster
- * (`addPanelCaster`). Both centres go through the same matrices, so they agree to
- * the last bits.
+ * (`addPanelCaster`).
  */
 const READ: string = `
 	#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0 && ( defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_BASIC ) )
@@ -47,7 +48,7 @@ const READ: string = `
 		if ( receiveShadow && pointLights[ i ].color == vec3( 0.0 ) ) {
 			panelShare = getPointShadow( pointShadowMap[ i ], pointLightShadows[ i ].shadowMapSize, pointLightShadows[ i ].shadowIntensity, pointLightShadows[ i ].shadowBias, pointLightShadows[ i ].shadowRadius, vPointShadowCoord[ i ], pointLightShadows[ i ].shadowCameraNear, pointLightShadows[ i ].shadowCameraFar );
 			for ( int k = 0; k < NUM_RECT_AREA_LIGHTS; k ++ )
-				if ( distance( rectAreaLights[ k ].position, pointLights[ i ].position ) < 1e-3 ) panelOpen[ k ] = panelShare;
+				if ( ${PANEL_OF_CASTER_GLSL} ) panelOpen[ k ] = panelShare;
 		}
 	}
 	#pragma unroll_loop_end

@@ -43,14 +43,31 @@ export const CARTOON_TONES = {
    */
   bounce: 0.2,
 
-  /** Light that lamps behind the subject add to its rim, shares of the lit colour, from 0. */
-  rim: 0.15,
+  /**
+   * The rim that lamps behind the subject draw: its light, shares of the lit
+   * colour, from 0, how far the surface has turned from the camera where it starts,
+   * one minus the cosine, and the least cosine to the lamp.
+   */
+  rim: { light: 0.15, from: 0.8, lamp: 0.3 },
+
+  /** Cosine to the camera's axis at which a lamp counts in full as before or behind the subject, above 0 to 1. */
+  side: 0.3,
 
   /** Roughness, 0 to 1, up to which a surface shows its key as a spot, and from which none. */
   gloss: [0.3, 0.5],
 
   /** Least half angle of that spot, radians, up to pi / 2, so that a mirror still shows one. */
   spot: 0.17,
+
+  /** Share of the surface's own tone that the spot covers, 0 to 1. */
+  shine: 0.95,
+
+  /**
+   * Least half width of each step, in what it cuts: the cosine to the key and the
+   * height on a mass, the open share of a cast shadow on a body and on a flat one,
+   * the cosine of the spot, and the turn and the lamp of the rim. Above 0.
+   */
+  soft: { edge: 0.01, shadow: 0.06, flat: 0.12, spot: 0.0015, turn: 0.02, lamp: 0.03 },
 
   /** Light on a flat body in shadow, share of its lit tone, 0 to 1. */
   flat: 0.4,
