@@ -7,6 +7,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { contentsOf } from "../vessel-contents/contentsOf";
+import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
 /**
@@ -20,7 +21,8 @@ export function createMascaraTube(
   params: AutoMovieArchetypeMakeupItem.IMascaraTubeParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, mascara, ...fixed } = params;
+  const { kind: _kind, location, id, mascara, colors, ...fixed } = params;
+  const painted = { ...MAKEUP_ITEM_COLORS, ...colors };
   const tubeLength = quantity<Dimension>("tubeLength");
   const tubeDiameter = quantity<Dimension>("tubeDiameter");
   const tubeRadius = scaled(0.5, tubeDiameter);
@@ -87,7 +89,7 @@ export function createMascaraTube(
       // Every row orders the diameters or lengths of tube, cap and neck.
       constraints: [
         {
-          terms: { capLength: 0.9, neckLength: -1 },
+          terms: { capLength: 1, neckLength: -1 },
           minimum: 0,
           reason: "The neck ends inside the cap.",
         },
@@ -119,7 +121,7 @@ export function createMascaraTube(
             { y: wall, outer: tubeRadius },
           ],
         },
-        color: COLOR,
+        color: painted.tube,
         surface: "plastic",
       },
       {
@@ -135,7 +137,7 @@ export function createMascaraTube(
             },
           ],
         },
-        color: COLOR,
+        color: painted.tube,
         surface: "plastic",
       },
       {
@@ -148,7 +150,7 @@ export function createMascaraTube(
             { y: wall, outer: difference(tubeRadius, edge), inner: mouthRadius },
           ],
         },
-        color: COLOR,
+        color: painted.tube,
         surface: "plastic",
       },
       {
@@ -160,7 +162,7 @@ export function createMascaraTube(
             { y: neckHeight, outer: neckRadius, inner: mouthRadius },
           ],
         },
-        color: COLOR,
+        color: painted.tube,
         surface: "plastic",
       },
       ...(contents?.parts ?? []),
@@ -209,8 +211,6 @@ export function createMascaraTube(
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
 
 type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
-
-const COLOR: string = "#1d1b22";
 
 /** The mascara where the author states no colour: authored. */
 const MASCARA: string = "#0b0a0c";

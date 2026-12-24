@@ -62,7 +62,7 @@ export function createBrimHat(
   const seat = difference(height, thickness);
   const inset = difference(rim, build.pinch);
   const lip = scaled(0.5, thickness);
-  const look = { color: "#3a3d42", surface: "fabric" } as const;
+  const look = { color: build.color, surface: "fabric" } as const;
   /** A round of the hat at one height. */
   const round = (y: Amount, radius: Amount) => ({ y, radius, segments: 32 });
   return {
@@ -135,7 +135,7 @@ export function createBrimHat(
           reason: "The crown wall lies between brim and top.",
         },
         {
-          terms: { ...terms(0, Math.min(1, build.taper)), thickness: -4 },
+          terms: { ...terms(0, Math.min(1, build.taper)), thickness: -2 },
           minimum: 0,
           reason: "The crown wall leaves room for a head.",
         },
@@ -199,7 +199,7 @@ export function createBrimHat(
         },
         thickness,
       ),
-      ...hatSeat(inside),
+      ...hatSeat(inside, build.taper),
     ]),
     physics: {
       mass: quantity("mass"),

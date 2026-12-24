@@ -114,13 +114,13 @@ export const garmentStorageCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         least: 0.1,
       },
-      ...(["Left", "Right"] as const).flatMap((side) => [
+      ...(["left", "right"] as const).flatMap((side) => [
         {
           name: `the ${side} shoulder lies above the trouser bar`,
           read: {
             type: "distance",
             from: { site: "trouserBar" },
-            to: { site: `shoulder${side}` },
+            to: { site: `${side}Shoulder` },
             along: "y",
           },
           least: 0.03,
@@ -129,7 +129,7 @@ export const garmentStorageCases: Readonly<Record<string, IArchetypeCase>> = {
           name: `the ${side} shoulder faces up and outward`,
           read: {
             type: "angle",
-            from: { site: `shoulder${side}`, axis: "y" },
+            from: { site: `${side}Shoulder`, axis: "y" },
             to: "y",
           },
           least: 5,

@@ -7,6 +7,8 @@ import type {
 import { HAMMOCK_REFERENCE } from "../../../internal/hammock/HAMMOCK_REFERENCE";
 import { HAMMOCK_UNITS } from "../../../internal/hammock/HAMMOCK_UNITS";
 import { createHammockArchetype } from "../../../internal/hammock/createHammockArchetype";
+import { HAMMOCK_BUILD } from "../../../internal/hammock/HAMMOCK_BUILD";
+import { HAMMOCK_COLORS } from "../../../internal/hammock/HAMMOCK_COLORS";
 
 /** Declares a hammock that swings between two posts. */
 export namespace AutoMovieArchetypeHammock {
@@ -72,6 +74,29 @@ export namespace AutoMovieArchetypeHammock {
     | "swing"
     | "mass";
 
+  /** What of a hammock has a colour of its own. */
+  export type Colored = keyof typeof HAMMOCK_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = HAMMOCK_COLORS;
+
+  /** How a hammock is made. */
+  export interface IBuild {
+    /**
+     * Where the ropes of each end meet their bar, from its middle in half widths of the
+     * bed.
+     *
+     * @minItems 1
+     */
+    ropes: readonly number[];
+
+    /** Density of the cloth, of the other parts'. */
+    cloth: number;
+  }
+
+  /** The build of a hammock whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IBuild> = HAMMOCK_BUILD;
+
   /** Source location, optional scene ID and the measurements. */
   export interface IParams extends Record<Exclude<Dimension, "swing">, number> {
     /** The swing to either side, degrees; 60 when left out. */
@@ -82,6 +107,12 @@ export namespace AutoMovieArchetypeHammock {
      * it the cloth keeps its `sag`.
      */
     laden?: number;
+
+    /** What the hammock is made to, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;

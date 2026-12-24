@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { HAT_BUILD } from "../../../internal/hat-style/HAT_BUILD";
@@ -135,6 +136,13 @@ export namespace AutoMovieArchetypeHat {
     /** Cuff height in metres. */
     cuffHeight: number;
 
+    /**
+     * What was measured of one layer of the knit, its wales running from the rim to the
+     * top. With it the whole beanie is limp and lies as it falls; without it, it keeps
+     * its form.
+     */
+    knit?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
     /** What differs from `BUILD.beanie`. */
     build?: Partial<IBeanieBuild>;
   }
@@ -153,6 +161,9 @@ export namespace AutoMovieArchetypeHat {
 
     /** How far fingers reach in over the brim, in metres. */
     pinch: number;
+
+    /** Colour of the felt, as `#rrggbb`. */
+    color: string;
   }
 
   /** The cut of a cap. */
@@ -178,6 +189,12 @@ export namespace AutoMovieArchetypeHat {
 
     /** Which of `outline` fingers pinch on either side, counted from 0. */
     pinch: number;
+
+    /** The top on which a hand lies flat, over the crown's diameter. */
+    palm: number;
+
+    /** Colour of the cloth, as `#rrggbb`. */
+    color: string;
   }
 
   /** One place on the visor's edge. */
@@ -196,6 +213,12 @@ export namespace AutoMovieArchetypeHat {
   export interface IBeanieBuild {
     /** Height of the pinches on the cuff, over the cuff's. */
     lip: number;
+
+    /** The top on which a hand lies flat, over the crown's diameter. */
+    palm: number;
+
+    /** Colour of the knit, as `#rrggbb`. */
+    color: string;
   }
 
   /** The cut that a hat takes where its author states none. Authored. */

@@ -11,6 +11,8 @@ import { MICROPHONE_BANDS } from "../../internal/instrument-construction/MICROPH
 import { MICROPHONE_UNITS } from "../../internal/instrument-construction/MICROPHONE_UNITS";
 import { createMicrophoneArchetype } from "../../internal/instrument-construction/createMicrophoneArchetype";
 import { MICROPHONE_REFERENCE } from "../../internal/microphone/MICROPHONE_REFERENCE";
+import { MICROPHONE_BUILDS } from "../../internal/microphone/MICROPHONE_BUILDS";
+import { MICROPHONE_COLORS } from "../../internal/microphone/MICROPHONE_COLORS";
 
 /** Declares a microphone in the hand or on a boom stand. */
 export namespace AutoMovieArchetypeMicrophone {
@@ -180,7 +182,7 @@ export namespace AutoMovieArchetypeMicrophone {
   } & (
       | { kind: "handheld" }
       | ILavalier
-      | { kind: "deskStand" }
+      | IDeskStand
       | IStand
     );
 
@@ -194,9 +196,88 @@ export namespace AutoMovieArchetypeMicrophone {
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
   > = MICROPHONE_REFERENCE;
 
+  /** What of a lavalier and a desk stand has a colour of its own. */
+  export type Colored = keyof typeof MICROPHONE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = MICROPHONE_COLORS;
+
+  /** How a lavalier is made. */
+  export interface ILavalierBuild {
+    /** Height of the foam windscreen, of its diameter. */
+    foam: number;
+
+    /**
+     * How far from the clip's middle the back jaw bends, toward its tip and toward its
+     * lever, of the clip's height.
+     */
+    bend: number;
+
+    /** How far the lever flares out, of the clip's height. */
+    lever: number;
+  }
+
+  /** How a desk stand is made. */
+  export interface IDeskBuild {
+    /**
+     * The grille from the capsule on, whose own radius it begins with.
+     *
+     * @minItems 1
+     */
+    grille: readonly IRing[];
+
+    /** Radius of the band's wire round the grille, of the grille's. */
+    band: number;
+
+    /**
+     * The mute button from the base up.
+     *
+     * @minItems 2
+     */
+    button: readonly IRing[];
+  }
+
+  /** One ring of a round part. */
+  export interface IRing {
+    /** Its place, of the part's length. */
+    at: number;
+
+    /** Its radius, of the part's. */
+    radius: number;
+  }
+
+  /** The builds of a lavalier and a desk stand. */
+  export interface IBuilds {
+    /** A lavalier. */
+    lavalier: ILavalierBuild;
+
+    /** A desk stand. */
+    deskStand: IDeskBuild;
+  }
+
+  /** The builds of microphones whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = MICROPHONE_BUILDS;
+
+  /** A tabletop microphone. */
+  export interface IDeskStand {
+    kind: "deskStand";
+
+    /** What the microphone is made to, over {@link BUILDS}. */
+    build?: Partial<IDeskBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
   /** A clip-on microphone. */
   export interface ILavalier {
     kind: "lavalier";
+
+    /** What the microphone is made to, over {@link BUILDS}. */
+    build?: Partial<ILavalierBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** What was measured of the cable's whole cross section; stiff when absent. */
     cable?: IAutoMovieModelLine.IMatter;

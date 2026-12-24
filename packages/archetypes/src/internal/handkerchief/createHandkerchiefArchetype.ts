@@ -18,6 +18,7 @@ type Dimension = AutoMovieArchetypeHandkerchief.Dimension;
 type Affordance = AutoMovieArchetypeHandkerchief.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
+/** The cloth where the author states no colour; authored. */
 const LINEN: string = "#f2eee4";
 
 /** The layers of a cloth folded in half three times. */
@@ -52,7 +53,7 @@ export function createHandkerchiefArchetype(
   params: AutoMovieArchetypeHandkerchief.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, state, sideLength, sheet, ...fixed } = params;
+  const { location, id, state, sideLength, sheet, color = LINEN, ...fixed } = params;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");
@@ -62,13 +63,13 @@ export function createHandkerchiefArchetype(
   const deep = folded ? scaled(0.5, length) : length;
   const stack = folded ? scaled(LAYERS.length, thickness) : thickness;
   const middle = scaled(0.5, stack);
-  const cloth = folded ? declareFolds() : declarePanel(sheet);
+  const cloth = folded ? declareFolds(color) : declarePanel(color, sheet);
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
       id: "centerDab",
       at: { part: null, offset: { y: stack } },
-      width: scaled(0.5, across),
-      depth: scaled(0.5, deep),
+      width: across,
+      depth: deep,
     },
     folded
       ? {
@@ -80,7 +81,7 @@ export function createHandkerchiefArchetype(
             facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
           },
           aperture: stack,
-          length: scaled(0.5, across),
+          length: across,
         }
       : {
           id: "grip",
@@ -134,9 +135,9 @@ export function createHandkerchiefArchetype(
         arealMass: "The cloth has a positive mass per area.",
       }),
       constraints: [
-        // The packet is a quarter of the side wide and no thicker than half that.
+        // The packet is a quarter of the side wide and no thicker than that.
         {
-          terms: { width: 1, thickness: -8 * LAYERS.length },
+          terms: { width: 1, thickness: -4 * LAYERS.length },
           minimum: 0,
           reason: "The folds are thin beside the cloth.",
         },
@@ -174,6 +175,7 @@ interface ICloth {
  * drapes a textile reads. A measured cloth is limp and nothing holds it.
  */
 function declarePanel(
+  color: string,
   sheet: AutoMovieArchetypeHandkerchief.IParams["sheet"],
 ): ICloth {
   return {
@@ -186,7 +188,7 @@ function declarePanel(
           height: quantity<Dimension>("thickness"),
           depth: quantity<Dimension>("length"),
         },
-        color: LINEN,
+        color,
         surface: "fabric",
         ...sheetOf(sheet, "z", ["grip"]),
       },
@@ -198,7 +200,7 @@ function declarePanel(
 }
 
 /** Eight layers on each other, a quarter of the width wide and half of the length deep. */
-function declareFolds(): ICloth {
+function declareFolds(color: string): ICloth {
   const thickness = quantity<Dimension>("thickness");
   return {
     parts: LAYERS.map(
@@ -210,7 +212,7 @@ function declareFolds(): ICloth {
           height: thickness,
           depth: scaled(0.5, quantity<Dimension>("length")),
         },
-        color: LINEN,
+        color,
         surface: "fabric",
       }),
     ),

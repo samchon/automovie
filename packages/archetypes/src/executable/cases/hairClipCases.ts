@@ -200,7 +200,7 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
       "wingLeft enters",
     ],
     "hairClip-clawClip-wings-that-touch": [{ width: 0.012 }, "wingLeft enters"],
-    "hairClip-clawClip-lower-than-its-hinge": [{ height: 0.01 }, "The wings rise above the hinge."],
+    "hairClip-clawClip-lower-than-its-hinge": [{ height: 0.008 }, "The wings rise above the hinge."],
     "hairClip-clawClip-teeth-that-meet": [{ depth: 0.015 }, "toothLeft0 enters"],
   }),
   ...faultyCases(bobby, {

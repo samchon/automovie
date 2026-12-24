@@ -8,6 +8,7 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { JEWELRY_COLORS } from "./JEWELRY_COLORS";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
@@ -30,6 +31,7 @@ export function createDecorativeHairpin(
   AutoMovieArchetypeJewelrySmall.Affordance,
   Dimension
 > {
+  const painted = { ...JEWELRY_COLORS, ...params.colors };
   const length = quantity("length");
   const ornamentDiameter = quantity("ornamentDiameter");
   const prongSpacing = quantity("prongSpacing");
@@ -98,7 +100,7 @@ export function createDecorativeHairpin(
               },
             },
           },
-          color: "#d4af37",
+          color: painted.wire,
           surface: "steel",
         }),
       ),
@@ -108,7 +110,7 @@ export function createDecorativeHairpin(
           type: "ellipsoid",
           radii: { x: ornament, y: ornament, z: ornament },
         },
-        color: "#b14b6c",
+        color: painted.ornament,
         surface: "glass",
       },
     ],

@@ -7,22 +7,10 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
+import { HAIR_CLIP_BUILDS } from "./HAIR_CLIP_BUILDS";
+import { HAIR_CLIP_COLORS } from "./HAIR_CLIP_COLORS";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
-
-/**
- * The crimped prong from the bend to its tip: each corner's place along the pin
- * as a share of its length, and how much of the crimp it stands in from the
- * prong's own line.
- */
-const CRIMPS = [
-  { along: 0.35, inward: 0 },
-  { along: 0.45, inward: 1 },
-  { along: 0.55, inward: 0 },
-  { along: 0.65, inward: 1 },
-  { along: 0.75, inward: 0 },
-  { along: 1, inward: 2 / 3 },
-] as const;
 
 /**
  * A bent wire lying flat, its bend at Z zero and its two prongs along `+Z`.
@@ -37,7 +25,9 @@ export function createBobbyPin(
   AutoMovieArchetypeHairClip.Affordance,
   AutoMovieArchetypeHairClip.Dimension
 > {
-  const { spread, ...sizes } = params;
+  const { spread, colors, build, ...sizes } = params;
+  const { crimps } = { ...HAIR_CLIP_BUILDS.bobbyPin, ...build };
+  const painted = { ...HAIR_CLIP_COLORS, ...colors };
   const width = quantity("width");
   const length = quantity("length");
   const thickness = quantity("thickness");
@@ -62,7 +52,7 @@ export function createBobbyPin(
       }),
       constraints: [
         {
-          terms: { length: 0.35, width: -0.5 },
+          terms: { length: crimps[0]?.along ?? 1, width: -0.5 },
           minimum: 0,
           reason: "The prongs run on past the bend.",
         },
@@ -93,14 +83,14 @@ export function createBobbyPin(
               from: 0,
               to: -180,
             },
-            ...CRIMPS.map(({ along, inward }) => ({
+            ...crimps.map(({ along, inward }) => ({
               x: difference(scaled(inward, quantity("crimp")), half),
               y: scaled(along, length),
               z: 0,
             })),
           ],
         },
-        color: "#2b2620",
+        color: painted.wire,
         surface: "steel",
       },
     ],

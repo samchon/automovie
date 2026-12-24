@@ -49,8 +49,8 @@ export function declareClamshell<Id extends string>(
   const inner = difference<Dimension>(radius, scaled(2, chamfer));
   const insideRadius = difference<Dimension>(radius, scaled(3, chamfer));
   const insideWidth = scaled(2, insideRadius);
-  const axisZ = scaled(-1, sum<Dimension>(radius, scaled(1.2, chamfer)));
-  const leafFront = scaled(-0.97, radius);
+  const axisZ = scaled(-1, sum<Dimension>(radius, scaled(knuckle.behind, chamfer)));
+  const leafFront = scaled(knuckle.leaf - 1, radius);
   const tabWidth = scaled(build.tab, diameter);
   const knuckles: readonly {
     readonly id: "hingeLeft" | "hingeRight" | "hingeLid";
@@ -79,7 +79,7 @@ export function declareClamshell<Id extends string>(
   ];
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
     {
-      terms: { thickness: 1, diameter: -0.1 },
+      terms: { thickness: 2 * build.chamfer, diameter: -0.5 * knuckle.leaf },
       minimum: 0,
       reason: "The case's wall holds the hinge.",
     },
@@ -120,7 +120,7 @@ export function declareClamshell<Id extends string>(
       shape: {
         type: "cylinder",
         radius: insideRadius,
-        height: scaled(0.2, thickness),
+        height: scaled(build.pan, thickness),
       },
       color: build.panColor,
       surface: "plastic",
@@ -177,7 +177,7 @@ export function declareClamshell<Id extends string>(
       shape: {
         type: "cylinder",
         radius: insideRadius,
-        height: scaled(0.05, thickness),
+        height: scaled(build.glass, thickness),
       },
       color: build.glassColor,
       roughness: 0,
@@ -190,7 +190,7 @@ export function declareClamshell<Id extends string>(
         type: "box",
         width: tabWidth,
         height: quarter,
-        depth: scaled(0.3, thickness),
+        depth: scaled(build.tabDepth, thickness),
       },
       color: build.caseColor,
       surface: "plastic",
@@ -231,7 +231,7 @@ export function declareClamshell<Id extends string>(
       parent: {
         part: "lidRim",
         align: { y: "max", z: "max" },
-        offset: { z: scaled(-0.04, radius) },
+        offset: { z: scaled(-build.tabRoot, radius) },
       },
       child: { part: "tab", align: { y: "max", z: "min" } },
     },

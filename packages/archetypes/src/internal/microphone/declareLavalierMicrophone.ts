@@ -6,6 +6,8 @@ import type {
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
+import { MICROPHONE_BUILDS } from "./MICROPHONE_BUILDS";
+import { MICROPHONE_COLORS } from "./MICROPHONE_COLORS";
 
 /**
  * A clip-on lavalier: a capsule with a foam windscreen held by a short mount in
@@ -21,6 +23,8 @@ export function declareLavalierMicrophone(
   AutoMovieArchetypeMicrophone.Affordance,
   AutoMovieArchetypeMicrophone.Dimension
 > {
+  const build = { ...MICROPHONE_BUILDS.lavalier, ...params.build };
+  const painted = { ...MICROPHONE_COLORS, ...params.colors };
   const capsuleLength = { dimension: "capsuleLength" } as const;
   const capsuleDiameter = { dimension: "capsuleDiameter" } as const;
   const windscreenDiameter = { dimension: "windscreenDiameter" } as const;
@@ -44,9 +48,10 @@ export function declareLavalierMicrophone(
   } as const;
   const halfWidth = { operator: "*", left: 0.5, right: clipWidth } as const;
   const halfHeight = { operator: "*", left: 0.5, right: clipHeight } as const;
-  const quarterHeight = {
+  /** The height at which the back jaw bends toward the tip and toward its lever. */
+  const bendHeight = {
     operator: "*",
-    left: 0.25,
+    left: build.bend,
     right: clipHeight,
   } as const;
   // Outline of the back jaw in the model's Z (outline x) and Y.
@@ -55,7 +60,7 @@ export function declareLavalierMicrophone(
   const leverInner = {
     operator: "-",
     left: inner,
-    right: quarterHeight,
+    right: { operator: "*", left: build.lever, right: clipHeight },
   } as const;
   const leverOuter = {
     operator: "-",
@@ -64,7 +69,7 @@ export function declareLavalierMicrophone(
   } as const;
   const tipOuter = { operator: "-", left: 0, right: clipThickness } as const;
   const low = { operator: "-", left: 0, right: halfHeight } as const;
-  const lowBend = { operator: "-", left: 0, right: quarterHeight } as const;
+  const lowBend = { operator: "-", left: 0, right: bendHeight } as const;
   const capsuleZ = {
     operator: "+",
     left: clipThickness,
@@ -100,7 +105,7 @@ export function declareLavalierMicrophone(
             { y: capsuleLength, outer: capsuleRadius },
           ],
         },
-        color: "#2b2b2e",
+        color: painted.capsule,
       },
       {
         id: "windscreen",
@@ -108,11 +113,11 @@ export function declareLavalierMicrophone(
           type: "ellipsoid",
           radii: {
             x: windscreenRadius,
-            y: { operator: "*", left: 0.8, right: windscreenRadius },
+            y: { operator: "*", left: build.foam, right: windscreenRadius },
             z: windscreenRadius,
           },
         },
-        color: "#1c1c1f",
+        color: painted.foam,
       },
       {
         id: "mount",
@@ -122,7 +127,7 @@ export function declareLavalierMicrophone(
           from: { part: null, offset: { z: clipThickness } },
           to: { part: null, offset: { z: capsuleZ } },
         },
-        color: "#55595f",
+        color: painted.clip,
       },
       {
         id: "jawFront",
@@ -136,7 +141,7 @@ export function declareLavalierMicrophone(
           ],
           depth: clipWidth,
         },
-        color: "#55595f",
+        color: painted.clip,
       },
       {
         id: "jawBack",
@@ -145,16 +150,16 @@ export function declareLavalierMicrophone(
           outer: [
             { x: 0, y: halfHeight },
             { x: tipOuter, y: halfHeight },
-            { x: outer, y: quarterHeight },
+            { x: outer, y: bendHeight },
             { x: outer, y: lowBend },
             { x: leverOuter, y: low },
             { x: leverInner, y: low },
             { x: inner, y: lowBend },
-            { x: inner, y: quarterHeight },
+            { x: inner, y: bendHeight },
           ],
           depth: clipWidth,
         },
-        color: "#55595f",
+        color: painted.clip,
       },
       {
         id: "clipSpring",
@@ -178,7 +183,7 @@ export function declareLavalierMicrophone(
             },
           },
         },
-        color: "#b9bcc2",
+        color: painted.spring,
       },
       {
         // Made fast at the capsule's lower end and hanging straight down at rest.
@@ -196,7 +201,7 @@ export function declareLavalierMicrophone(
           },
           round: true,
         },
-        color: "#1c1c1f",
+        color: painted.cable,
         ...cordOf(params.cable, ["cableRoot"]),
       },
     ],
@@ -270,7 +275,7 @@ export function declareLavalierMicrophone(
         at: {
           part: null,
           offset: {
-            y: quarterHeight,
+            y: bendHeight,
             z: { operator: "*", left: -0.5, right: jawGap },
           },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },

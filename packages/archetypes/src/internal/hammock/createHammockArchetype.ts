@@ -10,6 +10,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { rodPart } from "../device-parts/rodPart";
+import { HAMMOCK_BUILD } from "./HAMMOCK_BUILD";
+import { HAMMOCK_COLORS } from "./HAMMOCK_COLORS";
 import { HAMMOCK_UNITS } from "./HAMMOCK_UNITS";
 
 type Dimension = AutoMovieArchetypeHammock.Dimension;
@@ -36,9 +38,6 @@ const ENDS = [
   ["right", -1],
 ] as const;
 
-/** Where a rope meets its bar, in half widths of the bed. */
-const ROPES: readonly number[] = [-1, 0, 1];
-
 /**
  * A bed of cloth between two bars, roped to two posts. With a `laden` sag the channel
  * `load` lets the cloth and its `bed` down from the empty one's to it.
@@ -47,7 +46,9 @@ export function createHammockArchetype(
   params: AutoMovieArchetypeHammock.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeHammock.Affordance, Dimension> {
-  const { location, id, laden, ...sizes } = params;
+  const { location, id, laden, colors, build: made, ...sizes } = params;
+  const build = { ...HAMMOCK_BUILD, ...made };
+  const painted = { ...HAMMOCK_COLORS, ...colors };
   const swing = { dimension: "swing" } as const;
   const span = { dimension: "span" } as const;
   const anchorHeight = { dimension: "anchorHeight" } as const;
@@ -136,7 +137,7 @@ export function createHammockArchetype(
           post,
           { x: scaled(0.5 * sign, span) },
           { x: scaled(0.5 * sign, span), y: anchorHeight },
-          "#7a5a3a",
+          painted.post,
           false,
         ),
       ),
@@ -150,12 +151,12 @@ export function createHammockArchetype(
             z: scaled(-1, halfWidth),
           },
           { x: scaled(0.5 * sign, bedLength), y: barHeight, z: halfWidth },
-          "#a9784a",
+          painted.bar,
           false,
         ),
       ),
       ...ENDS.flatMap(([side, sign]) =>
-        ROPES.map((across, index) =>
+        build.ropes.map((across, index) =>
           rodPart<Dimension>(
             `${side}Rope${index + 1}`,
             rope,
@@ -165,17 +166,16 @@ export function createHammockArchetype(
               y: barHeight,
               z: scaled(across, halfWidth),
             },
-            "#d8cbb0",
+            painted.rope,
             false,
           ),
         ),
       ),
       {
         id: "cloth",
-        color: "#3f7f8c",
+        color: painted.cloth,
         surface: "fabric",
-        // Authored, against the other parts: cloth beside its cords and bars.
-        density: 0.5,
+        density: build.cloth,
         shape: cloth(sag),
       },
     ],
@@ -218,7 +218,7 @@ export function createHammockArchetype(
           "cloth",
           ...ENDS.flatMap(([side]) => [
             `${side}Bar`,
-            ...ROPES.map((_, index) => `${side}Rope${index + 1}`),
+            ...build.ropes.map((_, index) => `${side}Rope${index + 1}`),
           ]),
         ],
       },

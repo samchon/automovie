@@ -10,6 +10,7 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { NECKTIE_COLORS } from "./NECKTIE_COLORS";
 import { NECKTIE_LIMITS } from "./NECKTIE_LIMITS";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 
@@ -25,7 +26,8 @@ export function createNecktie(
   AutoMovieArchetypeNecktie.Affordance,
   AutoMovieArchetypeNecktie.Dimension
 > {
-  const { kind: _kind, location, id, sheet, collar: matter, ...fixed } = params;
+  const { kind: _kind, location, id, sheet, collar: matter, colors, bulge = BULGE, ...fixed } = params;
+  const painted = { ...NECKTIE_COLORS, ...colors };
   const limp = sheetOf(sheet, "y", ["knot"]);
   const length = quantity("length");
   const knotSize = quantity("knotSize");
@@ -98,7 +100,7 @@ export function createNecktie(
           ],
           depth: thickness,
         },
-        color: "#3a2247",
+        color: painted.blade,
         surface: "fabric",
         ...limp,
       },
@@ -114,7 +116,7 @@ export function createNecktie(
           ],
           depth: thickness,
         },
-        color: "#32203d",
+        color: painted.tail,
         surface: "fabric",
         ...limp,
       },
@@ -124,16 +126,16 @@ export function createNecktie(
           type: "loft",
           outer: [
             chamferedSection("xz", knotBottom, neck, thickness, tube),
-            chamferedSection("xz", length, knot, scaled(1.5, thickness), tube),
+            chamferedSection("xz", length, knot, scaled(bulge / 2, thickness), tube),
           ],
         },
-        color: "#3a2247",
+        color: painted.knot,
         surface: "fabric",
       },
       {
         id: "loop",
         shape: { type: "torus", radius: collarRadius, tube: thickness },
-        color: "#3a2247",
+        color: painted.loop,
         surface: "fabric",
         ...cordOf(matter, ["knot"]),
       },
@@ -217,3 +219,6 @@ export function createNecktie(
     physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }
+
+/** Depth of a knot at its top where the author states none, in cloths; authored. */
+const BULGE: number = 3;

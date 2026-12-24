@@ -5,6 +5,8 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { HAND_FAN_BUILDS } from "./HAND_FAN_BUILDS";
+import { HAND_FAN_COLORS } from "./HAND_FAN_COLORS";
 import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 
@@ -16,6 +18,8 @@ export function createPaddleFan(
   AutoMovieArchetypeHandFan.Affordance,
   AutoMovieArchetypeHandFan.Dimension
 > {
+  const { spine } = { ...HAND_FAN_BUILDS.paddle, ...params.build };
+  const painted = { ...HAND_FAN_COLORS, ...params.colors };
   const handleLength = quantity("handleLength");
   const handleDiameter = quantity("handleDiameter");
   const bladeRadius = quantity("bladeRadius");
@@ -42,7 +46,7 @@ export function createPaddleFan(
           from: { part: null },
           to: { part: null, offset: { y: handleLength } },
         },
-        color: "#6b4a2f",
+        color: painted.handle,
         surface: "wood",
       },
       {
@@ -50,22 +54,22 @@ export function createPaddleFan(
         shape: {
           type: "strut",
           section: {
-            width: scaled(0.5, handleDiameter),
-            depth: scaled(3, thickness),
+            width: scaled(spine.width, handleDiameter),
+            depth: scaled(spine.depth, thickness),
           },
           from: { part: null, offset: { y: handleLength } },
           to: {
             part: null,
-            offset: { y: sum(handleLength, scaled(SPINE, bladeRadius)) },
+            offset: { y: sum(handleLength, scaled(spine.length, bladeRadius)) },
           },
         },
-        color: "#6b4a2f",
+        color: painted.handle,
         surface: "wood",
       },
       {
         id: "blade",
         shape: { type: "cylinder", radius: bladeRadius, height: thickness },
-        color: "#c9b48a",
+        color: painted.blade,
       },
     ],
     connections: [
@@ -111,6 +115,3 @@ export function createPaddleFan(
     physics: { mass: quantity("mass"), material: "wood" },
   };
 }
-
-/** Share of the blade's radius that the handle's spine runs up into it. */
-const SPINE = 0.7;

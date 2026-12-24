@@ -16,7 +16,7 @@ export function createHandMirror(
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
   const { kind: _kind, location, id, build, ...fixed } = params;
-  const { bevel: edge, back, frameColor, glassColor } = {
+  const { bevel: edge, back, glass: pane, frameColor, glassColor } = {
     ...HAND_MIRROR_BUILD,
     ...build,
   };
@@ -71,9 +71,9 @@ export function createHandMirror(
           reason: "The frame is wide beside its bevelled edge.",
         },
         {
-          terms: { handleLength: 1 },
-          minimum: 0.1,
-          reason: "A whole hand holds the handle.",
+          terms: { handleLength: 1, handleThickness: -0.5 },
+          minimum: 0,
+          reason: "The handle is longer than its round end.",
         },
       ],
     },
@@ -107,7 +107,7 @@ export function createHandMirror(
         shape: {
           type: "cylinder",
           radius: inner,
-          height: scaled(0.05, thickness),
+          height: scaled(pane, thickness),
         },
         color: glassColor,
         roughness: 0,

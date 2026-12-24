@@ -6,11 +6,9 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { JEWELRY_COLORS } from "./JEWELRY_COLORS";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
-
-/** Colour and finish of the wire. */
-const GOLD = { color: "#d4af37", surface: "steel" } as const;
 
 /**
  * A hoop with a stone on a drop, upright on the stone as it hangs in an ear. The
@@ -23,6 +21,9 @@ export function createEarring(
   AutoMovieArchetypeJewelrySmall.Affordance,
   AutoMovieArchetypeJewelrySmall.Dimension
 > {
+  const painted = { ...JEWELRY_COLORS, ...params.colors };
+  /** Colour and finish of the wire. */
+  const metal = { color: painted.wire, surface: "steel" } as const;
   const stoneDiameter = quantity("stoneDiameter");
   const stone = scaled(0.5, stoneDiameter);
   const tube = scaled(0.5, quantity("wire"));
@@ -42,7 +43,7 @@ export function createEarring(
       choices: { kind: { value: "earring", options: JEWELRY_LIMITS } },
       constraints: [
         {
-          terms: { hoopDiameter: 1, wire: -3 },
+          terms: { hoopDiameter: 1, wire: -2 },
           minimum: 0,
           reason: "A hoop has an opening inside its wire.",
         },
@@ -60,7 +61,7 @@ export function createEarring(
           type: "ellipsoid",
           radii: { x: stone, y: stone, z: stone },
         },
-        color: "#9fd3e8",
+        color: painted.stone,
         surface: "glass",
       },
       {
@@ -71,12 +72,12 @@ export function createEarring(
           from: { part: null, offset: { y: stone } },
           to: { part: null, offset: { y: foot } },
         },
-        ...GOLD,
+        ...metal,
       },
       {
         id: "hoop",
         shape: { type: "torus", radius, tube, round: true },
-        ...GOLD,
+        ...metal,
       },
     ],
     connections: [

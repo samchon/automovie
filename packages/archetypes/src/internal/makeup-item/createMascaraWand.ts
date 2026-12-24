@@ -8,6 +8,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
+import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
+import { MAKEUP_ITEM_BUILDS } from "./MAKEUP_ITEM_BUILDS";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 import { makeupCoat } from "./makeupCoat";
 
@@ -23,7 +25,9 @@ export function createMascaraWand(
   params: AutoMovieArchetypeMakeupItem.IMascaraWandParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, give, mascara, ...fixed } = params;
+  const { kind: _kind, location, id, give, mascara, build, colors, ...fixed } = params;
+  const { tip, end, root } = { ...MAKEUP_ITEM_BUILDS.mascaraWand, ...build };
+  const painted = { ...MAKEUP_ITEM_COLORS, ...colors };
   const wall = quantity<Dimension>("wallThickness");
   const capLength = quantity<Dimension>("capLength");
   const capDiameter = quantity<Dimension>("capDiameter");
@@ -39,7 +43,7 @@ export function createMascaraWand(
     outer: [
       { y: 0, radius: stemRadius },
       { y: belly, radius: brushRadius },
-      { y: brushLength, radius: scaled(0.4, brushRadius) },
+      { y: brushLength, radius: scaled(tip, brushRadius) },
     ],
   } as const;
   const coat =
@@ -103,7 +107,7 @@ export function createMascaraWand(
       // Every row orders the lengths or widths of tube, cap, rod and brush.
       constraints: [
         {
-          terms: { capLength: 0.85, skirtDepth: -1 },
+          terms: { capLength: 1 - end.length - root, skirtDepth: -1 },
           minimum: 0,
           reason: "The cap is closed beyond its skirt.",
         },
@@ -140,7 +144,7 @@ export function createMascaraWand(
             { y: skirtDepth, outer: capRadius, inner: neckRadius },
           ],
         },
-        color: COLOR,
+        color: painted.cap,
         surface: "plastic",
       },
       {
@@ -148,12 +152,12 @@ export function createMascaraWand(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: scaled(0.8, capRadius) },
-            { y: scaled(0.1, capLength), outer: capRadius },
+            { y: 0, outer: scaled(end.radius, capRadius) },
+            { y: scaled(end.length, capLength), outer: capRadius },
             { y: solid, outer: capRadius },
           ],
         },
-        color: COLOR,
+        color: painted.cap,
         surface: "plastic",
       },
       {
@@ -163,18 +167,18 @@ export function createMascaraWand(
           stations: [
             { y: 0, outer: stemRadius },
             {
-              y: sum(sum(skirtDepth, scaled(0.05, capLength)), stemLength),
+              y: sum(sum(skirtDepth, scaled(root, capLength)), stemLength),
               outer: stemRadius,
             },
           ],
         },
-        color: "#c9c9cc",
+        color: painted.rod,
         surface: "plastic",
       },
       {
         id: "brush",
         shape: head,
-        color: "#111013",
+        color: painted.brush,
         surface: "fabric",
       },
       ...(coat === null
@@ -269,5 +273,3 @@ export function createMascaraWand(
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
 
 type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
-
-const COLOR: string = "#8a2f52";

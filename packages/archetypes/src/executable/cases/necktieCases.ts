@@ -113,6 +113,6 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(bowtie, {
     "necktie-bowtie-knot-lower-than-its-wings": [{ wingNeck: 0.04 }, "The knot gathers the wings."],
     "necktie-bowtie-knot-taller-than-its-wings": [{ knotHeight: 0.07 }, "The bow lies on its wings and not on its knot."],
-    "necktie-bowtie-inside-its-knot": [{ wingSpan: 0.04 }, "The wings reach past the knot."],
+    "necktie-bowtie-inside-its-knot": [{ wingSpan: 0.02 }, "The wings reach past the knot."],
   }),
 };

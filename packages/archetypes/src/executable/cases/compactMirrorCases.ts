@@ -71,8 +71,8 @@ export const compactMirrorCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", ...R.handMirror, frameWidth: 0.003 }, 1),
     faults: "The frame is wide beside its bevelled edge.",
   },
-  "compact-mirror-handle-shorter-than-a-hand": {
-    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", ...R.handMirror, handleLength: 0.08 }, 1),
-    faults: "A whole hand holds the handle.",
+  "compact-mirror-handle-shorter-than-its-end": {
+    create: () => AutoMovieArchetypeCompactMirror.create({ kind: "handMirror", ...R.handMirror, handleLength: 0.005 }, 1),
+    faults: "The handle is longer than its round end.",
   },
 };

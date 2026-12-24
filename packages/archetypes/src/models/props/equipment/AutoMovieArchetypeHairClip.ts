@@ -9,6 +9,8 @@ import { HAIR_CLIP_UNITS } from "../../../internal/hair-clip/HAIR_CLIP_UNITS";
 import { createBobbyPin } from "../../../internal/hair-clip/createBobbyPin";
 import { createClawClip } from "../../../internal/hair-clip/createClawClip";
 import { createHeadband } from "../../../internal/hair-clip/createHeadband";
+import { HAIR_CLIP_BUILDS } from "../../../internal/hair-clip/HAIR_CLIP_BUILDS";
+import { HAIR_CLIP_COLORS } from "../../../internal/hair-clip/HAIR_CLIP_COLORS";
 
 /** Declares a claw clip, a bobby pin and a headband. */
 export namespace AutoMovieArchetypeHairClip {
@@ -86,6 +88,70 @@ export namespace AutoMovieArchetypeHairClip {
     | "crimp"
     | "mass";
 
+  /** What of the fasteners has a colour of its own. */
+  export type Colored = keyof typeof HAIR_CLIP_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = HAIR_CLIP_COLORS;
+
+  /** How a claw clip is made. */
+  export interface IClawBuild {
+    /**
+     * Places of the left jaw's teeth along the hinge from its middle, of the clip's
+     * depth. They pass between those of the right jaw.
+     *
+     * @minItems 1
+     */
+    leftTeeth: readonly number[];
+
+    /**
+     * Places of the right jaw's teeth.
+     *
+     * @minItems 1
+     */
+    rightTeeth: readonly number[];
+  }
+
+  /** How a bobby pin is made. */
+  export interface IBobbyBuild {
+    /**
+     * The corners of the crimped prong from the bend to its tip.
+     *
+     * @minItems 1
+     */
+    crimps: readonly ICrimp[];
+  }
+
+  /** One corner of a crimped prong. */
+  export interface ICrimp {
+    /** Its place along the pin, of the pin's length. */
+    along: number;
+
+    /** How far it stands in from the prong's own line, of the crimp's depth. */
+    inward: number;
+  }
+
+  /** How a headband is made. */
+  export interface IHeadbandBuild {
+    /** How far each end closes in again below the widest place, degrees of the arch. */
+    closing: number;
+  }
+
+  /** The build of each kind. */
+  export interface IBuilds {
+    /** A claw clip. */
+    clawClip: IClawBuild;
+
+    /** A bobby pin. */
+    bobbyPin: IBobbyBuild;
+
+    /** A headband. */
+    headband: IHeadbandBuild;
+  }
+
+  /** The builds of fasteners whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = HAIR_CLIP_BUILDS;
+
   /** The claw clip's parameters. */
   export interface IClawParams
     extends IBase,
@@ -95,6 +161,10 @@ export namespace AutoMovieArchetypeHairClip {
       > {
     /** Selects the claw clip. */
     kind: "clawClip";
+
+    /** What the clip is made to, over {@link BUILDS}. */
+    build?: Partial<IClawBuild>;
+
     /** Height of the ring of closed teeth; 0.6 of `height` when left out. */
     ring?: number;
     /** A wing's width along the hinge; 0.6 of `depth` when left out. */
@@ -108,6 +178,10 @@ export namespace AutoMovieArchetypeHairClip {
     extends IBase, Record<"width" | "length" | "thickness" | "mass", number> {
     /** Selects the bobby pin. */
     kind: "bobbyPin";
+
+    /** What the pin is made to, over {@link BUILDS}. */
+    build?: Partial<IBobbyBuild>;
+
     /** Depth of each crimp across the pin; 0.3 of `width` when left out. */
     crimp?: number;
 
@@ -124,6 +198,9 @@ export namespace AutoMovieArchetypeHairClip {
     /** Selects the headband. */
     kind: "headband";
 
+    /** What the band is made to, over {@link BUILDS}. */
+    build?: Partial<IHeadbandBuild>;
+
     /**
      * How far each tip goes outward at the most, metres. The channel `spread` then
      * widens the arch from 0 to 1; stiff when absent.
@@ -135,6 +212,9 @@ export namespace AutoMovieArchetypeHairClip {
   export type IParams = IClawParams | IBobbyParams | IHeadbandParams;
 
   interface IBase {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { JEWELRY_COLORS } from "./JEWELRY_COLORS";
 import { JEWELRY_LIMITS } from "./JEWELRY_LIMITS";
 import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 
@@ -16,6 +17,7 @@ export function createBracelet(
   AutoMovieArchetypeJewelrySmall.Affordance,
   AutoMovieArchetypeJewelrySmall.Dimension
 > {
+  const painted = { ...JEWELRY_COLORS, ...params.colors };
   const wire = quantity("wire");
   const tube = scaled(0.5, wire);
   const radius = difference(scaled(0.5, quantity("diameter")), tube);
@@ -32,7 +34,7 @@ export function createBracelet(
       choices: { kind: { value: "bracelet", options: JEWELRY_LIMITS } },
       constraints: [
         {
-          terms: { diameter: 1, wire: -3 },
+          terms: { diameter: 1, wire: -2 },
           minimum: 0,
           reason: "A bangle has an opening inside its wire.",
         },
@@ -42,7 +44,7 @@ export function createBracelet(
       {
         id: "bangle",
         shape: { type: "torus", radius, tube, round: true },
-        color: "#d4af37",
+        color: painted.wire,
         surface: "steel",
       },
     ],

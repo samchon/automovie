@@ -81,7 +81,7 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handkerchief-folds-thicker-than-cloth": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ ...R, thickness: 0.006 }, 1),
+    create: () => AutoMovieArchetypeHandkerchief.create({ ...R, thickness: 0.013 }, 1),
     faults: "The folds are thin beside the cloth.",
   },
 };

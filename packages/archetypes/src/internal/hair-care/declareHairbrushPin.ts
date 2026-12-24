@@ -12,6 +12,7 @@ export function declareHairbrushPin(
   id: string,
   from: Anchor,
   to: Anchor,
+  color: string,
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> {
   return {
     id,
@@ -22,7 +23,7 @@ export function declareHairbrushPin(
       from,
       to,
     },
-    color: "#201c1a",
+    color,
     surface: "plastic",
   };
 }

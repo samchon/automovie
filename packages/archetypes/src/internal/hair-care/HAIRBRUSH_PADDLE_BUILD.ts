@@ -6,6 +6,8 @@ export const HAIRBRUSH_PADDLE_BUILD: AutoMovieArchetypeHairCare.IPaddleBuild = {
   cushion: 0.84,
   field: 0.56,
   face: 0.64,
+  handleColor: "#5a2a3a",
+  bristleColor: "#201c1a",
   headColor: "#5a2a3a",
   cushionColor: "#c9899b",
 };

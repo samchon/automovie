@@ -16,14 +16,17 @@ export function createMakeupCompact(
   params: AutoMovieArchetypeMakeupItem.ICompactParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, powder, ...fixed } = params;
-  const shell = declareClamshell<Affordance>({
-    hinge: "lid",
-    grip: "grip",
-    face: "mirrorFace",
-    tab: "lidTab",
-    pan: "pan",
-  });
+  const { kind: _kind, location, id, powder, build, ...fixed } = params;
+  const shell = declareClamshell<Affordance>(
+    {
+      hinge: "lid",
+      grip: "grip",
+      face: "mirrorFace",
+      tab: "lidTab",
+      pan: "pan",
+    },
+    build,
+  );
   const coat =
     powder === undefined
       ? null

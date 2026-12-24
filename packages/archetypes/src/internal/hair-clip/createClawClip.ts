@@ -14,6 +14,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { HAIR_CLIP_BUILDS } from "./HAIR_CLIP_BUILDS";
+import { HAIR_CLIP_COLORS } from "./HAIR_CLIP_COLORS";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
@@ -21,13 +23,9 @@ type Dimension = AutoMovieArchetypeHairClip.Dimension;
 type Affordance = AutoMovieArchetypeHairClip.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-/** Colour and material of every moulded part. */
-const LOOK = { color: "#6b3f2a", surface: "plastic" } as const;
-
 /**
- * The two jaws, the left one toward `+X`. Their teeth stand at different places
- * along the hinge, as shares of its length, so that they pass between each
- * other. `lies` puts each wing on the outer side of its line.
+ * The two jaws, the left one toward `+X`. `lies` puts each wing on the outer side of
+ * its line.
  */
 const JAWS = [
   {
@@ -35,7 +33,6 @@ const JAWS = [
     sign: 1,
     joint: "jawAngle",
     pinch: "leftGrip",
-    teeth: [-0.4, 0, 0.4],
     arc: { from: 90, to: -90 },
     beam: 45,
     lies: "above",
@@ -46,7 +43,6 @@ const JAWS = [
     sign: -1,
     joint: "jawAngleRight",
     pinch: "rightGrip",
-    teeth: [-0.2, 0.2],
     arc: { from: 90, to: 270 },
     beam: 135,
     lies: "below",
@@ -65,6 +61,14 @@ export function createClawClip(
   params: AutoMovieArchetypeHairClip.IClawParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const build = { ...HAIR_CLIP_BUILDS.clawClip, ...params.build };
+  const painted = { ...HAIR_CLIP_COLORS, ...params.colors };
+  /** Colour and material of every moulded part. */
+  const look = { color: painted.jaws, surface: "plastic" } as const;
+  const jaws = JAWS.map((jaw) => ({
+    ...jaw,
+    teeth: jaw.side === "Left" ? build.leftTeeth : build.rightTeeth,
+  }));
   const width = quantity("width");
   const height = quantity("height");
   const depth = quantity("depth");
@@ -84,10 +88,10 @@ export function createClawClip(
         from: { part: null, offset: { y: hinge, z: scaled(-0.5, depth) } },
         to: { part: null, offset: { y: hinge, z: scaled(0.5, depth) } },
       },
-      color: "#8a8d91",
+      color: painted.barrel,
       surface: "steel",
     },
-    ...JAWS.flatMap(
+    ...jaws.flatMap(
       (
         { side, sign, teeth, arc, beam, lies },
       ): Node<IAutoMovieModelElement>[] => [
@@ -107,7 +111,7 @@ export function createClawClip(
                 },
               ],
             },
-            ...LOOK,
+            ...look,
           }),
         ),
         {
@@ -125,7 +129,7 @@ export function createClawClip(
               station: { arc: 0, angle: beam },
             },
           },
-          ...LOOK,
+          ...look,
         },
         {
           id: `wing${side}`,
@@ -141,7 +145,7 @@ export function createClawClip(
             across: { x: 0, y: 0, z: 1 },
             lies,
           },
-          ...LOOK,
+          ...look,
         },
       ],
     ),
@@ -169,7 +173,7 @@ export function createClawClip(
       }),
       constraints: [
         {
-          terms: { height: 1, ring: -1, thickness: -1.5 },
+          terms: { height: 1, ring: -1, thickness: -1 },
           minimum: 0,
           reason: "The wings rise above the hinge.",
         },
@@ -179,12 +183,12 @@ export function createClawClip(
       { type: "apart", things: ["wingLeft"], from: ["wingRight"] },
       {
         type: "apart",
-        things: JAWS[0].teeth.map((_, i) => `toothLeft${i}`),
-        from: JAWS[1].teeth.map((_, i) => `toothRight${i}`),
+        things: build.leftTeeth.map((_, i) => `toothLeft${i}`),
+        from: build.rightTeeth.map((_, i) => `toothRight${i}`),
       },
     ],
     parts,
-    connections: JAWS.flatMap(({ side, teeth }) =>
+    connections: jaws.flatMap(({ side, teeth }) =>
       teeth.map(
         (share, i): Node<IAutoMovieModelConnection> => ({
           parent: { part: null, offset: { z: scaled(share, depth) } },
@@ -192,7 +196,7 @@ export function createClawClip(
         }),
       ),
     ),
-    joints: JAWS.map(
+    joints: jaws.map(
       ({ side, sign, joint, teeth }): Node<
         IAutoMovieModelJoint<Affordance>
       > => ({

@@ -48,7 +48,7 @@ export function createBaseballCap(
     radius: typeof rim | typeof inside,
   ) =>
     ({ y, radius });
-  const look = { color: "#27496d", surface: "fabric" } as const;
+  const look = { color: build.color, surface: "fabric" } as const;
   return {
     type: "model",
     location: params.location,
@@ -77,7 +77,7 @@ export function createBaseballCap(
       }),
       constraints: [
         {
-          terms: { depth: 1, thickness: -4 },
+          terms: { depth: 1, thickness: -2 },
           minimum: 0,
           reason: "The crown wall leaves room for a head.",
         },
@@ -87,7 +87,7 @@ export function createBaseballCap(
           reason: "The crown rises above the visor.",
         },
         {
-          terms: { height: 1 - build.side, thickness: -2 },
+          terms: { height: 1 - build.side, thickness: -1 },
           minimum: 0,
           reason: "The dome closes over the crown's side.",
         },
@@ -156,7 +156,7 @@ export function createBaseballCap(
           thickness,
         ),
       ),
-      ...hatSeat(inside),
+      ...hatSeat(inside, build.palm),
     ]),
     physics: {
       mass: quantity("mass"),

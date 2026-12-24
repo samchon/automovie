@@ -333,6 +333,12 @@ export namespace AutoMovieArchetypeHairCare {
     /** Length of the working face, of the head's. */
     face: number;
 
+    /** Colour of the handle. */
+    handleColor: string;
+
+    /** Colour of the bristles. */
+    bristleColor: string;
+
     /** Colour of the head. */
     headColor: string;
 
@@ -354,6 +360,12 @@ export namespace AutoMovieArchetypeHairCare {
 
     /** Where a bristle begins inside the barrel, of its radius. */
     root: number;
+
+    /** Colour of the handle. */
+    handleColor: string;
+
+    /** Colour of the bristles. */
+    bristleColor: string;
 
     /** Colour of the barrel. */
     barrelColor: string;

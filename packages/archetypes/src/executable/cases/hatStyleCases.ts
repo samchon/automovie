@@ -172,7 +172,7 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
       "The crown rises above the visor.",
     ],
     "hat-baseballCap-without-a-dome": [
-      { side: 0.98 },
+      { side: 0.99 },
       "The dome closes over the crown's side.",
     ],
   }),
@@ -243,11 +243,11 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   ...faultyCases(cap, {
-    "hat-baseballCap-without-head-room": [{ depth: 0.011 }, "The crown wall leaves room for a head."],
+    "hat-baseballCap-without-head-room": [{ depth: 0.005 }, "The crown wall leaves room for a head."],
     "hat-baseballCap-lower-than-its-visor": [{ height: 0.015 }, "The crown rises above the visor."],
   }),
   ...faultyCases(beanie, {
-    "hat-beanie-without-head-room": [{ depth: 0.02 }, "The cuff leaves room for a head."],
+    "hat-beanie-without-head-room": [{ depth: 0.015 }, "The cuff leaves room for a head."],
     "hat-beanie-cuff-as-tall-as-the-hat": [{ height: 0.05 }, "The dome stands above the cuff."],
   }),
 };

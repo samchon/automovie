@@ -13,16 +13,18 @@ import { scaled } from "../authored-measures/scaled";
  * top a hand is laid over, and the opening the head enters.
  *
  * @param opening The clear radius of the opening.
+ * @param flat How much of the crown's diameter lies flat enough on top for a hand.
  * @returns The `wear`, `crownTop` and `band` sites.
  */
 export function hatSeat(
   opening: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+  flat: number,
 ): readonly IAutoMovieModelDeclaration.INode<
   IAutoMovieModelSite<AutoMovieArchetypeHat.Affordance>,
   Dimension
 >[] {
   const height = quantity("height");
-  const palm = scaled(0.4, quantity("depth"));
+  const palm = scaled(flat, quantity("depth"));
   return [
     {
       id: "wear",

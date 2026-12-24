@@ -12,6 +12,9 @@ import { createMakeupBrush } from "../../../internal/makeup-item/createMakeupBru
 import { createMakeupCompact } from "../../../internal/makeup-item/createMakeupCompact";
 import { createMascaraTube } from "../../../internal/makeup-item/createMascaraTube";
 import { createMascaraWand } from "../../../internal/makeup-item/createMascaraWand";
+import { MAKEUP_ITEM_BUILDS } from "../../../internal/makeup-item/MAKEUP_ITEM_BUILDS";
+import { MAKEUP_ITEM_COLORS } from "../../../internal/makeup-item/MAKEUP_ITEM_COLORS";
+import type { AutoMovieArchetypeCompactMirror } from "./AutoMovieArchetypeCompactMirror";
 
 /** Declares a powder compact, a makeup brush, and a mascara tube and its wand. */
 export namespace AutoMovieArchetypeMakeupItem {
@@ -208,6 +211,51 @@ export namespace AutoMovieArchetypeMakeupItem {
    */
   export const REFERENCE: IReference = MAKEUP_ITEM_REFERENCE;
 
+  /** What of a brush, a tube and a wand has a colour of its own. */
+  export type Colored = keyof typeof MAKEUP_ITEM_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = MAKEUP_ITEM_COLORS;
+
+  /** How a brush is made. */
+  export interface IBrushBuild {
+    /** Where its handle is thickest, of the handle's length from the butt. */
+    belly: number;
+  }
+
+  /** How a mascara wand is made. */
+  export interface IWandBuild {
+    /** Radius of the brush at its end, of its widest. */
+    tip: number;
+
+    /** The rounded closed end of the cap. */
+    end: ICapEnd;
+
+    /** How far the rod runs into the cap beyond the skirt, of the cap's length. */
+    root: number;
+  }
+
+  /** The closed end of a cap. */
+  export interface ICapEnd {
+    /** Radius of its flat, of the cap's. */
+    radius: number;
+
+    /** Length of its round, of the cap's. */
+    length: number;
+  }
+
+  /** The builds of a brush and a wand. */
+  export interface IBuilds {
+    /** A brush. */
+    makeupBrush: IBrushBuild;
+
+    /** A mascara wand. */
+    mascaraWand: IWandBuild;
+  }
+
+  /** The builds of items whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = MAKEUP_ITEM_BUILDS;
+
   /** Any kind's parameters. */
   export type IParams =
     | ICompactParams
@@ -219,6 +267,9 @@ export namespace AutoMovieArchetypeMakeupItem {
   export interface ICompactParams extends Record<CompactDimension, number> {
     /** Selects the compact. */
     kind: "compactMirror";
+
+    /** What the case is made to, over the clamshell of {@link AutoMovieArchetypeCompactMirror.BUILDS}. */
+    build?: Partial<AutoMovieArchetypeCompactMirror.IClamshellBuild>;
 
     /**
      * Linear colour of the powder that covers the pan. The channel `worn` then bares the
@@ -240,6 +291,12 @@ export namespace AutoMovieArchetypeMakeupItem {
       Partial<Record<BrushOpenDimension, number>> {
     /** Selects the brush. */
     kind: "makeupBrush";
+
+    /** What the brush is made to, over {@link BUILDS}. */
+    build?: Partial<IBrushBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * How far the ends of the bristles go aside at the most, metres. The channel `lean` then
@@ -267,6 +324,9 @@ export namespace AutoMovieArchetypeMakeupItem {
       Partial<Record<MascaraTubeOpenDimension, number>> {
     /** Selects the mascara tube. */
     kind: "mascaraTube";
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** The mascara in it. The tube looks empty when absent. */
     mascara?: IMascara;
@@ -303,6 +363,12 @@ export namespace AutoMovieArchetypeMakeupItem {
       Partial<Record<MascaraWandOpenDimension, number>> {
     /** Selects the mascara wand. */
     kind: "mascaraWand";
+
+    /** What the wand is made to, over {@link BUILDS}. */
+    build?: Partial<IWandBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /**
      * How far the ends of the brush go aside at the most, metres. The channel `lean` then

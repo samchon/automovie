@@ -5,6 +5,9 @@ import type {
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 import { touching } from "../contact-surfaces/touching";
+import { scaled } from "../authored-measures/scaled";
+import { MICROPHONE_BUILDS } from "./MICROPHONE_BUILDS";
+import { MICROPHONE_COLORS } from "./MICROPHONE_COLORS";
 
 /**
  * A tabletop desk microphone: a weighted base on a rubber underside, a
@@ -13,12 +16,14 @@ import { touching } from "../contact-surfaces/touching";
  * top of the base in front of the neck.
  */
 export function declareDeskStandMicrophone(
-  params: AutoMovieArchetypeMicrophone.IParams,
+  params: Extract<AutoMovieArchetypeMicrophone.IParams, { kind: "deskStand" }>,
   draw: IAutoMovieModelDraw<AutoMovieArchetypeMicrophone.Dimension>,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypeMicrophone.Affordance,
   AutoMovieArchetypeMicrophone.Dimension
 > {
+  const build = { ...MICROPHONE_BUILDS.deskStand, ...params.build };
+  const painted = { ...MICROPHONE_COLORS, ...params.colors };
   const baseDiameter = { dimension: "baseDiameter" } as const;
   const baseHeight = { dimension: "baseHeight" } as const;
   const rubberThickness = { dimension: "rubberThickness" } as const;
@@ -82,7 +87,7 @@ export function declareDeskStandMicrophone(
             { y: rubberThickness, outer: baseRadius },
           ],
         },
-        color: "#1c1c1f",
+        color: painted.rubber,
       },
       {
         id: "base",
@@ -96,7 +101,7 @@ export function declareDeskStandMicrophone(
             },
           ],
         },
-        color: "#3a3d42",
+        color: painted.base,
         mass: { dimension: "baseMass" },
       },
       {
@@ -113,7 +118,7 @@ export function declareDeskStandMicrophone(
             },
           ],
         },
-        color: "#55595f",
+        color: painted.neck,
       },
       {
         id: "capsule",
@@ -128,7 +133,7 @@ export function declareDeskStandMicrophone(
             { y: capsuleLength, outer: capsuleRadius },
           ],
         },
-        color: "#2b2b2e",
+        color: painted.capsule,
       },
       {
         id: "grille",
@@ -136,48 +141,33 @@ export function declareDeskStandMicrophone(
           type: "tube",
           stations: [
             { y: 0, outer: capsuleRadius },
-            {
-              y: { operator: "*", left: 0.25, right: grilleLength },
-              outer: grilleRadius,
-            },
-            {
-              y: { operator: "*", left: 0.75, right: grilleLength },
-              outer: grilleRadius,
-            },
-            {
-              y: grilleLength,
-              outer: { operator: "*", left: 0.4, right: grilleDiameter },
-            },
+            ...build.grille.map(({ at, radius }) => ({
+              y: scaled(at, grilleLength),
+              outer: scaled(radius, grilleRadius),
+            })),
           ],
         },
-        color: "#b9bcc2",
+        color: painted.grille,
       },
       {
         id: "grilleBand",
         shape: {
           type: "torus",
           radius: grilleRadius,
-          tube: { operator: "*", left: 0.06, right: grilleDiameter },
+          tube: scaled(build.band, grilleRadius),
         },
-        color: "#55595f",
+        color: painted.band,
       },
       {
         id: "muteButton",
         shape: {
           type: "tube",
-          stations: [
-            { y: 0, outer: muteRadius },
-            {
-              y: { operator: "*", left: 0.75, right: muteHeight },
-              outer: muteRadius,
-            },
-            {
-              y: muteHeight,
-              outer: { operator: "*", left: 0.4, right: muteDiameter },
-            },
-          ],
+          stations: build.button.map(({ at, radius }) => ({
+            y: scaled(at, muteHeight),
+            outer: scaled(radius, muteRadius),
+          })),
         },
-        color: "#c9ccd0",
+        color: painted.button,
       },
     ],
     connections: [

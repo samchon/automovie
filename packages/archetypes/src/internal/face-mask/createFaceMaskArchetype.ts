@@ -63,7 +63,18 @@ export function createFaceMaskArchetype(
     ...FACE_MASK_BUILD,
     ...build,
   };
-  const limp = sheetOf(sheet, "x", [...Object.values(ROOTS).flat(), "noseBridge"]);
+  const limp = sheetOf(
+    sheet,
+    "x",
+    [...Object.values(ROOTS).flat(), "noseBridge"],
+    form.shell !== "cup" && form.pleated
+      ? {
+          carries: ["pleatLower", "pleatMiddle", "pleatUpper"].flatMap((pleat) =>
+            [1, 2, 3].map((bar) => `${pleat}-${bar}`),
+          ),
+        }
+      : undefined,
+  );
   const width = quantity("width");
   const height = quantity("height");
   const depth = quantity("depth");

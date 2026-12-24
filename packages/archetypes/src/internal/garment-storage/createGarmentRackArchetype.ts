@@ -9,6 +9,7 @@ import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { GARMENT_STORAGE_COLORS } from "./GARMENT_STORAGE_COLORS";
 import { drawGarmentStorage } from "./drawGarmentStorage";
 
 /** A steel-tube garment rack: two posts on feet, a hanging rail and a lower rail. */
@@ -16,6 +17,7 @@ export function createGarmentRackArchetype(
   params: AutoMovieArchetypeGarmentStorage.IGarmentRackParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
+  const painted = { ...GARMENT_STORAGE_COLORS, ...params.colors };
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
@@ -40,7 +42,7 @@ export function createGarmentRackArchetype(
       from: { part: null, offset: { x: mul(-1, postX), y } },
       to: { part: null, offset: { x: postX, y } },
     },
-    color: "#8a8f96",
+    color: painted.rail,
   });
   const post = (
     side: "left" | "right",
@@ -55,7 +57,7 @@ export function createGarmentRackArchetype(
         from: { part: null, offset: { x, y: postRadius } },
         to: { part: null, offset: { x, y: railY } },
       },
-      color: "#55595f",
+      color: painted.frame,
     },
     {
       id: `foot-${side}`,
@@ -66,7 +68,7 @@ export function createGarmentRackArchetype(
         from: { part: null, offset: { x, y: postRadius, z: mul(-1, footZ) } },
         to: { part: null, offset: { x, y: postRadius, z: footZ } },
       },
-      color: "#55595f",
+      color: painted.frame,
     },
   ];
   const postGrip = (

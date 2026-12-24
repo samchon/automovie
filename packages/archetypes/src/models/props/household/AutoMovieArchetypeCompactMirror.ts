@@ -122,6 +122,18 @@ export namespace AutoMovieArchetypeCompactMirror {
     /** Width of the tab that lifts the lid, of the diameter. */
     tab: number;
 
+    /** How far that tab stands out, of the thickness. */
+    tabDepth: number;
+
+    /** How far it reaches into the case's rim, of the radius. */
+    tabRoot: number;
+
+    /** Thickness of the pan, of the case's. */
+    pan: number;
+
+    /** Thickness of the glass, of the case's. */
+    glass: number;
+
     /** The hinge's three knuckles. */
     knuckle: IKnuckle;
 
@@ -135,12 +147,18 @@ export namespace AutoMovieArchetypeCompactMirror {
     glassColor: string;
   }
 
-  /** One knuckle, in shares of the case's radius. */
+  /** One knuckle, in shares of the case's radius unless stated. */
   export interface IKnuckle {
     width: number;
 
     /** The space between two of them. */
     play: number;
+
+    /** How far its axis stands behind the case, of the knuckle's own radius. */
+    behind: number;
+
+    /** How far its leaf reaches into the case's wall. */
+    leaf: number;
   }
 
   /** How a hand mirror is made, in shares of its head's thickness. */
@@ -150,6 +168,9 @@ export namespace AutoMovieArchetypeCompactMirror {
 
     /** Thickness of the back, on which the glass lies. */
     back: number;
+
+    /** Thickness of the glass. */
+    glass: number;
 
     /** Colour of the frame, the back and the handle, as `#rrggbb`. */
     frameColor: string;

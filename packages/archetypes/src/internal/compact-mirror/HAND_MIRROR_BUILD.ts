@@ -7,4 +7,5 @@ export const HAND_MIRROR_BUILD: AutoMovieArchetypeCompactMirror.IHandMirrorBuild
     glassColor: "#cfe4ee",
     bevel: 0.15,
     back: 0.75,
+    glass: 0.05,
   };

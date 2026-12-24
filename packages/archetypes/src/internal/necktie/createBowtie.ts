@@ -11,6 +11,7 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { NECKTIE_COLORS } from "./NECKTIE_COLORS";
 import { NECKTIE_LIMITS } from "./NECKTIE_LIMITS";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 
@@ -26,7 +27,8 @@ export function createBowtie(
   AutoMovieArchetypeNecktie.Affordance,
   AutoMovieArchetypeNecktie.Dimension
 > {
-  const { kind: _kind, location, id, sheet, collar: matter, ...fixed } = params;
+  const { kind: _kind, location, id, sheet, collar: matter, colors, ...fixed } = params;
+  const painted = { ...NECKTIE_COLORS, ...colors };
   const limp = sheetOf(sheet, "x", ["knot"]);
   const wingSpan = quantity("wingSpan");
   const wingHeight = quantity("wingHeight");
@@ -59,7 +61,7 @@ export function createBowtie(
         ],
         depth: thickness,
       },
-      color: "#16161a",
+      color: painted.wing,
       surface: "fabric",
       ...limp,
     } as const;
@@ -74,7 +76,7 @@ export function createBowtie(
         facing: { out: { x: sign, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
       },
       aperture: thickness,
-      length: halfHeight,
+      length: wingHeight,
     }) as const;
   const section = (
     height: IAutoMovieModelDeclaration.IArithmetic<AutoMovieArchetypeNecktie.Dimension>,
@@ -124,7 +126,7 @@ export function createBowtie(
           reason: "The bow lies on its wings and not on its knot.",
         },
         {
-          terms: { wingSpan: 1, knotSize: -2 },
+          terms: { wingSpan: 1, knotSize: -1 },
           minimum: 0,
           reason: "The wings reach past the knot.",
         },
@@ -142,7 +144,7 @@ export function createBowtie(
             section(sum(halfHeight, knotReach)),
           ],
         },
-        color: "#101014",
+        color: painted.bowKnot,
         surface: "fabric",
       },
       {
@@ -152,7 +154,7 @@ export function createBowtie(
           radius: collarRadius,
           tube: scaled(0.5, thickness),
         },
-        color: "#16161a",
+        color: painted.band,
         surface: "fabric",
         ...cordOf(matter, ["knot"]),
       },

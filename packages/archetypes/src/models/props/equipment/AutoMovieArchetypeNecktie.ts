@@ -10,6 +10,7 @@ import type {
 import { NECKTIE_UNITS } from "../../../internal/necktie/NECKTIE_UNITS";
 import { createBowtie } from "../../../internal/necktie/createBowtie";
 import { createNecktie } from "../../../internal/necktie/createNecktie";
+import { NECKTIE_COLORS } from "../../../internal/necktie/NECKTIE_COLORS";
 
 /** Declares a necktie whose knot slides down, and a bow tie. */
 export namespace AutoMovieArchetypeNecktie {
@@ -94,6 +95,12 @@ export namespace AutoMovieArchetypeNecktie {
     | BowtieDimension
     | BowtieOpenDimension;
 
+  /** What of the neckwear has a colour of its own. */
+  export type Colored = keyof typeof NECKTIE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = NECKTIE_COLORS;
+
   /** The necktie's parameters. */
   export interface INecktieParams
     extends
@@ -102,6 +109,9 @@ export namespace AutoMovieArchetypeNecktie {
       Partial<Record<NecktieOpenDimension, number>> {
     /** Selects the necktie. */
     kind: "necktie";
+
+    /** Depth of the knot at its top, in thicknesses of the cloth; 3 when absent. */
+    bulge?: number;
 
     /**
      * What was measured of the blades' cloth with its lining, along the blades.
@@ -130,6 +140,9 @@ export namespace AutoMovieArchetypeNecktie {
   export type IParams = INecktieParams | IBowtieParams;
 
   interface IBase {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

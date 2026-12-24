@@ -71,6 +71,7 @@ export function declareRoundHead(
           ring,
           { part: null, offset: { x: scaled(form.root, barrel) } },
           { part: null, offset: { x: reach } },
+          form.bristleColor,
         ),
       ),
     ],

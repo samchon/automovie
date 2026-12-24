@@ -9,6 +9,7 @@ import { JEWELRY_UNITS } from "../../../internal/jewelry-small/JEWELRY_UNITS";
 import { createBracelet } from "../../../internal/jewelry-small/createBracelet";
 import { createDecorativeHairpin } from "../../../internal/jewelry-small/createDecorativeHairpin";
 import { createEarring } from "../../../internal/jewelry-small/createEarring";
+import { JEWELRY_COLORS } from "../../../internal/jewelry-small/JEWELRY_COLORS";
 
 /** Declares an earring, a bracelet and an ornamental hairpin. */
 export namespace AutoMovieArchetypeJewelrySmall {
@@ -73,6 +74,12 @@ export namespace AutoMovieArchetypeJewelrySmall {
     | "swing"
     | "mass";
 
+  /** What of the jewelry has a colour of its own. */
+  export type Colored = keyof typeof JEWELRY_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = JEWELRY_COLORS;
+
   /** The earring's parameters. */
   export interface IEarringParams
     extends IBase,
@@ -111,6 +118,9 @@ export namespace AutoMovieArchetypeJewelrySmall {
   export type IParams = IEarringParams | IBraceletParams | IHairpinParams;
 
   interface IBase {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 

@@ -8,6 +8,8 @@ import type {
 import { HAND_FAN_UNITS } from "../../../internal/hand-fan/HAND_FAN_UNITS";
 import { createFoldingFan } from "../../../internal/hand-fan/createFoldingFan";
 import { createPaddleFan } from "../../../internal/hand-fan/createPaddleFan";
+import { HAND_FAN_BUILDS } from "../../../internal/hand-fan/HAND_FAN_BUILDS";
+import { HAND_FAN_COLORS } from "../../../internal/hand-fan/HAND_FAN_COLORS";
 
 /** Declares a folding fan and a rigid paddle fan. */
 export namespace AutoMovieArchetypeHandFan {
@@ -74,6 +76,54 @@ export namespace AutoMovieArchetypeHandFan {
     | "bladeRadius"
     | "mass";
 
+  /** What of a fan has a colour of its own. */
+  export type Colored = keyof typeof HAND_FAN_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = HAND_FAN_COLORS;
+
+  /** How a folding fan is made. */
+  export interface IFoldingBuild {
+    /** Radius of the rivet, of the blade's round foot. */
+    rivet: number;
+
+    /** Where a blade has its full width, of the fan's radius. */
+    shoulder: number;
+
+    /** Where the round of a blade's tip begins, degrees above its shoulder. */
+    corner: number;
+  }
+
+  /** How a paddle fan is made. */
+  export interface IPaddleBuild {
+    /** The spine that runs from the handle up the blade. */
+    spine: ISpine;
+  }
+
+  /** The spine of a paddle fan. */
+  export interface ISpine {
+    /** Its length, of the blade's radius. */
+    length: number;
+
+    /** Its width, of the handle's diameter. */
+    width: number;
+
+    /** Its depth, of the blade's thickness. */
+    depth: number;
+  }
+
+  /** The build of each kind. */
+  export interface IBuilds {
+    /** A folding fan. */
+    folding: IFoldingBuild;
+
+    /** A paddle fan. */
+    paddle: IPaddleBuild;
+  }
+
+  /** The builds of fans whose author states none; all of it is authored. */
+  export const BUILDS: Readonly<IBuilds> = HAND_FAN_BUILDS;
+
   /** The folding fan's parameters. */
   export interface IFoldingParams
     extends Record<
@@ -88,6 +138,9 @@ export namespace AutoMovieArchetypeHandFan {
     /** Selects the folding fan. */
     kind: "folding";
 
+    /** What the fan is made to, over {@link BUILDS}. */
+    build?: Partial<IFoldingBuild>;
+
     /**
      * Number of blades, the two guards included.
      *
@@ -97,6 +150,9 @@ export namespace AutoMovieArchetypeHandFan {
     ribs: number;
     /** From the rivet to where a blade widens; 0.4 of `radius` when left out. */
     stickLength?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
@@ -113,6 +169,12 @@ export namespace AutoMovieArchetypeHandFan {
     > {
     /** Selects the paddle fan. */
     kind: "paddle";
+
+    /** What the fan is made to, over {@link BUILDS}. */
+    build?: Partial<IPaddleBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;

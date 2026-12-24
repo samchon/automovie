@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMov
 
 /** How each hat is cut. All of it is authored: none was measured. */
 export const HAT_BUILD: AutoMovieArchetypeHat.IBuild = {
-  brimHat: { taper: 1, pinch: 0.02 },
+  brimHat: { taper: 1, pinch: 0.02, color: "#3a3d42" },
   baseballCap: {
     side: 0.3,
     arch: 0.2,
@@ -13,6 +13,8 @@ export const HAT_BUILD: AutoMovieArchetypeHat.IBuild = {
       { turn: 60, reach: 0.12, rise: 0 },
     ],
     pinch: 2,
+    palm: 0.4,
+    color: "#27496d",
   },
-  beanie: { lip: 0.25 },
+  beanie: { lip: 0.25, palm: 0.4, color: "#7a3b3b" },
 };

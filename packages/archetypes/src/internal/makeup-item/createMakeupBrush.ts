@@ -7,6 +7,8 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { touching } from "../contact-surfaces/touching";
+import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
+import { MAKEUP_ITEM_BUILDS } from "./MAKEUP_ITEM_BUILDS";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 import { makeupCoat } from "./makeupCoat";
 
@@ -21,7 +23,9 @@ export function createMakeupBrush(
   params: AutoMovieArchetypeMakeupItem.IBrushParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { kind: _kind, location, id, give, powder, ...fixed } = params;
+  const { kind: _kind, location, id, give, powder, build, colors, ...fixed } = params;
+  const { belly: thickest } = { ...MAKEUP_ITEM_BUILDS.makeupBrush, ...build };
+  const painted = { ...MAKEUP_ITEM_COLORS, ...colors };
   const handleLength = quantity<Dimension>("handleLength");
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const handleRadius = scaled(0.5, handleDiameter);
@@ -107,7 +111,7 @@ export function createMakeupBrush(
           reason: "The handle narrows toward its butt.",
         },
         {
-          terms: { bristleLength: 1, bristleBelly: -1.05 },
+          terms: { bristleLength: 1, bristleBelly: -1 },
           minimum: 0,
           reason: "The bristles are widest before their tip.",
         },
@@ -136,11 +140,11 @@ export function createMakeupBrush(
           type: "tube",
           stations: [
             { y: 0, outer: buttRadius },
-            { y: scaled(0.6, handleLength), outer: handleRadius },
+            { y: scaled(thickest, handleLength), outer: handleRadius },
             { y: handleLength, outer: ferruleRadius },
           ],
         },
-        color: "#1d1a19",
+        color: painted.handle,
         surface: "wood",
       },
       {
@@ -152,13 +156,13 @@ export function createMakeupBrush(
             { y: ferruleLength, outer: ferruleRadius },
           ],
         },
-        color: "#c9a55c",
+        color: painted.ferrule,
         surface: "aluminium",
       },
       {
         id: "bristles",
         shape: head,
-        color: "#6b4a3a",
+        color: painted.bristles,
         surface: "fabric",
       },
       ...(coat === null
@@ -222,7 +226,7 @@ export function createMakeupBrush(
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         aperture: handleDiameter,
-        length: scaled(0.6, handleLength),
+        length: handleLength,
       },
       {
         id: "tip",

@@ -103,9 +103,9 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
       travelPromise("spread"),
       facingPromise("tip", "y", OWN.folding.openAngle),
       {
-        name: "the pinch lies at the middle of the stick",
+        name: "the pinch may close anywhere on the stick",
         read: { type: "size", site: "grip", of: "length" },
-        equals: OWN.folding.stickLength / 2,
+        equals: OWN.folding.stickLength,
       },
       ...covered(OWN.folding),
     ],

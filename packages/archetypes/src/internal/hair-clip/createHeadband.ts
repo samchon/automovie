@@ -10,18 +10,14 @@ import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
+import { HAIR_CLIP_BUILDS } from "./HAIR_CLIP_BUILDS";
+import { HAIR_CLIP_COLORS } from "./HAIR_CLIP_COLORS";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 
 type Dimension = AutoMovieArchetypeHairClip.Dimension;
 type Affordance = AutoMovieArchetypeHairClip.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** The two ends, where the arch has closed in again below its widest place. */
-const TIPS = [
-  { id: "leftTip", sign: 1, angle: -20 },
-  { id: "rightTip", sign: -1, angle: 200 },
-] as const;
 
 /**
  * A springy arch standing on its two tips, open between them.
@@ -33,7 +29,14 @@ export function createHeadband(
   params: AutoMovieArchetypeHairClip.IHeadbandParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { spread, ...sizes } = params;
+  const { spread, colors, build, ...sizes } = params;
+  const { closing } = { ...HAIR_CLIP_BUILDS.headband, ...build };
+  const painted = { ...HAIR_CLIP_COLORS, ...colors };
+  /** The two ends, where the arch has closed in again below its widest place. */
+  const tips = [
+    { id: "leftTip", sign: 1, angle: -closing },
+    { id: "rightTip", sign: -1, angle: 180 + closing },
+  ] as const;
   const thickness = quantity("thickness");
   const tube = scaled(0.5, thickness);
   return {
@@ -62,12 +65,12 @@ export function createHeadband(
                 x: sum(scaled(0.5, quantity("width")), tube),
                 y: sum(quantity("height"), tube),
               },
-              from: -20,
-              to: 200,
+              from: -closing,
+              to: 180 + closing,
             },
           ],
         },
-        color: "#2b2620",
+        color: painted.band,
         surface: "plastic",
       },
     ],
@@ -81,7 +84,7 @@ export function createHeadband(
     }),
     stands: true,
     sites: touching([
-      ...TIPS.map(
+      ...tips.map(
         ({ id, sign, angle }): Node<IAutoMovieModelSite<Affordance>> => ({
           id,
           symmetry: "round",

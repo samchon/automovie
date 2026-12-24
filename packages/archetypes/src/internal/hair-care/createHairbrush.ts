@@ -30,13 +30,18 @@ export function createHairbrush(
   const paddle = params.head === "paddle" ? params : null;
   const field = paddle?.bristleField ?? FIELD;
   const plate = { ...HAIRBRUSH_PADDLE_BUILD, ...paddle?.build };
+  const barrel = {
+    ...HAIRBRUSH_ROUND_BUILD,
+    ...(params.head === "round" ? params.build : {}),
+  };
   const form =
     params.head === "paddle"
       ? declarePaddleHead(field, plate)
-      : declareRoundHead(params.rings ?? RINGS, params.ringBristles ?? ROUND, {
-          ...HAIRBRUSH_ROUND_BUILD,
-          ...params.build,
-        });
+      : declareRoundHead(
+          params.rings ?? RINGS,
+          params.ringBristles ?? ROUND,
+          barrel,
+        );
   const reasons: Partial<Record<Dimension, string>> = {
     handleLength: "The handle has a positive length.",
     handleWidth: "The handle has a positive width.",
@@ -112,7 +117,7 @@ export function createHairbrush(
           to: form.neck,
           start: scaled(0.5, handleThickness),
         },
-        color: "#5a2a3a",
+        color: (paddle === null ? barrel : plate).handleColor,
         surface: "plastic",
       },
       ...form.parts,

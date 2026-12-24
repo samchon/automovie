@@ -82,6 +82,7 @@ export function declarePaddleHead(
           column.id,
           { part: null },
           { part: null, offset: { y: top } },
+          form.bristleColor,
         ),
       ),
     ],

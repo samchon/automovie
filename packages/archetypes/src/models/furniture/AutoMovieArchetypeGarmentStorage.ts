@@ -10,6 +10,8 @@ import { GARMENT_STORAGE_BANDS } from "../../internal/garment-storage/GARMENT_ST
 import { GARMENT_STORAGE_REFERENCE } from "../../internal/garment-storage/GARMENT_STORAGE_REFERENCE";
 import { GARMENT_STORAGE_UNITS } from "../../internal/garment-storage/GARMENT_STORAGE_UNITS";
 import { createGarmentStorageArchetype } from "../../internal/garment-storage/createGarmentStorageArchetype";
+import { CLOTHES_HANGER_BUILD } from "../../internal/garment-storage/CLOTHES_HANGER_BUILD";
+import { GARMENT_STORAGE_COLORS } from "../../internal/garment-storage/GARMENT_STORAGE_COLORS";
 
 /** Declares a clothes hanger or a freestanding garment rack. */
 export namespace AutoMovieArchetypeGarmentStorage {
@@ -99,16 +101,65 @@ export namespace AutoMovieArchetypeGarmentStorage {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     GARMENT_STORAGE_UNITS;
 
+  /** What of garment storage has a colour of its own. */
+  export type Colored = keyof typeof GARMENT_STORAGE_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = GARMENT_STORAGE_COLORS;
+
+  /** How the arms of a hanger are shaped. */
+  export interface IHangerBuild {
+    /** The sections of an arm from the joint to its tip. */
+    arm: readonly IArmSection[];
+
+    /** The flat of an arm's sides, the rest of which is cut round. */
+    flat: IFlat;
+  }
+
+  /** One section of a hanger's arm. */
+  export interface IArmSection {
+    /** Its place on the way out to the tip, from 0 to 1. */
+    out: number;
+
+    /** How far the arm has fallen there, of its whole fall. */
+    fall: number;
+
+    /** What its height takes of the arm's height at the joint. */
+    joint: number;
+
+    /** What its height takes of the arm's height at the tip. */
+    tip: number;
+  }
+
+  /** The flat of an arm's sides. */
+  export interface IFlat {
+    /** Of the upper and the lower side, of the arm's thickness. */
+    across: number;
+
+    /** Of the front and the back, of the arm's height. */
+    up: number;
+  }
+
+  /** The build of a hanger whose author states none; all of it is authored. */
+  export const BUILD: Readonly<IHangerBuild> = CLOTHES_HANGER_BUILD;
+
   /** Authored layout of a clothes hanger. */
   export interface IClothesHangerParams extends Record<
     ClothesHangerDimension,
     number
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
     /** Selects the shaped clothes hanger. */
     kind: "clothesHanger";
+
+    /** How the arms are shaped, over {@link BUILD}. */
+    build?: Partial<IHangerBuild>;
+
     /** Height of the arms at their joint, metres; 1.7 of `stock` by default. */
     shoulderStock?: number;
 
@@ -124,6 +175,9 @@ export namespace AutoMovieArchetypeGarmentStorage {
     GarmentRackDimension,
     number
   > {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
 
