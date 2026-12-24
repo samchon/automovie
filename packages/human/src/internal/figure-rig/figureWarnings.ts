@@ -22,6 +22,11 @@ export function figureWarnings({ joints, sites }: IAutoMovieModelProducts["rig"]
       "One coefficient stands for all skin. It was measured on sliding palms against five materials, and the sole is assumed to hold alike.",
     ),
     warning(
+      "leftUpperArm, rightUpperArm", "the measured border of the directions of an upper arm",
+      "The rig bounds the shoulder by the ranges of its single axes and assumes an ellipse between them. " +
+      "The skin has a measured border. The two differ between the axes, and an arm that hangs may go 30 degrees inward here and 3.25 there.",
+    ),
+    warning(
       "leftLowerArm, rightLowerArm", "the measured place of the elbow by the place of the hand",
       "The elbow is assumed to stay down and back. The direction says nothing for a hand high above the shoulder.",
     ),
