@@ -71,9 +71,8 @@ export function prepareGltfRig(
   return rig;
 
   /**
-   * @todo Waits for the engine to pose roll helpers as helpers of the skeleton, not
-   *   of `IAutoMovieMeshSkin.rollHelpers`; then the tables above report them, and
-   *   this function, `IGltfRig.roll` and its use in `bindGltfSkin` go.
+   * Adds a joint that only a skin states, below its parent and at its rest. The rule
+   * that turns it with its limb is reported like any other driver.
    */
   function roll(
     helper: IAutoMovieSkinRollHelper,

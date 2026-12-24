@@ -144,9 +144,8 @@ export function decodeTrueTypeFont(
   findings.push(...findGlyphExcess(maxp, outlines));
 
   // Kerning by glyph pair, expanded to every code point pair that maps to it. A font
-  // that states it in both tables means the same pairs, and GPOS is the newer one.
-  // @todo Waits for `layoutText` of the geometry package to take the classes of glyphs
-  //   that GPOS states. Then `IAutoMovieFont` holds them and no pair is spelled out.
+  // that states it in both tables means the same pairs, and GPOS is the newer one. Its
+  // classes are spelled out as pairs, so a layout looks up one table for either.
   const kerning: IAutoMovieFontKerning[] = [];
   const pairs: ReadonlyMap<number, number> =
     optional(

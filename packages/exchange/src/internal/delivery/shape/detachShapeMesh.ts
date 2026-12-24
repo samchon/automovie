@@ -5,9 +5,7 @@ import type { IAutoMovieMesh } from "@automovie/interface";
  * Compose a mesh from edited members, prepared arrays and the members it had. A prepared
  * array is used as it is, never through the accessor that would box it.
  *
- * @todo Waits for the prepared meshes of the human and render packages to hold their typed
- *   arrays in the streams of `IAutoMovieMesh`, which admit them. They still travel beside the
- *   mesh under a hidden property that `readPreparedMeshBuffers` reads. Then `buffers` goes.
+ * @param buffers What `readPreparedMeshBuffers` finds beside the mesh.
  */
 export function detachShapeMesh(
   mesh: IAutoMovieMesh,
