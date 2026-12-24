@@ -80,6 +80,7 @@ export function layLengths(
     lengths: lengths.map((length, piece) => (one.gives[piece] > 0
       ? long[piece]
       : length)),
+    ties: given.ties,
     bonds: given.bonds,
     parted: given.parted,
   };
@@ -131,6 +132,7 @@ export function layLengths(
       value,
       k,
     ) => (k % STATE < 7 ? found.rigids[k] : value)), turns: found.turns }, second, bases),
+    ties: given.ties,
     bonds: given.bonds,
   };
   const none: Float64Array = new Float64Array(0);

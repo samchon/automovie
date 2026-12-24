@@ -37,7 +37,6 @@ export function loseJoints(
       });
       return { ...pose, still, numbers };
     }),
-    latches: one.latches.filter(({ number }) => !kept.has(number)),
     locks: one.locks.filter(({ number }) => !kept.has(number)),
     drives: one.drives.filter(({ number }) => !kept.has(number)),
     mates: one.mates

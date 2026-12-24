@@ -11,6 +11,7 @@ import { addBlock } from "./addBlock";
 import { addMoves } from "./addMoves";
 import { driveJoint } from "./driveJoint";
 import { listBounds } from "./listBounds";
+import { listTied } from "./listTied";
 import { readDrive } from "./readDrive";
 import { readGrips } from "./readGrips";
 import { readHinge } from "./readHinge";
@@ -27,7 +28,7 @@ import { stiffenArm } from "./stiffenArm";
  *
  * A drive draws a coordinate to its played motion as far as its strength reaches.
  *
- * A coordinate that is latched or locked keeps its value as by a friction without a limit. Those of a joint that
+ * A coordinate that is locked keeps its value as by a friction without a limit. Those of a joint that
  * came off keep theirs, and nothing pushes them.
  *
  * @param states Thirteen numbers for each rigid body at the present places.
@@ -36,7 +37,7 @@ import { stiffenArm } from "./stiffenArm";
  * @param reach Seconds that turn a way from `old` into a speed.
  * @param pulls The pulls. Those of the joints stand behind those of the holds, and those of the couplings
  *   behind these.
- * @param latched The coordinates that keep their value.
+ * @param locked The coordinates that keep their value.
  * @param sides Where the strength of each drive was used up a round before, or in the step before.
  * @param solved Whether a round of this step was made before.
  */
@@ -50,7 +51,7 @@ export function writeJoints(
   reach: number,
   second: number,
   pulls: Float64Array,
-  latched: ReadonlySet<number>,
+  locked: ReadonlySet<number>,
   sides: Float64Array,
   solved: boolean,
 ): IJoints {
@@ -192,7 +193,7 @@ export function writeJoints(
         old[at])) / reach;
       let stiff: number = freedom.stiffness + freedom.damping / reach;
       const slid: number = value - from.grips[at];
-      const most: number = latched.has(at)
+      const most: number = locked.has(at)
         ? Infinity
         : freedom.friction * gives;
       if (most > 0 && Math.abs(slid) <= most) {
@@ -206,11 +207,12 @@ export function writeJoints(
       }
       press([{ number: at, slope: 1 }], pull, stiff, null);
     }
+  const held: ReadonlySet<number> = new Set([...locked, ...poses.flatMap((pose, number) => listTied(pose, from.ties[number]))]);
   const limits: Float64Array = new Float64Array(sides.length);
   for (const drive of drives) {
     const { number } = drive;
     const asks: IJointDrive | null = readDrive(drive, second);
-    if (!asks || latched.has(number)) continue;
+    if (!asks || held.has(number)) continue;
     const { pull, slope, side } = driveJoint(
       asks,
       values[number],
@@ -283,22 +285,26 @@ export function writeJoints(
     );
     depth = Math.max(depth, gives * Math.abs(pull) * far);
   }
-  if (one.bounds)
-    for (const [number, pose] of poses.entries())
-      for (
-        const { coordinate, past, slopes } of
-        listBounds(pose, poseNow[number], steps[number])
-      ) {
-        const unit: number = pose.units[coordinate];
-        const { gives, reach: far } = coordinates.get(pose.numbers[coordinate])!;
-        press(
-          termsOf(number, unit, slopes),
-          (unit * past) / gives,
-          1 / gives,
-          null,
-        );
-        depth = Math.max(depth, unit * past * far);
-      }
+  for (const [number, pose] of poses.entries())
+    for (
+      const { coordinate, past, both, held: bears, slopes } of
+      listBounds(pose, poseNow[number], steps[number], from.ties[number].rig)
+    ) {
+      if (!one.bounds && !both) continue;
+      const unit: number = pose.units[coordinate];
+      const { gives, reach: far } = coordinates.get(pose.numbers[coordinate])!;
+      const terms: readonly ITerm[] = termsOf(number, unit, slopes);
+      press(
+        terms,
+        (unit * past) / gives,
+        1 / gives,
+        null,
+        bears === undefined
+          ? terms
+          : terms.filter((term) => term.number === pose.numbers[bears]),
+      );
+      depth = Math.max(depth, Math.abs(unit * past) * far);
+    }
   return { turns: values, grips, sides: limits, loads, depth };
 }
 

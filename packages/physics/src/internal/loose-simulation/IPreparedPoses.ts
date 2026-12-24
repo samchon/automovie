@@ -1,5 +1,4 @@
 import type { ILooseDrive } from "./ILooseDrive";
-import type { ILooseLatch } from "./ILooseLatch";
 import type { ILooseLock } from "./ILooseLock";
 import type { ILoosePose } from "./ILoosePose";
 import type { ILooseRelation } from "./ILooseRelation";
@@ -11,9 +10,6 @@ export interface IPreparedPoses {
 
   /** What always holds between coordinates. */
   readonly relations: readonly ILooseRelation[];
-
-  /** Those that others free. */
-  readonly latches: readonly ILooseLatch[];
 
   /** Those that are locked for a time. */
   readonly locks: readonly ILooseLock[];

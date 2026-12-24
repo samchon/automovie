@@ -1,6 +1,7 @@
 import type { ILooseLap } from "./ILooseLap";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseSwept } from "./ILooseSwept";
+import type { ILooseTies } from "./ILooseTies";
 
 /** Everything that the next step needs. Three numbers for each point unless stated. */
 export interface ILooseState {
@@ -66,6 +67,9 @@ export interface ILooseState {
 
   /** Where the strength of the drive of each of these is used up: 1 toward smaller values, -1 toward greater ones, 0 on neither side. */
   sides: Float64Array;
+
+  /** What the ties between the coordinates of each pose do. */
+  ties: readonly ILooseTies[];
 
   /** Attitude of the first end of each hold in the second one that it keeps, or four times 0. */
   bonds: Float64Array;

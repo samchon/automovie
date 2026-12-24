@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath as Math3, AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { STATE } from "../free-flight/STATE";
@@ -25,8 +25,8 @@ import { unpackSwept } from "./unpackSwept";
 /** Numbers with which every memory begins, behind the mesh of a part made of points. */
 const HEAD: number = 9;
 
-/** Numbers of one point at which solids touch, and of what one point or piece keeps against a solid. */
-const [SPOT, MARK]: readonly [number, number] = [12, 6];
+/** Numbers of one point at which solids touch, of what one point or piece keeps against a solid, and of what a tie remembers. */
+const [SPOT, MARK, TIE]: readonly [number, number, number] = [12, 6, 4];
 
 /**
  * Read the state from which a request goes on.
@@ -296,6 +296,16 @@ function readMemory(
       take(HELD * holds.length),
       take(relations.length),
     ];
+    state.ties = state.ties.map((ties, pose) => {
+      const { rig } = one.poses[pose];
+      if (ties.rig === rig) return ties;
+      const all: Float64Array = take(TIE * rig.couplings.length);
+      const states: readonly Room.ITieState[] = rig.couplings.map((_, tie) => {
+        const [engaged, at, catches, caught] = all.subarray(TIE * tie, TIE * (tie + 1));
+        return { engaged: engaged > 0, at, caught: catches > 0 ? caught : null };
+      });
+      return { states, rig: Room.engageTies(rig, states) };
+    });
 
     if (number < matters.length) {
       const { first, count } = matters[number];

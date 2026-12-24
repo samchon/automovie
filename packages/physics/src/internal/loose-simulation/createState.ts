@@ -2,6 +2,7 @@ import { HELD } from "./HELD";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseState } from "./ILooseState";
 import { createSwept } from "./createSwept";
+import { followTies } from "./followTies";
 import { layAttitudes } from "./layAttitudes";
 import { measurePieces } from "./measurePieces";
 import { readBase } from "./readBase";
@@ -58,6 +59,7 @@ export function createState(
     turnsBefore: laid.turns,
     grips: laid.turns,
     sides: new Float64Array(laid.turns.length),
+    ties: followTies(one, null, laid.turns, second),
     bonds: new Float64Array(4 * holds.length),
     spots: [],
     loosed: new Set(),

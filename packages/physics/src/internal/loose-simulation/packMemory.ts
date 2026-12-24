@@ -20,7 +20,7 @@ import { readBase } from "./readBase";
  * Write the state of each part made of points, free root and part of loose joints as the contract hands it on.
  *
  * That of a part made of points begins with its mesh. Then every memory has nine numbers, the statements of the holds and ties that let go, what the
- * holds keep and pull, and what the relations between coordinates pull. The same head stands in each of them, so that each part tells of what
+ * holds keep and pull, what the relations between coordinates pull, and what the ties that may let go remember. The same head stands in each of them, so that each part tells of what
  * request it is.
  *
  * Then such a part holds the last place and speed of each point, the place of its rest and the
@@ -60,6 +60,7 @@ export function packMemory(
     ...state.bonds,
     ...state.pulls.subarray(gives.length, joined),
     ...state.pulls.subarray(joined + HELD * hinges.length, joined + HELD * hinges.length + relations.length),
+    ...state.ties.flatMap(({ states, rig }, pose) => (rig === one.poses[pose].rig ? [] : states.flatMap(({ engaged, at, caught }) => [Number(engaged), at, Number(caught !== null), caught ?? 0]))),
   ];
   const lines = matters.map((
     matter,

@@ -1,5 +1,5 @@
 import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
-import type { IAutoMovieRigJointMotion } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigJointMotion } from "@automovie/interface";
 
 import type { ILooseBound } from "./ILooseBound";
 import type { ILoosePose } from "./ILoosePose";
@@ -13,16 +13,20 @@ import type { ILooseRelation } from "./ILooseRelation";
  * the ranges of both count beside it. Else it is the ellipse inside of these ranges, so they say
  * nothing more.
  *
+ * A tie that binds for a while or one way counts as a bound of its slack as long as it does.
+ *
  * At a row of a measured border that stands out both of its lines push. At a dent the border allows
  * what one of its sides allows, so the line pushes that opposes the step less.
  *
  * @param values Value of each coordinate in its own unit.
  * @param step How far each of them went in this step.
+ * @param engaged The rig with plain couplings alone, as its ties are now.
  */
 export function listBounds(
-  { rig, numbers }: ILoosePose,
+  { rig, numbers, slack }: ILoosePose,
   values: Float64Array,
   step: Float64Array,
+  engaged: IAutoMovieResolvedRig = rig,
 ): readonly ILooseBound[] {
   const bounds: ILooseBound[] = [];
   function add(
@@ -78,25 +82,28 @@ export function listBounds(
       : lines;
     for (const line of pushing) add(coordinate, (1 - 1 / share) * angle, line);
   }
-  for (const coupling of rig.couplings) {
-    if (coupling.type !== "sum" || !(coupling.least < coupling.most)) continue;
-    const { coordinates, factors, least, most } = coupling;
-    if (!coordinates.some((one) => numbers[one] >= 0)) continue;
-    const sum: number = coordinates.reduce(
-      (whole, one, term) => whole + factors[term] * values[one],
-      0,
-    );
-    const slopes: readonly ILooseRelation.ISlope[] = Array.from(
-      coordinates,
-      (coordinate, term) => ({ coordinate, slope: factors[term] }),
-    );
-    const own: number = coordinates.find((one) => numbers[one] >= 0)!;
-    add(own, sum - most, slopes);
-    add(
-      own,
-      least - sum,
-      slopes.map(({ coordinate, slope }) => ({ coordinate, slope: -slope })),
-    );
+  for (const number of slack) {
+    const coupling: Room.RigCoupling = engaged.couplings[number];
+    if (coupling.type === "loop" || coupling.type === "latch") continue;
+    const { value, slopes: read }: Room.IRigFollow = Room.slackOf(engaged, coupling, values);
+    const own: number | undefined = read.find(({ leader }) => numbers[leader] >= 0)?.leader;
+    if (own === undefined) continue;
+    const [least, most]: readonly [number, number] = coupling.type === "sum" ? [coupling.least, coupling.most] : [0, 0];
+    const slopes: readonly ILooseRelation.ISlope[] = read.map(({ leader, falling, growing }) => ({
+      coordinate: leader,
+      slope: step[leader] < 0 ? falling : growing,
+    }));
+    const bears: number | undefined = !("holds" in coupling) || coupling.holds === undefined
+      ? undefined
+      : coupling.type === "sum" ? coupling.holds : coupling.follower;
+    const held: Pick<ILooseBound, "held"> = bears !== undefined && numbers[bears] >= 0 ? { held: bears } : {};
+    if (least === most) {
+      bounds.push({ coordinate: own, past: value - least, both: true, slopes, ...held });
+      continue;
+    }
+    if (value > most) bounds.push({ coordinate: own, past: value - most, slopes, ...held });
+    if (value < least)
+      bounds.push({ coordinate: own, past: least - value, slopes: slopes.map(({ coordinate, slope }) => ({ coordinate, slope: -slope })), ...held });
   }
   return bounds;
 }

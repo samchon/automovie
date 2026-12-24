@@ -3,18 +3,20 @@ import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { ILoosePose } from "./ILoosePose";
 import type { ILooseRelation } from "./ILooseRelation";
+import { chooseFollower } from "./chooseFollower";
 import { divideTurn } from "./divideTurn";
 
 /**
  * List what always holds between the coordinates of a body, where a loose one takes part.
  *
  * A coupling gives one coordinate from others, and a share with stated parts gives each part from
- * the one that has the most room. A sum with a range and a latch give nothing, and are no relations.
+ * the one that has the most room. A sum with a range, a latch and a tie that binds for a while or one way give nothing, and
+ * are no relations.
  *
  * @param pose Number of the pose.
  */
 export function prepareRelations(
-  { rig, numbers }: ILoosePose,
+  { rig, numbers }: Pick<ILoosePose, "rig" | "numbers">,
   pose: number,
 ): readonly ILooseRelation[] {
   function isLoose(coordinate: number): boolean {
@@ -62,24 +64,4 @@ export function prepareRelations(
     }));
   });
   return [...couplings, ...shares];
-}
-
-/** The coordinate that a coupling gives: the one whose load it bears, else a loose one of a sum with the greatest factor. */
-function chooseFollower(
-  coupling: Room.RigCoupling,
-  isLoose: (coordinate: number) => boolean,
-): number | null {
-  const able: readonly number[] = Room.followersOf(coupling);
-  if (able.length === 0) return null;
-  if (coupling.type !== "sum") return able[0];
-  if (coupling.holds !== undefined && able.includes(coupling.holds))
-    return coupling.holds;
-  const { coordinates, factors } = coupling;
-  function sizeOf(coordinate: number): number {
-    return Math.abs(factors[coordinates.indexOf(coordinate)]);
-  }
-  return able.filter(isLoose).reduce<number | null>(
-    (best, one) => (best === null || sizeOf(one) > sizeOf(best) ? one : best),
-    null,
-  );
 }

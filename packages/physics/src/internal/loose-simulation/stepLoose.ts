@@ -14,15 +14,17 @@ import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseSpot } from "./ILooseSpot";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseStep } from "./ILooseStep";
+import type { ILooseTies } from "./ILooseTies";
 import type { ILooseTouch } from "./ILooseTouch";
 import { ROUNDS } from "./ROUNDS";
 import { SETTLED } from "./SETTLED";
 import { dampPoints } from "./dampPoints";
 import { eliminateBlocks } from "./eliminateBlocks";
+import { followTies } from "./followTies";
 import { isBorne } from "./isBorne";
 import { keepLaps } from "./keepLaps";
 import { listCouplings } from "./listCouplings";
-import { listLatched } from "./listLatched";
+import { listLocked } from "./listLocked";
 import { listNearLaps } from "./listNearLaps";
 import { listNearPairs } from "./listNearPairs";
 import { measureLaps } from "./measureLaps";
@@ -100,16 +102,12 @@ export function stepLoose(
 ): ILooseStep | null {
   const { cords, masses, strung, pieces, movers, carriers, solids, rigids, holds, gives, distance, angle } = one;
   const length: number = end - second;
-  const latched: ReadonlySet<number> = listLatched(one, from.turns, second);
-  const earlier: ReadonlySet<number> = listLatched(
-    one,
-    from.turnsBefore,
-    second - from.step,
-  );
-  /** Whether a joint is latched or freed here, so that its speed jumps. */
+  const locked: ReadonlySet<number> = listLocked(one, second);
+  const earlier: ReadonlySet<number> = listLocked(one, second - from.step);
+  /** Whether a joint is locked or freed here, so that its speed jumps. */
   const switched: boolean = from.step > 0 &&
-    (earlier.size !== latched.size ||
-    [...latched].some((
+    (earlier.size !== locked.size ||
+    [...locked].some((
     coordinate,
   ) => !earlier.has(coordinate)));
   const ratio: number = from.step > 0 && !switched && length <= RATIO * from.step * (1 + SETTLED)
@@ -273,7 +271,7 @@ export function stepLoose(
       reach,
       stop,
       pulls,
-      latched,
+      locked,
       sides,
       round > 1,
     );
@@ -502,10 +500,14 @@ export function stepLoose(
     { turns: other },
   ) => other));
   const jumped: boolean = jumps || kicked;
+  const ties: readonly ILooseTies[] = followTies(one, from.ties, turns, stop);
+  /** Whether a tie took hold or let go, so that the speeds jump behind this step. */
+  const tied: boolean = ties.some(({ states: now }, pose) => now.some(({ engaged }, tie) => engaged !== from.ties[pose].states[tie].engaged));
   // A point that is caught gets the speed of what holds it at once, and nothing before that counts.
   const caught: boolean = jumped ||
     woven.caught ||
     turned ||
+    tied ||
     from.jumped ||
     marks.some((
     mark,
@@ -578,6 +580,7 @@ export function stepLoose(
       turns,
       turnsBefore: from.turns,
       grips,
+      ties,
       sides,
       spots,
       loosed,

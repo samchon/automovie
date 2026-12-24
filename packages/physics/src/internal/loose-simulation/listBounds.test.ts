@@ -25,7 +25,7 @@ function poseOf(motion: IAutoMovieRigJointBall, change: Partial<IAutoMovieResolv
       })),
       sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null, ...change,
     },
-    numbers: Int32Array.of(0, 1, 2), units: new Float64Array(3).fill(Math.PI / 180), still: new Float64Array(3), led: [],
+    numbers: Int32Array.of(0, 1, 2), units: new Float64Array(3).fill(Math.PI / 180), still: new Float64Array(3), led: [], slack: [...(change.couplings ?? []).keys()],
   };
 }
 
