@@ -33,7 +33,7 @@ import type { ICarBuild } from "../../../internal/road-vehicle-geometry/ICarBuil
 import type { ICarCockpit } from "../../../internal/road-vehicle-geometry/ICarCockpit";
 import { createCarArchetype } from "../../../internal/road-vehicle-geometry/createCarArchetype";
 
-/** The canonical producer and authoring contract for cars. */
+/** Declares a car with its doors, windows and lids. */
 export namespace AutoMovieArchetypeCar {
   /**
    * Builds a car: a sedan, hatchback, panel van, crew-cab pickup or a body that its

@@ -12,10 +12,7 @@ import { BOARD_SIZES } from "../../../internal/mounted-fixtures/BOARD_SIZES";
 import { BOARD_UNITS } from "../../../internal/mounted-fixtures/BOARD_UNITS";
 import { createBoardArchetype } from "../../../internal/mounted-fixtures/createBoardArchetype";
 
-/**
- * Creates a deterministic board fixture and exposes its construction
- * parameters.
- */
+/** Declares a whiteboard, a blackboard or a notice board on a wall. */
 export namespace AutoMovieArchetypeBoard {
   /**
    * A wall board: a whiteboard, a blackboard or a cork notice board.

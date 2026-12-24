@@ -10,7 +10,7 @@ import { DISCUS_REFERENCE } from "../../../internal/sport-implements/DISCUS_REFE
 import { DISCUS_UNITS } from "../../../internal/sport-implements/DISCUS_UNITS";
 import { createDiscusArchetype } from "../../../internal/sport-implements/createDiscusArchetype";
 
-/** Canonical producer and authoring contract for Discus. */
+/** Declares a discus for competition. */
 export namespace AutoMovieArchetypeDiscus {
   /**
    * The categories:

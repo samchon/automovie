@@ -8,7 +8,7 @@ import { CRICKET_BAT_REFERENCE } from "../../../internal/sport-implements/CRICKE
 import { CRICKET_BAT_UNITS } from "../../../internal/sport-implements/CRICKET_BAT_UNITS";
 import { createCricketBatArchetype } from "../../../internal/sport-implements/createCricketBatArchetype";
 
-/** Canonical producer and authoring contract for CricketBat. */
+/** Declares a cricket bat. */
 export namespace AutoMovieArchetypeCricketBat {
   /**
    * A cricket bat with a rounded face, a spine that swells down the back and a

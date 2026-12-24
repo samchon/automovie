@@ -14,7 +14,7 @@ import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "../../../internal/wheeled-carriage
 import { WHEELCHAIR_RECIPE_UNITS } from "../../../internal/wheeled-carriages/WHEELCHAIR_RECIPE_UNITS";
 import { createWheelchairArchetype } from "../../../internal/wheeled-carriages/createWheelchairArchetype";
 
-/** Public operations for Auto Movie Archetype Wheelchair. */
+/** Declares a manual wheelchair, driven by its rider or pushed from behind. */
 export namespace AutoMovieArchetypeWheelchair {
   /**
    * A manual wheelchair: a self-propelled chair on large rear wheels with

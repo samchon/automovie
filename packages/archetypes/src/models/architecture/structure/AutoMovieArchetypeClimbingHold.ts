@@ -8,10 +8,7 @@ import { CLIMBING_HOLD_COLOR } from "../../../internal/mounted-fixtures/CLIMBING
 import { CLIMBING_HOLD_UNITS } from "../../../internal/mounted-fixtures/CLIMBING_HOLD_UNITS";
 import { createClimbingHoldArchetype } from "../../../internal/mounted-fixtures/createClimbingHoldArchetype";
 
-/**
- * Declares a deterministic climbing hold fixture and exposes its construction
- * parameters.
- */
+/** Declares a ledge on a wall for the hands and toes of a climber. */
 export namespace AutoMovieArchetypeClimbingHold {
   /**
    * A wall-mounted climbing ledge with a lip grip and a separate flat toe

@@ -13,7 +13,7 @@ import { BAR_UNITS } from "../../../internal/mounted-fixtures/BAR_UNITS";
 import { BAR_WALLS } from "../../../internal/mounted-fixtures/BAR_WALLS";
 import { createBarArchetype } from "../../../internal/mounted-fixtures/createBarArchetype";
 
-/** Creates a deterministic bar fixture and exposes its construction parameters. */
+/** Declares a level bar that a person holds or hangs from. */
 export namespace AutoMovieArchetypeBar {
   /**
    * A horizontal bar a person holds or hangs from: a high bar on two posts, a

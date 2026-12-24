@@ -10,7 +10,7 @@ import { SHOT_REFERENCE } from "../../../internal/sport-implements/SHOT_REFERENC
 import { SHOT_UNITS } from "../../../internal/sport-implements/SHOT_UNITS";
 import { createShotArchetype } from "../../../internal/sport-implements/createShotArchetype";
 
-/** Canonical producer and authoring contract for Shot. */
+/** Declares a shot for competition. */
 export namespace AutoMovieArchetypeShot {
   /**
    * The categories:

@@ -11,7 +11,7 @@ import { KAYAK_REFERENCE } from "../../../internal/watercraft-geometry/KAYAK_REF
 import { KAYAK_UNITS } from "../../../internal/watercraft-geometry/KAYAK_UNITS";
 import { createKayakArchetype } from "../../../internal/watercraft-geometry/createKayakArchetype";
 
-/** The canonical producer and authoring contract for a kayak. */
+/** Declares a kayak with an open cockpit. */
 export namespace AutoMovieArchetypeKayak {
   /**
    * Build a sit-inside kayak with an open cockpit and footbraces on rails.

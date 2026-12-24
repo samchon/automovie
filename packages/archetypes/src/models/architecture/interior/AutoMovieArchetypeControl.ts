@@ -12,10 +12,7 @@ import { CONTROL_SELECTOR } from "../../../internal/mounted-fixtures/CONTROL_SEL
 import { CONTROL_UNITS } from "../../../internal/mounted-fixtures/CONTROL_UNITS";
 import { createControlArchetype } from "../../../internal/mounted-fixtures/createControlArchetype";
 
-/**
- * Creates a deterministic control fixture and exposes its construction
- * parameters.
- */
+/** Declares a control on a panel that a hand turns or tilts, a dial or a lever. */
 export namespace AutoMovieArchetypeControl {
   /**
    * A hand control on a panel: a ball lever or a selector dial.

@@ -8,7 +8,7 @@ import { FIELD_HOCKEY_STICK_REFERENCE } from "../../../internal/sport-implements
 import { FIELD_HOCKEY_STICK_UNITS } from "../../../internal/sport-implements/FIELD_HOCKEY_STICK_UNITS";
 import { createFieldHockeyStickArchetype } from "../../../internal/sport-implements/createFieldHockeyStickArchetype";
 
-/** Canonical producer and authoring contract for FieldHockeyStick. */
+/** Declares a field hockey stick. */
 export namespace AutoMovieArchetypeFieldHockeyStick {
   /**
    * A field hockey stick, flat in front and rounded behind, whose head is bent

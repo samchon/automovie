@@ -20,7 +20,7 @@ import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
 
-/** The canonical producer and authoring contract for boats. */
+/** Declares any open boat by its kind. */
 export namespace AutoMovieArchetypeBoat {
   /**
    * Build the selected open boat and its named contacts.

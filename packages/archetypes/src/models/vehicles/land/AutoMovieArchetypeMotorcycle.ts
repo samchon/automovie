@@ -11,7 +11,7 @@ import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCL
 import { MOTORCYCLE_COLORS } from "../../../internal/vehicle-structures/MOTORCYCLE_COLORS";
 import { createMotorcycleArchetype } from "../../../internal/vehicle-structures/createMotorcycleArchetype";
 
-/** The canonical producer and authoring contract. */
+/** Declares a motorcycle or a scooter. */
 export namespace AutoMovieArchetypeMotorcycle {
   /**
    * A motorcycle or a step-through scooter.

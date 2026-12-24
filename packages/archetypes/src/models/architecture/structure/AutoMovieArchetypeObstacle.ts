@@ -15,10 +15,7 @@ import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarri
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
 
-/**
- * Creates a deterministic obstacle fixture and exposes its construction
- * parameters.
- */
+/** Declares any obstacle by its kind, for a recipe that was saved. */
 export namespace AutoMovieArchetypeObstacle {
   /**
    * Read a saved obstacle recipe and call the corresponding fixed producer.

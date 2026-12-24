@@ -11,7 +11,7 @@ import { DINGHY_REFERENCE } from "../../../internal/watercraft-geometry/DINGHY_R
 import { DINGHY_UNITS } from "../../../internal/watercraft-geometry/DINGHY_UNITS";
 import { createDinghyArchetype } from "../../../internal/watercraft-geometry/createDinghyArchetype";
 
-/** The canonical producer and authoring contract for a sailing dinghy. */
+/** Declares a sailing dinghy for two people. */
 export namespace AutoMovieArchetypeDinghy {
   /**
    * Build a two-person sailing dinghy with an open footwell.

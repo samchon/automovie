@@ -12,7 +12,7 @@ import { ARROW_MODELS } from "../../internal/archery-arrow/ARROW_MODELS";
 import { ARROW_UNITS } from "../../internal/archery-arrow/ARROW_UNITS";
 import { createArrowArchetype } from "../../internal/archery-arrow/createArrowArchetype";
 
-/** Public producer and authoring contract for an archery arrow. */
+/** Declares an arrow for archery. */
 export namespace AutoMovieArchetypeArrow {
   /**
    * An archery arrow standing along `+Y` from its nock at the origin to its

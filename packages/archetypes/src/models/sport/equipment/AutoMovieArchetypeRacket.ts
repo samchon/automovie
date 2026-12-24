@@ -10,7 +10,7 @@ import { RACKET_REFERENCE } from "../../../internal/racquet-geometry/RACKET_REFE
 import { RACKET_UNITS } from "../../../internal/racquet-geometry/RACKET_UNITS";
 import { createRacketArchetype } from "../../../internal/racquet-geometry/createRacketArchetype";
 
-/** Canonical producer and authoring contract for Racket. */
+/** Declares a racket or a table tennis bat. */
 export namespace AutoMovieArchetypeRacket {
   /**
    * The kinds of racket, by sport: `tennis`, `badminton`, `squash`,

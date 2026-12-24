@@ -9,7 +9,7 @@ import { CLUB_REFERENCE } from "../../../internal/stage-prop-geometry/CLUB_REFER
 import { createBaseballBatArchetype } from "../../../internal/stage-prop-geometry/createBaseballBatArchetype";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 
-/** Canonical producer and authoring contract for BaseballBat. */
+/** Declares a wooden baseball bat. */
 export namespace AutoMovieArchetypeBaseballBat {
   /**
    * A wooden baseball bat with its own grip and barrel contact.

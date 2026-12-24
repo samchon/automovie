@@ -7,10 +7,7 @@ import type {
 import { LOADING_TOWER_UNITS } from "../../../internal/mounted-fixtures/LOADING_TOWER_UNITS";
 import { createLoadingTowerArchetype } from "../../../internal/mounted-fixtures/createLoadingTowerArchetype";
 
-/**
- * Declares a deterministic loading tower fixture and exposes its construction
- * parameters.
- */
+/** Declares a timber tower on wheels with a gangway. */
 export namespace AutoMovieArchetypeLoadingTower {
   /**
    * A fictional timber loading tower on four wheels with a stage gangway.

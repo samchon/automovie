@@ -10,7 +10,7 @@ import { HAMMER_THROW_REFERENCE } from "../../../internal/sport-implements/HAMME
 import { HAMMER_THROW_UNITS } from "../../../internal/sport-implements/HAMMER_THROW_UNITS";
 import { createHammerThrowArchetype } from "../../../internal/sport-implements/createHammerThrowArchetype";
 
-/** Canonical producer and authoring contract for Hammer Throw. */
+/** Declares the hammer of the hammer throw, a metal head on a wire. */
 export namespace AutoMovieArchetypeHammerThrow {
   /**
    * The categories:

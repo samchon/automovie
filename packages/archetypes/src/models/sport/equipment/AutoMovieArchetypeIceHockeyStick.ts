@@ -10,7 +10,7 @@ import { ICE_HOCKEY_STICK_REFERENCE } from "../../../internal/sport-implements/I
 import { ICE_HOCKEY_STICK_UNITS } from "../../../internal/sport-implements/ICE_HOCKEY_STICK_UNITS";
 import { createIceHockeyStickArchetype } from "../../../internal/sport-implements/createIceHockeyStickArchetype";
 
-/** Canonical producer and authoring contract for IceHockeyStick. */
+/** Declares an ice hockey stick. */
 export namespace AutoMovieArchetypeIceHockeyStick {
   /**
    * An ice hockey stick with a blade face and a two-hand shaft grip.

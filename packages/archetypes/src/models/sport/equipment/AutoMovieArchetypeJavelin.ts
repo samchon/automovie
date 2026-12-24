@@ -10,7 +10,7 @@ import { JAVELIN_REFERENCE } from "../../../internal/sport-implements/JAVELIN_RE
 import { JAVELIN_UNITS } from "../../../internal/sport-implements/JAVELIN_UNITS";
 import { createJavelinArchetype } from "../../../internal/sport-implements/createJavelinArchetype";
 
-/** Canonical producer and authoring contract for Javelin. */
+/** Declares a javelin for competition. */
 export namespace AutoMovieArchetypeJavelin {
   /**
    * The categories:

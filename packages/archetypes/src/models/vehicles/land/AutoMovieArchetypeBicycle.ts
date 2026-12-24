@@ -9,7 +9,7 @@ import { BICYCLE_UNITS } from "../../../internal/vehicle-structures/BICYCLE_UNIT
 import { BICYCLE_COLORS } from "../../../internal/vehicle-structures/BICYCLE_COLORS";
 import { createBicycleArchetype } from "../../../internal/vehicle-structures/createBicycleArchetype";
 
-/** The canonical producer and authoring contract. */
+/** Declares a bicycle whose pedals drive its rear wheel. */
 export namespace AutoMovieArchetypeBicycle {
   /**
    * A bicycle: two spoked wheels, a diamond frame, a fork that steers, a saddle,

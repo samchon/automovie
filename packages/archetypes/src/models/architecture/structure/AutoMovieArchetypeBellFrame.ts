@@ -7,10 +7,7 @@ import type {
 import { BELL_FRAME_UNITS } from "../../../internal/mounted-fixtures/BELL_FRAME_UNITS";
 import { createBellFrameArchetype } from "../../../internal/mounted-fixtures/createBellFrameArchetype";
 
-/**
- * Declares a deterministic bell frame fixture and exposes its construction
- * parameters.
- */
+/** Declares a bell that swings in an open timber frame. */
 export namespace AutoMovieArchetypeBellFrame {
   /**
    * A civic bell that swings in an open timber frame on a low plinth.

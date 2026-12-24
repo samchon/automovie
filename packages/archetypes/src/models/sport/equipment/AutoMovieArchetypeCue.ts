@@ -12,7 +12,7 @@ import { CUE_SHAFTS } from "../../../internal/sport-implements/CUE_SHAFTS";
 import { CUE_UNITS } from "../../../internal/sport-implements/CUE_UNITS";
 import { createCueArchetype } from "../../../internal/sport-implements/createCueArchetype";
 
-/** Canonical producer and authoring contract for Cue. */
+/** Declares a pool cue of two pieces. */
 export namespace AutoMovieArchetypeCue {
   /**
    * A two-piece pool cue, its butt's end resting on the floor and its axis level

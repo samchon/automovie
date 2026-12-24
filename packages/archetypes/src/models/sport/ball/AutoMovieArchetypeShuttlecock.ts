@@ -9,7 +9,7 @@ import { SHUTTLECOCK_BANDS } from "../../../internal/racquet-geometry/SHUTTLECOC
 import { SHUTTLECOCK_UNITS } from "../../../internal/racquet-geometry/SHUTTLECOCK_UNITS";
 import { createShuttlecockArchetype } from "../../../internal/racquet-geometry/createShuttlecockArchetype";
 
-/** Canonical producer and authoring contract for Shuttlecock. */
+/** Declares a feathered shuttlecock of badminton. */
 export namespace AutoMovieArchetypeShuttlecock {
   /** The scene subject and optional fixed values for the drawn dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
