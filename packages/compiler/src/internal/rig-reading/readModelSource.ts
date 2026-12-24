@@ -34,7 +34,6 @@ export function readModelSource(
   const affordances = take(model.product(key, { type: "affordances" }), []);
   const contacts = take(model.product(key, { type: "contacts" }), []);
   const entity = take(model.product(key, { type: "entity" }), null);
-  const restLinks = take(model.product(key, { type: "restLinks" }), null);
   const masses = take(model.product(key, { type: "masses" }), {});
   const moments = take(model.product(key, { type: "moments" }), {});
   const unweighed = take(model.product(key, { type: "unweighed" }), [
@@ -70,7 +69,6 @@ export function readModelSource(
     substances,
     frictions,
     entity,
-    restLinks,
     drag,
     outcome,
     restitution,

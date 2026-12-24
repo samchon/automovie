@@ -7,23 +7,11 @@ import type { IModelSource } from "./IModelSource";
  * other one, whose value would be free without it.
  */
 export function coupledJoints(
-  { affordances, entity, statedRig }: Pick<
-    IModelSource,
-    "affordances" | "entity" | "statedRig"
-  >,
+  { affordances, statedRig }: Pick<IModelSource, "affordances" | "statedRig">,
 ): ReadonlySet<string> {
   const coupled: Set<string> = new Set();
-  if (entity === null)
-    for (const { id, follows } of affordances)
-      if (follows?.type === "ratio" || follows?.type === "table")
-        coupled.add(id).add(follows.id);
-  for (const { bone, joint } of entity?.rig.bones ?? []) {
-    if (joint.type === "fixed" || joint.type === "spherical") continue;
-    if (joint.coupling !== undefined)
-      coupled.add(bone).add(joint.coupling.leader);
-    if (joint.interlock !== undefined)
-      coupled.add(bone).add(joint.interlock.by);
-  }
+  for (const { id, follows } of affordances)
+    if (follows !== undefined) coupled.add(id).add(follows.id);
   for (const tie of statedRig?.couplings ?? []) {
     if (tie.type === "table" || tie.type === "rod")
       coupled.add(tie.leader.of).add(tie.follower.of);

@@ -13,7 +13,6 @@ import type {
 
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
-import { carrierOf } from "./carrierOf";
 import { linkMass } from "./linkMass";
 import { linkParts } from "./linkParts";
 
@@ -29,9 +28,6 @@ import { linkParts } from "./linkParts";
  *
  * What lies in a room goes with the link of the room, and the mass of that link holds it as
  * full as it is while its channels rest.
- *
- * A link that a supplied rig holds fixed is no link here. Its matter goes to the link
- * before it that moves.
  */
 export function modelLinks(
   source: IModelSource,
@@ -78,9 +74,9 @@ export function modelLinks(
   function readBodies(entity: NonNullable<IModelSource["entity"]>): void {
     const riding: Set<string> = new Set();
     for (const body of entity.bodies) {
-      const { link, frame: toLink } = carrierOf(source, tree, body.link);
+      const { link } = body;
       for (const part of body.parts) riding.add(part);
-      for (const shape of body.shapes) place(link, toLink, shape);
+      solids.set(link, [...(solids.get(link) ?? []), ...body.shapes]);
       const centre = body.body?.centerOfMass;
       const summed: boolean = body.body === null ||
         body.parts.some((part) => Object.hasOwn(source.moments, part));
@@ -89,12 +85,12 @@ export function modelLinks(
       if (body.body === null) continue;
       if (!centre || body.inertia === undefined) unknown.add(link);
       else
-        weigh(link, toLink, {
+        masses.set(link, [...(masses.get(link) ?? []), {
           mass: body.body.mass,
           centerOfMass: centre,
           inertia: body.inertia,
           inertiaRotation: body.principal ?? AutoMovieGeometryQuaternion.identity(),
-        });
+        }]);
     }
     for (const [link, own] of parts)
       if (

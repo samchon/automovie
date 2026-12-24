@@ -39,7 +39,6 @@ import { posedMesh } from "./posedMesh";
 import { posedParts } from "./posedParts";
 import { posedPoint } from "./posedPoint";
 import { posedSolids } from "./posedSolids";
-import { prepareEntityPose } from "./prepareEntityPose";
 import { siteFrame } from "./siteFrame";
 import { splitModel } from "./splitModel";
 
@@ -74,12 +73,6 @@ export function modelReader(
   }
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
-  let entity: ReturnType<typeof prepareEntityPose> | undefined;
-  if (tables.has("entityPose")) {
-    entity =
-      issues ? issues.attempt("model.prepare", ["tables"], () => prepareEntityPose(record)) : prepareEntityPose(record);
-    if (!entity) tables.delete("entityPose");
-  }
   const meshes: WeakMap<IAutoMovieModelPart["geometry"], IAutoMovieMesh> = new WeakMap();
   function mesh(part: IAutoMovieModelPart): IAutoMovieMesh {
     const known = meshes.get(part.geometry);
@@ -155,12 +148,6 @@ export function modelReader(
         told.tell("model.reader", "range", segments, reason, value);
       const lost = (field: string) => (reason: string, id: string): void =>
         told.tell("model.reader", "reference", [field], reason, id);
-      if (request.type === "entityPose")
-        return entity!(request.pose, (
-        segments,
-        reason,
-        value,
-      ) => tell(["pose", ...segments], reason, value));
       if (request.type === "sweep")
         return modelSweep(record, request, state, pose, told);
       if (request.type === "repose") {

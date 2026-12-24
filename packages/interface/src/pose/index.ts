@@ -1,5 +1,4 @@
 export type * from "./AutoMovieClinicalAxis";
-export type * from "./IAutoMovieArticulatedRigReader";
 export type * from "./IAutoMovieAxisFrame";
 export type * from "./IAutoMovieClampPose";
 export type * from "./IAutoMovieHelperPose";

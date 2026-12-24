@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieArticulatedRig,
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieEntity,
   IAutoMovieLinkBody,
@@ -27,7 +26,6 @@ import { invertFrame } from "./invertFrame";
 import { joinStatedRigs } from "./joinStatedRigs";
 import { modelFormings } from "./modelFormings";
 import type { modelJoints } from "./modelJoints";
-import { modelMotionJoint } from "./modelMotionJoint";
 import { modelPartName } from "./modelPartName";
 import { nestStatedRig } from "./nestStatedRig";
 import type { placeModel } from "./placeModel";
@@ -68,20 +66,11 @@ export function modelEntity(
     joints.some((
     joint,
   ) => joint.kind === "ball");
-  const bones: IAutoMovieArticulatedRig.IBone[] = [
-    { bone: root, parent: null, rest, joint: { type: "fixed" } },
-  ];
-  const contacts = new Map(affordances.map((a) => [a.id, a]));
-  for (const joint of joints) {
-    const frame = frames.get(joint.id)!;
-    local.set(joint.id, invertFrame(frame));
-    if (requested) bones.push({ bone: joint.id, parent: joint.parent ?? root,
-      rest: joint.parent === null && stated ? compose(local.get(root)!, frame) : joint.rest,
-      joint: modelMotionJoint(joint, contacts.get(joint.id)) });
-  }
+  for (const joint of joints)
+    local.set(joint.id, invertFrame(frames.get(joint.id)!));
   const entity: IAutoMovieEntity = {
     id: input.id,
-    rig: { id: input.id, bones },
+    root: { id: root, frame: rigid(rest) },
     bodies: [],
     effectors: [],
     sites,
@@ -107,7 +96,10 @@ export function modelEntity(
     ...(input.rig ? [stateRig(input.rig)] : []),
   ]);
   if (!requested) return { sites, entity: null, statedRig };
-  const parents = new Map(bones.map(({ bone, parent }) => [bone, parent]));
+  const parents: ReadonlyMap<string, string | null> = new Map([
+    [root, null],
+    ...joints.map(({ id, parent }): [string, string] => [id, parent ?? root]),
+  ]);
   const names: Set<string> = new Set();
   for (
     const [i, { at, chain, optional, ...spec }] of
@@ -163,13 +155,13 @@ export function modelEntity(
     if (!group) groups.set(link, group = []);
     group.push(piece.part.id);
   }
-  for (const { bone } of bones) {
-    const parts = groups.get(bone);
+  for (const link of parents.keys()) {
+    const parts = groups.get(link);
     if (!parts) continue;
     const rows: IAutoMovieCombinePhysicalMassProperties.IPart[] = [];
     for (const part of parts)
       if (Object.hasOwn(moments, part)) rows.push(moments[part]!);
-    const frame = local.get(bone)!;
+    const frame = local.get(link)!;
     const inverse = { position: frame.translation, rotation: frame.rotation };
     const move = prepareCompose(inverse);
     const shapes: IAutoMoviePhysicalShape[] = [];
@@ -177,17 +169,17 @@ export function modelEntity(
       shapes.push({ ...shape, transform: move(shape.transform) });
     if (!rows.length) {
       const still: boolean = parts.every((id) => driven.has(id));
-      if (!still && bone === root && !shapes.length) continue;
+      if (!still && link === root && !shapes.length) continue;
       // What took the mass away is told already where the parts lost theirs.
       if (!still && !input.unweighed && !issues.errors.some(({ producer }) =>
         producer === "model.mass" || producer === "model.material"))
-        issues.tell("model.entity", "reference", ["physics"], `Missing physical mass for link ${bone}`, bone);
-      entity.bodies.push({ link: bone, parts, shapes, body: null });
+        issues.tell("model.entity", "reference", ["physics"], `Missing physical mass for link ${link}`, link);
+      entity.bodies.push({ link, parts, shapes, body: null });
       continue;
     }
     const combined = rows.length === 1 ? rows[0]! : combineMassProperties(rows);
     const body: IAutoMovieLinkBody = {
-      link: bone,
+      link,
       parts,
       shapes,
       body: {

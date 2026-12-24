@@ -13,7 +13,6 @@ export interface IModelSource extends Pick<
   | "affordances"
   | "contacts"
   | "entity"
-  | "restLinks"
   | "statedRig"
   | "masses"
   | "moments"

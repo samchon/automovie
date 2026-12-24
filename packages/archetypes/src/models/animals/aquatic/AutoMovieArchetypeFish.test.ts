@@ -78,12 +78,12 @@ describe("AutoMovieArchetypeFish", (): void => {
     stations.forEach((z: number, i: number): void =>
       assert.ok(Math.abs(z - (i + 1) * stations[0]!) <= 1e-12, `segment${i + 1} a link behind the one ahead: ${z}`),
     );
-    const entity = model.model.entity;
-    assert.ok(entity);
+    const { joints } = requireArchetypeFixture(compiler.model.prepare(model, { tables: [], sites: [] }));
+    assert.equal(model.model.entity?.root.id, "root");
     for (let k: number = 1; k < AutoMovieArchetypeFish.SEGMENTS; ++k)
       assert.equal(
-        entity.rig.bones.find(({ bone }) => bone === `segment${k}`)?.parent,
-        k === 1 ? "root" : `segment${k - 1}`,
+        joints.find(({ id }) => id === `segment${k}`)?.parent,
+        k === 1 ? null : `segment${k - 1}`,
         `segment${k}`,
       );
   });

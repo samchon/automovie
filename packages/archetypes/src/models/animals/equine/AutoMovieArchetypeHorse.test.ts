@@ -62,26 +62,25 @@ test("declares measured ear bones and maps the trunk oval forward along local +Y
   ));
   const entity = compiled.model.entity;
   assert.ok(entity);
-  const bones = new Map(entity.rig.bones.map((bone) => [bone.bone, bone]));
+  const { joints } = requireArchetypeFixture(compiler.model.prepare(compiled, { tables: [], sites: [] }));
   for (const id of ["leftEar", "rightEar"] as const) {
     assert.ok(compiled.model.parts.some((part) => part.id === id), id);
-    const bone = bones.get(id);
-    assert.ok(bone, id);
-    assert.equal(bone.parent, "head");
-    assert.equal(bone.joint.type, "spherical");
+    const joint = joints.find((one) => one.id === id);
+    assert.ok(joint, id);
+    assert.equal(joint.parent, "head");
+    assert.equal(joint.kind, "ball");
     // Flat back and flat ahead across the head's own line, 90 degrees either way
     // of it, from an ear that leans some 36 degrees ahead of that line.
-    const { limit } = bone.joint;
-    assert.ok(limit.type === "clinical", id);
-    const { flexion } = limit.constraint;
-    assert.ok(flexion !== undefined && flexion !== null, id);
-    assert.ok(flexion.min < -126 && flexion.min > -136, `${id} back to ${flexion.min}`);
-    assert.ok(flexion.max > 54 && flexion.max < 64, `${id} ahead to ${flexion.max}`);
+    const range = joint.axes.find(({ channel }) => channel === "flexion")?.range;
+    assert.ok(range, id);
+    const [back, ahead] = range;
+    assert.ok(back < -126 && back > -136, `${id} back to ${back}`);
+    assert.ok(ahead > 54 && ahead < 64, `${id} ahead to ${ahead}`);
   }
-  const trunk = bones.get("trunk");
-  assert.ok(trunk);
-  const forward = AutoMovieGeometryQuaternion.rotateVector(trunk.rest.rotation, { x: 0, y: 1, z: 0 });
-  const localZ = AutoMovieGeometryQuaternion.rotateVector(trunk.rest.rotation, { x: 0, y: 0, z: 1 });
+  assert.equal(entity.root.id, "trunk");
+  const { rotation } = entity.root.frame;
+  const forward = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+  const localZ = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
   assert.ok(Math.abs(forward.x) <= 1e-9 && Math.abs(forward.y) <= 1e-9 && Math.abs(forward.z - 1) <= 1e-9);
   assert.ok(Math.abs(localZ.x) <= 1e-9 && Math.abs(localZ.y + 1) <= 1e-9 && Math.abs(localZ.z) <= 1e-9);
 });

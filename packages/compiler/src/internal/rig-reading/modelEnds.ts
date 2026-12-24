@@ -16,7 +16,6 @@ import type {
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
-import { carrierOf } from "./carrierOf";
 import { faceAt } from "./faceAt";
 import { rigLosses } from "./rigLosses";
 
@@ -37,7 +36,7 @@ import { rigLosses } from "./rigLosses";
  * @param taken Ids of the sites that are made already.
  */
 export function modelEnds(
-  source: Pick<IModelSource, "entity" | "joints" | "restLinks">,
+  source: Pick<IModelSource, "entity" | "joints">,
   tree: IModelTree,
   links: readonly IAutoMovieRigLink[],
   taken: ReadonlySet<string>,
@@ -46,18 +45,14 @@ export function modelEnds(
   const sites: IAutoMovieRigSite[] = [];
   const ends: IAutoMovieModelRig.IEnd[] = [];
   const still: string[] = [];
-  const parents: ReadonlyMap<string, string | null> = new Map(
-    (source.entity?.rig.bones ?? []).map((bone): [string, string | null] => [
-      bone.bone,
-      bone.parent,
+  const parents: ReadonlyMap<string, string> = new Map(
+    source.joints.map(({ id, parent }): [string, string] => [
+      id,
+      parent ?? tree.root,
     ]),
   );
   for (const effector of source.entity?.effectors ?? []) {
-    const { id, chain } = effector;
-    const { link, frame } = carrierOf(source, tree, effector.link);
-    const contact: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(frame)(
-      effector.contact,
-    );
+    const { id, chain, link, contact } = effector;
     const solids: readonly IAutoMovieRigSolid[] = links.find((one) => one.id === link)?.solids ??
       [];
     const site: string = taken.has(id) || tree.frames.has(id)
@@ -69,13 +64,10 @@ export function modelEnds(
       surface: faceAt(contact, solids),
       ...(solids.length === 0 ? {} : { material: solids[0]!.material }),
     });
-    const before: string | null = chain[0] === undefined
-      ? null
-      : (parents.get(chain[0]) ?? null);
-    const from: string | null = before === null
-      ? null
-      : carrierOf(source, tree, before).link;
-    if (from === null || from === link) {
+    const from: string | undefined = chain[0] === undefined
+      ? undefined
+      : parents.get(chain[0]);
+    if (from === undefined || from === link) {
       still.push(id);
       continue;
     }

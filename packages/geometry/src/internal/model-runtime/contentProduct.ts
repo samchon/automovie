@@ -4,7 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareEntity } from "../entity-preparation/prepareEntity";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { compose } from "../rigid-transforms/transform/compose";
 import { rotateVector } from "../rotation/quaternion";
@@ -23,10 +22,11 @@ export function contentProduct(
     case "restExtent":
       return restExtent(ask.content.parts);
     case "restLinks":
-      return ask.content.entity ? prepareEntity(ask.content.entity).pose({
-      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      links: {}, travels: {},
-    }).links : null;
+      return ask.content.root && Object.fromEntries([
+        [ask.content.root.id, ask.content.root.frame],
+        ...[...placed(ask.content.joints)].map(([id, { translation, rotation }]) =>
+          [id, { position: translation, rotation }]),
+      ]);
     case "drivenParts":
       return modelDrivers(ask.content);
     case "moment":
@@ -43,10 +43,7 @@ export function contentProduct(
       const axis = joint?.axes.find((a) => a.channel === demand.channel);
       if (!joint || axis?.unit !== "deg")
         throw new RangeError("Select a rotating joint axis");
-      const frames: Map<string, IAutoMovieTransform> = new Map();
-      for (const j of content.joints)
-        frames.set(j.id, j.parent === null ? j.rest : compose(frames.get(j.parent)!, j.rest));
-      const frame: IAutoMovieTransform = frames.get(joint.id)!;
+      const frame: IAutoMovieTransform = placed(content.joints).get(joint.id)!;
       const direction: IAutoMovieVector3 = rotateVector(
         frame.rotation,
         axis.direction,
@@ -71,6 +68,16 @@ export function contentProduct(
         throw new RangeError("Invalid pull arm or torque");
       return { inertia, frictionTorque };
     }
+  }
+
+  /** Frame of each joint at rest, in the model. */
+  function placed(
+    joints: readonly Pick<IModelRecord["joints"][number], "id" | "parent" | "rest">[],
+  ): ReadonlyMap<string, IAutoMovieTransform> {
+    const frames: Map<string, IAutoMovieTransform> = new Map();
+    for (const { id, parent, rest } of joints)
+      frames.set(id, parent === null ? rest : compose(frames.get(parent)!, rest));
+    return frames;
   }
 
   function moment(

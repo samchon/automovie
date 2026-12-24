@@ -56,12 +56,13 @@ const gate: IAutoMovieSuppliedModel = {
   type: "supplied-model", id: "gate", location,
   source: { type: "rig", entity: {
     sites: [], effectors: [],
-    rig: { id: "gate", bones: [
-      { bone: "post", parent: null, rest: { translation: { x: 0, y: 0, z: 0 }, rotation: still, scale: { x: 1, y: 1, z: 1 } }, joint: { type: "fixed" } },
-      { bone: "wing", parent: "post", rest: { translation: { x: 0, y: 1, z: 0 }, rotation: still, scale: { x: 1, y: 1, z: 1 } }, joint: {
-        type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit: { type: "range", min: -15, max: 90 },
-      } },
-    ] },
+    root: { id: "post", frame: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+    joints: [{
+      parent: "post", child: "wing", frame: { position: { x: 0, y: 1, z: 0 }, rotation: still },
+      motion: { type: "axes", axes: [
+        { id: "swing", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -15, most: 90 }, rest: 0, damping: 2 },
+      ] },
+    }],
     bodies: [{
       link: "wing", parts: [], body: { mass: 6, centerOfMass: { x: 0.5, y: 0, z: 0 } }, inertia: { x: 0.2, y: 0.3, z: 0.4 },
       shapes: [{
@@ -294,7 +295,10 @@ describe("The rig of a declaration", (): void => {
     assert.deepEqual([parent, child], ["post", "wing"]);
     near(frame.position, { x: 0, y: 1, z: 0 });
     assert.ok(motion.type === "axes");
-    assert.deepEqual(motion.axes.map(({ direction, range }) => [direction, range]), [[{ x: 0, y: 1, z: 0 }, { least: -15, most: 90 }]]);
+    // The joint comes with all that is stated for it.
+    assert.deepEqual(motion.axes, [{
+      id: "swing", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -15, most: 90 }, rest: 0, damping: 2,
+    }]);
     const { mass, solids } = rig.links[1]!;
     assert.ok(mass !== null && nclose(mass.mass, 6, 0.001));
     near(mass.centre, { x: 0.5, y: 0, z: 0 });

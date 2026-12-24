@@ -2,7 +2,7 @@ import type { IAutoMovieLinkBody } from "@automovie/interface";
 
 export function admitBodies<Link extends string>(
   bodies: readonly IAutoMovieLinkBody<Link>[],
-  links: ReadonlyMap<Link, number>,
+  links: ReadonlyMap<Link, unknown>,
 ): void {
   const owners: Set<Link> = new Set();
   const parts: Set<string> = new Set();

@@ -54,9 +54,7 @@ describe("The links of a model", (): void => {
       joints: [joint("mast", "hinge", null, at(1, 2, quarter)), joint("boom", "slider", "mast", at(3, 0))],
       entity: {
         id: "crane", bodies: [], sites: [], effectors: [],
-        rig: { id: "crane", bones: [
-          { bone: "base", parent: null, rest: at(5, 0, quarter), joint: { type: "fixed" } },
-        ] },
+        root: { id: "base", frame: { position: { x: 5, y: 0, z: 0 }, rotation: quarter } },
       },
     });
     assert.deepEqual([...tree.frames.keys()], ["base", "mast", "boom"]);

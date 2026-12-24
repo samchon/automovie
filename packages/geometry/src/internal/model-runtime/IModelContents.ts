@@ -1,6 +1,6 @@
 import type {
   IAutoMovieAffordance,
-  IAutoMovieCompiledModel,
+  IAutoMovieEntity,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
@@ -20,7 +20,10 @@ export interface IModelContents extends Record<ContentDemand["type"], object> {
   };
   readonly moment: Pick<IModelRecord, "moments">;
   readonly restExtent: { readonly parts: readonly Pick<IAutoMovieModelPart, "geometry" | "id" | "transform">[] };
-  readonly restLinks: Pick<IAutoMovieCompiledModel, "entity">;
+  readonly restLinks: {
+    readonly root: IAutoMovieEntity.IRoot | null;
+    readonly joints: readonly Pick<IModelRecord["joints"][number], "id" | "parent" | "rest">[];
+  };
 }
 export namespace IModelContents {
   /** What moves with what. */

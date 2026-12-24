@@ -1,4 +1,3 @@
-import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { IAutoMovieImage } from "../material/IAutoMovieImage";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
@@ -13,6 +12,7 @@ import type { IAutoMovieImportedModel } from "./IAutoMovieImportedModel";
 import type { IAutoMovieLookAt } from "./IAutoMovieLookAt";
 import type { IAutoMovieModelOutput } from "./IAutoMovieModelOutput";
 import type { IAutoMovieModelPart } from "./IAutoMovieModelPart";
+import type { IAutoMovieSuppliedEntity } from "./IAutoMovieSuppliedEntity";
 
 /**
  * A scene model groups geometry, materials and rig bindings under one id.
@@ -42,12 +42,12 @@ export interface IAutoMovieModel {
   skeleton: IAutoMovieSkeleton | null;
 
   /**
-   * Rig, link bodies, contact sites, slots and effectors for entity motion.
-   * Each link body names the parts it carries. A supplied scene without this
-   * field supplies no entity. A model declaration can request one through
-   * its entity or ball joints.
+   * Joints, link bodies, contact sites and effectors that a supplied scene brings
+   * for entity motion. Each link body names the parts it carries. Absent, the scene
+   * supplies none. The scene of a declared model has none either: its products
+   * `entity` and `joints` hold them.
    */
-  entity?: IAutoMovieEntity;
+  entity?: IAutoMovieSuppliedEntity;
 
   /**
    * Mass, centre and contact properties. A null body supplies no mass.

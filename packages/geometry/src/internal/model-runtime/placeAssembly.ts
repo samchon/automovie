@@ -14,7 +14,7 @@ import type {
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
-import { compose } from "../rigid-transforms/transform";
+import { compose, of } from "../rigid-transforms/transform";
 import { rotateVector } from "../rotation/quaternion";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelPlacement } from "./IModelPlacement";
@@ -124,9 +124,11 @@ export function placeAssembly(
       stated.loose, stated.relations, stated.sites, stated.ends].flatMap((list): readonly { readonly id: string }[] => list ?? [])
     : [])
     if (!members.has(id)) members.set(id, allocate(output.names, id));
-  const base = child.model.entity?.rig.bones.find((bone) => bone.parent === null);
-  const root: string = base?.bone ?? "root";
-  const stands: IAutoMovieTransform = base ? compose(frame, base.rest) : frame;
+  const base = child.model.entity?.root;
+  const root: string = base?.id ?? "root";
+  const stands: IAutoMovieTransform = base
+    ? compose(frame, of(base.frame.position, base.frame.rotation))
+    : frame;
   const lamps: Map<string, string> = new Map(
     (child.scene.lights ?? []).map(({ light }) => [light.id, allocate(output.lightIds, light.id)]),
   );

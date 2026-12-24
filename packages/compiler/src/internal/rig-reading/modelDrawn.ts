@@ -29,7 +29,7 @@ import { rigidFrame } from "./rigidFrame";
  * whose surface bends with its links, nor the root when a part rides no link.
  */
 export function modelDrawn(
-  source: Pick<IModelSource, "entity" | "fixedParts" | "joints" | "lines" | "restLinks">,
+  source: Pick<IModelSource, "entity" | "fixedParts" | "joints" | "lines">,
   links: readonly IAutoMovieRigLink[],
   drawing: readonly IAutoMovieModelPart[],
 ): Readonly<Record<string, number>> {

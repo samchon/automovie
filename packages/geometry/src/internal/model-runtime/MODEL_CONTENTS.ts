@@ -20,8 +20,10 @@ export const MODEL_CONTENTS: {
   restExtent: ({ model }) => ({ parts: model.parts.map((
     { id, geometry, transform }
   ) => ({ id, geometry, transform })) }),
-  // An entity and its rig carry the id of the model, and no product reads it.
-  restLinks: ({ model: { entity } }) => ({ entity: entity && { ...entity, id: "", rig: { ...entity.rig, id: "" } } }),
+  restLinks: ({ joints, model: { entity } }) => ({
+    root: entity && entity.root,
+    joints: entity ? joints.map(({ id, parent, rest }) => ({ id, parent, rest })) : [],
+  }),
 };
 
 function jointMoment(record: IModelRecord): IModelContents["jointMoment"] {

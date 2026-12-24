@@ -101,13 +101,11 @@ test("a reversed first bar retains its rest bind as the other half of the coat t
   assert.equal(weight(rest.partSkin, vertex(rest, 0, 0, -3), "rear"), 1);
   assert.equal(weight(rest.partSkin, vertex(rest, 0, 0, 2.5), "front"), 1);
   assert.ok(nclose(weight(rest.partSkin, vertex(rest, 0.375, 0, -0.5), "rear"), 0.75, 1e-6));
-  const reader = modelReader(record, { tables: ["entityPose"], sites: [] });
-  const root = { position: { x: 7, y: 0, z: 1 }, rotation: identity().rotation };
+  const reader = modelReader(record, { tables: ["pose"], sites: [] });
   for (const angle of [90, 0, 90]) {
-    const result = reader.read({ type: "entityPose", pose: { root, travels: { bend: angle }, links: {} } });
+    const result = reader.read({ type: "pose", state: { bend: [angle] } });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
-    const { parts, placement } = result.value;
-    assert.ok(vclose(placement.translation, root.position, 1e-6));
+    const { parts } = result.value;
     const mesh = drawing(parts);
     const skin = mesh.partSkin;
     assert.deepEqual(skin.joints, rest.partSkin.joints);

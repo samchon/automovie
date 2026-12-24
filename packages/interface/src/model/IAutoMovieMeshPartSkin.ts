@@ -8,7 +8,7 @@ import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransf
  *
  * A vertex follows `Σ w·(P_j(t)·B_j⁻¹)` applied to its rest position, where
  * `P_j` is joint part `j`'s current model-space placement and `B_j` its stored
- * bind. An `entityPose` read supplies posed parts in rest order and keeps
+ * bind. Posing moves the parts and keeps
  * their binds unchanged. A joint part's static scale cancels in
  * `P_j(t)·B_j⁻¹`. Each such transform is rigid, though their weighted
  * matrix sum can deform the surface. The mesh itself rides no link body.

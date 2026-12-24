@@ -20,6 +20,8 @@ import { rigidFrame } from "./rigidFrame";
  * is that of the joint. A node that no joint moves is no link: it rides the link
  * before it.
  *
+ * A joint from outside keeps the motion that it is stated with.
+ *
  * What keeps its attitude while an arm carries it round is stated by the model: a joint
  * between both that follows the arm at the ratio -1.
  *
@@ -32,22 +34,15 @@ export function modelTree(
   source: Pick<IModelSource, "joints" | "entity">,
   coupled: ReadonlySet<string> = new Set(),
 ): IModelTree {
-  const ids: ReadonlySet<string> = new Set(
-    source.joints.map((joint) => joint.id),
-  );
-  const base = source.entity?.rig.bones.find(
-    (bone) => bone.parent === null && !ids.has(bone.bone),
-  );
-  const root: string = base?.bone ?? "root";
+  const base = source.entity?.root;
+  const root: string = base?.id ?? "root";
   const frames: Map<string, IAutoMovieRigidTransform> = new Map([
     [
       root,
-      base === undefined
-        ? {
-            position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieGeometryQuaternion.identity(),
-          }
-        : rigidFrame(base.rest),
+      base?.frame ?? {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: AutoMovieGeometryQuaternion.identity(),
+      },
     ],
   ]);
   const joints: IAutoMovieRigJoint[] = [];
@@ -58,22 +53,21 @@ export function modelTree(
     const frame: IAutoMovieRigidTransform = joint.parent === null
       ? AutoMovieGeometryRigidTransform.prepareRelative(frames.get(root)!)(rest)
       : rest;
-    hang(joint.id, parent, frame, joint.axes);
+    hang(joint, parent, frame);
   }
   return { root, frames, joints };
 
   function hang(
-    id: string,
+    { id, axes, motion }: IAutoMovieModelProducts.IJoint,
     parent: string,
     frame: IAutoMovieRigidTransform,
-    axes: readonly IAutoMovieModelProducts.IAxis[],
   ): void {
     joints.push({
       id,
       parent,
       child: id,
       frame,
-      motion: jointMotion(axes, coupled.has(id)),
+      motion: motion ?? jointMotion(axes, coupled.has(id)),
     });
     frames.set(
       id,

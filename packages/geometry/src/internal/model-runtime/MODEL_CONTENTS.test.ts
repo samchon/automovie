@@ -27,12 +27,11 @@ function crane(id: string, color: string, arm: number = 1): IAutoMovieModel {
     ],
     entity: {
       id, sites: [], effectors: [],
-      rig: { id, bones: [
-        { bone: "root", parent: null, joint: { type: "fixed" },
-          rest: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: UNIT } },
-        { bone: "swing", parent: "root", joint: { type: "continuous", axis: { x: 0, y: 1, z: 0 } },
-          rest: { translation: { x: 0, y: 2, z: 0 }, rotation: IDENTITY, scale: UNIT } },
-      ] },
+      root: { id: "root", frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY } },
+      joints: [{
+        parent: "root", child: "swing", frame: { position: { x: 0, y: 2, z: 0 }, rotation: IDENTITY },
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 }] },
+      }],
       bodies: [
         { link: "root", parts: ["post"], shapes: [], body: null },
         { link: "swing", parts: ["arm"], shapes: [], body: null },

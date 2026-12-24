@@ -147,9 +147,7 @@ function lying(
   const entity = compiler.model.product(model, { type: "entity" });
   if (!entity.success) throw new Error(JSON.stringify(entity.errors));
   // A model without joints has no entity, and its root is its origin.
-  const rest = entity.value?.rig.bones.find(
-    (bone) => bone.parent === null,
-  )?.rest;
+  const rest: IAutoMovieRigidTransform | undefined = entity.value?.root.frame;
   const placed: IAutoMovieRigidTransform = upright(at);
   return {
     ...body,
@@ -157,10 +155,7 @@ function lying(
       in: { type: "world" },
       place: rest === undefined
         ? placed
-        : AutoMovieGeometryRigidTransform.prepareCompose(placed)({
-            position: rest.translation,
-            rotation: rest.rotation,
-          }),
+        : AutoMovieGeometryRigidTransform.prepareCompose(placed)(rest),
     },
   };
 }

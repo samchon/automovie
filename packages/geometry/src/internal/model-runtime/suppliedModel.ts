@@ -1,33 +1,40 @@
 import type {
   IAutoMovieAffordance,
   IAutoMovieCompiledModel,
+  IAutoMovieEntity,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMoviePhysicalShape,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { prepareArticulatedRigBinding } from "../articulated-rig/prepareArticulatedRigBinding";
 import { admitBodies } from "../entity-admission/admitBodies";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
+import type { IFoldedEntity } from "./IFoldedEntity";
 import type { IModelRecord } from "./IModelRecord";
-import { invertFrame } from "./invertFrame";
+import type { ModelIssues } from "./ModelIssues";
+import { foldEntity } from "./foldEntity";
 
+/**
+ * Read a model that comes from outside.
+ *
+ * @param issues Hears of what its entity states about links that it lacks. Without it the
+ *   first such statement throws.
+ */
 export function suppliedModel(
   scene: IAutoMovieModel,
   digest: (value: unknown) => string,
   rigOnly = false,
+  issues?: ModelIssues,
 ): IModelRecord {
-  const { id, parts, materials, entity } = scene;
+  const { id, parts, materials } = scene;
   let body = scene.body;
   const features: IAutoMovieModelProducts.IFeature[] = [];
   const used: Set<string> = new Set();
   const links: Map<string, string> = new Map();
-  const frames: Map<string, IAutoMovieTransform> = new Map();
-  const joints: IAutoMovieModelProducts.IJoint[] = [];
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
   const affordances: IAutoMovieAffordance[] = [...(scene.affordances ?? [])];
   for (const part of parts) {
@@ -41,69 +48,38 @@ export function suppliedModel(
       frame: part.transform ?? identity(),
     });
   }
-  const binding = entity && prepareArticulatedRigBinding(entity.rig);
-  if (binding && entity) admitBodies(entity.bodies, binding.places);
-  const bodies = new Map(entity?.bodies.map((body) => [body.link, body]));
-  for (const i of binding?.sheet ?? []) {
-    const { bone, parent, joint } = entity!.rig.bones[i]!;
-    const rest = binding!.ordered[binding!.places.get(bone)!]!.rest;
-    const frame: IAutoMovieTransform = parent
-      ? compose(frames.get(parent)!, rest)
-      : rest;
-    frames.set(bone, frame);
-    const link = bodies.get(bone);
-    // A single fixed link is the whole rigid body. Use the same rest
-    // placement as its solids. Never promote an articulated member.
-    if (rigOnly && entity?.rig.bones.length === 1 && joint.type === "fixed") {
-      const physical = link?.body;
-      if (physical) body = { ...physical, centerOfMass: physical.centerOfMass &&
-        preparePoint({ position: frame.translation, rotation: frame.rotation })(physical.centerOfMass) };
+  const folded: IFoldedEntity | undefined = scene.entity && foldEntity(scene.entity, (segments, reason, value) => {
+    if (!issues) throw new RangeError(reason);
+    issues.tell("model.supplied", "reference", ["entity", ...segments], reason, value);
+  });
+  const entity: IAutoMovieEntity | undefined = folded?.entity;
+  const root: string = entity?.root.id ?? "root";
+  if (folded) {
+    admitBodies(scene.entity!.bodies.filter(({ link }) => folded.frames.has(link)), folded.frames);
+    for (const name of folded.frames.keys()) {
+      const link: string = folded.carrier(name)!;
+      if (link !== root) links.set(name, link);
     }
-    const owner: string | null = parent ? (links.get(parent) ?? null) : null;
-    const driver: string | null = joint.type === "fixed" ? owner : bone;
-    if (driver) {
-      links.set(bone, driver);
-      for (const name of link?.parts ?? []) links.set(name, driver);
-    }
-    const mount = prepareCompose({
-      position: frame.translation,
-      rotation: frame.rotation,
-    });
-    for (const shape of link?.shapes ?? []) {
-      const key: string = link?.parts.length === 1 ? link.parts[0]! : shape.id;
-      const rows: IAutoMoviePhysicalShape[] = solids.get(key) ?? [];
-      rows.push({ ...shape, transform: mount(shape.transform) });
-      solids.set(key, rows);
-    }
-    if (joint.type === "fixed") continue;
-    const axes: IAutoMovieModelProducts.IAxis[] = [];
-    if (joint.type === "spherical") {
-      for (const channel of ["flexion", "abduction", "twist"] as const) {
-        // An axis without a range does not turn. A free joint has no range at all.
-        const range = joint.limit.type === "free" ? null : joint.limit.constraint[channel] ?? { min: 0, max: 0 };
-        axes.push({ channel, direction: joint.axes[channel], unit: "deg", range: range && [range.min, range.max] });
+    for (const { link, parts: own, shapes, body: physical } of folded.entity.bodies) {
+      const { translation, rotation } = folded.frames.get(link)!;
+      const frame = { position: translation, rotation };
+      // The bodies of a root without joints are the whole rigid body, in the same rest
+      // placement as its solids. Never promote a member that moves.
+      if (rigOnly && physical && scene.entity!.joints.length === 0)
+        body = { ...physical, centerOfMass: physical.centerOfMass && preparePoint(frame)(physical.centerOfMass) };
+      if (link !== root) for (const name of own) links.set(name, link);
+      const mount = prepareCompose(frame);
+      for (const shape of shapes) {
+        const key: string = own.length === 1 ? own[0]! : shape.id;
+        const rows: IAutoMoviePhysicalShape[] = solids.get(key) ?? [];
+        rows.push({ ...shape, transform: mount(shape.transform) });
+        solids.set(key, rows);
       }
-    } else axes.push({
-      channel: "travel", direction: joint.axis, unit: joint.type === "prismatic" ? "m" : "deg",
-      range: joint.type === "continuous" ? null : [joint.limit.min, joint.limit.max],
-    });
-    joints.push({
-      id: bone,
-      parent: owner,
-      rest: owner ? compose(invertFrame(frames.get(owner)!), frame) : frame,
-      kind: joint.type === "prismatic"
-        ? "slider"
-        : joint.type === "spherical"
-          ? "ball"
-          : "hinge",
-      parts: link?.parts ?? [],
-      axes,
-    });
+    }
   }
   for (const site of entity?.sites ?? []) {
-    const frame = frames.get(site.link);
-    if (!frame) throw new RangeError(`Unknown site link ${site.link}`);
     if (affordances.some((a) => a.id === site.id)) continue;
+    const frame: IAutoMovieTransform = folded!.frames.get(site.link)!;
     const rides: string | undefined = links.get(site.link);
     affordances.push({
       ...site.affordance,
@@ -151,7 +127,8 @@ export function suppliedModel(
     scene: { ...scene, body, affordances },
     model,
     features,
-    joints,
+    joints: folded?.joints ?? [],
+    ...(scene.entity?.couplings?.length && { statedRig: { couplings: scene.entity.couplings } }),
     sites: entity?.sites ?? affordances.map((affordance) => ({ id: affordance.id, link: "root", affordance })),
     links: Object.fromEntries(links),
     solids: Object.fromEntries(solids),

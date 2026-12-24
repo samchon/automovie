@@ -11,7 +11,6 @@ import type {
 
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
-import { carrierOf } from "./carrierOf";
 
 /**
  * Take parts out of the links of a model, with their mass and their solids.
@@ -73,11 +72,8 @@ export function withoutParts(
       return [{ ...body, parts: own, shapes }];
     if (own.length === 0) return [];
     const { link } = body;
-    const carrier = carrierOf(source, tree, link);
     const toLink: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
-      AutoMovieGeometryRigidTransform.prepareCompose(tree.frames.get(carrier.link)!)(
-        carrier.frame,
-      ),
+      tree.frames.get(link)!,
     );
     const masses: readonly IAutoMovieCombinePhysicalMassProperties.IPart[] = own.flatMap(
       (part) =>

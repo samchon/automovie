@@ -626,7 +626,6 @@ export function assembleModel(
     images: model.images,
     body,
     skeleton: null,
-    ...(entity && { entity }),
     affordances,
     asset: null,
     ...(lights.length && { lights }),
@@ -637,7 +636,7 @@ export function assembleModel(
   const { id: _id, entity: _entity, ...content } = model;
   const rig = entity
     ? {
-        bones: entity.rig.bones,
+        root: entity.root,
         effectors: entity.effectors,
       }
     : null;

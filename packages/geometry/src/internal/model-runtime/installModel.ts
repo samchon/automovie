@@ -28,6 +28,7 @@ import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
 import { checkModelRelations } from "../model-relation/checkModelRelations";
 import { modelTangents } from "../model-tangents/modelTangents";
+import { of } from "../rigid-transforms/transform/of";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
 import { pathNode } from "../path-tree/pathNode";
@@ -197,6 +198,7 @@ export function installModel(
             input.scene,
             (value: unknown): string => context.digest(value),
             !input.asset,
+            issues,
           );
         }),
     },
@@ -576,9 +578,11 @@ export function installModel(
         const carrier = resolve(wearer, seed, [...mounts, own]);
         if (carrier.value === null) return unanswered(carrier);
         const { scene, joints, model } = carrier.value;
-        const bones = scene.skeleton?.bones ??
-          scene.entity?.rig.bones ??
-          joints;
+        const root = model.entity?.root;
+        const bones = scene.skeleton?.bones ?? [
+          ...(root ? [{ id: root.id, parent: null, rest: of(root.frame.position, root.frame.rotation) }] : []),
+          ...joints,
+        ];
         return beside<IModelMount, Told>(carrier, request.run<IModelMount, Finding, IModelMount>(site, () => {
           const placed = modelAttempt("model.attachment", () => mountFrame(plan, bones, model.affordances));
           const { dimensions, provenance: { units } } = model;

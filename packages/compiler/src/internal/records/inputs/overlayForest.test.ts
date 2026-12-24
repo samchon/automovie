@@ -19,7 +19,8 @@ function supplied(id: string): IAutoMovieSuppliedModel {
   return {
     type: "supplied-model", id, location: { file: "rig.ts", line: 2, column: 1 },
     source: { type: "rig", entity: {
-      rig: { id, bones: [] }, bodies: [], sites: [], effectors: [],
+      root: { id: "root", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      joints: [], bodies: [], sites: [], effectors: [],
     } },
   };
 }

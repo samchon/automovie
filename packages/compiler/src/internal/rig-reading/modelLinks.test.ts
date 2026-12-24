@@ -24,26 +24,14 @@ function body(link: string, mass: number, x: number, part: string): IAutoMovieLi
   };
 }
 
-/** An arm on a base with a cap that is fixed 1 m along it. */
+/** An arm on a base, whose bodies state their mass themselves. */
 function supplied(bodies: IAutoMovieEntity["bodies"]): IModelSource {
-  const rest = { translation: { x: 1, y: 0, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } };
   return modelSource({
     joints: [arm],
     unweighed: ["beam", "cap"],
     entity: {
       id: "thing", bodies, sites: [], effectors: [],
-      rig: { id: "thing", bones: [
-        { bone: "base", parent: null, rest: { ...rest, translation: origin }, joint: { type: "fixed" } },
-        { bone: "arm", parent: "base", rest: arm.rest, joint: {
-          type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit: { type: "range", min: 0, max: 90 },
-        } },
-        { bone: "cap", parent: "arm", rest, joint: { type: "fixed" } },
-      ] },
-    },
-    restLinks: {
-      base: { position: origin, rotation: upright },
-      arm: { position: { x: 0, y: 1, z: 0 }, rotation: upright },
-      cap: { position: { x: 1, y: 1, z: 0 }, rotation: upright },
+      root: { id: "base", frame: { position: origin, rotation: upright } },
     },
   });
 }
@@ -54,14 +42,14 @@ function read(source: IModelSource): (id: string) => IAutoMovieRigLink {
 }
 
 describe("The mass and the solids of the links", (): void => {
-  test("a link that is held fixed gives its matter to the one that carries it", (): void => {
-    const link = read(supplied([body("arm", 2, 0, "beam"), body("cap", 1, 0.1, "cap")]))("arm");
+  test("two bodies of one link are one mass", (): void => {
+    const link = read(supplied([body("arm", 2, 0, "beam"), body("arm", 1, 1.1, "cap")]))("arm");
     assert.ok(link.mass !== null);
     assert.equal(link.mass.mass, 3);
     assert.ok(nclose(link.mass.centre.x, 1.1 / 3, 0.001) && nclose(link.mass.centre.y, 0, 0.001));
     // The two centres lie 1.1 m apart, so their reduced mass of 2/3 kg adds to the turn about Y.
     assert.ok(nclose(link.mass.moments.y, 0.4 + (2 / 3) * 1.21, 0.001) && nclose(link.mass.moments.x, 0.2, 0.001));
-    assert.deepEqual(link.solids.map((solid) => solid.kind === "sphere" && [solid.id, solid.transform.position.x]), [["beam", 0], ["cap", 1]]);
+    assert.deepEqual(link.solids.map((solid) => solid.kind === "sphere" && [solid.id, solid.transform.position.x]), [["beam", 0], ["cap", 0]]);
   });
 
   test("a body without a measured inertia and parts without a body leave the mass unknown", (): void => {
@@ -92,8 +80,8 @@ describe("The mass and the solids of the links", (): void => {
     const loose = read(modelSource({ ...given, joints: [joint], unweighed: ["lid"] }));
     assert.deepEqual([loose("arm").mass, loose("root").mass?.mass], [null, 2]);
     // The body of an entity is the sum of its parts where they have masses of their own.
-    const { entity, restLinks } = supplied([{ ...body("arm", 2, 0, "beam"), parts: ["beam", "lid"] }]);
-    const summed = { entity, restLinks, joints: [joint], masses: { beam: 2 }, moments: { beam: known } };
+    const { entity } = supplied([{ ...body("arm", 2, 0, "beam"), parts: ["beam", "lid"] }]);
+    const summed = { entity, joints: [joint], masses: { beam: 2 }, moments: { beam: known } };
     assert.equal(read(modelSource({ ...summed, unweighed: ["lid"] }))("arm").mass, null);
     assert.equal(read(modelSource(summed))("arm").mass?.mass, 2);
     const unknown: IAutoMovieLinkBody = { link: "arm", parts: ["beam"], shapes: [], body: null };

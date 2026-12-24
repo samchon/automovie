@@ -18,16 +18,11 @@ function strut(effector: Partial<IAutoMovieEffector>): IModelSource {
   const joint = (id: string, parent: string | null, y: number): IAutoMovieModelProducts.IJoint => ({
     id, parent, kind: "hinge", rest: lift(y), parts: [], axes: [{ channel: "travel", direction: across, unit: "deg", range: [-90, 90] }],
   });
-  const limit = { type: "range", min: -90, max: 90 } as const;
   return modelSource({
     joints: [joint("upper", null, 2), joint("lower", "upper", -1)],
     entity: {
       id: "strut", bodies: [], sites: [],
-      rig: { id: "strut", bones: [
-        { bone: "head", parent: null, rest: lift(0), joint: { type: "fixed" } },
-        { bone: "upper", parent: "head", rest: lift(2), joint: { type: "revolute", axis: across, limit } },
-        { bone: "lower", parent: "upper", rest: lift(-1), joint: { type: "revolute", axis: across, limit } },
-      ] },
+      root: { id: "head", frame: { position: { x: 0, y: 0, z: 0 }, rotation: upright } },
       effectors: [{
         id: "pad", link: "lower", contact: { position: { x: 0, y: -1, z: 0 }, rotation: upright },
         chain: ["upper", "lower"], swingFold: { link: "lower", direction: 1 }, ...effector,

@@ -1,5 +1,5 @@
 import { nclose, ulps, vclose } from "@automovie/config";
-import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelRig, IAutoMovieModelShape, IAutoMovieModelSubstance } from "@automovie/interface";
+import type { IAutoMovieModelCavityRequest, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieModelRig, IAutoMovieModelShape, IAutoMovieModelSubstance, IAutoMovieRigJointMotion, IAutoMovieSuppliedEntity } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -18,6 +18,7 @@ import { modelProduct } from "./modelProduct";
 import { modelResult } from "./modelResult";
 import { mountFrame } from "./mountFrame";
 import { modelReader } from "./modelReader";
+import { suppliedJoint } from "./suppliedJoint";
 import { suppliedModel } from "./suppliedModel";
 
 const panel: IModelInput = {
@@ -661,9 +662,8 @@ test("dry friction is resolved independently of unavailable pairs", (): void => 
 test("a rig-only fixed link publishes its contact body in the same frame as its solids", () => {
   const physical = { mass: 1, restitution: 0.6, centerOfMass: { x: 1, y: 0, z: 0 } };
   const scene = { ...compile(panel).scene, body: null, parts: [], affordances: [], entity: {
-    id: "ball", sites: [], effectors: [],
-    rig: { id: "ball", bones: [{ bone: "ball", parent: null, joint: { type: "fixed" as const },
-      rest: { ...identity(), translation: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } } }] },
+    id: "ball", sites: [], effectors: [], joints: [],
+    root: { id: "ball", frame: { position: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 1, z: 0, w: 0 } } },
     bodies: [{ link: "ball", body: physical, parts: [], shapes: [] }],
   } };
   const value = suppliedModel(scene, digestTestContent, true);
@@ -673,39 +673,71 @@ test("a rig-only fixed link publishes its contact body in the same frame as its 
   assert.equal(modelProduct(suppliedModel(scene, digestTestContent), { type: "body" }), null);
 });
 
-test("a child-first entity applies a world root separately and keeps model part order", (): void => {
+test("the links of a supplied entity come in any order, and one that cannot move rides the one before it", (): void => {
   const { scene } = compile(panel);
-  const value = suppliedModel({
-    ...scene, affordances: [], entity: {
-      id: "door", sites: [], effectors: [],
-      rig: { id: "door", bones: [
-        { bone: "hinge", parent: "root", rest: identity(), joint: {
-          type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit: { type: "range", min: 0, max: 90 },
-        } },
-        { bone: "root", parent: null, rest: identity(), joint: { type: "fixed" } },
-      ] },
-      bodies: [{ link: "hinge", body: scene.body!, parts: ["leaf"], shapes: [] }],
-    },
-  }, digestTestContent);
-  const reader = modelReader(value, { tables: ["entityPose"], sites: [] });
-  const root = { position: { x: 12, y: 1, z: -6 }, rotation: identity().rotation };
-  const [bad, turned, beyond] = reader.batch([
-    { type: "entityPose", pose: { root, links: { hinge: identity().rotation }, travels: { root: 4 } } },
-    { type: "entityPose", pose: { root, links: {}, travels: { hinge: 90 } } },
-    { type: "entityPose", pose: { root, links: {}, travels: { hinge: 180 } } },
+  const at = (x: number, y: number = 0) => ({ position: { x, y, z: 0 }, rotation: identity().rotation });
+  const swings: IAutoMovieRigJointMotion = { type: "axes", axes: [
+    { id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: 0, most: 90 }, rest: 0 },
+  ] };
+  const grip = { id: "grip", frame: identity(), extent: null };
+  const entity: IAutoMovieSuppliedEntity = {
+    id: "door", root: { id: "jamb", frame: at(0, 1) },
+    joints: [
+      { parent: "hinge", child: "knob", frame: at(0.5), motion: { type: "axes", axes: [] } },
+      { parent: "jamb", child: "hinge", frame: at(0, -1), motion: swings },
+    ],
+    bodies: [
+      { link: "hinge", body: scene.body!, parts: ["leaf"], shapes: [] },
+      { link: "knob", body: { mass: 1, centerOfMass: { x: 0.25, y: 0, z: 0 } }, parts: [], shapes: [] },
+    ],
+    sites: [{ id: "grip", link: "knob", affordance: grip }],
+    effectors: [{ id: "push", link: "knob", contact: at(1), chain: ["hinge", "knob"] }],
+  };
+  const value = suppliedModel({ ...scene, affordances: [], entity }, digestTestContent);
+  assert.deepEqual(value.joints.map(({ id, parent, parts }) => [id, parent, parts]), [["hinge", null, ["leaf"]]]);
+  const folded = value.model.entity!;
+  assert.deepEqual(folded.bodies.map(({ link, body }) => [link, body?.centerOfMass?.x]), [["hinge", scene.body!.centerOfMass!.x], ["hinge", 0.75]]);
+  assert.deepEqual(folded.sites.map(({ link, affordance }) => [link, affordance.frame.translation.x]), [["hinge", 0.5]]);
+  assert.deepEqual(folded.effectors.map(({ link, chain, contact }) => [link, chain, contact.position.x]), [["hinge", ["hinge"], 1.5]]);
+  const reader = modelReader(value, { tables: ["pose"], sites: [] });
+  const [turned, beyond] = reader.batch([
+    { type: "pose", state: { hinge: [90] } },
+    { type: "pose", state: { hinge: [180] } },
   ]);
-  assert.ok(!bad.success && turned.success && !beyond.success);
-  // What the rig has no joint for is told and moves nothing.
-  assert.deepEqual(bad.errors.map((error) => error.segments), [["pose", "links", "hinge"], ["pose", "travels", "root"]]);
-  assert.ok(bad.value !== null && beyond.value !== null);
-  assert.ok(Math.abs(bad.value.parts[0]!.transform!.translation.x - 1) < 1e-12);
+  assert.ok(turned.success && !beyond.success && beyond.value !== null);
+  assert.ok(vclose(turned.value.parts[0]!.transform!.translation, { x: 0, y: 0, z: -1 }, 1e-12));
   // An angle beyond the range of its joint is drawn as asked and told.
-  assert.deepEqual(beyond.errors.map((error) => [error.segments, error.value]), [[["pose", "travels", "hinge"], 180]]);
-  assert.ok(Math.abs(beyond.value.parts[0]!.transform!.translation.x + 1) < 1e-12);
-  assert.deepEqual(turned.value.placement.translation, root.position);
-  assert.equal(turned.value.parts[0]!.id, "leaf");
-  assert.ok(Math.abs(turned.value.parts[0]!.transform!.translation.z + 1) < 1e-12);
-  assert.ok(Math.abs(turned.value.parts[0]!.transform!.translation.x) < 1e-12);
+  assert.ok(vclose(beyond.value.parts[0]!.transform!.translation, { x: -1, y: 0, z: 0 }, 1e-12));
+
+  // What hangs from no link of the entity is told, and the rest is read.
+  const loose = modelResult("model.supplied", (issues) => suppliedModel({ ...scene, affordances: [], entity: {
+    ...entity, joints: [...entity.joints, { parent: "absent", child: "latch", frame: at(0), motion: swings }],
+    bodies: [...entity.bodies, { link: "latch", body: null, parts: [], shapes: [] }],
+  } }, digestTestContent, false, issues));
+  assert.ok(!loose.success);
+  assert.deepEqual(loose.errors.map(({ segments }) => segments), [["entity", "joints", 2, "parent"], ["entity", "bodies", 2, "link"]]);
+  assert.deepEqual(loose.value?.joints.map(({ id }) => id), ["hinge"]);
+});
+
+test("a joint of a rig keeps its own statement beside the coordinates that a model has", (): void => {
+  const free = { range: null, rest: 0 };
+  const [x, y, z] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+  const told: string[] = [];
+  const read = (motion: IAutoMovieRigJointMotion) => {
+    const { kind, axes } = suppliedJoint(motion, (reason) => told.push(reason));
+    return [kind, axes.map(({ direction, unit, range }) => [direction, unit, range])];
+  };
+  assert.deepEqual(read({ type: "ball", axis: y, side: z, x: free, y: { range: { least: -5, most: 9 }, rest: 0 }, twist: free }),
+    ["ball", [[z, "deg", null], [x, "deg", [-5, 9]], [y, "deg", null]]]);
+  assert.deepEqual(read({ type: "axes", axes: [{ id: "a", motion: "slide", direction: x, ...free }] }), ["slider", [[x, "m", null]]]);
+  assert.deepEqual(read({ type: "axes", axes: [
+    { id: "a", motion: "turn", direction: x, ...free }, { id: "b", motion: "turn", direction: y, ...free },
+  ] }), ["ball", [[y, "deg", null], [z, "deg", [0, 0]], [x, "deg", null]]]);
+  assert.deepEqual(told, []);
+  assert.deepEqual(read({ type: "axes", axes: [
+    { id: "a", motion: "turn", direction: x, ...free }, { id: "b", motion: "slide", direction: x, ...free },
+  ] }), ["ball", []]);
+  assert.equal(told.length, 1);
 });
 
 test("posed site support projects all vertices and refuses a point contact", (): void => {
@@ -1068,15 +1100,6 @@ test("an authored joint carries its colliders, sites and mass in a single link f
   assert.equal(body.body.centerOfMass!.x, 0.75);
   assert.equal(body.shapes[0]!.transform.position.x, 0.75);
   assert.equal(entity.sites.find((site) => site.id === "pull")!.affordance.frame.translation.x, 1.75);
-  const reader = modelReader(record, { tables: ["entityPose", "pose"], sites: [] });
-  const root = { position: identity().translation, rotation: identity().rotation };
-  const [motion, model] = reader.batch([
-    { type: "entityPose", pose: { root, travels: { hinge: 90 }, links: {} } },
-    { type: "pose", state: { hinge: [90] } },
-  ]);
-  assert.ok(motion.success && model.success);
-  assert.ok(Math.abs(motion.value.parts[0]!.transform!.translation.z + 0.75) < 1e-12);
-  assert.deepEqual(motion.value.parts[0]!.transform, model.value.parts[0]!.transform);
 });
 
 test("a stated site stands on the link that carries its part, and on the root elsewhere", (): void => {
@@ -1244,7 +1267,7 @@ test("one scale grounds a slanted sole and excludes the hemispheres from the anc
   assert.equal(entity.bodies[0]!.body, null);
   assert.equal(entity.bodies[0]!.shapes.length, 1);
   assert.equal(entity.bodies[1]!.body!.mass, 12);
-  assert.ok(Math.abs(entity.rig.bones[2]!.rest.translation.y - 1.2) < 1e-12);
+  assert.ok(Math.abs(record.joints[1]!.rest.translation.y - 1.2) < 1e-12);
   const range = record.joints[1]!.axes[0]!.range!;
   assert.ok(Math.abs(range[1] - Math.atan2(3, 4) * 180 / Math.PI) < 1e-12);
   assert.ok(Math.abs(range[1] - range[0] - 150) < 1e-12);
