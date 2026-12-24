@@ -7,5 +7,5 @@ import { roundSegments } from "./roundSegments";
  * pressed flat, which moves no edge farther off the curve.
  */
 export function arcSegments({ from, to, segments, touch }: IAutoMovieModelEllipticArc, radii: IAutoMovieVector2): number {
-  return segments ?? roundSegments(Math.max(radii.x, radii.y), Math.abs(to - from), { touch });
+  return segments ?? roundSegments(Math.max(radii.x, radii.y), Math.abs(to - from), { from: Math.min(from, to), touch });
 }

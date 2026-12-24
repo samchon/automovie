@@ -24,10 +24,11 @@ export function radialForms(
   const result: IModelForm[] = [];
   const plan = shape.type === "torus" ? torusPlan(shape) : undefined;
   const around: number = shape.arc ? shape.arc.to - shape.arc.from : 360;
+  const start: number = shape.arc?.from ?? 0;
   const segments: number = shape.type === "torus" ? plan!.count
-    : shape.type === "tube" ? shape.segments ?? roundSegments(Math.max(...shape.stations.map(({ outer }) => outer)), around, { touch: shape.radii })
-    : shape.type === "ring" ? shape.segments ?? roundSegments(Math.max(...shape.profile.map(({ x }) => x)), around, { touch: shape.radii })
-    : shape.longitudes ?? bands(around);
+    : shape.type === "tube" ? shape.segments ?? roundSegments(Math.max(...shape.stations.map(({ outer }) => outer)), around, { from: start, touch: shape.radii })
+    : shape.type === "ring" ? shape.segments ?? roundSegments(Math.max(...shape.profile.map(({ x }) => x)), around, { from: start, touch: shape.radii })
+    : shape.longitudes ?? bands(around, start);
   const directions: IAutoMovieVector2[] = radialDirections(segments, shape.arc,
     "radii" in shape && typeof shape.radii === "string" ? shape.radii : "vertex");
   const full: boolean = directions.length === segments;
@@ -93,7 +94,7 @@ export function radialForms(
     case "dome": {
       const { x, y, z } = shape.radii;
       const { from, to } = shape.type === "dome" ? shape.latitude : { from: -90, to: 90 };
-      const rows: number = shape.latitudes ?? (shape.type === "dome" ? bands(to - from) : 2 * bands(90));
+      const rows: number = shape.latitudes ?? (shape.type === "dome" ? bands(to - from, from) : 2 * bands(90, 0));
       if (Math.min(x, y, z) <= 0 || from < -90 || to > 90 || from >= to ||
         !Number.isSafeInteger(rows) || rows < (shape.type === "dome" ? 1 : 2) ||
         (rows + 1) * directions.length * 3 > 0xffffffff)
@@ -133,9 +134,9 @@ export function radialForms(
   return result;
 
   /** A facet leaves a surface curved both ways by the sum of its two errors. */
-  function bands(degrees: number): number {
+  function bands(degrees: number, least: number): number {
     const { x, y, z } = (shape as IAutoMovieModelShapeEllipsoid | IAutoMovieModelShapeDome).radii;
-    return roundSegments(Math.max(x, y, z), degrees, { within: FILM_REFINEMENT / 2, touch: shape.type === "dome" ? shape.touch : "vertex" });
+    return roundSegments(Math.max(x, y, z), degrees, { from: least, within: FILM_REFINEMENT / 2, touch: shape.type === "dome" ? shape.touch : "vertex" });
   }
 
   function sectors(profile: readonly IAutoMovieVector2[]): void {
