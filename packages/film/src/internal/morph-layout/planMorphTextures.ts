@@ -17,8 +17,8 @@ export function planMorphTextures(counts: IMorphCounts, limits: IMorphLimits = D
   if (counts.targets > limits.targets)
     throw new RangeError(`Sparse morph layout supports at most ${limits.targets} targets per region, received ${counts.targets}.`);
   const plan = (role: IMorphTexture["role"], entries: number, texelBytes: number): IMorphTexture => {
-    const [width, height] = morphTextureSize(entries, limits);
-    return { role, width, height, texelBytes };
+    const [width, height, layers] = morphTextureSize(entries, limits);
+    return { role, width, height, layers, texelBytes };
   };
   const textures: IMorphTexture[] = [
     plan("positionOffsets", counts.vertices + 1, 4),

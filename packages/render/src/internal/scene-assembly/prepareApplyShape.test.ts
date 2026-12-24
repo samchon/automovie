@@ -738,7 +738,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       let initialGeometries: THREE.BufferGeometry[] = [];
       let initialPositionAttrs: THREE.BufferAttribute[] = [];
       let initialLayouts: (ISparseMorphLayout | undefined)[] = [];
-      let initialTextures: (THREE.DataTexture | undefined)[] = [];
+      let initialTextures: (THREE.DataArrayTexture | undefined)[] = [];
 
       for (let step: number = 0; step < 1000; ++step) {
         const s: number = 0.85 + 0.3 * ((step % 20) / 19);

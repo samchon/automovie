@@ -120,6 +120,6 @@ function measurePiece(
   const textures: ReturnType<typeof planMorphTextures> = planMorphTextures({ vertices: drawn, targets: targets.length, positions, normals });
   return {
     textures: textures.length,
-    bytes: textures.reduce((sum, { width, height, texelBytes }): number => sum + width * height * texelBytes, 0),
+    bytes: textures.reduce((sum, { width, height, layers, texelBytes }): number => sum + width * height * layers * texelBytes, 0),
   };
 }

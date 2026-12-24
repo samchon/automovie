@@ -5,26 +5,30 @@
  * targets reads them from a one-channel texture, whose size is zero otherwise.
  */
 export const SPARSE_MORPH_PARS_GLSL: string = /* glsl */ `
-uniform highp usampler2D automovieMorphPosOffsets;
-uniform highp sampler2D automovieMorphPosEntries;
+uniform highp usampler2DArray automovieMorphPosOffsets;
+uniform highp sampler2DArray automovieMorphPosEntries;
 uniform ivec2 automovieMorphPosOffsetSize;
 uniform ivec2 automovieMorphPosEntrySize;
-uniform highp usampler2D automovieMorphNormOffsets;
-uniform highp sampler2D automovieMorphNormEntries;
+uniform highp usampler2DArray automovieMorphNormOffsets;
+uniform highp sampler2DArray automovieMorphNormEntries;
 uniform ivec2 automovieMorphNormOffsetSize;
 uniform ivec2 automovieMorphNormEntrySize;
 uniform int automovieMorphHasPos;
 uniform int automovieMorphHasNorm;
 uniform int automovieMorphNormByPattern;
 uniform vec4 automovieMorphInfluences[ 64 ];
-uniform highp sampler2D automovieMorphInfluenceTable;
+uniform highp sampler2DArray automovieMorphInfluenceTable;
 uniform ivec2 automovieMorphInfluenceTableSize;
+
+ivec3 automoviePlaceMorphTexel( const in ivec2 size, const in int index ) {
+	int row = index / size.x;
+	int layer = row / size.y;
+	return ivec3( index - row * size.x, row - layer * size.y, layer );
+}
 
 float automovieReadMorphInfluence( const in int targetIndex ) {
 	if ( automovieMorphInfluenceTableSize.x > 0 ) {
-		int y = targetIndex / automovieMorphInfluenceTableSize.x;
-		int x = targetIndex - y * automovieMorphInfluenceTableSize.x;
-		return texelFetch( automovieMorphInfluenceTable, ivec2( x, y ), 0 ).r;
+		return texelFetch( automovieMorphInfluenceTable, automoviePlaceMorphTexel( automovieMorphInfluenceTableSize, targetIndex ), 0 ).r;
 	}
 	vec4 pack = automovieMorphInfluences[ targetIndex >> 2 ];
 	int lane = targetIndex & 3;
@@ -37,15 +41,11 @@ int automovieReadMorphNormTarget( const in float channel ) {
 		: int( packHalf2x16( vec2( channel, 0.0 ) ) & 0xffffu ) - 1024;
 }
 
-uint automovieFetchMorphOffset( highp usampler2D table, const in ivec2 size, const in int index ) {
-	int y = index / size.x;
-	int x = index - y * size.x;
-	return texelFetch( table, ivec2( x, y ), 0 ).r;
+uint automovieFetchMorphOffset( highp usampler2DArray table, const in ivec2 size, const in int index ) {
+	return texelFetch( table, automoviePlaceMorphTexel( size, index ), 0 ).r;
 }
 
-vec4 automovieFetchMorphDelta( highp sampler2D table, const in ivec2 size, const in int index ) {
-	int y = index / size.x;
-	int x = index - y * size.x;
-	return texelFetch( table, ivec2( x, y ), 0 );
+vec4 automovieFetchMorphDelta( highp sampler2DArray table, const in ivec2 size, const in int index ) {
+	return texelFetch( table, automoviePlaceMorphTexel( size, index ), 0 );
 }
 `;

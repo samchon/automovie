@@ -4,6 +4,7 @@ import type { IMorphCounts } from "../internal/morph-layout/IMorphCounts";
 import type { IMorphLimits } from "../internal/morph-layout/IMorphLimits";
 import type { IMorphPartition } from "../internal/morph-layout/IMorphPartition";
 import type { IMorphTexture } from "../internal/morph-layout/IMorphTexture";
+import { morphTextureSize } from "../internal/morph-layout/morphTextureSize";
 import { partitionMorphs } from "../internal/morph-layout/partitionMorphs";
 import { planMorphTextures } from "../internal/morph-layout/planMorphTextures";
 
@@ -22,6 +23,17 @@ export namespace AutoMovieFilmMorphLayoutOperations {
     targets: readonly IAutoMovieMeshMorphTarget[],
   ): IMorphPartition {
     return partitionMorphs(mesh, vertexCount, indices, targets);
+  }
+
+  /**
+   * Width, height and layers of the texture array for a list of entries. Without
+   * limits it fits every device under WebGL 2.
+   */
+  export function size(
+    entries: number,
+    limits?: IMorphLimits,
+  ): readonly [width: number, height: number, layers: number] {
+    return morphTextureSize(entries, limits);
   }
 
   /** Plan the textures of one piece within the limits of a device. */

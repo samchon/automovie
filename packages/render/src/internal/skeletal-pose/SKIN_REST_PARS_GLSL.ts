@@ -8,7 +8,7 @@ export const SKIN_REST_PARS_GLSL: string = /* glsl */ `
 
 	#define AUTOMOVIE_SKIN_REST
 	attribute vec2 skinRest;
-	uniform highp sampler2D automovieSkinRestPairs;
+	uniform highp sampler2DArray automovieSkinRestPairs;
 
 	int automovieSkinRestCount() {
 		return int( skinRest.y );
@@ -17,8 +17,9 @@ export const SKIN_REST_PARS_GLSL: string = /* glsl */ `
 	vec2 automovieSkinRest( const in int k ) {
 		int pair = int( skinRest.x ) + k;
 		int texel = pair / 2;
-		int width = textureSize( automovieSkinRestPairs, 0 ).x;
-		vec4 two = texelFetch( automovieSkinRestPairs, ivec2( texel % width, texel / width ), 0 );
+		ivec3 size = textureSize( automovieSkinRestPairs, 0 );
+		int row = texel / size.x;
+		vec4 two = texelFetch( automovieSkinRestPairs, ivec3( texel % size.x, row % size.y, row / size.y ), 0 );
 		return pair % 2 == 0 ? two.xy : two.zw;
 	}
 

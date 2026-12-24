@@ -7,7 +7,7 @@ import { SPARSE_MORPH_SENTINEL_TEXTURES } from "./SPARSE_MORPH_SENTINEL_TEXTURES
 export function releaseSparseMorphInfluences(
   uniforms: ISparseMorphUniforms,
 ): void {
-  const table: THREE.DataTexture = uniforms.automovieMorphInfluenceTable.value;
+  const table: THREE.DataArrayTexture = uniforms.automovieMorphInfluenceTable.value;
   if (table === SPARSE_MORPH_SENTINEL_TEXTURES.posEntries) return;
   uniforms.automovieMorphInfluenceTable.value =
     SPARSE_MORPH_SENTINEL_TEXTURES.posEntries;

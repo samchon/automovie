@@ -1,9 +1,10 @@
+import { AutoMovieFilmMorphLayoutOperations } from "@automovie/film";
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { SPARSE_MORPH_NORMAL_INDEX } from "./SPARSE_MORPH_NORMAL_INDEX";
-import { computeSparseMorphTextureSize } from "./computeSparseMorphTextureSize";
+import { createTableTexture } from "./createTableTexture";
 
 /**
  * Pack sparse or dense morph targets of one region geometry into per-vertex
@@ -115,10 +116,10 @@ export function buildSparseMorphLayout(
 
   // Prefix sums into padded texture backing arrays (single allocation per table).
   const offsetTexels: number = vertexCount + 1;
-  const [posOffsetWidth, posOffsetHeight]: readonly [number, number] =
-    computeSparseMorphTextureSize(offsetTexels);
+  const [posOffsetWidth, posOffsetHeight, posOffsetLayers]: readonly [number, number, number] =
+    AutoMovieFilmMorphLayoutOperations.size(offsetTexels);
   const posOffsetBuffer: Uint32Array<ArrayBuffer> = new Uint32Array(
-    posOffsetWidth * posOffsetHeight,
+    posOffsetWidth * posOffsetHeight * posOffsetLayers,
   );
   let posRunning: number = 0;
   let normRunning: number = 0;
@@ -136,10 +137,10 @@ export function buildSparseMorphLayout(
       `Morph normals can name at most ${SPARSE_MORPH_NORMAL_INDEX.limit} targets in one region, received ${targetCount}.`,
     );
 
-  const [posEntryWidth, posEntryHeight]: readonly [number, number] =
-    computeSparseMorphTextureSize(posEntryCount);
+  const [posEntryWidth, posEntryHeight, posEntryLayers]: readonly [number, number, number] =
+    AutoMovieFilmMorphLayoutOperations.size(posEntryCount);
   const posEntries: Float32Array<ArrayBuffer> = new Float32Array(
-    posEntryWidth * posEntryHeight * 4,
+    posEntryWidth * posEntryHeight * posEntryLayers * 4,
   );
   const posCursor: Uint32Array = new Uint32Array(
     posOffsetBuffer.subarray(0, vertexCount),
@@ -148,24 +149,26 @@ export function buildSparseMorphLayout(
   let normOffsetBuffer: Uint32Array<ArrayBuffer> | null = null;
   let normOffsetWidth: number = 0;
   let normOffsetHeight: number = 0;
+  let normOffsetLayers: number = 0;
   let normEntries: Uint16Array<ArrayBuffer> | null = null;
   let normEntryWidth: number = 0;
   let normEntryHeight: number = 0;
+  let normEntryLayers: number = 0;
   let normCursor: Uint32Array | null = null;
 
   if (hasNormals) {
-    [normOffsetWidth, normOffsetHeight] =
-      computeSparseMorphTextureSize(offsetTexels);
-    normOffsetBuffer = new Uint32Array(normOffsetWidth * normOffsetHeight);
+    [normOffsetWidth, normOffsetHeight, normOffsetLayers] =
+      AutoMovieFilmMorphLayoutOperations.size(offsetTexels);
+    normOffsetBuffer = new Uint32Array(normOffsetWidth * normOffsetHeight * normOffsetLayers);
     let cursor: number = 0;
     for (let v: number = 0; v < vertexCount; ++v) {
       normOffsetBuffer[v] = cursor;
       cursor += normCounts[v]!;
     }
     normOffsetBuffer[vertexCount] = cursor;
-    [normEntryWidth, normEntryHeight] =
-      computeSparseMorphTextureSize(normEntryCount);
-    normEntries = new Uint16Array(normEntryWidth * normEntryHeight * 4);
+    [normEntryWidth, normEntryHeight, normEntryLayers] =
+      AutoMovieFilmMorphLayoutOperations.size(normEntryCount);
+    normEntries = new Uint16Array(normEntryWidth * normEntryHeight * normEntryLayers * 4);
     normCursor = new Uint32Array(normOffsetBuffer.subarray(0, vertexCount));
   }
 
@@ -328,47 +331,43 @@ export function buildSparseMorphLayout(
     }
   }
 
-  const posOffsetTexture: THREE.DataTexture = createDataTexture(
+  const posOffsetTexture: THREE.DataArrayTexture = createTableTexture(
     posOffsetBuffer,
-    posOffsetWidth,
-    posOffsetHeight,
+    [posOffsetWidth, posOffsetHeight, posOffsetLayers],
     THREE.RedIntegerFormat,
     THREE.UnsignedIntType,
   );
-  const posEntryTexture: THREE.DataTexture = createDataTexture(
+  const posEntryTexture: THREE.DataArrayTexture = createTableTexture(
     posEntries,
-    posEntryWidth,
-    posEntryHeight,
+    [posEntryWidth, posEntryHeight, posEntryLayers],
     THREE.RGBAFormat,
     THREE.FloatType,
   );
-  const normOffsetTexture: THREE.DataTexture | null =
+  const normOffsetTexture: THREE.DataArrayTexture | null =
     hasNormals && normOffsetBuffer !== null
-      ? createDataTexture(
+      ? createTableTexture(
           normOffsetBuffer,
-          normOffsetWidth,
-          normOffsetHeight,
+          [normOffsetWidth, normOffsetHeight, normOffsetLayers],
           THREE.RedIntegerFormat,
           THREE.UnsignedIntType,
         )
       : null;
-  const normEntryTexture: THREE.DataTexture | null =
+  const normEntryTexture: THREE.DataArrayTexture | null =
     hasNormals && normEntries !== null
-      ? createDataTexture(
+      ? createTableTexture(
           normEntries,
-          normEntryWidth,
-          normEntryHeight,
+          [normEntryWidth, normEntryHeight, normEntryLayers],
           THREE.RGBAFormat,
           THREE.HalfFloatType,
         )
       : null;
 
   const bytes: number =
-    posOffsetWidth * posOffsetHeight * 4 +
-    posEntryWidth * posEntryHeight * 16 +
+    posOffsetWidth * posOffsetHeight * posOffsetLayers * 4 +
+    posEntryWidth * posEntryHeight * posEntryLayers * 16 +
     (hasNormals
-      ? normOffsetWidth * normOffsetHeight * 4 +
-        normEntryWidth * normEntryHeight * 8
+      ? normOffsetWidth * normOffsetHeight * normOffsetLayers * 4 +
+        normEntryWidth * normEntryHeight * normEntryLayers * 8
       : 0);
 
   let disposed: boolean = false;
@@ -380,9 +379,9 @@ export function buildSparseMorphLayout(
     posEntries,
     posEntryCount,
     posOffsetTexture,
-    posOffsetSize: new THREE.Vector2(posOffsetWidth, posOffsetHeight),
+    posOffsetSize: new THREE.Vector3(posOffsetWidth, posOffsetHeight, posOffsetLayers),
     posEntryTexture,
-    posEntrySize: new THREE.Vector2(posEntryWidth, posEntryHeight),
+    posEntrySize: new THREE.Vector3(posEntryWidth, posEntryHeight, posEntryLayers),
     hasNormals,
     normOffsets:
       normOffsetBuffer === null
@@ -392,11 +391,11 @@ export function buildSparseMorphLayout(
     normEntryCount,
     normOffsetTexture,
     normOffsetSize: hasNormals
-      ? new THREE.Vector2(normOffsetWidth, normOffsetHeight)
+      ? new THREE.Vector3(normOffsetWidth, normOffsetHeight, normOffsetLayers)
       : null,
     normEntryTexture,
     normEntrySize: hasNormals
-      ? new THREE.Vector2(normEntryWidth, normEntryHeight)
+      ? new THREE.Vector3(normEntryWidth, normEntryHeight, normEntryLayers)
       : null,
     textureCount: hasNormals ? 4 : 2,
     bytes,
@@ -410,29 +409,4 @@ export function buildSparseMorphLayout(
       normEntryTexture?.dispose();
     },
   };
-}
-
-function createDataTexture(
-  data: THREE.TypedArray,
-  width: number,
-  height: number,
-  format: THREE.PixelFormat,
-  type: THREE.TextureDataType,
-): THREE.DataTexture {
-  const texture: THREE.DataTexture = new THREE.DataTexture(
-    data,
-    width,
-    height,
-    format,
-    type,
-  );
-  texture.minFilter = THREE.NearestFilter;
-  texture.magFilter = THREE.NearestFilter;
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.generateMipmaps = false;
-  texture.flipY = false;
-  texture.unpackAlignment = 4;
-  texture.needsUpdate = true;
-  return texture;
 }

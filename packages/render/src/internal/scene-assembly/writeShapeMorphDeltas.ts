@@ -8,6 +8,7 @@ import type { IShapeMorphDeltaWorkspace } from "./IShapeMorphDeltaWorkspace";
 import type { IShapeMorphWriteStats } from "./IShapeMorphWriteStats";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
 import { SPARSE_MORPH_NORMAL_INDEX } from "./SPARSE_MORPH_NORMAL_INDEX";
+import { createTableTexture } from "./createTableTexture";
 import { ownShapePieceGeometry } from "./ownShapePieceGeometry";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
 
@@ -245,14 +246,9 @@ export function writeShapeMorphDeltas(
       }
     }
 
-    // Keep DataTexture uploads conservatively full (empty `updateRanges`) when
-    // entries change: Three.js r187 `WebGLTextures.uploadTexture` allocates blank
-    // `texStorage2D` on any new renderer or restored WebGL context and then
-    // honors `updateRanges` on the first upload, which would leave untouched rows
-    // uninitialized. Unchanged pieces/entries still skip uploads and `version`
-    // bumps completely.
+    // An array texture is uploaded whole. Unchanged pieces skip the upload and the
+    // `version` bump completely.
     if (posUpdated) {
-      layout.posEntryTexture.clearUpdateRanges();
       layout.posEntryTexture.needsUpdate = true;
       if (stats !== undefined)
         stats.morphUploadBytes += layout.posEntries.byteLength;
@@ -263,7 +259,6 @@ export function writeShapeMorphDeltas(
       layout.normEntryTexture !== null &&
       layout.normEntries !== null
     ) {
-      layout.normEntryTexture.clearUpdateRanges();
       layout.normEntryTexture.needsUpdate = true;
       if (stats !== undefined)
         stats.morphUploadBytes += layout.normEntries.byteLength;
@@ -389,22 +384,22 @@ function detachPieceMorphLayout(
   const posEntries: Float32Array<ArrayBuffer> = new Float32Array(
     templateLayout.posEntries,
   );
-  const posEntryTexture: THREE.DataTexture = createEntryTexture(
+  const posEntryTexture: THREE.DataArrayTexture = createTableTexture(
     posEntries,
-    templateLayout.posEntrySize.x,
-    templateLayout.posEntrySize.y,
+    templateLayout.posEntrySize.toArray(),
+    THREE.RGBAFormat,
     THREE.FloatType,
   );
   const normEntries: Uint16Array<ArrayBuffer> | null =
     templateLayout.hasNormals && templateLayout.normEntries !== null
       ? new Uint16Array(templateLayout.normEntries)
       : null;
-  const normEntryTexture: THREE.DataTexture | null =
+  const normEntryTexture: THREE.DataArrayTexture | null =
     normEntries !== null && templateLayout.normEntrySize !== null
-      ? createEntryTexture(
+      ? createTableTexture(
           normEntries,
-          templateLayout.normEntrySize.x,
-          templateLayout.normEntrySize.y,
+          templateLayout.normEntrySize.toArray(),
+          THREE.RGBAFormat,
           THREE.HalfFloatType,
         )
       : null;
@@ -429,28 +424,4 @@ function detachPieceMorphLayout(
   geometry.userData.automovieMorphLayout = detached;
   ownedMorphLayouts.push(detached);
   return detached;
-}
-
-function createEntryTexture(
-  data: THREE.TypedArray,
-  width: number,
-  height: number,
-  type: THREE.TextureDataType,
-): THREE.DataTexture {
-  const texture: THREE.DataTexture = new THREE.DataTexture(
-    data,
-    width,
-    height,
-    THREE.RGBAFormat,
-    type,
-  );
-  texture.minFilter = THREE.NearestFilter;
-  texture.magFilter = THREE.NearestFilter;
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.generateMipmaps = false;
-  texture.flipY = false;
-  texture.unpackAlignment = 4;
-  texture.needsUpdate = true;
-  return texture;
 }

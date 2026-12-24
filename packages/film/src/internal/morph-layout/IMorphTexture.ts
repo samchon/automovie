@@ -4,5 +4,7 @@ export interface IMorphTexture {
   readonly role: "positionOffsets" | "positionEntries" | "normalOffsets" | "normalEntries";
   readonly width: number;
   readonly height: number;
+  /** Layers of the array, one for a list that fits a single texture. */
+  readonly layers: number;
   readonly texelBytes: number;
 }

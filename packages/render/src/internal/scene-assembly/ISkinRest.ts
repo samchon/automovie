@@ -12,7 +12,7 @@ export interface ISkinRest {
   readonly pairs: Float32Array;
 
   /** The texture the vertex shader reads. */
-  readonly texture: THREE.DataTexture;
+  readonly texture: THREE.DataArrayTexture;
 
   /** Release the texture. */
   readonly dispose: () => void;

@@ -298,7 +298,7 @@ describe("evaluateSkinPose", (): void => {
       mat.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
       const read: number = shader.vertexShader.indexOf("vec2 automovieSkinRest( const in int k )");
       assert.ok(read >= 0 && shader.vertexShader.indexOf("automovieSkinRest( k )") > read, `${method}: the rest is read before its function`);
-      assert.equal(shader.uniforms.automovieSkinRestPairs?.value instanceof THREE.DataTexture, true);
+      assert.equal(shader.uniforms.automovieSkinRestPairs?.value instanceof THREE.DataArrayTexture, true);
       mat.dispose();
     }
   });

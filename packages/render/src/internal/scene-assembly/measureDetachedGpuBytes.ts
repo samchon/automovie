@@ -34,8 +34,8 @@ export function measureDetachedGpuBytes(
           readSparseMorphLayout(template)?.posOffsetTexture
       )
         morphEntryBytes +=
-          4 * drawn.posOffsetSize.x * drawn.posOffsetSize.y +
-          4 * (drawn.normOffsetSize?.x ?? 0) * (drawn.normOffsetSize?.y ?? 0);
+          drawn.posOffsetTexture.image.data!.byteLength +
+          (drawn.normOffsetTexture?.image.data!.byteLength ?? 0);
       for (const name of Object.keys(live.attributes)) {
         const attr:
           | THREE.BufferAttribute

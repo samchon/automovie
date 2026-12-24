@@ -136,7 +136,7 @@ describe("prepareSkinReadback", (): void => {
 
       const sentinelsSeen: number[] = [];
       const readModesSeen: number[] = [];
-      const syncedPosTextures: THREE.DataTexture[] = [];
+      const syncedPosTextures: THREE.DataArrayTexture[] = [];
       const readDims: [number, number][] = [];
       const initialTarget: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(2, 2);
       let currentTarget: THREE.WebGLRenderTarget | null = initialTarget;

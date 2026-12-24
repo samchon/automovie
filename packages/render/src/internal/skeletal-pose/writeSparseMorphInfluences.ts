@@ -1,6 +1,7 @@
+import { AutoMovieFilmMorphLayoutOperations } from "@automovie/film";
 import * as THREE from "three";
 
-import { computeSparseMorphTextureSize } from "../scene-assembly/computeSparseMorphTextureSize";
+import { createTableTexture } from "../scene-assembly/createTableTexture";
 import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
 import { SPARSE_MORPH_SENTINEL_TEXTURES } from "./SPARSE_MORPH_SENTINEL_TEXTURES";
 import { releaseSparseMorphInfluences } from "./releaseSparseMorphInfluences";
@@ -30,22 +31,20 @@ export function writeSparseMorphInfluences(
     }
     return active;
   }
-  let table: THREE.DataTexture = uniforms.automovieMorphInfluenceTable.value;
+  let table: THREE.DataArrayTexture = uniforms.automovieMorphInfluenceTable.value;
   if (
     table === SPARSE_MORPH_SENTINEL_TEXTURES.posEntries ||
-    table.image.width * table.image.height < targetCount
+    table.image.data!.length < targetCount
   ) {
     releaseSparseMorphInfluences(uniforms);
-    const [width, height]: readonly [number, number] =
-      computeSparseMorphTextureSize(targetCount);
-    table = new THREE.DataTexture(
-      new Float32Array(width * height),
-      width,
-      height,
+    const [width, height, layers]: readonly [number, number, number] =
+      AutoMovieFilmMorphLayoutOperations.size(targetCount);
+    table = createTableTexture(
+      new Float32Array(width * height * layers),
+      [width, height, layers],
       THREE.RedFormat,
       THREE.FloatType,
     );
-    table.needsUpdate = true;
     uniforms.automovieMorphInfluenceTable.value = table;
   }
   size.set(table.image.width, table.image.height);

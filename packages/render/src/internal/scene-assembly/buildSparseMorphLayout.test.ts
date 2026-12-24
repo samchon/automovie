@@ -964,9 +964,9 @@ describe("buildSparseMorphLayout", (): void => {
       const uniforms: ISparseMorphUniforms = readSparseMorphUniforms(material)!;
       const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
       mesh.morphTargetInfluences = weights;
-      function draw(maxTextureSize: number): void {
+      function draw(): void {
         material.onBeforeRender(
-          { capabilities: { maxTextureSize }, state: { useProgram: (): boolean => true } } as unknown as THREE.WebGLRenderer,
+          { state: { useProgram: (): boolean => true } } as unknown as THREE.WebGLRenderer,
           new THREE.Scene(), new THREE.Camera(), geometry, mesh, null as unknown as THREE.Group,
         );
       }
@@ -981,21 +981,19 @@ describe("buildSparseMorphLayout", (): void => {
             assert.ok(nclose(turned.getComponent(axis), expected[6 * vertex + 3 + axis]!, 1e-7));
           }
         }
-        // A device with the least texture side WebGL2 allows takes the region.
-        draw(2048);
-        const table: THREE.DataTexture = uniforms.automovieMorphInfluenceTable.value;
+        draw();
+        const table: THREE.DataArrayTexture = uniforms.automovieMorphInfluenceTable.value;
         const size: THREE.Vector2 = uniforms.automovieMorphInfluenceTableSize.value;
         assert.ok(size.x * size.y >= targetCount && size.x <= 64);
         assert.deepEqual([...(table.image.data as Float32Array).subarray(0, targetCount)], weights);
         assert.equal(uniforms.automovieMorphNormByPattern.value, targetCount > 2049 ? 1 : 0);
         // Unchanged influences are not uploaded again.
         const version: number = table.version;
-        draw(2048);
+        draw();
         assert.equal(table.version, version);
         weights[targetCount - 1] = 0.75;
-        draw(2048);
+        draw();
         assert.ok(table.version > version);
-        assert.throws((): void => draw(64), /this device allows 64/u);
         let freed: number = 0;
         table.addEventListener("dispose", (): void => { ++freed; });
         material.dispose();
