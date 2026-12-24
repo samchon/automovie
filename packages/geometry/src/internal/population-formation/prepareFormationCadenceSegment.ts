@@ -2,24 +2,27 @@ import type { IAutoMovieFormationCadenceSegment } from "@automovie/interface";
 
 /**
  * Convert each cue using its take's stride or its own period when stationary. A
- * segment without a gait turns the figure's first take over.
+ * segment without a gait turns the figure's first take over, and so does one whose
+ * gait the figure has no take of.
  *
- * @throws {Error} When a segment names a gait the figure has no take of.
+ * @param tell Is given each gait without a take once, with the gaits that there are.
  */
 export function prepareFormationCadenceSegment<Take extends { strideMeters: number; periodSeconds: number }>(
   cycle: { takes: ReadonlyMap<string, Take>; fallback: Take },
+  tell?: (gait: string, known: readonly string[]) => void,
 ): (
   previous: { advance: number; turn: number; take: Take },
   segment: IAutoMovieFormationCadenceSegment,
 ) => { advance: number; turn: number; take: Take } {
   const { takes, fallback } = cycle;
-  return ({ advance, turn }, segment) => {
-    const take: Take | undefined =
-      segment.gait === null ? fallback : takes.get(segment.gait);
-    if (take === undefined)
-      throw new Error(
-        `Formation gait "${segment.gait}" is none of the figure's: ${[...takes.keys()].join(", ")}.`,
-      );
+  const told: Set<string> = new Set();
+  return ({ advance, turn }, { gait, ...segment }) => {
+    const known: Take | undefined = gait === null ? fallback : takes.get(gait);
+    if (known === undefined && !told.has(gait!)) {
+      told.add(gait!);
+      tell?.(gait!, [...takes.keys()]);
+    }
+    const take: Take = known ?? fallback;
     if (take.strideMeters > 0) {
       advance += segment.distance / take.strideMeters;
       turn += segment.turn / take.strideMeters;
