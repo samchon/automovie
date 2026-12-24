@@ -186,10 +186,14 @@ export namespace IAutoMovieModelDeclaration {
   export interface IOccurrence {
     /** Inherit the nearest explicit source while keeping the full path and repeat ordinals. */
     readonly location?: IAutoMovieCompilerLocation;
-    /** Omission includes the occurrence in every variant. */
-    readonly when?: IAutoMovieModelDeclaration.ICondition;
+    /**
+     * The choice it stands for. A list asks for all of them, each on an axis of its own.
+     * Omission includes the occurrence in every variant.
+     */
+    readonly when?: IAutoMovieModelDeclaration.ICondition | readonly IAutoMovieModelDeclaration.ICondition[];
   }
 
+  /** One option of one axis of the draw. */
   export interface ICondition {
     readonly axis: string;
     readonly option: string;

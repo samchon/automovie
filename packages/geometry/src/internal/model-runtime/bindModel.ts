@@ -178,14 +178,27 @@ export function bindModel(
     node: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>,
     path: Path
   ): boolean {
-    if (!node.when) return true;
-    const { axis, option } = node.when;
-    if (!Object.hasOwn(draw.provenance.models, axis)) {
-      issues.errors.push({ ...familyFinding("model.bind", "reference", [...path, "when", "axis"], axis,
-        "Unknown selection.", "Choose an axis in the declared draw."), ...causes(axis) });
-      return false;
+    const { when } = node;
+    if (!when) return true;
+    const single: boolean = "axis" in when;
+    const tests: readonly IAutoMovieModelDeclaration.ICondition[] = "axis" in when ? [when] : when;
+    const asked: Map<string, string> = new Map();
+    let stands: boolean = true;
+    for (const [i, { axis, option }] of tests.entries()) {
+      const at: Path = single ? [...path, "when"] : [...path, "when", i];
+      if (!Object.hasOwn(draw.provenance.models, axis)) {
+        issues.errors.push({ ...familyFinding("model.bind", "reference", [...at, "axis"], axis,
+          "Unknown selection.", "Choose an axis in the declared draw."), ...causes(axis) });
+        stands = false;
+        continue;
+      }
+      if ((asked.get(axis) ?? option) !== option)
+        issues.errors.push(familyFinding("model.bind", "unsupported", [...at, "option"], option,
+          `No draw chooses both ${asked.get(axis)} and ${option} of ${axis}.`, "Ask for one option of each axis."));
+      asked.set(axis, option);
+      stands &&= draw.provenance.models[axis] === option;
     }
-    return draw.provenance.models[axis] === option;
+    return stands;
   }
 
   function list<Value>(field: string, item: ModelField<Value>, nodes?: readonly IAutoMovieCompilerQueryContext.IData<
