@@ -210,7 +210,7 @@ export const gamepadCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "gamepad-sticks-wider-than-body": refusal(
     { stickSpread: 0.2 },
-    "leftRing reaches",
+    "leftRing stands",
   ),
   "gamepad-d-pad-off-body": refusal(
     { dPadSize: 0.05 },

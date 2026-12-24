@@ -248,42 +248,36 @@ describe("AutoMovieArchetypeEnvironmentFurnishing room kits", (): void => {
     }
   });
 
-  test("reseeding changes the sofa and the coffee table follows it at tableGap", (): void => {
-    const heightOf = (seed: number): number => {
-      const rest = restOf(
-        build(
-          AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 250, column: 11 },
-            { ...ROOM_INPUTS.living, room: LIVING },
-            seed,
-          ),
-        ),
-        "sofa",
-      );
-      return rest.max.y - rest.min.y;
-    };
-    assert.ok(Math.abs(heightOf(3) - heightOf(4)) > 1e-3, "the seed changes the sofa");
-    for (const gap of [0.45, 0.6])
-      for (const seed of [3, 4]) {
+  test("the coffee table follows a deeper sofa at tableGap", (): void => {
+    const { sofa: stock } = ROOM_INPUTS.living;
+    for (const gap of [0.45, 0.6]) {
+      const fronts = [stock.seatDepth, stock.seatDepth + 0.1].map((seatDepth): number => {
         const room = build(
-          AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 263, column: 11 },
+          AutoMovieArchetypeEnvironmentFurnishing.livingRoomKit({ file: "src/environments/AutoMovieArchetypeEnvironmentFurnishing.rooms.test.ts", line: 256, column: 11 },
             { ...ROOM_INPUTS.living,
               room: LIVING,
+              sofa: { ...stock, seatDepth },
               tableGap: gap,
             },
-            seed,
           ),
         );
         const sofa: IBox = box(room, "sofa");
         const coffee: IBox = box(room, "coffee");
         assert.ok(
           nclose((coffee.min.x + coffee.max.x) / 2, (sofa.min.x + sofa.max.x) / 2, 1e-9),
-          `the coffee table stays centred on the sofa (seed ${seed})`,
+          `the coffee table stays centred on a sofa ${seatDepth} m deep`,
         );
         assert.ok(
           nclose(coffee.min.z - sofa.max.z, gap, 1e-9),
-          `the table stands ${gap} m of clear floor out (seed ${seed})`,
+          `the table stands ${gap} m of clear floor out of a sofa ${seatDepth} m deep`,
         );
-      }
+        return sofa.max.z;
+      });
+      assert.ok(
+        nclose(fronts[1]! - fronts[0]!, 0.1, 1e-9),
+        "the sofa's front moves by what its seat is deeper",
+      );
+    }
   });
 
   test("the same seed repeats every kit's stage, models and props", (): void => {

@@ -436,8 +436,8 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    *
    * The room's frame is at its floor centre, with walls at `x = ±width/2` and `z
    * = ±depth/2`. The environment compiler measures each piece by its model's
-   * rest box, so a reseeded sofa that grows moves the end table placed after it
-   * and keeps the coffee table facing it centred. A relation may name any piece.
+   * rest box, so a longer sofa moves the end table placed after it and keeps the
+   * coffee table facing it centred. A relation may name any piece.
    * Each piece is staged as the role `<id>`, and its model affordances as
    * `<id>/<affordance id>`. A piece on a wall is mounted there, so a support
    * check can judge a hung mirror or board against it. Each piece is a prop,

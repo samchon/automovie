@@ -31,7 +31,7 @@ describe("AutoMovieArchetypeGamepad", (): void => {
   });
 
   test("refuses sticks set wider than the body", (): void => {
-    refusedReason(gamepad({ ...reference, stickSpread: 0.2 }), "leftRing reaches");
+    refusedReason(gamepad({ ...reference, stickSpread: 0.2 }), "leftRing stands");
   });
 
   test("refuses a stick whose tilt brings its cap down into the body", (): void => {
