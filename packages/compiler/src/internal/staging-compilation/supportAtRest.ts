@@ -41,7 +41,9 @@ export function supportAtRest(
   const bearing: ReturnType<typeof passes.readContacts> = passes.readContacts({
     staging, schedule, pieces, bodies: Int32Array.from(own), phase, second,
   });
-  if (!bearing.success) return bearing;
+  // Between the group and what it carries nothing bears it.
+  const borders = bearing.value.map(({ at }) => at).filter(({ relation }) => contacts.some(({ at }) => at.relation === relation));
+  if (borders.length < contacts.length) return { success: true, value: null };
   const support: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = passes.measureSupport({
     mass,
     gravity,
@@ -50,8 +52,7 @@ export function supportAtRest(
     turning: NONE,
     force: NONE,
     moment: NONE,
-    // Between the group and what it carries nothing bears it.
-    contacts: bearing.value.map(({ at }) => at).filter(({ relation }) => contacts.some(({ at }) => at.relation === relation)),
+    contacts: borders,
     tolerance: tolerance.distance,
     loads: false,
   });

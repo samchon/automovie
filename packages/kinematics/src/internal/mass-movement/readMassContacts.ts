@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -12,6 +12,8 @@ import type {
 import type { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
+import { takeStaged } from "../staged-answers/takeStaged";
 import { pairFriction } from "../staging-reading/pairFriction";
 import type { IRollingPair } from "../surface-rolling/IRollingPair";
 import { seePair } from "../surface-rolling/seePair";
@@ -35,39 +37,49 @@ import { traceContactSlides } from "./traceContactSlides";
 
 const SERVICE: string = "AutoMovieKinematicsContactReading.read";
 
-/** Turn each relation of a phase between the bodies and something else into a contact. */
+const UP: Vector = { x: 0, y: 1, z: 0 };
+
+/**
+ * Turn each relation of a phase between the bodies and something else into a contact.
+ *
+ * Two sides that do not lie on each other still press as their relation states it, at the place of
+ * the borne side. A contact of which nobody knows how it goes stays where it was read. A relation
+ * that has no bearing side, or a side without a place, gives none. Each of them is told.
+ */
 export function readMassContacts(
   props: AutoMovieKinematicsContactReading.IProps,
-): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IContact[]> {
+): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IContact[], readonly AutoMovieKinematicsMassMovement.IContact[]> {
   const { staging, schedule, pieces, bodies, phase, slips = true } = props;
   const { interval, relations }: { readonly interval: IAutoMovieMotionInterval; readonly relations: Int32Array } = schedule.phases[phase]!;
   const second: number = props.second ?? interval.start;
   const { tolerance } = staging.staging;
   const placing: IBodyPlacing = prepareBodyPlacing(SERVICE, staging, pieces, interval, second);
   const contacts: AutoMovieKinematicsMassMovement.IContact[] = [];
-  const warnings: StagedFinding[] = [];
+  const findings: StagedFinding[] = [];
 
   for (const relation of relations) {
     const resolved: IAutoMovieResolvedStatement = staging.statements[relation]!;
     const { statement, frames }: IAutoMovieResolvedStatement = resolved;
     if (statement.type !== "relation") continue;
-    const a: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(SERVICE, staging, frames[0]!);
-    if (!a.success) return a;
-    const b: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(SERVICE, staging, frames[1]!);
-    if (!b.success) return b;
-    const sides: readonly [IRelationSide, IRelationSide] = [a.value, b.value];
+    const a: IRelationSide | null = takeStaged(takeRelationSide(staging, frames[0]!), findings);
+    const b: IRelationSide | null = takeStaged(takeRelationSide(staging, frames[1]!), findings);
+    if (!a || !b) continue;
+    const sides: readonly [IRelationSide, IRelationSide] = [a, b];
     const [first, last]: readonly boolean[] = sides.map((side) => side.bodies.some((body) => bodies.includes(body)));
     if (first === last) continue;
     const borne: 0 | 1 = first ? 0 : 1;
-    if (sides[borne].bodies.some((body) => !bodies.includes(body)))
-      return refuseMass(SERVICE, "conflict", relation, "Two sides that belong to different bodies", `One frame of relation ${relation} is placed by bodies that are borne and by others that are not, so no side of it is the one that bears.`, "Name frames of the one side by the bodies that are borne alone.");
+    if (sides[borne].bodies.some((body) => !bodies.includes(body))) {
+      findings.push(...refuseMass(SERVICE, "conflict", relation, "Two sides that belong to different bodies", `One frame of relation ${relation} is placed by bodies that are borne and by others that are not, so no side of it is the one that bears, and it bears nothing.`, "Name frames of the one side by the bodies that are borne alone.").errors);
+      continue;
+    }
 
-    const placed: IAutoMovieStagingResult<readonly [ISitePlace, ISitePlace]> = placeRelationSites(SERVICE, props, interval, placing, relation, sides, borne);
-    if (!placed.success) return placed;
-    const [bearer, other] = placed.value;
-    const area = outlineContactArea(bearer, other, statement.tolerance?.distance ?? tolerance.distance);
-    if (typeof area === "string")
-      return refuseMass(SERVICE, "unsupported", relation, "Two surfaces that lie on each other", `Relation ${relation} cannot bear: ${area}`, "Place the one side on the other, within its outline.");
+    const placed: readonly [ISitePlace, ISitePlace] | null = takeStaged(placeRelationSites(SERVICE, props, interval, placing, relation, sides, borne), findings);
+    if (!placed) continue;
+    const [bearer, other] = placed;
+    const found = outlineContactArea(bearer, other, statement.tolerance?.distance ?? tolerance.distance);
+    if (typeof found === "string")
+      findings.push(...refuseMass(SERVICE, "conflict", relation, "Two surfaces that lie on each other", `Relation ${relation} states a contact that its sides do not have: ${found} It is taken to press at the place of the borne side.`, "Place the one side on the other, within its outline.").errors);
+    const area = typeof found === "string" ? { corners: [other.at.position], habit: null, normal: readNormal(bearer, other) } : found;
 
     const [near, far]: readonly (IAutoMovieRigSite | null)[] = borne ? [bearer.site, other.site] : [other.site, bearer.site];
     const [one, two]: readonly (IAutoMovieRigMaterial | undefined)[] = [near, far].map((site, side) =>
@@ -81,7 +93,7 @@ export function readMassContacts(
     const load = readContactLoad(resolved, schedule.seconds, interval, second);
     // A share that never comes is told where the shares of a phase are summed.
     if (load === null && statement.load?.type === "force")
-      warnings.push({ ...refuseMass(SERVICE, "missing", relation, "A force that is stated at some second", `No key of the force of relation ${relation} ever comes, so its load is taken as open.`, "Key the force at a moment that comes, or state one number.").errors[0]!, severity: "warning" });
+      findings.push({ ...refuseMass(SERVICE, "missing", relation, "A force that is stated at some second", `No key of the force of relation ${relation} ever comes, so its load is taken as open.`, "Key the force at a moment that comes, or state one number.").errors[0]!, severity: "warning" });
 
     const order: readonly [IRelationSide, IRelationSide] = borne ? sides : [sides[1], sides[0]];
     const lasts: boolean = interval.end > interval.start;
@@ -98,18 +110,23 @@ export function readMassContacts(
       if (slip) slides = traceContactSlides(slip, knots, Math.min(friction, own ?? friction), tolerance);
     }
     const passes: AutoMovieKinematicsMassMovement.IPass | undefined = known && round ? readContactPass(props, interval, relation, round.borne, knots) : undefined;
-    const moves: IAutoMovieStagingResult<IAutoMovieResolvedPieces | null> =
-      followContact(SERVICE, props, interval, second, order, placed.value, area.corners, lasts ? round : null, slides.length > 0);
-    if (!moves.success) return moves;
+    const moves: IAutoMovieResolvedPieces | null =
+      takeStaged(followContact(SERVICE, props, interval, second, order, placed, area.corners, lasts ? round : null, slides.length > 0), findings);
 
     contacts.push({
       at: {
         relation, corners: area.corners, habit: area.habit, normal: area.normal, friction, most: least("load"), pull: least("pull"),
         share: load?.type === "share" ? load.value : null, force: load?.type === "force" ? load.value : null,
       },
-      moves: moves.value,
+      moves,
       ...(load?.curve ? { load: load.curve } : {}), ...(slides.length ? { slides } : {}), ...(passes ? { passes } : {}),
     });
   }
-  return { success: true, value: contacts, ...(warnings.length ? { warnings } : {}) };
+  return answerWith(contacts, findings);
+}
+
+/** Direction from the side that bears to the other one, or `null` when neither names a site. */
+function readNormal(bearer: ISitePlace, borne: ISitePlace): Vector | null {
+  if (bearer.site) return Rigid.prepareDirection(bearer.at)(UP);
+  return borne.site ? V.scale(Rigid.prepareDirection(borne.at)(UP), -1) : null;
 }

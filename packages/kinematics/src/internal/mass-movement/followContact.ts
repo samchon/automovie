@@ -48,7 +48,7 @@ export function followContact(
   if (!borne.success) return borne;
   if (round && round.pair.round.body >= 0 && findBodyPieces(pieces, round.pair.round.body, interval)?.place) {
     const flat: Way = round.borne ? borne : move(sides[1]);
-    const side: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(producer, staging, round.pair.round);
+    const side: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(staging, round.pair.round);
     if (!flat.value?.attitude && side.success) {
       const rolled: Way = fitContactWay(producer, source, interval, second, side.value, corners, tolerance, false);
       if (rolled.success) return rolled;

@@ -69,18 +69,19 @@ export namespace AutoMovieKinematicsContactReading {
    * coordinate gives, with the friction of its bearing and what speeds up its turn. Where a
    * statement gives the turn and no strength is known, nothing bounds it.
    *
-   * Refused as `unsupported` are two sides that do not lie on each other. Refused as
-   * `conflict` is a frame that bodies of both sides place. A frame whose place or whose rates
-   * nobody can tell is refused by the service that was asked for them.
+   * An answer with errors still gives every contact that can be told. Two sides that do not lie on
+   * each other are a `conflict`, and press at the place of the borne one. So is a frame that
+   * bodies of both sides place, which bears nothing. A frame whose place nobody can tell gives no
+   * contact, and one whose rates have no bound is followed at a fixed fineness, with a warning.
    *
    * Whoever weighs, proves or measures a support asks here, so that all of them press
-   * on the same places. A bearer without a movement is refused as `missing`, and so is
+   * on the same places. A bearer without a movement is told as `missing`, and so is
    * an open direction of a body without one. The cost is a few steps for each relation
    * of the phase, one cut of two outlines, and a few places of a bearer that turns.
    */
   export function read(
     props: IProps,
-  ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IContact[]> {
+  ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IContact[], readonly AutoMovieKinematicsMassMovement.IContact[]> {
     return readMassContacts(props);
   }
 }

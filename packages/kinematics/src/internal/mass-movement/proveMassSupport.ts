@@ -80,9 +80,9 @@ export function proveMassSupport(
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassProof.IReserve[]> {
   const { interval } = schedule.phases[phase]!;
   const { gravity } = staging.staging;
-  const read: IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IContact[]> =
-    AutoMovieKinematicsContactReading.read({ staging, schedule, pieces, bodies, phase });
-  if (!read.success) return read;
+  const read = AutoMovieKinematicsContactReading.read({ staging, schedule, pieces, bodies, phase });
+  // Contacts that are only assumed prove nothing.
+  if (!read.success) return { ...read, value: null };
   const contacts: readonly AutoMovieKinematicsMassMovement.IContact[] = read.value;
   if (!contacts.length)
     return refuseMass(MASS_PROOF, "missing", phase, "At least one contact", `Nothing bears the bodies in phase ${phase}, and a flight has no reserve.`, "Ask only for a phase in which something bears the bodies.");

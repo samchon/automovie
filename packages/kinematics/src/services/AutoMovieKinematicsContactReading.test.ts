@@ -425,8 +425,9 @@ describe("Contacts of a phase", (): void => {
     assert.deepEqual(refuseStaged(read(between(FACE(0), FACE(1)))).map(({ kind }) => kind), ["conflict"]);
   });
 
-  test("a face beside the other one bears nothing and is refused", (): void => {
-    const [error] = refuseStaged(AutoMovieKinematicsContactReading.read(lay(slab("table", square(0.5)), slab("box", square(0.2)), { x: { type: "held", value: 0.8 } })));
-    assert.equal(error!.kind, "unsupported");
+  test("a face beside the other one is told, and presses at its own place", (): void => {
+    const read = AutoMovieKinematicsContactReading.read(lay(slab("table", square(0.5)), slab("box", square(0.2)), { x: { type: "held", value: 0.8 } }));
+    assert.deepEqual(refuseStaged(read).map(({ kind }) => kind), ["conflict"]);
+    same(read.value[0]!.at.corners, [[0.8, 0]], 1);
   });
 });

@@ -53,7 +53,7 @@ export function placeMasses(
       placed.push({ bodies, centre: [centre.x, centre.y, centre.z], velocity, edges: [], rank: weakest });
 
     const contacts: ReturnType<typeof passes.readContacts> = passes.readContacts({ staging, schedule, pieces, bodies, phase, second });
-    if (!contacts.success) return contacts;
+    // What is wrong with a contact was told where the groups were found.
     const bearing: readonly IAutoMovieResolvedContact[] = contacts.value
       .map(({ at }) => at)
       .filter(({ relation }) => loads.some((load) => load.relation === relation));

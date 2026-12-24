@@ -17,6 +17,7 @@ import type {
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsFrameVariation } from "../../services/AutoMovieKinematicsFrameVariation";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IMovementSource } from "./IMovementSource";
 import type { IRelationSide } from "./IRelationSide";
 import { changesDuring } from "./changesDuring";
@@ -28,12 +29,17 @@ import { refuseMass } from "./refuseMass";
 /** Three numbers of the place and four of the attitude, against the second at which a contact was read. */
 const WIDTH: number = 7;
 
+/** Pieces in a second of a way whose fourth rate has no bound, two for each picture of a film with 30 in a second. */
+const PACE: number = 60;
+
 /**
  * Follow a frame that turns by cubics through its places and velocities.
  *
  * Between two knots of the curves above it, a cubic with the values and rates of both ends
  * misses by at most `h^4 / 384` times the fourth rate. The bounds of the frame give that
- * rate, so the number of equal pieces follows directly and no piece is tried.
+ * rate, so the number of equal pieces follows directly and no piece is tried. A stretch without
+ * such a bound gets sixty pieces in a second, and a warning says that nothing proves how close
+ * they come.
  *
  * The attitude is `q(t) q(from)*`, and the place is what that turn about the origin of the
  * world leaves over. So a corner at `x` goes to `attitude * x + place`.
@@ -62,18 +68,19 @@ export function fitContactWay(
 
   const times: number[] = [interval.start];
   const rows: number[] = [];
+  const warnings: StagedFinding[] = [];
   let last: IAutoMovieQuaternion = Q.identity();
   const knots: readonly number[] = listMovementKnots(staging, pieces, Int32Array.from(bodies), [], interval);
   for (const [index, end] of knots.slice(1).entries()) {
     const stretch: IAutoMovieMotionInterval = { start: knots[index]!, end };
     const bound: IAutoMovieStagingResult<AutoMovieKinematicsFrameVariation.IVariation> =
       AutoMovieKinematicsFrameVariation.bound({ staging, pieces, interval: stretch, in: null, frame });
-    if (!bound.success) return bound;
     const length: number = end - stretch.start;
-    const parts: number = turns ? countParts(bound.value, length, V.length(origin), far, tolerance)
+    const needed: number = !bound.success ? Infinity : turns ? countParts(bound.value, length, V.length(origin), far, tolerance)
       : Math.max(1, Math.ceil(length * Math.sqrt(Math.sqrt(bound.value.place[3]! / 384 / tolerance.distance))));
-    if (!(parts < Infinity))
-      return refuseMass(producer, "unsupported", null, "A bearer whose fourth rate has a bound", `What bears the bodies on ${staging.bodies[body]!.id} turns between ${stretch.start} and ${end} s, and no bound of its rates is known.`, "Name a frame that joints carry.");
+    const parts: number = needed < Infinity ? needed : Math.max(1, Math.ceil(length * PACE));
+    if (!(needed < Infinity))
+      warnings.push({ ...refuseMass(producer, "unsupported", null, "A bearer whose fourth rate has a bound", `What bears the bodies on ${staging.bodies[body]!.id} moves between ${stretch.start} and ${end} s without a known bound of its rates. It is followed by ${PACE} pieces in a second.`, "Name a frame that joints carry.").errors[0]!, severity: "warning" });
 
     let before: readonly (readonly number[])[] | null = null;
     for (let part: number = 0; part <= parts; ++part) {
@@ -113,11 +120,12 @@ export function fitContactWay(
   });
   const attitude: IAutoMovieStagedCurve = take("attitude", 4, 3);
   const place: IAutoMovieStagedCurve = take("place", 3, 0);
-  if (!turns && !changesDuring(place, interval)) return { success: true, value: null };
+  const beside = warnings.length ? { warnings } : {};
+  if (!turns && !changesDuring(place, interval)) return { success: true, value: null, ...beside };
   return { success: true, value: {
     body, interval, holder: -1, coordinates: [], still: new Float64Array(),
     place, attitude: turns && changesDuring(attitude, interval) ? attitude : null,
-  } };
+  }, ...beside };
 }
 
 /**

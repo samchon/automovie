@@ -17,8 +17,10 @@ import { activeAt } from "./activeAt";
 import { assumedMasses } from "./assumedMasses";
 import { canBear } from "./canBear";
 import { findLed } from "./findLed";
+import { findingsOf } from "./findingsOf";
 import { isWeighed } from "./isWeighed";
 import { ownersOfFrame } from "./ownersOfFrame";
+import { placeFinding } from "./placeFinding";
 import { simulatedIn } from "./simulatedIn";
 import { stagingFinding } from "./stagingFinding";
 import { tellAt } from "./tellAt";
@@ -74,7 +76,8 @@ interface ILink {
  * its weight.
  *
  * One that weighs nothing bears like the ground does, and one that no contact can push up counts as
- * borne. Both are told, and so is each mass that nobody states and that is assumed.
+ * borne. Both are told, and so is each mass that nobody states and that is assumed, and what is
+ * wrong with a contact.
  *
  * @param outside What pushes the bodies. A phase is divided where one of them gets a push.
  * @param asked The bodies whose mass is moved, or whose balance is asked on a known way.
@@ -120,15 +123,18 @@ export function findMassGroups(
         if (own[0] === own[1]) return [];
         return [{ relation, others: sides[own[0] ? 1 : 0]!.filter((body) => !staging.bodies[body]!.fixed) }];
       });
-    const readContacts = (bodies: readonly number[], bonds: readonly IBond[]): IAutoMovieStagingResult<readonly IContact[]> => {
-      if (bonds.length === 0) return { success: true, value: [] };
+    const readContacts = (bodies: readonly number[], bonds: readonly IBond[]): readonly IContact[] => {
+      if (bonds.length === 0) return [];
       const narrowed: IAutoMovieResolvedSchedule = {
         ...schedule,
         phases: schedule.phases.map((one, number) =>
           number === phase ? { ...one, interval, relations: Int32Array.from(bonds, ({ relation }) => relation) } : one,
         ),
       };
-      return passes.readContacts({ staging, schedule: narrowed, pieces, bodies: Int32Array.from(bodies), phase });
+      const read = passes.readContacts({ staging, schedule: narrowed, pieces, bodies: Int32Array.from(bodies), phase });
+      for (const finding of findingsOf(read))
+        passes.tell(placeFinding(staging, bonds.find(({ relation }) => relation === finding.value)?.relation ?? bonds[0]!.relation, finding));
+      return read.value;
     };
 
     const nodes: INode[] = now.map((index) => {
@@ -165,9 +171,7 @@ export function findMassGroups(
       if (!node.isAhead) {
         const known: IContact[] = [];
         for (const { relation, a, b } of own) {
-          const contact: IAutoMovieStagingResult<readonly IContact[]> = readContacts((a === node ? b : a).bodies, [{ relation, others: [] }]);
-          if (!contact.success) return contact;
-          known.push(...contact.value);
+          known.push(...readContacts((a === node ? b : a).bodies, [{ relation, others: [] }]));
         }
         const isBorne: IAutoMovieStagingResult<boolean> =
           known.length < own.length
@@ -186,8 +190,7 @@ export function findMassGroups(
     const numbers: Map<INode, number> = new Map();
     for (const node of nodes) {
       const { body, bodies, isAhead, bearing, burdens } = node;
-      const contacts: IAutoMovieStagingResult<readonly IContact[]> = readContacts(bodies, bearing);
-      if (!contacts.success) return contacts;
+      const contacts: readonly IContact[] = readContacts(bodies, bearing);
       let index: number =
         node.asked ??
         groups.findIndex(
@@ -196,7 +199,7 @@ export function findMassGroups(
         );
       if (index === -1) index = groups.push({ body, isLed: false, isAhead, phases: [] }) - 1;
       numbers.set(node, index);
-      groups[index]!.phases.push({ phase, interval, bodies, contacts: contacts.value, burdens });
+      groups[index]!.phases.push({ phase, interval, bodies, contacts, burdens });
     }
     for (const { relation, a, b } of links) {
       const both: readonly [number, number] = [numbers.get(a)!, numbers.get(b)!];
