@@ -29,4 +29,12 @@ export interface IAutoMovieModelRelationOn<Id extends string = string> {
    * @default 0
    */
   readonly margin?: number;
+
+  /**
+   * The poses at which it holds, such as a lid that is shut. A joint that a pose leaves
+   * out rests. Absent, it holds over the whole travel of the joints.
+   *
+   * @minItems 1
+   */
+  readonly poses?: readonly (readonly IAutoMovieModelRelation.IStand<Id>[])[];
 }

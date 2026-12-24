@@ -32,7 +32,8 @@ import { relationThing } from "./relationThing";
 
 /**
  * Tell every declared relation that the built model breaks, once for each
- * pair of names, at the pose where the most is missing.
+ * pair of names, at the pose where the most is missing. It is asked at the poses
+ * that it states, or else at those of {@link relationStates}.
  *
  * A relation holds when no more is missing than the coordinates of both things
  * can part by rounding.
@@ -72,7 +73,7 @@ export function checkModelRelations(
     if (relation.type === "above") {
       for (const { thing } of first) {
         const a: IRelationThing = find(thing);
-        judge(index, a, null, (posed) => above(a, posed, least));
+        judge(relation, index, a, null, (posed) => above(a, posed, least));
       }
       return;
     }
@@ -87,7 +88,7 @@ export function checkModelRelations(
         seen.add(pair);
         const a: IRelationThing = find(thing);
         const b: IRelationThing = find(other);
-        judge(index, a, b, prepareRelationApart(a, b, least));
+        judge(relation, index, a, b, prepareRelationApart(a, b, least));
       }
       return;
     }
@@ -103,7 +104,7 @@ export function checkModelRelations(
       const a: IRelationThing = find(thing);
       const b: IRelationThing = find(own.thing);
       const carrier: ReturnType<typeof relationCarrier> = relationCarrier(b);
-      judge(index, a, b, (posed, near) => {
+      judge(relation, index, a, b, (posed, near) => {
         const inverse: IAutoMovieTransform = invertFrame(
           relationMotion(carrier.body, posed),
         );
@@ -138,14 +139,19 @@ export function checkModelRelations(
   }
 
   function judge(
-    index: number, a: IRelationThing, b: IRelationThing | null, measure: (
+    { poses }: IAutoMovieModelRelation, index: number, a: IRelationThing, b: IRelationThing | null, measure: (
       posed: ILinePose,
       near: number,
     ) => IRelationMiss,
   ): void {
     const near: number = weldDistance(Math.max(reach(a), b ? reach(b) : 0));
     let worst: { readonly miss: IRelationMiss; readonly at: IAutoMovieModelReader.IState } | undefined;
-    for (const at of relationStates(record, a, b)) {
+    const states: readonly IAutoMovieModelReader.IState[] = poses?.length
+      ? poses.map((stands) =>
+          Object.fromEntries(stands.map(({ joint, at }) => [joint, at])),
+        )
+      : relationStates(record, a, b);
+    for (const at of states) {
       const miss: IRelationMiss = measure(pose(state(at)), near);
       if (!worst || miss.missing > worst.miss.missing) worst = { miss, at };
     }

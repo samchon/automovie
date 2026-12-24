@@ -12,6 +12,14 @@ const THING: ModelField.ISlots<IAutoMovieModelRelation.Thing> = {
   },
 };
 
+const POSES: ModelField<NonNullable<IAutoMovieModelRelation["poses"]>> = {
+  list: {
+    list: {
+      fields: { joint: MODEL_PLACE.contact, at: { list: MODEL_PLACE.own } },
+    },
+  },
+};
+
 /** What holds between parts and sites. */
 export const MODEL_RELATION_FIELD: ModelField.IUnion<IAutoMovieModelRelation> = {
   types: {
@@ -19,24 +27,28 @@ export const MODEL_RELATION_FIELD: ModelField.IUnion<IAutoMovieModelRelation> = 
       type: MODEL_PLACE.fixed,
       things: { list: THING },
       distance: MODEL_PLACE.metres,
+      poses: POSES,
     },
     apart: {
       type: MODEL_PLACE.fixed,
       things: { list: THING },
       from: { list: THING },
       distance: MODEL_PLACE.metres,
+      poses: POSES,
     },
     inside: {
       type: MODEL_PLACE.fixed,
       things: { list: THING },
       of: MODEL_PLACE.part,
       margin: MODEL_PLACE.metres,
+      poses: POSES,
     },
     on: {
       type: MODEL_PLACE.fixed,
       things: { list: THING },
       of: MODEL_PLACE.part,
       margin: MODEL_PLACE.metres,
+      poses: POSES,
     },
   },
 };

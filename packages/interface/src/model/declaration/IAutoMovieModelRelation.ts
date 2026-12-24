@@ -7,10 +7,13 @@ import type { IAutoMovieModelRelationOn } from "./IAutoMovieModelRelationOn";
  * How two things of a model lie to one another: apart, inside, on or above.
  *
  * It reads the built parts, so it needs no sum of their sizes. The compiler
- * reads it at rest and with each joint that moves the two against one another
- * at rest or at either end of its travel, in every combination. Where the
- * relation fails, a finding gives both names, the joints' coordinates and the
- * missing distance. It proves nothing about the places between those ends.
+ * reads it with each joint that moves the two against one another at rest or
+ * at either end of its travel, in every combination, and at seven even places
+ * between those ends with the others at rest. A free turn is read around the
+ * whole circle. A relation that holds only at some poses states them in
+ * `poses` and is read there alone. Where it fails, a finding gives both names,
+ * the joints' coordinates and the missing distance. These are samples, so
+ * nothing is proven about the places between them.
  *
  * @template Id The model's joint and site ids.
  */
@@ -50,6 +53,15 @@ export namespace IAutoMovieModelRelation {
      * a dome, it is the farthest point, and on a rounded bar the ball about it.
      */
     readonly end: "x-min" | "x-max" | "y-min" | "y-max" | "z-min" | "z-max";
+  }
+
+  /** Where one joint stands. */
+  export interface IStand<Id extends string = string> {
+    /** Id of the joint. */
+    readonly joint: Id;
+
+    /** Its coordinates, in the order and the units of the joint. */
+    readonly at: readonly number[];
   }
 
   /** A site of the model. */

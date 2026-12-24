@@ -119,6 +119,15 @@ describe("checkModelRelations", () => {
     assert.deepEqual(findings(door(45), apart(0.05)), []);
   });
 
+  it("finds what fails between the ends of a joint, and asks a stated pose alone", () => {
+    // Over 180 degrees the leaf passes the wall in the middle of its travel, 40 mm before it.
+    const apart = (poses?: IAutoMovieModelRelation["poses"]): readonly IAutoMovieModelRelation[] =>
+      [{ type: "apart", things: ["leaf"], from: ["wall"], distance: 0.05, ...(poses ? { poses } : {}) }];
+    refused(findings(door(180), apart()), 0.01, "leaf", "wall", "hinge at 90");
+    assert.deepEqual(findings(door(180), apart([[], [{ joint: "hinge", at: [180] }]])), []);
+    refused(findings(door(180), apart([[{ joint: "hinge", at: [90] }]])), 0.01, "hinge at 90");
+  });
+
   it("keeps the copies of a repeated part apart and on their carrier", () => {
     const apart: IAutoMovieModelRelation = { type: "apart", things: ["key"], from: ["key"], distance: 0.002 };
     const on: IAutoMovieModelRelation = { type: "on", things: ["key"], of: "board", margin: 0.005 };
