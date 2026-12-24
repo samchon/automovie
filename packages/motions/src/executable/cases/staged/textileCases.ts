@@ -16,12 +16,12 @@ import type { IStagedCase } from "./IStagedCase";
 import { barGrip } from "./barGrip";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
-import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { outAt } from "./outAt";
 import { propAct } from "./propAct";
 import { softThing } from "./softThing";
 import { stick } from "./stick";
+import { takesMatter } from "./takesMatter";
 import { upright } from "./upright";
 import { workBench } from "./workBench";
 
@@ -42,22 +42,11 @@ const BEGIN: IAutoMovieInstantReference = at(STAGE_START.id, 0.3);
 /** Metres to the left, up from the bench and ahead, and the seconds since the place before. */
 type IStop = readonly [x: number, up: number, z: number, when: number];
 
-/** Seconds until the pads are at the matter, and until they have closed on it. */
-const [REACHES, CLOSES] = [0.8, 0.15] as const;
+const { REACHES, CLOSES } = takesMatter;
 
-/**
- * The pads of a hand come from above to a site of soft matter, take it along over places and let go: the act `id`, whose
- * `arrival1` is the moment from which they hold it, and `arrival2` and so on for the places.
- *
- * @param until When they let go. `null`, they hold it to the end.
- * @param fingers Where the fingers point, square to up.
- */
+/** `takesMatter` over places above the bench. */
 function takesAlong(id: string, side: AutoMovieHumanSide, site: IAutoMovieFrameReference, from: IAutoMovieInstantReference, stops: readonly IStop[], until: IAutoMovieInstantReference | null, fingers: IAutoMovieVector3 = AXES.ahead): readonly IAutoMovieStagingStatement[] {
-  const { a: pads, b: there } = gripOf({ side, on: site, fingers });
-  return [
-    propAct.leads(id, from, pads, [[there, REACHES], [there, CLOSES], ...stops.map(([x, up, z, when]): propAct.IStop => [gripOf({ side, on: worldAt({ x, y: TOP + up, z }), fingers }).b, when])], propAct.within(25)),
-    propAct.joins(`${id} holds`, at(`${id}/arrival1`), { a: site, b: pads, hold: propAct.ANYHOW }, until), propAct.shapes(`${id} pinches`, from, side, FINGERS.pinched, REACHES, until),
-  ];
+  return takesMatter({ id, side, site, from, until, fingers, places: stops.map(([x, up, z, when]) => [worldAt({ x, y: TOP + up, z }), when]) });
 }
 
 const own = (side: AutoMovieHumanSide): 1 | -1 => (side === "left" ? 1 : -1);

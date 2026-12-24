@@ -1,4 +1,4 @@
-import type { IAutoMovieRig, IAutoMovieRigLooseMatter, IAutoMovieRigMass, IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLooseMatter, IAutoMovieRigMass, IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { STAGE_LOCATION } from "../../../internal/test/staging/STAGE_LOCATION";
 import { turnedBy } from "../../../internal/statement/turnedBy";
@@ -17,11 +17,23 @@ export namespace softThing {
     readonly density: number;
   }
 
-  /** A cloth that lies flat and free, with its middle at a place. Its sites are `nearLeft`, `nearRight`, `farLeft` and `farRight`. */
-  export function cloth({ at, ...size }: ICloth & { readonly at: IAutoMovieVector3 }): IAutoMovieStagingBody {
+  /** A cloth that lies flat and free, with its middle at a place. */
+  export interface ILaid extends ICloth {
+    readonly at: IAutoMovieVector3;
+
+    /** Frame in whose axes it lies there. The world when absent. */
+    readonly in?: IAutoMovieFrameReference;
+
+    /** Further sites by their ids: eighths of its width from the right and of its length from the near side. */
+    readonly sites?: Readonly<Record<string, readonly [across: number, along: number]>>;
+  }
+
+  /** Its sites are `nearLeft`, `nearRight`, `farLeft`, `farRight` and those that are stated. */
+  export function cloth({ at, in: from = WORLD, sites = {}, ...size }: ILaid): IAutoMovieStagingBody {
     const { width, length } = size;
-    return free(size.id, at, [woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 }))], [
+    return free(size.id, from, at, [woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 }))], [
       spot("nearLeft", size.id, corner(1, 0)), spot("nearRight", size.id, corner(0, 0)), spot("farLeft", size.id, corner(1, 1)), spot("farRight", size.id, corner(0, 1)),
+      ...Object.entries(sites).map(([id, [across, along]]) => spot(id, size.id, pointOf(across, along))),
     ]);
   }
 
@@ -59,9 +71,9 @@ export namespace softThing {
     readonly sites: Readonly<Record<string, number>>;
   }
 
-  /** A free cord, whose places are those of the world. */
-  export function cord(size: ICord): IAutoMovieStagingBody {
-    return free(size.id, { x: 0, y: 0, z: 0 }, [spun(size, [])], sitesOf(size));
+  /** A free cord. Its places are those of a frame, the world when absent. */
+  export function cord({ in: from = WORLD, ...size }: ICord & { readonly in?: IAutoMovieFrameReference }): IAutoMovieStagingBody {
+    return free(size.id, from, { x: 0, y: 0, z: 0 }, [spun(size, [])], sitesOf(size));
   }
 
   /** A thing with a cord that is made fast to it at a share of the length. The places of the cord are those of the thing. */
@@ -103,9 +115,9 @@ function spun({ id, from, to, radius, density }: softThing.ICord, fixed: IAutoMo
 }
 
 /** A body of loose matter alone. The link in whose frame it lies weighs nothing. */
-function free(id: string, at: IAutoMovieVector3, loose: NonNullable<IAutoMovieRig["loose"]>, sites: readonly IAutoMovieRigSite[]): IAutoMovieStagingBody {
+function free(id: string, from: IAutoMovieFrameReference, at: IAutoMovieVector3, loose: NonNullable<IAutoMovieRig["loose"]>, sites: readonly IAutoMovieRigSite[]): IAutoMovieStagingBody {
   return {
-    id, location: STAGE_LOCATION, start: { in: { type: "world" }, place: { position: at, rotation: turnedBy("y", 0) } },
+    id, location: STAGE_LOCATION, start: { in: from, place: { position: at, rotation: turnedBy("y", 0) } },
     rig: { type: "rig", id, location: STAGE_LOCATION, links: [{ id: "root", mass: WEIGHTLESS, solids: [] }], sites, materials: [SOFT], loose },
   };
 }
@@ -147,6 +159,7 @@ const [CELLS, PIECES] = [8, 20] as const;
 const [BULK, BENDING, GRAVITY] = [430, 0.02, 9.81] as const;
 /** Share of a speed that a soft weave loses in a second by itself. */
 const DAMPING: number = 0.5;
+const WORLD: IAutoMovieFrameReference = { type: "world" };
 const SOFT = { id: "soft", friction: 0.5 } as const;
 const NOTHING: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const WEIGHTLESS: IAutoMovieRigMass = { mass: 0, centre: NOTHING, moments: NOTHING, products: NOTHING };
