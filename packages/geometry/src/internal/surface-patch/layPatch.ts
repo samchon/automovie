@@ -36,6 +36,23 @@ const MESH_STEPS: number = 2;
 const FIRST_DAMPING: number = 400;
 const LEAST_DAMPING: number = 4;
 
+/**
+ * A mesh is settled when a step moves it by this share of the deviation. The
+ * slowest wave, of energy 40, keeps the share `400 / (400 + 40)` of its way in
+ * a step at the first damping, so all steps after one of length `m` go `10 m`
+ * at most, and less as the damping falls. A sixteenth leaves that within the
+ * deviation. Where turned triangles raised the damping above the first, more can
+ * be left, and the move at the next refinement shows it.
+ */
+const SETTLED_SHARE: number = 1 / 16;
+
+/**
+ * Longest edge as a share of the extent. Curvature asks for no edge where the
+ * patch is flat, and a wave as long as the extent needs four edges to have both
+ * its crest and its trough.
+ */
+const LONGEST_EDGE_SHARE: number = 1 / 4;
+
 /** Steps on one mesh before the iteration counts as failed. */
 const MOST_STEPS: number = 20;
 
@@ -98,7 +115,7 @@ export function layPatch(
       mesh,
       rim,
       deviation,
-      extent / 4,
+      extent * LONGEST_EDGE_SHARE,
       fine,
     );
     return refinePatchMesh(mesh, (v) => sizes[v]!, vertices);
@@ -124,7 +141,7 @@ export function layPatch(
     for (let step: number = 0; step < MOST_STEPS; ++step) {
       const moved: number | null = smooth(fine);
       if (moved === null) return false;
-      if (moved <= deviation / 16) return true;
+      if (moved <= deviation * SETTLED_SHARE) return true;
     }
     return false;
   };

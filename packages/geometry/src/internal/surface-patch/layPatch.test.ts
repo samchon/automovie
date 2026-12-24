@@ -86,6 +86,12 @@ function characteristic(
   return patch.positions.length / 3 - (edges.size + open) / 2 + indices.length / 3;
 }
 
+/**
+ * A plane is a solution of the linear elements on any mesh. What is left is the
+ * rounding of the solves, far below a nanometre for a patch of a metre.
+ */
+const FLAT: number = 1e-9;
+
 describe("layPatch", () => {
   test("continues a plane as the plane", () => {
     const side: number = 0.2;
@@ -110,8 +116,8 @@ describe("layPatch", () => {
         vertices: 4000,
       }),
     );
-    for (const p of vertices(patch)) assert.ok(Math.abs(p[2]) < 1e-9);
-    assert.ok(patch.errors.tangent! < 1e-9);
+    for (const p of vertices(patch)) assert.ok(Math.abs(p[2]) < FLAT);
+    assert.ok(patch.errors.tangent! < FLAT);
     assert.equal(patch.errors.curvature, null);
     assert.equal(characteristic(patch, points.length), 1);
     points.forEach((p, v) => assert.deepEqual(vertices(patch)[v], p));
@@ -137,6 +143,7 @@ describe("layPatch", () => {
           vertices: 3000,
         }),
       );
+      // The ball is the one surface that fits, met to the deviation asked for.
       for (const p of vertices(patch))
         assert.ok(Math.abs(Vector.norm(p) - 0.1) < 1e-4);
       assert.ok(patch.errors.deviation! <= 1e-4);
@@ -162,6 +169,7 @@ describe("layPatch", () => {
         vertices: 3000,
       }),
     );
+    // Met to the deviation asked for.
     for (const p of vertices(patch))
       assert.ok(Math.abs(Math.hypot(p[0], p[1]) - 0.05) < 1e-4);
     assert.equal(characteristic(patch, 80), 0);
@@ -185,7 +193,8 @@ describe("layPatch", () => {
     );
     assert.ok(patch.errors.deviation! <= 1e-3);
     assert.equal(characteristic(patch, 96), -1);
-    // Between the branches the surface stays as thick as they are.
+    // Between the branches the surface is no thinner than they are, which would
+    // be a neck, and bulges by less than half their radius of 0.03 m.
     const middle: Point = vertices(patch)
       .filter((p) => p[2] > 0)
       .reduce((a, b) =>
@@ -205,7 +214,7 @@ describe("layPatch", () => {
         vertices: 1000,
       }),
     );
-    for (const p of vertices(patch)) assert.ok(Math.abs(p[2]) < 1e-9);
+    for (const p of vertices(patch)) assert.ok(Math.abs(p[2]) < FLAT);
     assert.equal(patch.errors.tangent, null);
   });
 
