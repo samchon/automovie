@@ -1,17 +1,9 @@
 # Evidence
 
-`@automovie/evidence` assembles the Evidence configuration that checks every citation between a production's settings, treatments, scripts, screenplay and code, so that no subject, event or scene is lost between them. Every film needs it, so never remove it or make it optional.
-
-It owns the description of story layers and source kinds as data, the claims that follow from it, and the validation of contract, outline and catalog layouts. Parsing evidence and judging claims belong to `@wrtnlabs/evidence`.
+`@automovie/evidence` assembles the Evidence configuration that checks every citation between a production's settings, treatments, scripts, screenplay and code, so that no subject, event or scene is lost between them. Every film needs it, so never remove it or make it optional. Parsing evidence and judging claims belong to `@wrtnlabs/evidence`.
 
 | Task | Skill |
 | --- | --- |
-| Add or change a layer, source kind, claim family, host population, review lineage or stage activation, or read an older production layout | [Claims](.agents/skills/claims/SKILL.md) |
+| Add or change a layer, source kind, claim, host population, review lineage or stage activation, or read an older production layout | [Claims](.agents/skills/claims/SKILL.md) |
 
-## Code
-
-Keep `AutoMovieEvidenceConfig.create` and its option types backward compatible.
-
-Import only types from `@wrtnlabs/evidence`, so that creating a configuration never loads the checker or runs its parsers.
-
-When `@wrtnlabs/evidence` is upgraded, run the test that compares `createFileSelection` with its `EvidenceFileGlob`.
+Keep `AutoMovieEvidenceConfig.create` and its option types backward compatible. Import only types from `@wrtnlabs/evidence`, so that creating a configuration never loads the checker. When it is upgraded, run the test that compares `createFileSelection` with its `EvidenceFileGlob`, and add no second matcher.

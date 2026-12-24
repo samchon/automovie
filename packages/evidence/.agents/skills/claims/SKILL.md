@@ -1,25 +1,15 @@
 ---
 name: claims
-description: Describes story layers and source kinds as data, and designs their Evidence claims, stage activation and the reading of existing production layouts.
+description: Designs the Evidence claims, stage activation and reading of existing production layouts.
 ---
 
 # Claims
 
-A claim binds a population of hosts to the reference items they must answer.
-
-## Describe the story as data
-
-A layer, its folder, its checklists and the layers it cites are data. No claim builder names a layer, a folder or a route.
-
-- When a layer needs something [IAutoMovieEvidenceLayer](../../../src/narrative/IAutoMovieEvidenceLayer.ts) cannot say, add a property any layer can use.
-- Keep the `long` and `short` routes rows of [STORY_ROUTES](../../../src/internal/manuscript/STORY_ROUTES.ts).
-- Select folders with `**`, so that depth, subject folders and the width of a number stay the production's choice.
+A claim binds a population of hosts to the reference items they must answer. A layer, its folder, its checklists and the layers it cites are data, so no claim builder names one. When a layer needs something [IAutoMovieEvidenceLayer](../../../src/narrative/IAutoMovieEvidenceLayer.ts) cannot say, add a property any layer can use.
 
 ## Choose the population
 
-Select exactly the hosts that owe a claim's references. An answer on a host outside the population is unhosted, so two host kinds that owe different checklists need separate claims, and a checklist they share needs its own claim over both.
-
-Bind the host kind to the question:
+Select exactly the hosts that owe a claim's references. Two host kinds that owe different checklists need separate claims.
 
 | Question | Host | Answer |
 | --- | --- | --- |
@@ -29,48 +19,30 @@ Bind the host kind to the question:
 | A parent divided differently from its children | Each child that realizes part of it | At least one child per parent, with no limit on either side |
 | An independent review | A review H2 per authored H2 | Its own claim family |
 
-A built-in claim that already owns an evidence carrier file, such as `work/discovery/results.md`, keeps it. A second claim over the same file duplicates the answer.
-
-Permit an exclusion only when a truthful negative exists, such as a search that found nothing, a unit that exposed no upstream defect or a parent outside the selected scope.
+Permit an exclusion only when a truthful negative exists, such as a search that found nothing, a unit that exposed no upstream defect or a parent outside the selected scope. Record every exclusion in `work/discovery/results.md`, and answer a discovery duty in the work contract that states the adopted rule. Never put a second claim over a file whose answers another claim already owns.
 
 When one claim's file holds answers to both file and H2 references, give the file references their own address root, as [createLayerReference](../../../src/internal/contracts/references/createLayerReference.ts) does. Under a shared root, the checker also offers a file answer to the H2 reference and refuses it.
 
-## Place the answers
-
-The `layers` narrative reads answers from the authored files. The `long` and `short` routes keep answers out of the authored Markdown, in mirrored files under `docs/evidence/construction/`. A TypeScript declaration answers in its doc comment, and a review in its review file.
-
-Answer a discovery duty in the work contract that states the adopted rule. Record every exclusion in `work/discovery/results.md`.
-
 ## Expire exactly what changed
 
-Bind each review H2 to its authored H2 by lineage, one to one. An authored change then expires exactly the reviews it touched, and the graph shows which unit to read again. The bijection already leaves no authored H2 without a review, so add no second claim binding review files to authored files.
-
-A verdict file per layer answers the review obligations once, because they compare the whole population.
+Bind each review H2 to its authored H2 by lineage, one to one, so that an authored change expires exactly the reviews it touched. A verdict file per layer answers the obligations that compare the whole population.
 
 ## Activate by stage
 
 Only the `evidence` stage activates a claim. Keep two departures:
 
-- A layer's discovery claim stays active while that layer or any later layer of the route is in `evidence`. Later citations resolve only to contracts an active claim selects.
+- A layer's discovery claim stays active while that layer or any later layer of the route is in `evidence`, because later citations resolve only to contracts an active claim selects.
 - A relation that permits exclusion is disabled while its cited layer holds no file, because the checker refuses a reference that selects none.
-
-Leave an inactive layer's review files unread.
 
 ## Read existing productions
 
-A production's files lie in another repository, which this package cannot migrate. Decode every layout a supported production can hold by its grammar.
+A production's files lie in another repository, which this package cannot migrate. Decode every layout a supported production can hold.
 
-- Copy every caller claim and option before using it, so that assembly never mutates the caller's objects. Keep a supplied claim's own roots.
-- Recognize an older installation by the contract files it lacks. Omit the claim of an absent optional contract, and refuse an installation with only one of the two settings outline contracts.
-- Refuse a retired contract location with an error naming its new path. Reading nothing there without an error would drop its duties.
-- Prefer current files over legacy rounds. Read the highest-numbered legacy round only when no current file exists, and never fill a missing current counterpart from a legacy round.
-- Let filesystem errors and malformed entries propagate. Never hide unavailable input behind another population.
-- Require an absolute production location and fail on an invalid contract layout with the offending path.
-
-## Follow the checker
-
-[createFileSelection](../../../src/internal/selection/createFileSelection.ts) decides every pattern as the checker's `EvidenceFileGlob` does, without loading its parsers. Its test compares the two. Read files through [selectFiles](../../../src/internal/selection/selectFiles.ts) and add no second matcher.
+- Omit the claim of an absent optional contract, and refuse an installation with only one of the two settings outline contracts.
+- Refuse a retired contract location with an error naming its new path, because reading nothing there would drop its duties.
+- Read the highest-numbered legacy round only when no current file exists, and never fill a missing current counterpart from it.
+- Let filesystem errors and malformed entries propagate.
 
 ## Verify
 
-Build each production layout inside [ProductionWorkflowFixture.withRoot](../../../src/internal/test/evidence/ProductionWorkflowFixture.ts). Assert the assembled claims exactly: names, roots, host files, host kind, references and the disabled flag. Cover a layer and a folder no code names, the inactive stages and each departure from them, the legacy reading, a host outside the population and every thrown layout error.
+Assert the assembled claims exactly. Cover a layer and a folder no code names, the inactive stages and each departure from them, the legacy reading and every thrown layout error.
