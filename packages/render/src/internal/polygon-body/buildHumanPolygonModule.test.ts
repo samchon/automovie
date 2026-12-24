@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { Box3, BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
 
-import { readHumanPolygonFront } from "./readHumanPolygonFront";
+import { prepareHumanPolygonFront } from "./prepareHumanPolygonFront";
 
 describe("polygon module front lookup", () => {
   test("selects the front double-sided hit independently of triangle order", () => {
@@ -17,9 +17,9 @@ describe("polygon module front lookup", () => {
     const bounds = new Box3(new Vector3(0, 0, 1), new Vector3(1, 1, 3));
 
     geometry.setIndex([0, 1, 2, 5, 4, 3]);
-    assert.equal(readHumanPolygonFront(geometry, bounds, 0.25, 0.25), 3);
+    assert.equal(prepareHumanPolygonFront(geometry, bounds)(0.25, 0.25), 3);
     geometry.setIndex([5, 4, 3, 0, 1, 2]);
-    assert.equal(readHumanPolygonFront(geometry, bounds, 0.25, 0.25), 3);
-    assert.equal(readHumanPolygonFront(geometry, bounds, 0.75, 0.75), undefined);
+    assert.equal(prepareHumanPolygonFront(geometry, bounds)(0.25, 0.25), 3);
+    assert.equal(prepareHumanPolygonFront(geometry, bounds)(0.75, 0.75), undefined);
   });
 });

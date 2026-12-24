@@ -3,30 +3,17 @@ import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import { prepareHumanPolygonFront } from "./prepareHumanPolygonFront";
-import { readHumanPolygonFront } from "./readHumanPolygonFront";
 
 describe("prepareHumanPolygonFront", (): void => {
-  test("matches readHumanPolygonFront bit-for-bit across interior hits, shared edges, and misses", (): void => {
-    const geometry: THREE.BufferGeometry = new THREE.BoxGeometry(0.25, 0.3, 0.2).translate(-0.02, 0.05, 0.03);
+  test("hits the inside, a shared edge and the rim of the front face, and misses beside it", (): void => {
+    const geometry: THREE.BufferGeometry = new THREE.BoxGeometry(2, 4, 2).translate(0, 0, 0.5);
     geometry.computeBoundingBox();
-    const bounds: THREE.Box3 = geometry.boundingBox!;
     const frontAt: (x: number, y: number) => number | undefined =
-      prepareHumanPolygonFront(geometry, bounds);
-
-    const queries: readonly (readonly [number, number])[] = [
-      [-0.02, 0.05],
-      [-0.02, 0.2],
-      [0.105, -0.1],
-      [-0.145, 0.05],
-      [0.03, 0.12],
-      [0.0, 0.5],
-      [0.5, 0.05],
-    ];
-    for (const [x, y] of queries) {
-      const prepared: number | undefined = frontAt(x, y);
-      const direct: number | undefined = readHumanPolygonFront(geometry, bounds, x, y);
-      assert.equal(prepared, direct, `mismatch at (${x}, ${y})`);
-    }
+      prepareHumanPolygonFront(geometry, geometry.boundingBox!);
+    for (const [x, y] of [[0.25, 1], [0.5, 1], [0, 0], [1, 0.5], [-1, -2]] as const)
+      assert.equal(frontAt(x, y), 1.5, `(${x}, ${y})`);
+    for (const [x, y] of [[0, 2.5], [1.5, 0]] as const)
+      assert.equal(frontAt(x, y), undefined, `(${x}, ${y})`);
     geometry.dispose();
   });
 
@@ -67,11 +54,6 @@ describe("prepareHumanPolygonFront", (): void => {
     // Work-count guard: zero attribute or index reads after preparation.
     assert.equal(attributeReads, 1);
     assert.equal(indexReads, 1);
-
-    // Controlled reproduction: the one-shot reader reads geometry on every call.
-    readHumanPolygonFront(countedGeometry, bounds, -0.5, 0.25);
-    assert.equal(attributeReads, 2);
-    assert.equal(indexReads, 2);
     geometry.dispose();
   });
 });
