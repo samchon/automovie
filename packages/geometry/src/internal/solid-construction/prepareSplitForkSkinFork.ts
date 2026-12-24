@@ -16,6 +16,18 @@ import type { PrepareSplitForkSkinVec } from "./PrepareSplitForkSkinVec";
 import { prepareSplitForkSkinExtend } from "./prepareSplitForkSkinExtend";
 import { prepareSplitForkSkinInvalid } from "./prepareSplitForkSkinInvalid";
 
+/**
+ * Longest step of the search for a point of the host: a share of the radius of the
+ * window along the station, and radians round it. Both are chosen, small enough
+ * that the tangent plane still tells the way. They change the number of steps and
+ * not the point, as long as the rounds suffice.
+ */
+const LONGEST_STEP: { readonly station: number; readonly phase: number } = {
+  station: 0.2,
+  phase: 0.015,
+};
+
+/** Read the continued host skin in the tangent plane of one fork. */
 export function prepareSplitForkSkinFork(
   host: IAutoMovieSolidSurface,
   station: number,
@@ -60,8 +72,8 @@ export function prepareSplitForkSkinFork(
         const [ds, dc] = projection.value;
         let share: number = Math.min(
           1,
-          (0.2 * radius) / Math.abs(ds),
-          0.015 / Math.abs(dc),
+          (LONGEST_STEP.station * radius) / Math.abs(ds),
+          LONGEST_STEP.phase / Math.abs(dc),
         );
         for (let k: number = 0; k < 10; ++k) {
           const ns: number = s + share * ds;

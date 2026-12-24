@@ -25,6 +25,15 @@ import { stationWindow } from "./stationWindow";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 
+/** Radius of the window round a fork, as a share of the length of its seam, chosen. */
+const RADIUS_SHARE: number = 1 / 32;
+
+/**
+ * How far up the band the window reaches, in radii. It is chosen, longer than the
+ * radius, so that the window has faded round the fork before the band ends it.
+ */
+const BAND_REACH: number = 1.65;
+
 /**
  * Carry the actual host skin across the fork in its chart, then change its
  * normal height by the seam's distance from that continuation. Express the
@@ -41,7 +50,7 @@ export function prepareSplitForkSkin(
 ): IAutoMovieResult<IPreparedSplitForkSkin, IAutoMovieGeometryError, null> {
   // Limit the continuation to the junction. The rest of the band uses its
   // authored strip. Use the length of this seam to scale the window.
-  const radius: number = seam.length / 32;
+  const radius: number = RADIUS_SHARE * seam.length;
   const forks: IPrepareSplitForkSkinFork[] = [];
   for (const [index, phase] of phases.entries()) {
     const fork = prepareSplitForkSkinFork(
@@ -63,7 +72,7 @@ export function prepareSplitForkSkin(
       reverse: boolean,
     ): IAutoMovieSolidSurface {
       const arc: PrepareSplitForkSkinPair = reverse ? [phases[1], phases[0] + PREPARE_SPLIT_FORK_SKIN_TURN] : phases;
-      const limit: number = Math.min(1.65 * radius, length);
+      const limit: number = Math.min(BAND_REACH * radius, length);
       const jet = (
         u: number,
         v: number,

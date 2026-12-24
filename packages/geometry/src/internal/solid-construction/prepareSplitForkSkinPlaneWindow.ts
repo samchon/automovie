@@ -6,6 +6,13 @@ import type { PrepareSplitForkSkinPair } from "./PrepareSplitForkSkinPair";
 import { prepareSplitForkSkinDot } from "./prepareSplitForkSkinDot";
 import { prepareSplitForkSkinWindow } from "./prepareSplitForkSkinWindow";
 
+/**
+ * Share of the radius within which the continued skin counts whole. It is chosen:
+ * the fork itself lies well inside, and the rest of the radius is left to fade.
+ */
+const WHOLE: number = 0.3;
+
+/** The weight of a fork's continued skin at a point, by its distance in the plane. */
 export function prepareSplitForkSkinPlaneWindow(
   chart: IPrepareSplitForkSkinFork,
   jet: PrepareSplitForkSkinJet,
@@ -15,7 +22,7 @@ export function prepareSplitForkSkinPlaneWindow(
   const square: number = prepareSplitForkSkinDot(p, p);
   const [w, first, second]: [number, number, number] = prepareSplitForkSkinWindow(
     square,
-    (0.3 * radius) ** 2,
+    (WHOLE * radius) ** 2,
     radius * radius,
   );
   if (first === 0 && second === 0) return [w, 0, 0, 0, 0, 0];
