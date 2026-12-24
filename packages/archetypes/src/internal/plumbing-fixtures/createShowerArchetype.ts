@@ -7,7 +7,9 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { streamsOf } from "../vessel-contents/streamsOf";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
+import { SHOWER_BUILD } from "./SHOWER_BUILD";
 import { drawSanitary } from "./drawSanitary";
 import { sitting } from "../contact-surfaces/sitting";
 
@@ -19,6 +21,8 @@ export function createShowerArchetype(
   params: AutoMovieArchetypeShower.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeShower.Affordance, Dimension> {
+  const { stream, build, ...measures } = params;
+  const { threads, ring } = { ...SHOWER_BUILD, ...build };
   const colors = { ...SANITARY_COLORS, ...params.colors };
   const interior = quantity<Dimension>("interior");
   const wall = quantity<Dimension>("wall");
@@ -37,12 +41,30 @@ export function createShowerArchetype(
   const headX = sum(side, quantity<Dimension>("sprayReach"));
   const headY = sum(threshold, quantity<Dimension>("sprayHeight"));
   const armY = sum(sum(headY, headThickness), armRadius);
+  // One thread of water from each hole of the ring in the head's face.
+  const water =
+    stream === undefined
+      ? null
+      : streamsOf<Dimension>({
+          ...stream,
+          id: "water",
+          at: Array.from({ length: threads }, (_, hole) => {
+            const angle: number = (2 * Math.PI * hole) / threads;
+            const radius = scaled(ring, quantity<Dimension>("headRadius"));
+            return {
+              part: "head",
+              align: { y: "min" as const },
+              offset: { x: scaled(Math.cos(angle), radius), z: scaled(Math.sin(angle), radius) },
+              turn: { x: 180 },
+            };
+          }),
+        });
   return {
     type: "model",
     id: params.id ?? "shower",
     location: params.location,
     name: "transfer shower",
-    draw: drawSanitary("shower", { valveTurn: TURN, ...params }, seed),
+    draw: drawSanitary("shower", { valveTurn: TURN, ...measures }, seed),
     relations: [
       { type: "on", things: ["valve", "arm"], of: "wall-right" },
       { type: "on", things: ["drain"], of: "tray" },
@@ -134,6 +156,7 @@ export function createShowerArchetype(
         },
         color: colors.fittings,
       },
+      ...(water?.parts ?? []),
     ],
     connections: [
       {
@@ -171,7 +194,9 @@ export function createShowerArchetype(
         },
         child: { part: "seat", align: { x: "max", y: "max", z: "min" } },
       },
+      ...(water?.connections ?? []),
     ],
+    ...(water && { outputs: water.outputs, rig: { channels: water.channels } }),
     joints: [
       {
         id: "control",

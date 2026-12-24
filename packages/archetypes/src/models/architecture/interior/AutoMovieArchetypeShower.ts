@@ -3,7 +3,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { SHOWER_BUILD } from "../../../internal/plumbing-fixtures/SHOWER_BUILD";
 import { createShowerArchetype } from "../../../internal/plumbing-fixtures/createShowerArchetype";
+import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
 import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 
 /** A shower stall with a low threshold, a wall seat, a valve and a shower head. */
@@ -15,6 +17,10 @@ export namespace AutoMovieArchetypeShower {
    * The threshold, tray and seat retain their original support and the valve
    * retains its location on the opposite wall. The fixture is centred on X,
    * with its back at Z = 0 and its front towards +Z.
+   *
+   * With a `stream` stated, the channel `pouring`, a share of its flow and 0 at rest, lets
+   * water out of the head, one even thread from each hole. It does not follow the valve by
+   * itself.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -88,6 +94,29 @@ export namespace AutoMovieArchetypeShower {
   /** The dimensions, as `AutoMovieArchetypeSanitary.Dimension` explains them. */
   export type Dimension = Published | Authored | "valveTurn";
 
+  /** The water that leaves the head, all its holes together. */
+  export interface IStream extends AutoMovieArchetypePourVessel.IStream {
+    /** Its color, as `#rrggbb`. */
+    color: string;
+  }
+
+  /** How the head is pierced. */
+  export interface IBuild {
+    /**
+     * How many holes let the water out, at equal turns on a ring.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    threads: number;
+
+    /** Radius of that ring, of the head's. */
+    ring: number;
+  }
+
+  /** The holes of a head whose author states none. */
+  export const BUILD: Readonly<IBuild> = SHOWER_BUILD;
+
   /** The author's measures and an optional scene identifier. */
   export interface IParams
     extends Partial<Record<Published, number>>, Record<Authored, number> {
@@ -99,6 +128,12 @@ export namespace AutoMovieArchetypeShower {
     source?: "published" | "specimen";
     /** The valve's turn from closed to full hot, degrees; 150 when absent. */
     valveTurn?: number;
+    /** The water that leaves the head. Absent, nothing pours. */
+    stream?: IStream;
+
+    /** How the head is pierced, over {@link BUILD}. */
+    build?: Partial<IBuild>;
+
     /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<"body" | "fittings" | "seat", string>>>;
 

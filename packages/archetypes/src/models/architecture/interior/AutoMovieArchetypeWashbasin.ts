@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { createWashbasinArchetype } from "../../../internal/plumbing-fixtures/createWashbasinArchetype";
+import type { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
 import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 
 /** A washbasin on a wall with a mixer tap. */
@@ -13,6 +14,9 @@ export namespace AutoMovieArchetypeWashbasin {
    *
    * The mixer's turn and lift share one lever, the lift riding the turn. The
    * fixture is centred on X, with its back at Z = 0 and its front towards +Z.
+   *
+   * With a `stream` stated, the channel `pouring`, a share of its flow and 0 at rest, lets
+   * water out of the spout. It does not follow the lever by itself.
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
@@ -76,6 +80,12 @@ export namespace AutoMovieArchetypeWashbasin {
   /** The dimensions, as `AutoMovieArchetypeSanitary.Dimension` explains them. */
   export type Dimension = Published | Authored | "leverLift" | "leverTurn";
 
+  /** The water that leaves the spout. */
+  export interface IStream extends AutoMovieArchetypePourVessel.IStream {
+    /** Its color, as `#rrggbb`. */
+    color: string;
+  }
+
   /** The author's measures and an optional scene identifier. */
   export interface IParams
     extends Partial<Record<Published, number>>, Record<Authored, number> {
@@ -89,6 +99,9 @@ export namespace AutoMovieArchetypeWashbasin {
     leverTurn?: number;
     /** The lever's lift from closed to full flow, degrees; 39 when absent. */
     leverLift?: number;
+    /** The water that leaves the spout. Absent, nothing pours. */
+    stream?: IStream;
+
     /** What differs from `AutoMovieArchetypeSanitary.COLORS`, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<"body" | "fittings" | "lever", string>>>;
 

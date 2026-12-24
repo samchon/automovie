@@ -10,6 +10,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import { streamOf } from "../vessel-contents/streamOf";
 import { SANITARY_COLORS } from "./SANITARY_COLORS";
 import { drawSanitary } from "./drawSanitary";
 
@@ -21,6 +22,7 @@ export function createWashbasinArchetype(
   AutoMovieArchetypeWashbasin.Affordance,
   Dimension
 > {
+  const { stream, ...measures } = params;
   const colors = { ...SANITARY_COLORS, ...params.colors };
   const width = quantity<Dimension>("width");
   const depth = quantity<Dimension>("depth");
@@ -45,6 +47,14 @@ export function createWashbasinArchetype(
     align: { y: "max", z: "min" },
     offset: { y, z },
   });
+  const water =
+    stream === undefined
+      ? null
+      : streamOf<Dimension>({
+          ...stream,
+          id: "water",
+          at: { ...mixer(tapOutlet, mouth), turn: { x: 180 } },
+        });
   const section = (w: Value, d: Value) =>
     [0, basinDepth].map((y) =>
       CORNERS.map(({ x, z }) => ({ x: scaled(x, w), y, z: scaled(z, d) })),
@@ -56,7 +66,7 @@ export function createWashbasinArchetype(
     name: "washbasin",
     draw: drawSanitary(
       "washbasin",
-      { leverTurn: TURN, leverLift: LIFT, ...params },
+      { leverTurn: TURN, leverLift: LIFT, ...measures },
       seed,
     ),
     relations: [
@@ -116,6 +126,7 @@ export function createWashbasinArchetype(
         },
         color: colors.lever,
       },
+      ...(water?.parts ?? []),
     ],
     connections: [
       {
@@ -131,7 +142,9 @@ export function createWashbasinArchetype(
         parent: mixer(tapHeight, back),
         child: { part: "tap-lever", align: { y: "min", z: "min" } },
       },
+      ...(water?.connections ?? []),
     ],
+    ...(water && { outputs: water.outputs, rig: { channels: water.channels } }),
     joints: [
       {
         id: "tap",
