@@ -15,6 +15,7 @@ import { samePlainValue } from "../scene-assembly/samePlainValue";
 import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
 import type { CollisionHitResolution } from "./CollisionHitResolution";
 import type { CollisionSolidResult } from "./CollisionSolidResult";
+import { DRAWN_ROUNDOFF } from "./DRAWN_ROUNDOFF";
 import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { IContactScope } from "./IContactScope";
@@ -36,6 +37,7 @@ import { observeSweptCollision } from "./observeSweptCollision";
 import { prepareCollisionSolidLookup } from "./prepareCollisionSolidLookup";
 import { readCollisionAllowance } from "./readCollisionAllowance";
 import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
+import { reportCollisionCoverage } from "./reportCollisionCoverage";
 import { resolveCollisionHit } from "./resolveCollisionHit";
 
 /**
@@ -86,26 +88,7 @@ function readPersistentLayerCollisions(
     obligation: boolean = required,
     location?: Pick<IAutoMovieInspectionDiagnostics.ICoverage, "paths" | "basis">,
   ): void {
-    coverage.push(
-      status === "checked"
-        ? {
-            check: "collision",
-            key: identity,
-            required: obligation,
-            success: true,
-            ...location,
-          }
-        : {
-            check: "collision",
-            key: identity,
-            required: obligation,
-            success: false,
-            type: status,
-            code: reason,
-            reason,
-            ...location,
-          },
-    );
+    reportCollisionCoverage(coverage, identity, status, reason, obligation, location);
   }
 
   // Snapshot the current frame's immutable parts/surfaces/reasons for downstream
@@ -610,9 +593,6 @@ function readGive(a: IPersistentBodyProxy, b: IPersistentBodyProxy): number {
     ? Math.min(a.owner.give, b.owner.give)
     : 0;
 }
-
-/** Largest relative error of rounding to the 32-bit format of drawn vertices. */
-const DRAWN_ROUNDOFF: number = 2 ** -24;
 
 /** Write the dot products of a transform's columns: xx, yy, zz, xy, xz, yz. */
 function writeMetric(world: THREE.Matrix4, out: Float64Array): void {

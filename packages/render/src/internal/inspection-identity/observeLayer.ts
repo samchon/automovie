@@ -18,6 +18,7 @@ import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import { observeSweptCollision } from "../collision-inspection/observeSweptCollision";
 import { prepareCollisionSolidLookup } from "../collision-inspection/prepareCollisionSolidLookup";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
+import { reportCollisionCoverage } from "../collision-inspection/reportCollisionCoverage";
 import { resolveCollisionHit } from "../collision-inspection/resolveCollisionHit";
 import { sameMatrix16 } from "../collision-inspection/sameMatrix16";
 import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
@@ -52,26 +53,7 @@ export function observeLayer(
     obligation: boolean = required,
     location?: Pick<IAutoMovieInspectionDiagnostics.ICoverage, "paths" | "basis">,
   ): void {
-    coverage.push(
-      status === "checked"
-        ? {
-            check: "collision",
-            key: identity,
-            required: obligation,
-            success: true,
-            ...location,
-          }
-        : {
-            check: "collision",
-            key: identity,
-            required: obligation,
-            success: false,
-            type: status,
-            code: reason,
-            reason,
-            ...location,
-          },
-    );
+    reportCollisionCoverage(coverage, identity, status, reason, obligation, location);
   }
   const collected: AutoMovieRenderInspectionGeometry.IResult =
     collect(layer, budget);

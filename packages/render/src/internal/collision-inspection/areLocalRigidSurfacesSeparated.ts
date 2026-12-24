@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
+import { DRAWN_ROUNDOFF } from "./DRAWN_ROUNDOFF";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { ICollisionTriangleSurface } from "./ICollisionTriangleSurface";
 import type { IHierarchy } from "./IHierarchy";
@@ -338,6 +339,3 @@ export function areLocalRigidSurfacesSeparated(
 
   return recurse(treeA, treeB) ? bestProvenGap : null;
 }
-
-/** Largest relative error of rounding to the 32-bit format of drawn vertices. */
-const DRAWN_ROUNDOFF: number = 2 ** -24;

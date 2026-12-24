@@ -6,6 +6,7 @@ import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/A
 import type { CollisionSurfaceRead } from "./CollisionSurfaceRead";
 import type { IHierarchy } from "./IHierarchy";
 import type { IPosedSurface } from "./IPosedSurface";
+import { boxSize } from "./boxSize";
 import { queryEntry } from "./queryEntry";
 import { tightInclusionEdgeEdgeCcd } from "./tightInclusionEdgeEdgeCcd";
 import { tightInclusionVertexFaceCcd } from "./tightInclusionVertexFaceCcd";
@@ -105,15 +106,6 @@ export function isDeformingPairSeparatedOverSpan(
   const treeB: IHierarchy = buildSweptTriangleHierarchy(b0, b1, halfPad);
   const trisA: Uint32Array = a0.triangles;
   const trisB: Uint32Array = b0.triangles;
-
-  function boxSize(node: Pick<IHierarchy, "low" | "high">): number {
-    return (
-      node.high[0]! -
-      node.low[0]! +
-      (node.high[1]! - node.low[1]!) +
-      (node.high[2]! - node.low[2]!)
-    );
-  }
 
   function recurse(nodeA: IHierarchy, nodeB: IHierarchy): boolean {
     if (!boxesOverlap(nodeA, nodeB)) return true;

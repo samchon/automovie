@@ -5,6 +5,7 @@ import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { measureAffineDisplacement } from "./measureAffineDisplacement";
+import { norm3 } from "./norm3";
 import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
 
 /**
@@ -272,11 +273,6 @@ const MAX_OBB_CA_ITERS: number = 16;
 
 /** Steps of the surface tier, each a traversal of both hierarchies. */
 const MAX_MESH_CA_ITERS: number = 8;
-
-function norm3(x: number, y: number, z: number): number {
-  const sq: number = x * x + y * y + z * z;
-  return sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(x, y, z);
-}
 
 /**
  * Evaluate `U(t) = Rodrigues(axis, t * omega) * U0` into a 9-float column-major

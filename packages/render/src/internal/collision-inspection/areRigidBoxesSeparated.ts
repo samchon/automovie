@@ -2,6 +2,7 @@ import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
 
 import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
+import { norm3 } from "./norm3";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
 
 /**
@@ -64,9 +65,4 @@ export function areRigidBoxesSeparated(
   measureInTargetFrame(localA, worldA, localB, worldB);
   measureInTargetFrame(localB, worldB, localA, worldA);
   return proven > worldMargin ? proven : null;
-}
-
-function norm3(x: number, y: number, z: number): number {
-  const sq: number = x * x + y * y + z * z;
-  return sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(x, y, z);
 }

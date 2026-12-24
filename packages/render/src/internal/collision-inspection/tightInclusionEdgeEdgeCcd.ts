@@ -1,5 +1,7 @@
 import type * as THREE from "three";
 
+import { maxLinf4 } from "./maxLinf4";
+
 /**
  * Exact conservative continuous collision detection for two moving edges over
  * `t in [0, 1]` with minimum separation `minSeparation`.
@@ -290,48 +292,6 @@ export function tightInclusionEdgeEdgeCcd(
 const EE_FILTER_ZERO_MS: number = 6.217248937900877e-15;
 
 const EE_FILTER_POS_MS: number = 7.105427357601002e-15;
-
-function maxLinf4(
-  p1x: number,
-  p1y: number,
-  p1z: number,
-  p2x: number,
-  p2y: number,
-  p2z: number,
-  p3x: number,
-  p3y: number,
-  p3z: number,
-  p4x: number,
-  p4y: number,
-  p4z: number,
-  q1x: number,
-  q1y: number,
-  q1z: number,
-  q2x: number,
-  q2y: number,
-  q2z: number,
-  q3x: number,
-  q3y: number,
-  q3z: number,
-  q4x: number,
-  q4y: number,
-  q4z: number,
-): number {
-  return Math.max(
-    Math.abs(q1x - p1x),
-    Math.abs(q1y - p1y),
-    Math.abs(q1z - p1z),
-    Math.abs(q2x - p2x),
-    Math.abs(q2y - p2y),
-    Math.abs(q2z - p2z),
-    Math.abs(q3x - p3x),
-    Math.abs(q3y - p3y),
-    Math.abs(q3z - p3z),
-    Math.abs(q4x - p4x),
-    Math.abs(q4y - p4y),
-    Math.abs(q4z - p4z),
-  );
-}
 
 function evalEeDim(
   a00: number,
