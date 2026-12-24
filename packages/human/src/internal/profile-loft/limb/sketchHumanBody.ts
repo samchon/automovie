@@ -8,6 +8,8 @@ import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanHip } from "./fitHumanHip";
+import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
+import { layHumanTrunkBesideLimbs } from "./layHumanTrunkBesideLimbs";
 import { leanHumanLimb } from "./leanHumanLimb";
 import { placeHumanNeckMiddle } from "./placeHumanNeckMiddle";
 import { placeHumanSketches } from "./placeHumanSketches";
@@ -16,7 +18,6 @@ import { sinkHumanLimb } from "./sinkHumanLimb";
 import { sketchHumanFoot } from "./sketchHumanFoot";
 import { sketchHumanHand } from "./sketchHumanHand";
 import { tapeHumanHip } from "./tapeHumanHip";
-import { yieldHumanTrunk } from "./yieldHumanTrunk";
 
 type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
 
@@ -38,10 +39,6 @@ const CLOSE: number = 0.004;
 
 /** The point that closes an end lies this share of the end's radius beyond it. */
 const DOME: number = 0.35;
-
-/** Skins are looked for this many times as far apart as they may lie to be one, where their bell has fallen to 0.2 %. */
-const LOOK: number = 2.5;
-const ROUNDS: number = 24;
 
 /** Bones on each side of the hip's tape, along the trunk and along the leg, whose sketches it can cross. */
 const BESIDE: readonly [trunk: number, leg: number] = [0.2, 0.3];
@@ -89,9 +86,9 @@ export function sketchHumanBody(
   }));
   const arm: IHumanLimbTube = prepareHumanLimbTube(HUMAN_ARM_FORM,
     at(["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"]), AHEAD, body);
-  const { palm, digits } = sketchHumanHand(joints, body);
+  const { palm, fingers, digits } = sketchHumanHand(joints, body);
   return {
-    trunk: drawTrunk(trunk, [arm, leg]), arm: drawArm(arm, trunk, palm), leg: drawLimb(leg, trunk, ROUND),
+    trunk: drawTrunk(trunk, [arm, leg]), arm: drawArm(arm, trunk, palm, fingers), leg: drawLimb(leg, trunk, ROUND),
     head: seatHead(head, trunk, body.neckCircumference / (2 * Math.PI)),
     ...digits, ...sketchHumanFoot(joints, body),
   };
@@ -102,16 +99,8 @@ function drawTrunk(trunk: IHumanLimbTube, limbs: readonly IHumanLimbTube[], rang
   const turns: number[] = Array.from({ length: HALF }, (_, i) => -90 + 180 * i / (HALF - 1));
   const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(trunk, turns, STEP, range).map((place) => {
     const half: AutoMovieVector3Tuple[] = turns.map((turn, i) => {
-      const bare: AutoMovieVector3Tuple = trunk.at(place, turn);
-      const { out } = trunk.bearing(bare, place);
-      let point: AutoMovieVector3Tuple = bare;
-      for (const limb of limbs) {
-        const beside: number | null = limb.placeOf(point);
-        if (beside === null) continue;
-        const { direction, out: way } = limb.bearing(point, beside);
-        point = V.add(point, V.scale(way, yieldHumanTrunk(limb, beside, direction, limb.over(point, beside), V.dot(way, out))));
-      }
-      const [x, y, z] = V.add(point, V.scale(out, -sinkHumanLimb(trunk, place, turn)));
+      const { out } = trunk.bearing(trunk.at(place, turn), place);
+      const [x, y, z] = V.add(layHumanTrunkBesideLimbs(trunk, limbs, place, turn), V.scale(out, -sinkHumanLimb(trunk, place, turn)));
       return [i === 0 || i === HALF - 1 ? 0 : x, y, z];
     });
     return [...half, ...half.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z])];
@@ -119,11 +108,11 @@ function drawTrunk(trunk: IHumanLimbTube, limbs: readonly IHumanLimbTube[], rang
   return { detail: DETAIL, rows, start: dome(rows[0]!, rows[1]!), end: dome(rows.at(-1)!, rows.at(-2)!) };
 }
 
-/** Draw the arm, whose sketches go on into those of the palm. */
-function drawArm(arm: IHumanLimbTube, trunk: IHumanLimbTube, palm: IHumanLimbTube): ISketch {
+/** Draw the arm, whose sketches go on into those of the palm. The palm passes onto the fingers. */
+function drawArm(arm: IHumanLimbTube, trunk: IHumanLimbTube, palm: IHumanLimbTube, fingers: readonly IHumanLimbTube[]): ISketch {
   const { from, to } = palm.reach;
   const rest: AutoMovieVector3Tuple[][] = placeHumanSketches(palm, ROUND, PALM_STEP, [from, to - CLOSE])
-    .map((place) => ROUND.map((turn) => palm.at(place, turn)));
+    .map((place) => ROUND.map((turn) => layHumanTrunkBesideLimbs(palm, fingers, place, turn)));
   // The points go on in the directions of the first sketch of the palm.
   const { corners, rows, start } = drawLimb(arm, trunk, rest[0]!.map((point) => arm.bearing(point, arm.placeOf(point) ?? arm.reach.to).direction));
   return { detail: DETAIL, corners, start, rows: [...rows, ...rest], end: meanOf(ROUND.map((turn) => palm.at(to, turn))) };
@@ -136,14 +125,8 @@ function drawArm(arm: IHumanLimbTube, trunk: IHumanLimbTube, palm: IHumanLimbTub
 function drawLimb(
   limb: IHumanLimbTube, trunk: IHumanLimbTube, turns: readonly number[], range?: readonly [number, number],
 ): ISketch {
-  const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(limb, turns, STEP, range).map((place) => turns.map((turn) => {
-    const bare: AutoMovieVector3Tuple = limb.at(place, turn);
-    const { out } = limb.bearing(bare, place);
-    const beside: number | null = trunk.placeOf(bare);
-    const gap: number | null = beside === null ? null : gapTo(trunk, bare, out, LOOK * limb.reach.near * limb.girdle);
-    const lean: number = gap === null ? 0 : leanHumanLimb(limb, place, gap, V.dot(out, trunk.bearing(bare, beside!).out));
-    return V.add(bare, V.scale(out, lean - sinkHumanLimb(limb, place, turn)));
-  }));
+  const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(limb, turns, STEP, range)
+    .map((place) => turns.map((turn) => layHumanLimbOnTrunk(limb, trunk, place, turn)));
   return { detail: DETAIL, rows, start: dome(rows[0]!, rows[1]!), end: dome(rows.at(-1)!, rows.at(-2)!) };
 }
 
@@ -156,38 +139,6 @@ function seatHead(head: ISketch, trunk: IHumanLimbTube, girdle: number): ISketch
     const { direction, out } = trunk.bearing(point, place);
     return V.add(point, V.scale(out, leanHumanLimb(seat, place, -trunk.over(point, place), 1) - sinkHumanLimb(seat, place, direction)));
   })) };
-}
-
-/** Way from a point to the skin of a tube, or null if it is farther than `reach`. */
-function gapTo(tube: IHumanLimbTube, point: AutoMovieVector3Tuple, way: AutoMovieVector3Tuple, reach: number): number | null {
-  const over = (step: number): number | null => {
-    const at: AutoMovieVector3Tuple = V.add(point, V.scale(way, step));
-    const place: number | null = tube.placeOf(at);
-    return place === null ? null : tube.over(at, place);
-  };
-  const start: number | null = over(0);
-  if (start === null || start === 0) return start;
-  let [low, high]: [number, number] = [0, -Math.sign(start) * reach];
-  const far: number | null = over(high);
-  if (far === null || far * start > 0) return null;
-  let [below, above]: [number, number] = [start, far];
-  let held: number = 0;
-  for (let round: number = 0; round < ROUNDS; ++round) {
-    const step: number = low + (high - low) * below / (below - above);
-    const now: number | null = over(step);
-    if (now === null) return null;
-    if (Math.abs(now) < 1e-4) return step;
-    if (now * start > 0) {
-      [low, below] = [step, now];
-      if (held > 0) above /= 2;
-      held = 1;
-    } else {
-      [high, above] = [step, now];
-      if (held < 0) below /= 2;
-      held = -1;
-    }
-  }
-  return (low + high) / 2;
 }
 
 /** Point that closes the end of a loft beyond its last row. */

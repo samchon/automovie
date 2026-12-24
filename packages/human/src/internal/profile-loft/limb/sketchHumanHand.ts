@@ -6,6 +6,7 @@ import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { drawHumanDigit } from "./drawHumanDigit";
+import { layHumanDigit } from "./layHumanDigit";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 
 /**
@@ -14,11 +15,11 @@ import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
  * fingers, which leaves the webs.
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
- * @returns The skin of the palm, which the arm goes on into, and the digits with their nails by name.
+ * @returns The skin of the palm, which the arm goes on into, the skins of the digits, and the digits with their nails by name.
  */
 export function sketchHumanHand(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape>,
-): { readonly palm: IHumanLimbTube; readonly digits: Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>> } {
+): { readonly palm: IHumanLimbTube; readonly fingers: readonly IHumanLimbTube[]; readonly digits: Readonly<Record<string, AutoMovieGeometryLoftAssembly.ISketch>> } {
   const [wrist, middle, index, little]: AutoMovieVector3Tuple[] =
     ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"].map((name) => {
       const joint: AutoMovieVector3Tuple | undefined = joints[name];
@@ -29,11 +30,14 @@ export function sketchHumanHand(
   const line: AutoMovieVector3Tuple = V.sub(index!, little!);
   const back: AutoMovieVector3Tuple = V.cross(line, V.sub(middle!, wrist!));
   const palm: IHumanLimbTube = prepareHumanLimbTube(HUMAN_PALM_FORM, [wrist!, middle!], back, body, line);
+  const fingers: IHumanLimbTube[] = [];
   const digits: Record<string, AutoMovieGeometryLoftAssembly.ISketch> = {};
   for (const [name, form] of Object.entries(HUMAN_FINGER_FORMS)) {
-    const { skin, nail } = drawHumanDigit(form, joints, back, body);
+    const tube: IHumanLimbTube = prepareHumanLimbTube(form.skin, ...layHumanDigit(form, joints, back), body);
+    const { skin, nail } = drawHumanDigit(form, tube, palm);
+    fingers.push(tube);
     digits[name] = skin;
     digits[`${name}Nail`] = nail;
   }
-  return { palm, digits };
+  return { palm, fingers, digits };
 }

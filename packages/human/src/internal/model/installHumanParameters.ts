@@ -51,22 +51,7 @@ export function installHumanParameters(
     IAutoMovieModelReader.Finding, "content"
   >({
     name: "human.parameterRig", keying: "content",
-    execute: (context, key) => {
-      const result = humanParameterRig(key.input);
-      // Pre-populate independently backdated child memos so consumers of
-      // skeleton or observations backdate when their slice is unchanged.
-      if (result.success && context.specify !== undefined) {
-        context.specify("human.parameterRigSkeleton", key.input, {
-          success: true,
-          value: result.value.skeleton,
-        });
-        context.specify("human.parameterRigObservations", key.input, {
-          success: true,
-          value: result.value.observations,
-        });
-      }
-      return result;
-    },
+    execute: (_context, key) => humanParameterRig(key.input),
   });
   registry.register<
     humanParameterRig.IInput, Extract<ReturnType<typeof humanParameterRig>, { success: true }>["value"]["skeleton"],

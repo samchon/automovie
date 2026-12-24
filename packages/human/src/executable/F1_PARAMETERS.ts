@@ -43,20 +43,20 @@ export const F1_PARAMETERS: IAutoMovieHumanParameters = {
   },
   head: {
     ...F_AVERAGE_PARAMETERS.head,
-    length: 189.09, cephalicIndex: 84.72, circumference: 556.11, height: 215.25,
-    faceHeight: 112.35, faceWidth: 141.28, mandibularWidth: 110.24, minimumFrontalWidth: 109.28,
-    glabellaAheadOfNasion: 1.69, glabellaAboveNasion: 18.48, subnasaleAheadOfGlabella: 8.31,
-    pogonionAheadOfGlabella: -7.69, pogonionAboveMenton: 14,
+    length: 189.09, cephalicIndex: 84.72, circumference: 556.11, height: 220,
+    faceHeight: 116.07, faceWidth: 141.28, mandibularWidth: 110.24, minimumFrontalWidth: 109.28,
+    glabellaAheadOfNasion: 2.4, glabellaAboveNasion: 19, subnasaleAheadOfGlabella: 7.7,
+    pogonionAheadOfGlabella: -7.4, pogonionAboveMenton: 18.4,
     bitragionBreadth: 145, tragionNasionDepth: 120.94, tragionTopOfHead: 132.25,
-    nasalBridgeLength: 46.96, exocanthionBelowNasion: 3.1, interpupillaryDistance: 62.2,
-    upperLipProtrusion: -0.57, lowerLipProtrusion: 2.91,
+    nasalBridgeLength: 47.55, exocanthionBelowNasion: 3.1, interpupillaryDistance: 62.2,
+    upperFacialHeight: 75.8, upperLipHeight: 22.6, upperLipProtrusion: -0.41, lowerLipProtrusion: 3,
     face: {
       eyePair: {
         left: { palpebralFissureLength: 31.7, palpebralFissureHeight: 12.4 },
         right: { palpebralFissureLength: 31.7, palpebralFissureHeight: 12.4 },
       },
       intercanthalWidth: 33.2,
-      nose: { width: 37.4, height: 54.92, protrusion: 16.28 },
+      nose: { width: 37.4, height: 55.8, protrusion: 17.4 },
       mouth: { width: 52.6, upperVermilionHeight: 11.9, lowerVermilionHeight: 12.4 },
     },
     earPair: {

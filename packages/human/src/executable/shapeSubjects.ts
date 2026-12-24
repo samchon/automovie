@@ -38,7 +38,7 @@ function sketchPerson(): ISketches {
   return sketchHumanSkin(humanCanonicalJointsOf(F1_PARAMETERS), body, humanHeadAnatomyResolve(F1_PARAMETERS, body)).sketches;
 }
 
-const HEAD: readonly string[] = ["head", "ear", "concha", "lids", "globe", "nostril", "lips", "lipSlit"];
+const HEAD: readonly string[] = ["head", "ear", "earHollow", "lids", "globe", "nostril", "lips", "lipSlit"];
 const DIGITS: readonly string[] = ["thumb", "index", "middle", "ring", "pinky"];
 const TOES: readonly string[] = ["bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe"];
 

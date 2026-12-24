@@ -4,8 +4,11 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automo
 import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { HumanLimbTape } from "./HumanLimbTape";
+import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { drawHumanDigit } from "./drawHumanDigit";
 import { drawHumanTube } from "./drawHumanTube";
+import { layHumanDigit } from "./layHumanDigit";
+import { layHumanTrunkBesideLimbs } from "./layHumanTrunkBesideLimbs";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 
 const UP: AutoMovieVector3Tuple = [0, 1, 0];
@@ -39,14 +42,19 @@ export function sketchHumanFoot(
     });
   const heel: AutoMovieVector3Tuple = [ankle![0], HEEL * ankle![1], ankle![2]];
   const turns: number[] = Array.from({ length: POINTS }, (_, i) => 360 * i / POINTS);
-  const parts: Record<string, AutoMovieGeometryLoftAssembly.ISketch> = {
-    foot: drawHumanTube(
-      prepareHumanLimbTube(HUMAN_FOOT_FORM, [heel, ball!], UP, body, V.sub(big!, little!)), turns, STEP, DETAIL),
-  };
+  const foot: IHumanLimbTube = prepareHumanLimbTube(HUMAN_FOOT_FORM, [heel, ball!], UP, body, V.sub(big!, little!));
+  const toes: IHumanLimbTube[] = [];
+  const parts: Record<string, AutoMovieGeometryLoftAssembly.ISketch> = {};
   for (const [name, form] of Object.entries(HUMAN_TOE_FORMS)) {
-    const { skin, nail } = drawHumanDigit(form, { ...joints, leftCalcaneus: heel }, UP, body);
+    const tube: IHumanLimbTube = prepareHumanLimbTube(form.skin, ...layHumanDigit(form, { ...joints, leftCalcaneus: heel }, UP), body);
+    const { skin, nail } = drawHumanDigit(form, tube, foot);
+    toes.push(tube);
     parts[name] = skin;
     parts[`${name}Nail`] = nail;
   }
-  return parts;
+  // The foot passes onto the toes.
+  return {
+    foot: drawHumanTube(foot, turns, STEP, DETAIL, (place, turn) => layHumanTrunkBesideLimbs(foot, toes, place, turn)),
+    ...parts,
+  };
 }

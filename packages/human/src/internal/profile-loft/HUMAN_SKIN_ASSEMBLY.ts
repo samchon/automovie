@@ -13,20 +13,20 @@ const digit = (name: string): IHumanSkinNode => union(1, name, `${name}Nail`);
  * Own: two skins pass into each other as widely as the fold between them does:
  * the armpit and the groin 20 mm, the foot under the ankle 18 mm, the fingers
  * and the toes at their webs 10 mm and the thumb 16 mm. A digit hardly passes
- * into the one beside it. The lids and the lips lie on the skin of the head, so
- * their join only closes the seam. A join narrower than the finest cell of the coarser
- * part would break into specks.
+ * into the one beside it. The ear rises steeply from the head, and its root is a
+ * groove 7 mm wide. The lids and the lips lie on the skin of the head, so
+ * their join only closes the seam. A steep join narrower than the cells of the
+ * coarser part would break into teeth.
  */
 export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(20,
   cut(0.4,
     // The neck of the trunk ends inside the head, so the mouth opens both.
     union(20, "trunk",
-      // The rims of the nostril and the concha are round. The other cuts are sharp.
-      cut(1.8,
-        cut(1,
-          union(2.8, union(1, "head", "lips", pair("lids")), pair(union(1, union(2.5, "ear", "conchaBack"), "helix"))),
-          pair("nostril")),
-        pair("concha"))),
+      // The rim of the nostril is round. The other cuts are sharp.
+      cut(6,
+        // The ear covers the walls of its hollow in the head.
+        union(7, cut(0.4, union(1, "head", "lips", pair("lids")), pair("earHollow")), pair("ear")),
+        pair("nostril"))),
     pair("globe"),
     "lipSlit",
     // Drawn from the size of the mouth where the surface is built.

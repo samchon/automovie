@@ -157,8 +157,8 @@ describe("humanHeadLandmarksOf", () => {
     near(chord(m.labraleSuperius, m.labraleInferius), 16, "ls-li");
   });
 
-  test("locates stomion on the anterior intersection, retaining the chin chord", () => {
-    // N is directly above Sn. Sto sits 5 mm forward and 20 mm below Sn.
+  test("locates stomion behind the line of the nose, retaining the chin chord", () => {
+    // N is directly above Sn. Sto sits 5 mm behind and 20 mm below Sn.
     const { landmarks: m }: IAutoMovieHumanHeadLayout = place({
       head: {
         glabellaAheadOfNasion: 4,
@@ -166,15 +166,15 @@ describe("humanHeadLandmarksOf", () => {
         pogonionAheadOfGlabella: -4,
         upperFacialHeight: Math.hypot(70, 5),
         upperLipHeight: Math.hypot(20, 5),
-        upperLipProtrusion: 3,
-        lowerLipProtrusion: 2,
+        upperLipProtrusion: 1,
+        lowerLipProtrusion: -1,
       },
       scale: 1.2,
     });
-    near(m.stomion[0] - m.subnasale[0], 6, "sto ahead of sn");
+    near(m.stomion[0] - m.subnasale[0], -6, "sto ahead of sn");
     near(m.subnasale[1] - m.stomion[1], 24, "sto below sn");
-    near(m.labraleSuperius[0] - m.subnasale[0], 3.6, "ls ahead of sn");
-    near(m.labraleInferius[0] - m.subnasale[0], 2.4, "li ahead of sn");
+    near(m.labraleSuperius[0] - m.subnasale[0], 1.2, "ls ahead of sn");
+    near(m.labraleInferius[0] - m.subnasale[0], -1.2, "li ahead of sn");
     near(chord(m.nasion, m.gnathion), 144, "n-gn");
     near(chord(m.labraleSuperius, m.stomion), 8.4, "ls-sto");
     near(chord(m.labraleInferius, m.stomion), 10.8, "li-sto");

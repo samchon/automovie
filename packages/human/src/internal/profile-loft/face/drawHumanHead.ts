@@ -32,7 +32,7 @@ const BEHIND: number = 2;
  * the lips, which are parts of their own, the skin steps back behind them.
  */
 export function drawHumanHead(
-  { tube, carry }: IHumanHead, lids: IHumanLidOpening, mouth: IHumanMouth,
+  { tube, carry, steep }: IHumanHead, lids: IHumanLidOpening, mouth: IHumanMouth,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { from, to } = tube.reach;
   const places: number[] = [
@@ -43,7 +43,7 @@ export function drawHumanHead(
     const half: AutoMovieVector3Tuple[] = TURNS.map((turn, i) => {
       const [x, y, z] = carry(tube.at(place, turn));
       const point: AutoMovieVector3Tuple = i === 0 || i === TURNS.length - 1 ? [0, y, z] : [x, y, z];
-      return turn > 0 ? sinkUnderLips(sinkUnderLids(point, lids), mouth) : point;
+      return turn > 0 ? sinkUnderLips(sinkUnderLids(point, lids, steep), mouth, steep) : point;
     });
     return [...half, ...half.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z])];
   });
@@ -52,20 +52,25 @@ export function drawHumanHead(
   return { detail: DETAIL, rows, start: middle(rows[0]!), end: carry(tube.at(to, 0)) };
 }
 
-function sinkUnderLids([x, y, z]: AutoMovieVector3Tuple, { eye, radius, beside, lap, shell }: IHumanLidOpening): AutoMovieVector3Tuple {
-  if (z < eye[2]) return [x, y, z];
+function sinkUnderLids(
+  [x, y, z]: AutoMovieVector3Tuple, { eye, radius, beside, lap, shell }: IHumanLidOpening, steep: IHumanHead["steep"],
+): AutoMovieVector3Tuple {
+  // The skin before the ear lies far behind the outer corner, and the distance to the lids is looked up only before it.
+  if (z < eye[2] - 2 * radius) return [x, y, z];
   const [left, up]: [number, number] = [x - eye[0], y - eye[1]];
   const share: number = beside(left, up);
   if (share >= 1) return [x, y, z];
   const floor: number = eye[2] + shell(radius - FLOOR, left, up);
-  return [x, y, z - lapHumanSkin((1 - share) / (1 - lap)) - (1 - smoothHumanShare(share / lap)) * Math.max(0, z - floor)];
+  return [x, y, z - lapHumanSkin((1 - share) / (1 - lap)) * steep(x, y) - (1 - smoothHumanShare(share / lap)) * Math.max(0, z - floor)];
 }
 
-function sinkUnderLips([x, y, z]: AutoMovieVector3Tuple, { half, beside, breadth, lap, contact }: IHumanMouth): AutoMovieVector3Tuple {
+function sinkUnderLips(
+  [x, y, z]: AutoMovieVector3Tuple, { half, beside, breadth, lap, contact }: IHumanMouth, steep: IHumanHead["steep"],
+): AutoMovieVector3Tuple {
   const [line, ahead] = contact(Math.min(1, x / half));
   // The borders are looked up only beside the mouth.
   if (x > half + breadth || Math.abs(y - line) > half || z < ahead - half) return [x, y, z];
   const off: number = beside(x, y);
   if (off >= breadth) return [x, y, z];
-  return [x, y, z - lapHumanSkin((breadth - off) / (breadth - lap)) - (1 - smoothHumanShare(off / lap)) * Math.max(0, z - ahead + BEHIND)];
+  return [x, y, z - lapHumanSkin((breadth - off) / (breadth - lap)) * steep(x, y) - (1 - smoothHumanShare(off / lap)) * Math.max(0, z - ahead + BEHIND)];
 }

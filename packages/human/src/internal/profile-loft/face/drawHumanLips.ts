@@ -1,13 +1,14 @@
-import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { lapHumanSkin } from "../limb/lapHumanSkin";
+import { smoothHumanShare } from "../limb/smoothHumanShare";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 
-const DETAIL: number = 1.4;
+const DETAIL: number = 1;
 /** Sketches as shares of the way from the midline to a corner. */
-const SIDES: readonly number[] = [0, 0.1, 0.2, 0.3, 0.41, 0.52, 0.63, 0.73, 0.82, 0.9, 0.965];
+const SIDES: readonly number[] = [0, 0.1, 0.2, 0.3, 0.41, 0.52, 0.63, 0.73, 0.82, 0.89, 0.94, 0.98];
 /** Points of the red between the border and the line where the lips meet, as shares of the way. */
 const RED: readonly number[] = [0.16, 0.34, 0.52, 0.7, 0.86, 0.95];
 
@@ -16,18 +17,20 @@ const RED: readonly number[] = [0.16, 0.34, 0.52, 0.7, 0.86, 0.95];
  * lip. Its two inner points lie at the first shares of the lip's height from the
  * border, and stand the second shares of it before the border and the contact.
  */
-const UPPER = { over: [0.49, 0.95], stand: [0.12, 0.53] } as const;
-const LOWER = { over: [0.21, 0.88], stand: [0.37, 0.38] } as const;
+const UPPER = { over: [0.478, 0.98], stand: [0.043, 0.637] } as const;
+const LOWER = { over: [0.2, 0.932], stand: [0.299, 0.36] } as const;
 
 /** Places of the skin outside the red as shares of its breadth, and the lift of the border in millimetres. */
 const BESIDE: readonly number[] = [1, 0.8, 0.6, 0.4, 0.2];
-const ROLL: number = 0.3;
+const ROLL: number = 0.145;
+/** The red stands out less and less towards the corners: 1 - side ^ this. The lips press on each other less even before that. */
+const FLAT: number = 4.958;
+const PRESS: number = 2;
 /** Past the corners the lips go on as skin alone, at these shares of its breadth. The red keeps this height there and near them, in millimetres. */
 const PAST: readonly number[] = [0.15, 0.4, 0.65, 0.88];
 const LOW: number = 0.8;
-/** The body of the lips lies this far behind their border, and their ends this far under the skin. */
+/** The body of the lips lies this far behind their border. */
 const BEHIND: number = 13;
-const SUNK: number = 2.5;
 
 /** Draw both lips from one corner of the mouth to the other. */
 export function drawHumanLips(head: IHumanHead, mouth: IHumanMouth): AutoMovieGeometryLoftAssembly.ISketch {
@@ -43,7 +46,7 @@ export function drawHumanLips(head: IHumanHead, mouth: IHumanMouth): AutoMovieGe
   });
   const far: number = mouth.half + mouth.breadth;
   const [corner] = mouth.contact(1);
-  const end: AutoMovieVector3Tuple = [far, corner, head.front(far, corner) - SUNK];
+  const end: AutoMovieVector3Tuple = [far, corner, skinAt(head, mouth, far, corner) - BEHIND / 2];
   return { detail: DETAIL, start: reflect(end), end, rows: [...left.slice(1).reverse().map((row) => row.map(reflect)), ...left] };
 }
 
@@ -54,9 +57,12 @@ function contactAt(head: IHumanHead, mouth: IHumanMouth, x: number): readonly [n
   return [corner, skinAt(head, mouth, x, corner)];
 }
 
-/** Skin round the red, which goes under the skin of the head. */
-function skinAt(head: IHumanHead, { beside, breadth, lap }: IHumanMouth, x: number, up: number): number {
-  return head.front(x, up) - lapHumanSkin((beside(x, up) - lap) / (breadth - lap));
+/** Skin round the red, which goes under the skin of the head. The end of the line where the lips meet lies in a round dimple. */
+function skinAt(head: IHumanHead, { beside, breadth, lap, half, contact }: IHumanMouth, x: number, up: number): number {
+  const under: number = lapHumanSkin((beside(x, up) - lap) / (breadth - lap));
+  const [corner, ahead] = contact(1);
+  const dimple: number = (head.front(half, corner) - ahead) * (1 - smoothHumanShare(Math.hypot(x - half, up - corner) / lap));
+  return head.front(x, up) - dimple - (under > 0 ? under * head.steep(x, up) : 0);
 }
 
 /** Skin of one lip from outside the red to the line where the lips meet, up and forward. */
@@ -66,15 +72,18 @@ function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "l
   const contact: readonly [number, number] = contactAt(head, mouth, x);
   const [height] = mouth.border(Math.min(1, x / mouth.half), name);
   const top: number = away * Math.max(away * height, away * contact[0] + LOW);
-  const roll: number = ROLL * Math.min(1, Math.max(0, Math.abs(top - contact[0]) / LOW - 1) / 3);
+  const flat: number = 1 - AutoMovieGeometryMath.pow(Math.min(1, x / mouth.half), FLAT);
+  const roll: number = flat * ROLL * Math.min(1, Math.max(0, Math.abs(top - contact[0]) / LOW - 1) / 3);
   const border: readonly [number, number] = [top, skinAt(head, mouth, x, top)];
   const high: number = Math.abs(top - contact[0]);
   const past: number = Math.max(0, x - mouth.half);
-  /** The red ends in the corner. */
-  const full: number = past > 0 ? 0 : high;
+  const full: number = flat * high;
+  const press: number = high * (1 - AutoMovieGeometryMath.pow(Math.min(1, x / mouth.half), PRESS));
+  // Towards the corners the red runs out into the skin, straight from its border to the line.
+  const fall: number = (1 - flat) * (contact[1] - border[1]);
   const course: readonly (readonly [number, number])[] = [
-    border, [border[0] - away * over[0] * high, border[1] + stand[0] * full],
-    [border[0] - away * over[1] * high, contact[1] + stand[1] * full], contact,
+    border, [border[0] - away * over[0] * high, border[1] + over[0] * fall + stand[0] * full],
+    [border[0] - away * over[1] * high, contact[1] - (1 - over[1]) * fall + stand[1] * press], contact,
   ];
   return [
     ...BESIDE.map((share): AutoMovieVector2Tuple => {
@@ -84,7 +93,7 @@ function lip(head: IHumanHead, mouth: IHumanMouth, x: number, name: "upper" | "l
     }),
     [border[0], border[1] + roll],
     ...RED.map((t): AutoMovieVector2Tuple => {
-      const shares: readonly number[] = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
+      const shares: readonly number[] = [(1 - t) * (1 - t) ** 2, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t * t * t];
       const mix = (axis: 0 | 1): number => course.reduce((sum, point, i) => sum + shares[i]! * point[axis], 0);
       return [mix(0), mix(1)];
     }),

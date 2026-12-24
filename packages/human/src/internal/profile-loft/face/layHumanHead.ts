@@ -34,6 +34,9 @@ interface INet {
   readonly turn: number;
 }
 const ROUNDS: number = 12;
+/** Half the way over which the slope of the face is read, in millimetres, and the steepest one that counts: the side of the nose. */
+const SPAN: number = 0.5;
+const STEEPEST: number = 4;
 
 /**
  * Lay the head of one person on the neck's joints and the eyes.
@@ -70,8 +73,13 @@ export function layHumanHead(
     pairs.push([held, held]);
   }
   const carry: IHumanHead["carry"] = prepareCarry(pairs);
+  const front: IHumanHead["front"] = prepareLook(tube, carry, NET, [0, 1, 2]);
   return {
-    tube, carry, stomion, tragion, front: prepareLook(tube, carry, NET, [0, 1, 2]), side: prepareLook(tube, carry, BESIDE, [1, 2, 0]),
+    tube, carry, stomion, tragion, front,
+    steep: (left, height) => Math.min(STEEPEST, Math.hypot(1,
+      (front(left + SPAN, height) - front(Math.max(0, left - SPAN), height)) / (2 * SPAN),
+      (front(left, height + SPAN) - front(left, height - SPAN)) / (2 * SPAN))),
+    side: prepareLook(tube, carry, BESIDE, [1, 2, 0]),
     landmarks: Object.fromEntries(Object.entries(own).map(([name, place]) => [name, carry(place)])) as ISites,
   };
 }

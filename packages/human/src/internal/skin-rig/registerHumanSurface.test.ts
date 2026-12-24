@@ -33,7 +33,7 @@ test("every part of a whole body has an owner", (): void => {
     "thumb", "index", "middle", "ring", "pinky", "bigtoe", "indextoe", "middletoe", "ringtoe", "littletoe",
   ];
   const pairs: string[] = [
-    "ear", "concha", "lids", "globe", "nostril", "arm", "leg", "foot", ...digits, ...digits.map((digit) => `${digit}Nail`),
+    "ear", "lids", "globe", "nostril", "arm", "leg", "foot", ...digits, ...digits.map((digit) => `${digit}Nail`),
   ];
   const parts: string[] = [
     "trunk", "head", "lips", "lipSlit", "mouth.sac", ...pairs, ...pairs.map((pair) => `${pair}.right`),
@@ -50,7 +50,7 @@ test("every part of a whole body has an owner", (): void => {
   );
   assert.deepEqual(
     parts.filter((_, i) => HUMAN_EAR_OWNERS.has(owners[i]!)).sort(),
-    ["concha", "concha.right", "ear", "ear.right"],
+    ["ear", "ear.right"],
   );
 });
 

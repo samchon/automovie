@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
 import { resolveHumanEyeGlobe } from "../../head/eye-globe/resolveHumanEyeGlobe";
@@ -5,32 +6,32 @@ import { smoothHumanShare } from "../limb/smoothHumanShare";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 
 /** Heights of the corners against the middle of the eye, as shares of the fissure's length. The outer one stands higher. */
-const INNER_CORNER: number = -0.136;
-const OUTER_CORNER: number = 0.023;
+const INNER_CORNER: number = -0.149;
+const OUTER_CORNER: number = -0.036;
 /** Shares of the fissure's height over and under the line between the corners. */
-const UPPER: number = 0.47;
-const LOWER: number = 0.53;
+const UPPER: number = 0.478;
+const LOWER: number = 0.525;
 /**
  * Course of the margins: (4 t (1 - t)) ^ fullness with t the share of the way
  * from the inner corner to the power of the skew.
  */
-const SKEW: number = 1.27;
-const FULLNESS: number = 0.6;
+const SKEW: number = 1.056;
+const FULLNESS: number = 0.739;
 /**
  * The margin's front edge stands this far off the eyeball in the corners, and
  * this much more or less in the middle of a lid: the lashes' edge of the upper
  * lid lies further out. Its back edge is this much shorter at each end and
  * lower. Millimetres.
  */
-const THICK: number = 2.2;
-const LASHES = { upper: 0.8, lower: -0.6 } as const;
+const THICK: number = 2.826;
+const LASHES = { upper: 0.79, lower: -0.54 } as const;
 const FILM: number = 0.3;
 const SHORTER: number = 1.4;
 const LOWERED: number = 0.9;
 /** The lids leave the eyeball at this share of its radius and run on straight. */
-const TANGENT: number = 0.8;
+const TANGENT: number = 0.842;
 /** The inner corner lies this share of the fissure's length ahead of the shell, on the caruncle. */
-const CARUNCLE: number = 0.15;
+const CARUNCLE: number = 0.188;
 
 /** Breadths of the lids' skin from the margin up to the brow, down to the cheek and out to both sides, in millimetres. */
 const BREADTH = { up: 17, down: 16, inside: 9, outside: 13 } as const;
@@ -58,8 +59,8 @@ export function openHumanLids(eye: AutoMovieVector3Tuple, { face }: IAutoMovieHu
   };
   const { radial } = resolveHumanEyeGlobe(face.eyeGlobe);
   const edge = (share: number, lid: "upper" | "lower", off: (course: number) => number, short: number, low: number): AutoMovieVector3Tuple => {
-    const t: number = Math.min(1, Math.max(0, share)) ** SKEW;
-    const course: number = Math.max(0, 4 * t * (1 - t)) ** FULLNESS;
+    const t: number = AutoMovieGeometryMath.pow(Math.min(1, Math.max(0, share)), SKEW);
+    const course: number = AutoMovieGeometryMath.pow(Math.max(0, 4 * t * (1 - t)), FULLNESS);
     const left: number = inside + short + share * (length - 2 * short);
     const line: number = length * (INNER_CORNER + share * (OUTER_CORNER - INNER_CORNER));
     const up: number = line + course * (lid === "upper" ? UPPER * height - low : low / 2 - LOWER * height);

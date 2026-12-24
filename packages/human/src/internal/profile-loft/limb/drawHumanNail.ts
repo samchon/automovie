@@ -1,4 +1,4 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanRigFrame } from "../IHumanRigFrame";
@@ -48,14 +48,14 @@ export function drawHumanNail(
   };
   /** Height of the plate over the skin: its thickness inside, less the fold along the root and the sides. The free edge ends flush with the skin. */
   const lift = (share: number, x: number): number => {
-    const inside: number = 1 - (far(share) ** power(share) + Math.abs(x) ** power(share)) ** (1 / power(share));
+    const inside: number = 1 - AutoMovieGeometryMath.pow(AutoMovieGeometryMath.pow(far(share), power(share)) + AutoMovieGeometryMath.pow(Math.abs(x), power(share)), 1 / power(share));
     const way: number = Math.min(1, Math.max(0, inside / RISE));
     const fold: number = FOLD + (FLUSH - FOLD) * smoothHumanShare((share - FREE) / (1 - FREE));
     return wide * (PLATE - fold * (1 - way) ** 2);
   };
   const rows: AutoMovieVector3Tuple[][] = PLACES.map((share) => {
     const place: number = first + share * (last - first);
-    const half: number = wide * (1 - (1 - TAPER) * share) * (1 - far(share) ** power(share)) ** (1 / power(share));
+    const half: number = wide * (1 - (1 - TAPER) * share) * AutoMovieGeometryMath.pow(1 - AutoMovieGeometryMath.pow(far(share), power(share)), 1 / power(share));
     const top = (x: number, under: number): AutoMovieVector3Tuple => put(place, x * half, lift(share, x) - under);
     return [top(-0.94, RIM), ...ACROSS.map((x) => top(x, 0)), top(0.94, RIM), top(0, BODY)];
   });

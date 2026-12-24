@@ -16,6 +16,8 @@ export interface IHumanHead {
   readonly tragion: AutoMovieVector3Tuple;
   /** Forward place of the face's skin at a distance left of the midline and a height. */
   front(left: number, height: number): number;
+  /** Way ahead in which the face's skin rises by one millimetre square to itself at such a place. */
+  steep(left: number, height: number): number;
   /** Left place of the skin beside the head at a height and a distance forward. */
   side(height: number, ahead: number): number;
 }
