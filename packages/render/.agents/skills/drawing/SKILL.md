@@ -12,7 +12,7 @@ Placing a second writes the compiler's sample to the scene, alike for playback, 
 - When a placed pose is wrong, correct the declaration or the compiler service that produced it. Never offset, smooth or solve a pose here.
 - Let the picture of one request depend on its second and seed alone, never on a clock or the frame drawn before it.
 - Take the frame count and seconds from one published grid: encoded for captions, sequences and stills, edited production for drawn video with cuts, and presentation for takes and timeline controls. Only the last includes the exact end.
-- Apply the expression before the pose, and take the contacts and strain of a skin from the geometry service over both.
+- Weigh the morph targets before applying the pose, and take the contacts and strain of a skin from the geometry service over both.
 - After writing bones or morph influences outside the pose writer, invalidate the pose of each affected skinned mesh.
 - Restore the rest vertices when a contact ends.
 - Place the drawn second again after sampling shutter times or trails. Let a seek replace a placement whose pass is still pending.
