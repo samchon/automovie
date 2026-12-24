@@ -2,6 +2,7 @@ import { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { refusalCases } from "./internal/refusalCases";
 
 const FILE = "src/executable/cases/turnstileCases.ts";
 const REFERENCE = AutoMovieArchetypeTurnstile.REFERENCE;
@@ -26,6 +27,42 @@ const flap = (
     ...REFERENCE.flap,
     ...change,
   });
+
+/** An author's wider, taller tripod with a longer cabinet: authored sizes. */
+const OWN_TRIPOD: Partial<AutoMovieArchetypeTurnstile.IReference<"tripod">> = {
+  passageWidth: 0.65,
+  cabinetWidth: 0.28,
+  cabinetHeight: 1.05,
+  cabinetLength: 1.4,
+  plinthHeight: 0.1,
+  lidThickness: 0.012,
+  cabinetRecess: 0.02,
+  endRadius: 0.14,
+  readerInset: 0.05,
+  armHeight: 0.88,
+  hubReach: 0.07,
+  hubDiameter: 0.1,
+  armLength: 0.51,
+  armDiameter: 0.04,
+};
+
+/** An author's lower, square-ended flap gate: authored sizes. */
+const OWN_FLAP: Partial<AutoMovieArchetypeTurnstile.IReference<"flap">> = {
+  passageWidth: 0.9,
+  cabinetWidth: 0.18,
+  cabinetHeight: 0.95,
+  cabinetLength: 1.6,
+  plinthHeight: 0.12,
+  lidThickness: 0.02,
+  cabinetRecess: 0.015,
+  endRadius: 0.02,
+  readerInset: 0.1,
+  leafHeight: 0.5,
+  leafClearance: 0.3,
+  leafGap: 0.05,
+  postDiameter: 0.05,
+  bearingHeight: 0.035,
+};
 
 /** An arm's middle lies level with the point the three arms meet at. */
 const levelArm = (arm: string): IArchetypePromise => ({
@@ -197,20 +234,94 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { leftPaddleLeaf: 91 },
     refused: true,
   },
-  "turnstile-arm-past-the-passage": {
-    create: () => tripod({ armLength: 0.55 }),
-    refused: true,
+  "turnstile-own-tripod": {
+    create: () => tripod(OWN_TRIPOD),
+    state: { barrierArm: 60 },
+    promises: [
+      {
+        name: "no arm touches the cabinet it passes",
+        read: { type: "gap", from: ARMS, to: ["cabinet-right"] },
+        least: 0.02,
+      },
+      {
+        name: "no arm touches the floor",
+        read: { type: "extent", parts: ARMS, along: "y", end: "min" },
+        least: 0.2,
+      },
+      {
+        name: "the held run starts where the arm leaves the hub",
+        read: { type: "size", site: "armBar", of: "length" },
+        equals: 0.46,
+        within: 1e-6,
+      },
+    ],
   },
-  "turnstile-arm-through-the-cabinet": {
-    create: () => tripod({ hubReach: 0.046, armDiameter: 0.1 }),
-    refused: true,
+  "turnstile-own-flap": {
+    create: () => flap(OWN_FLAP),
+    promises: [
+      RESTING_PROMISE,
+      {
+        name: "the body starts on its own plinth",
+        read: {
+          type: "extent",
+          parts: ["cabinet-left", "cabinet-right"],
+          along: "y",
+          end: "min",
+        },
+        equals: { read: { type: "dimension", id: "plinthHeight" } },
+        within: 1e-9,
+      },
+      {
+        name: "the lid closes the cabinet at its stated height",
+        read: {
+          type: "extent",
+          parts: ["lid-left", "lid-right"],
+          along: "y",
+          end: "max",
+        },
+        equals: { read: { type: "dimension", id: "cabinetHeight" } },
+        within: 1e-9,
+      },
+    ],
   },
-  "turnstile-leaves-taller-than-cabinet": {
-    create: () => flap({ leafHeight: 2 }),
-    refused: true,
-  },
-  "turnstile-leaf-thicker-than-its-post": {
-    create: () => flap({ leafThickness: 0.05 }),
-    refused: true,
-  },
+  ...refusalCases(tripod, {
+    "turnstile-arm-past-the-passage": [
+      { armLength: 0.55 },
+      "The level arm stops short of the passage's far side.",
+    ],
+    "turnstile-arm-into-the-floor": [
+      { armHeight: 0.4 },
+      "An arm hanging straight down clears the floor.",
+    ],
+    "turnstile-arm-through-the-cabinet": [
+      { hubReach: 0.046, armDiameter: 0.1 },
+      "An arm hanging straight down clears the cabinet.",
+    ],
+    "turnstile-head-in-the-cabinet": [{ hubReach: 0.03 }, "head"],
+    "turnstile-hub-rooted-above-its-cabinet": [{ armHeight: 0.93 }, "hub"],
+    "turnstile-reader-wider-than-its-lid": [{ readerWidth: 0.21 }, "reader"],
+    "turnstile-reader-past-its-lid": [{ readerInset: 0.65 }, "reader"],
+    "turnstile-round-ends-taller-than-the-body": [
+      { endRadius: 0.95 },
+      "The body stands between its plinth and its lid.",
+    ],
+  }),
+  ...refusalCases(flap, {
+    "turnstile-leaves-taller-than-cabinet": [
+      { leafHeight: 0.8 },
+      "bearing-high-left",
+    ],
+    "turnstile-leaves-on-the-floor": [
+      { leafClearance: 0.03 },
+      "bearing-low-left",
+    ],
+    "turnstile-leaf-thicker-than-its-post": [
+      { leafThickness: 0.05 },
+      "leaf-left",
+    ],
+    "turnstile-leaves-without-a-passage": [
+      { leafGap: 0.6 },
+      "Two leaves reach from their posts to the gap between them.",
+    ],
+  }),
 };

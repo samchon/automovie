@@ -10,6 +10,11 @@ export const TURNSTILE_UNITS: Readonly<
   cabinetWidth: "m",
   cabinetHeight: "m",
   cabinetLength: "m",
+  plinthHeight: "m",
+  lidThickness: "m",
+  cabinetRecess: "m",
+  endRadius: "m",
+  readerInset: "m",
   readerWidth: "m",
   readerLength: "m",
   readerHeight: "m",
@@ -23,5 +28,6 @@ export const TURNSTILE_UNITS: Readonly<
   leafClearance: "m",
   leafGap: "m",
   postDiameter: "m",
+  bearingHeight: "m",
   mass: "kg",
 };
