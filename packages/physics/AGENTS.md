@@ -10,6 +10,5 @@
 | Certify signs or roots, or solve a linear system | [Numerics](../geometry/.agents/skills/numerics/SKILL.md) |
 
 - [State each law](.agents/skills/contracts/clauses.md#no-subject-knowledge) over shapes, masses, joints, materials, contacts and loads that the caller supplies, gravity included.
-- Give one solver to all sheets, cords, volumes and rigid bodies of a kind. A garment, a rope, a spring or a wheel is data for it, never a formula of its own.
-- Answer with the state reached and what is wrong beside it. Leave out only what cannot be read.
+- Give each kind of matter one solver: sheets, cords, volumes and rigid bodies. A garment, a rope or a wheel is data for it, never a formula of its own.
 - In shipped source, import implementation code only from the public root of `@automovie/geometry`, and no `node:` module or `three`. Never import `@automovie/compiler`, which injects its contracts.
