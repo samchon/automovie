@@ -20,4 +20,4 @@ Vary muscle and fat by site and direction, independently of bone length. A unifo
 
 ## Verify an edit
 
-Verify an edit under [construction tests](../../../../../.agents/skills/3d-modeling/crafting/construction.md#tests). Remeasure with an independent implementation of the protocol, never the builder's own inverse. Reserve directions and stations before the fit for this. Check that unrelated regions stay fixed in their local frames.
+Verify an edit under [construction tests](../../../../../.agents/skills/3d-modeling/construction.md#tests). Remeasure with an independent implementation of the protocol, never the builder's own inverse. Reserve directions and stations before the fit for this. Check that unrelated regions stay fixed in their local frames.

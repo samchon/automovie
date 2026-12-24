@@ -12,13 +12,11 @@ description: Selects, builds and verifies models for a production.
 | [Coarse forms](coarse-forms.md) | Choose the parts, sizes and segments a simple form keeps |
 | [Environments](environments.md) | Build any place, indoors or outdoors |
 | [Places in a production](../development/modules.md#places) | Merge a place's views with the production's, or cite its frames |
-| [Crafting](crafting/SKILL.md) | Choose how a form is represented, lofted or recovered from a mesh |
-| [Modularization](modularization.md) | Define parts, groups, placements or shared boundaries |
-| [Metaballs](metaballs.md) | Blend rounded volumes, or fit them to a mesh |
+| [Construction](construction.md) | Build a form in code, or finish its surface |
+| [Lofting](lofting.md) | Loft and join parts, or recover them from a mesh |
 | [Diffusion](diffusion/SKILL.md) | Generate the form with a diffusion model, or find a model that rigs a mesh |
 | [Sources](sources.md) | Find an existing mesh, material, environment map or motion clip |
 | [Conditioning](conditioning.md) | Use a found or generated mesh, or vary it by parameter |
-| [Rigging](rigging.md) | Add or change a skeleton, skin, attachment or deformation control |
-| [Materials](materials.md) | Author surfaces and generated finishes |
-| [Inspecting a form](inspection.md) | Inspect a form's measures, coverage, construction or export |
+| [Rigging](rigging.md) | Change a skeleton, skin or attachment |
+| [Inspecting a form](inspection.md) | Check or export a form |
 | [Correction rounds](../visual-debugging/correction-rounds.md) | Inspect and correct every form you made or changed |

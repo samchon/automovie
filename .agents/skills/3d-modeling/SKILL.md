@@ -7,12 +7,10 @@ description: Models forms, rigs and places in code, finishes their surfaces and 
 
 | Read | For |
 | --- | --- |
-| [Crafting](crafting/SKILL.md) | Build a form in code, by lofting or from a fixed mesh |
-| [Modularization](modularization.md) | Define parts, groups, placements or shared boundaries |
-| [Metaballs](metaballs.md) | Blend rounded volumes, or fit them to a mesh |
-| [Rigging](rigging.md) | Add or change skeletons, skin, attachments or deformation |
-| [Environments](environments.md) | Place pieces, or settle support and clearance |
-| [Materials](materials.md) | Author surfaces and textures |
-| [Inspecting a form](inspection.md) | Check measures, coverage, construction or export |
+| [Construction](construction.md) | Build any form, or finish its surface |
+| [Lofting](lofting.md) | Loft and join parts, or recover them from a mesh |
+| [Rigging](rigging.md) | Change a skeleton, skin or attachment |
+| [Environments](environments.md) | Build a place |
+| [Inspecting a form](inspection.md) | Check or export a form |
 | [Correction rounds](../visual-debugging/correction-rounds.md) | Inspect and correct every form you made or changed |
 | [Scaffold prompting](../scaffold-prompting/SKILL.md) | Edit any of these pages, which the scaffold ships to productions |

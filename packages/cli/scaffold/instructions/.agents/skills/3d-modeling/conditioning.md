@@ -1,6 +1,6 @@
 # Conditioning
 
-Clean or reduce an asset only when a measured defect or cost warrants it, and add only the work its use requires: [modularization](modularization.md) for parts that move on pivots or carry crafted parts, [rigging](rigging.md) for a form that deforms and [variation](#variation) for one that varies.
+Clean or reduce an asset only when a measured defect or cost warrants it, and add only the work its use requires: [rigging](rigging.md) for a form that deforms and [variation](#variation) for one that varies.
 
 ## Frozen source
 
@@ -33,9 +33,9 @@ Retopologize only if the required deformation, subdivision or visible finish dep
 
 ### Reduction
 
-If mesh density limits the consumer, reduce it for the closest required view, keeping the seams and the [detail](crafting/construction.md#level-of-detail) that view resolves. Reduce before binding a new skin.
+If mesh density limits the consumer, reduce it for the closest required view, keeping the seams and the [detail](construction.md#level-of-detail) that view resolves. Reduce before binding a new skin.
 
-Reduce any other cost only when [measurement](../visual-debugging/rendering-cost.md) shows it limits the render. Give a flat card only to distant views that need neither depth nor contact, and measure fewer joints or influences under [rigging](rigging.md#binding).
+Reduce any other cost only when [measurement](../visual-debugging/rendering-cost.md) shows it limits the render. Give a flat card only to distant views that need neither depth nor contact, and reduce joints or influences only under [rigging](rigging.md#binding).
 
 ## Variation
 
@@ -44,12 +44,12 @@ What the parameter changes decides whether the mesh can stay:
 | The parameter changes | Do |
 | --- | --- |
 | The size or placement of the whole or of one part | Transform that part |
-| Rigged proportions | Change bone lengths under [rig choice](rigging.md#rig-choice) and let the skin follow |
+| Rigged proportions | Change bone lengths under [rigging](rigging.md) and let the skin follow |
 | Smooth bulk or bend | Deform with a coarse lattice driven by the parameter |
-| Count, structure or one independent dimension | Write a generating definition by [Crafting](crafting/SKILL.md), or by [mesh recovery](crafting/recovery.md) from the mesh |
+| Count, structure or one independent dimension | Write a generating definition by [construction](construction.md), or [recover](lofting.md#recovery-from-a-mesh) one from the mesh |
 | A property an installed generator takes as a parameter, such as a body's build or a chair's seat height | Use that generator |
 
-A few fixed variants need no parameter: generate or fetch each as its own frozen source, accepting that their shared features will not match exactly. Test a form that varies under [construction tests](crafting/construction.md#tests).
+A few fixed variants need no parameter: generate or fetch each as its own frozen source, accepting that their shared features will not match exactly. Test a form that varies under [construction tests](construction.md#tests).
 
 ## Final check
 

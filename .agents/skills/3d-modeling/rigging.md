@@ -1,48 +1,21 @@
 # Rigging
 
-Accept a rig, generated ones included, only after its consumer passes [deformation proof](#deformation-proof).
-
-## Rig choice
-
-Give rigid parts on pivots one node per part on its real pivot. Bind the skin of a deforming body to the joints its motion drives, on the skeleton an installed package provides for that kind of body where one exists. Add no joint that nothing drives.
-
-Align added detail to the accepted skeleton's rest pose and joints. Change the body's proportions only on the user's choice, and pass the changed bone lengths to the motion owner.
-
-When topology or proportions change, recheck the weights and refit the attachments. Keep control identities stable across detail variants.
+- Use the skeleton an installed package provides for the kind of body you rig, where there is one.
+- Change a body's proportions only on the user's choice, and tell the motion owner the new bone lengths.
+- Accept a rig only after its consumer has drawn the rest pose, each control alone and the poses of the shot.
 
 ## Binding
 
-Freeze the mesh, skeleton, textures, source pose and transforms, and record their units, axes, rest and bind poses, joint IDs, pivots and attachment owners. Verify what pose the importer displays at rest.
+Keep unknown joints and extra influences. When you reduce them, measure and draw the error.
 
-Bind in rest pose with moving parts apart. Keep unknown joints and extra influences. A deliberate reduction is a new derivative whose error is measured and rendered at the required poses.
+Take weights from the first source that fits:
+
+1. the rig the mesh came with
+2. a rigged body of the same kind, by nearest surface or [weight inpainting](https://github.com/rin-23/RobustSkinWeightsTransferCode)
+3. automatic weights, for one closed surface
+4. a learned rigging model whose licenses allow the use
 
 ## Attachments
 
-Fit a rigid attachment once to its carrier's measured surface at rest, and store the placement in the moving part's frame. Apply that part's transform once per pose without skinning the attachment.
-
-For an attachment that follows a deforming mesh, select a triangle on the intended region with a compatible surface normal. Record the mesh owner and revision, the ordered triangle and the anchor's barycentric weights. Store the offset and orientation in a frame defined by a directed edge and the face normal, and reconstruct point and frame from the posed triangle before applying them. If the triangle collapses or no longer has a verified correspondence, report the lost binding instead of snapping to another face.
-
-## Weight sources
-
-Join loose deforming pieces or make them rigid attachments. Use the first source below that applies:
-
-1. **A rig carried by the source**, when its joints map to the target. When a service rigs the mesh, request the target skeleton or one whose joints map to it.
-2. **Transfer from a rigged body** of the same kind and pose, where the nearest surface matches in position and normal. Fill the remaining weights by smoothing from the transferred vertices. For bodies of different shapes, try [weight inpainting](https://github.com/rin-23/RobustSkinWeightsTransferCode) if nearest-surface transfer fails to preserve the required deformation.
-3. **Automatic weights** from the skeleton and the surface, when the surface is one closed piece. Watch for weights crossing between touching surfaces.
-4. **A learned rigging model**, when no existing skeleton fits. Choose one that supports the anatomy and check the licenses of its code, weights and data. When it predicts joints before binding, correct the joints before adopting the skin, and give the joint map to the motion owner.
-
-## Deformation proof
-
-Check the rest result first, then each required control alone, then combined poses and the shot sequence. Include bending, and twisting where the joint allows it, at every joint the use moves, each region that deforms without a joint, attachments and returns to rest. Look for attached or layered surfaces passing through what carries them, and for normals or materials that change with the pose.
-
-When a joint pinches on twisting or bending, add a twist joint or compare linear and dual-quaternion skinning in the actual consumer.
-
-Consider a learned deformer only for a commissioned correction the supported rig cannot reproduce. Require paired poses and reference surfaces with verified usage rights and correspondence to the target mesh. Compare against the rig alone on withheld poses in the delivery tool, and report the residual error and the pose range tested.
-
-## What survives export
-
-Prove one representative export, import and deformation path before rigging more assets the same way, covering the corrective or facial states, attachments and nonuniform scale they use.
-
-Keep cubic-spline channels as splines where the importer accepts them. Otherwise bake evaluated results into channels it keeps, preserving the original. Include lost controls in the [export report](inspection.md#export).
-
-Reduce baked keys only within recorded error bounds. Set a tighter displacement limit for each active contact and attachment socket from its permitted slip and clearance. Measure the accumulated error through the joint chain at the actual contact or attached point, including its offset from the joint.
+- Fit a rigid attachment once at rest and move it with its part. Never skin it.
+- Fasten what follows the skin to a triangle, never to a vertex number. When the triangle is gone, report it instead of taking another.

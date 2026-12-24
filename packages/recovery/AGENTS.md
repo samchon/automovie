@@ -1,6 +1,6 @@
 # Recovery
 
-`@automovie/recovery` turns external observations into qualified, editable model inputs. It reconstructs supplied models from registered triangles or calibrated silhouettes, estimates cameras and sparse maps from images, and derives editable Human parameters from confirmed photo marks and optional portrait estimates. File publication and command dispatch belong to the production's tool. Follow the [mesh recovery](../../.agents/skills/3d-modeling/crafting/recovery.md) rules.
+`@automovie/recovery` turns external observations into qualified, editable model inputs. It reconstructs supplied models from registered triangles or calibrated silhouettes, estimates cameras and sparse maps from images, and derives editable Human parameters from confirmed photo marks and optional portrait estimates. File publication and command dispatch belong to the production's tool. Follow the [mesh recovery](../../.agents/skills/3d-modeling/lofting.md#recovery-from-a-mesh) rules.
 
 | Task | Skill |
 | --- | --- |

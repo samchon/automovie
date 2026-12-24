@@ -1,28 +1,17 @@
 # Environments
 
-Declare every place through the environment SDK, with its dimensions, openings, contents and their relations.
-
-Take a piece defined by its numbers or by a rule from an installed declaration, such as an archetype, room kit, terrain or scatter. Build a piece defined by its looks under [crafting](crafting/SKILL.md).
-
-Place each piece by the relation that states the intent, such as resting on another piece, standing against a wall or meeting a named anchor. Type a coordinate only when no relation states the intent.
-
-## One occurrence, then many
-
-1. Build one occurrence of the room, stand or group.
-2. Settle its [support](#support) and [clearance](#clearance) findings. When no reported correction keeps the intent, change the choice it depends on, such as the heading, the count or the size of the space.
-3. Inspect and correct its look in [correction rounds](../visual-debugging/correction-rounds.md), first in every view its spaces publish, then from the shot camera.
-4. Repeat it through an installed declaration that repeats pieces over an area, a row or listed places.
-
-Split a declaration beyond its budget only where the budget applies to each part.
+- Take a piece defined by numbers or a rule from an installed declaration, such as an archetype, room kit or terrain. Build one defined by its looks under [construction](construction.md).
+- Place each piece by a relation, such as resting on another. Type a coordinate only when no relation states the intent.
+- Finish one room, stand or group first. Then repeat it through a declaration that repeats pieces.
+- Settle the support and clearance findings first. When none of their corrections keeps the intent, change the heading, the count or the size of the space.
+- Then correct the look in [correction rounds](../visual-debugging/correction-rounds.md), in every view the spaces publish and then from the shot camera.
 
 ## Support
 
-- Give a piece that nothing carries a support, a relation or a note on flight.
-- When the scene carries a piece in a way the report does not measure, such as by a bracket, a rope or water, name that support and verify its contact under [form inspection](inspection.md#measures).
-- Check that a supported piece rests on what the scene shows as its support.
+- When nothing carries a piece, give it a support or a note on flight.
+- Name a support that the report does not measure, such as a rope or water, and [measure](inspection.md#measures) its contact.
 
 ## Clearance
 
-Check each part that moves in the place, such as a door, a hatch or a crane, against the pieces near its path. The `clearance` findings cover the openings of buildings. Request the compiler's clearance check for every other part, and over the played travel when a finding rests on bounds alone. A capture alone cannot certify clearance.
-
-When a part meets a piece within the played travel, move the piece or limit the travel. When it would only beyond it, note that the part never travels that far. To keep furnishing out of a path, give the room a `keepClear` area over it.
+- The `clearance` findings cover only the openings of buildings. Request the compiler's clearance check for every other moving part, over the travel that is played.
+- Keep furnishing out of a path with a `keepClear` area.
