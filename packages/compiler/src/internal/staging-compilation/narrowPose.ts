@@ -137,7 +137,10 @@ export function narrowPose(props: IProps): INarrowed {
       guess: props.guess === null ? null : poseIn(props.guess),
       kept: props.kept.flatMap(({ moment, pose }) => (moments.includes(moment) ? [{ moment: momentIn(moment), pose: poseIn(pose) }] : [])),
       ways: props.ways.map((way) => ({ ...way, statement: statements.indexOf(way.statement) })),
-      rolled: (props.rolled ?? []).map((one) => ({ ...one, statement: statements.indexOf(one.statement) })),
+      rolled: (props.rolled ?? []).map((one) => ({
+        ...one, statement: statements.indexOf(one.statement),
+        ...(one.kept === undefined ? {} : { kept: one.kept.flatMap(({ moment, slip }) => (moments.includes(moment) ? [{ moment: momentIn(moment), slip }] : [])) }),
+      })),
       tracks: tracks.map((one) => ({ ...one, frame: derivedIn(one.frame) })),
       moved: moved.map((one) => ({ ...one, statement: statements.indexOf(one.statement) })),
       solids:

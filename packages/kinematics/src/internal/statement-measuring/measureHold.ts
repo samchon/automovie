@@ -5,6 +5,7 @@ import type { IAskedRange } from "./IAskedRange";
 import type { IComparedRow } from "./IComparedRow";
 import type { IComparison } from "./IComparison";
 import type { IMeasuringScene } from "./IMeasuringScene";
+import type { ISurfacesAsk } from "./ISurfacesAsk";
 import type { StatementAsk } from "./StatementAsk";
 import { relateHold } from "./relateHold";
 import { tellMeasured } from "./tellMeasured";
@@ -13,8 +14,10 @@ import { tellMeasured } from "./tellMeasured";
  * One row for each direction that a relation or a goal holds, keeps or bounds.
  *
  * What is kept is measured in the pose of its moment by the same rule, and a slip counts
- * from the pose in which the surfaces began to lie on each other. A direction that needs a pose
- * which is not known gives no row, and that is told.
+ * from the pose in which the surfaces began to lie on each other. The slip of a round surface
+ * is a sum over the time, so what it was at a moment is handed in with the place from which it
+ * goes on. A direction that needs a pose or a slip which is not known gives no row, and that is
+ * told.
  */
 export function measureHold(
   scene: IMeasuringScene,
@@ -32,6 +35,20 @@ export function measureHold(
     return null;
   };
 
+  const rolls: ISurfacesAsk.IRolls | null = ask.surfaces?.rolls ?? null;
+  const slipped = (moment: number, part: 0 | 1): number | null => {
+    const known = rolls?.reference?.kept?.find((one) => one.moment === moment);
+    if (known !== undefined) return known.slip[part];
+    findings.push(tellMeasured(
+      statement, "missing", `The slip at moment ${moment}`, `A slip is kept from moment ${moment}, and how far the surfaces had slipped there is not given, so the pose does not keep it.`,
+      "Follow the movement to that moment first, and hand its slip on.",
+    ));
+    return null;
+  };
+  const stood = (moment: number, axis: number, zero: number): number | null => {
+    const kept: Float64Array | null = then(moment);
+    return kept && kept[axis]! - zero;
+  };
   const from: number = ask.surfaces?.from ?? -1;
   const begun: Float64Array | null = from < 0 ? new Float64Array(6) : then(from);
   /** The place from which a direction counts, or `null` where it is not known. */
@@ -40,10 +57,8 @@ export function measureHold(
     const zero: number | null = origin(axis);
     if (direction === null || zero === null) return null;
     if (direction.type !== "kept") return direction;
-    const kept: Float64Array | null = then(direction.moment);
-    if (kept === null) return null;
-    const value: number = kept[axis]! - zero;
-    return { least: value, most: value, leastRate: 0, mostRate: 0 };
+    const value: number | null = rolls !== null && (axis === 0 || axis === 2) ? slipped(direction.moment, axis === 0 ? 0 : 1) : stood(direction.moment, axis, zero);
+    return value === null ? null : { least: value, most: value, leastRate: 0, mostRate: 0 };
   });
 
   const seen: IComparison | null = takeStaged(relateHold(scene, ask, asked.slice(3)), findings);

@@ -471,28 +471,45 @@ describe("A round surface that rolls", (): void => {
     assert.deepEqual(answer.value, [null, null]);
   });
 
-  test("two flat surfaces and two round ones have no way to follow", (): void => {
-    const { sites = [], ...slab } = GROUND_RIG;
-    for (const [surface, kind] of [["top", "conflict"], ["tread", "uncalculated"]] as const) {
-      const played = playStated({
-        end: 2,
-        bodies: [
-          { id: "ground", rig: surface === "top" ? { ...slab, sites } : drawWheel({ kind: "sphere", radius: 1 }), fixed: true },
-          { id: "cart", rig: surface === "top" ? { ...slab, id: "cart", sites } : drawWheel({ kind: "cylinder", radius: 0.2 }), place: [0, 1.2, 0] },
-        ],
-        statements: [{
-          type: "relation", id: "rolls", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces",
-          during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
-          a: { type: "body", body: "ground", frame: surface }, b: { type: "body", body: "cart", frame: surface },
-        }],
-      });
-      const answer = AutoMovieKinematicsSurfaceRolling.follow({
-        staging: played.staging, seconds: played.schedule.seconds, pieces: viewPieces(played.staging, played.motion),
-        statement: played.numberOf("rolls"), at: Float64Array.of(1), side: "left",
-      });
-      assert.deepEqual([refuseStaged(answer).map((one) => one.kind), answer.value], [[kind], null]);
-      const asked = AutoMovieKinematicsSurfaceRolling.read({ staging: played.staging, statement: played.numberOf("rolls"), stated: [] });
-      assert.deepEqual([asked.success, asked.value], [surface === "top", null]);
-    }
+  /** Two bodies whose sites meet from the begin on, the second one 1.2 metres above the first. */
+  const pairUp = (frame: string, low: Omit<playStated.IBody, "id">, high: Omit<playStated.IBody, "id">) => {
+    const { staging, schedule, motion, numberOf } = playStated({
+      end: 2, bodies: [{ id: "low", ...low }, { id: "high", place: [0, 1.2, 0], ...high }],
+      statements: [{
+        type: "relation", id: "rolls", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces", hold: FREE,
+        during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: { type: "body", body: "low", frame }, b: { type: "body", body: "high", frame },
+      }],
+    });
+    return { staging, seconds: schedule.seconds, pieces: viewPieces(staging, motion), statement: numberOf("rolls") };
+  };
+
+  test("two flat surfaces have no way to follow", (): void => {
+    const flat = pairUp("top", { rig: GROUND_RIG, fixed: true }, { rig: { ...GROUND_RIG, id: "cart" } });
+    const answer = AutoMovieKinematicsSurfaceRolling.follow({ ...flat, at: Float64Array.of(1), side: "left" });
+    assert.deepEqual([refuseStaged(answer).map((one) => one.kind), answer.value], [["conflict"], null]);
+    assert.equal(acceptStaged(AutoMovieKinematicsSurfaceRolling.read({ ...flat, stated: [] })), null);
+  });
+
+  test("a wheel that spins on a ball that stands slips by the way of its rim", (): void => {
+    const spun = pairUp("tread", { rig: drawWheel({ kind: "sphere", radius: 1 }), fixed: true }, { rig: drawWheel({ kind: "sphere", radius: 0.2 }), values: { hub: [0, 90] } });
+    const [there] = acceptStaged(AutoMovieKinematicsSurfaceRolling.follow({ ...spun, at: Float64Array.of(1), side: "left" }));
+    assert.ok(there);
+    // Its lowest point runs along +X, which is -Z of the site under it.
+    near(there.slip[0], 0, SUMMED);
+    near(there.slip[1], -0.2 * (Math.PI / 2), SUMMED);
+  });
+
+  test("a wheel turns with the one that drives it, by the share of both radii", (): void => {
+    const driven = pairUp("tread", { rig: drawWheel({ kind: "sphere", radius: 1 }), values: { hub: [0, 30, 5] } }, { rig: drawWheel({ kind: "sphere", radius: 0.2 }) });
+    const asked = acceptStaged(AutoMovieKinematicsSurfaceRolling.read({ ...driven, stated: [] }));
+    assert.ok(asked);
+    assert.deepEqual([asked.body, asked.flat, Array.from(asked.coordinates)], [1, 0, [0]]);
+    const { corrections } = acceptStaged(AutoMovieKinematicsSurfaceRolling.roll({
+      ...driven, body: 1, taken: [],
+      leads: [{ statement: driven.statement, interval: { start: 0, end: 2 }, coordinates: asked.coordinates, shifts: false, turns: false, pivot: null }],
+    }));
+    const turned: number = corrections.reduce((sum, { coordinates, interval }) =>
+      (coordinates[0] && interval.start < 2 && interval.end >= 2 ? sum + readKnot(coordinates[0], 2, "left").value[0]! : sum), 0);
+    near(turned, -80 / 0.2, (SUMMED / 0.2) * DEGREE);
   });
 });

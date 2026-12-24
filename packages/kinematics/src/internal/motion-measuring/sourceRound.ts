@@ -1,5 +1,6 @@
 import type { AutoMovieCompilerSide, AutoMovieStagingUnit, IAutoMovieMotionInterval, IAutoMovieResolvedFrame } from "@automovie/interface";
 
+import type { ITouchPair } from "../surface-touch/ITouchPair";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureSource } from "./IMeasureSource";
@@ -10,10 +11,10 @@ import { prepareTrack } from "./prepareTrack";
 import { sourceWay } from "./sourceWay";
 
 /**
- * How far a round surface has slid over a flat one since both began to touch, or how fast.
+ * How far a surface has slid over the one under it since both began to touch, or how fast.
  *
- * The point of touch follows from the shape and the attitude of the round one at each
- * second. A surface that rolls has a way of its frame and none of this kind.
+ * The point of touch follows from both shapes and from how they stand at each second. A
+ * surface that rolls has a way of its frame and none of this kind.
  *
  * @param pair.first Whether the round side is the first one of the relation.
  * @param absent What is missing at a second, before anything is read there.
@@ -22,7 +23,7 @@ import { sourceWay } from "./sourceWay";
  */
 export function sourceRound(
   context: IMeasureContext,
-  pair: { readonly flat: IAutoMovieResolvedFrame; readonly round: IAutoMovieResolvedFrame; readonly surface: ISurfacePoints; readonly first: boolean },
+  pair: { readonly flat: IAutoMovieResolvedFrame; readonly round: IAutoMovieResolvedFrame; readonly surface: ISurfacePoints; readonly first: boolean; readonly touch: ITouchPair | null },
   absent: (second: number, side: AutoMovieCompilerSide) => IMeasureOpen | null,
   part: "x" | "z" | "length",
   order: 0 | 1,
@@ -35,7 +36,7 @@ export function sourceRound(
   const speed = (second: number, side: AutoMovieCompilerSide): number | IMeasureOpen => {
     const end = track.read(second, side);
     if ("type" in end) return end;
-    const [x, z]: readonly [number, number] = passSurface(end, pair.surface, pair.first);
+    const [x, z]: readonly [number, number] = passSurface(end, pair);
     return part === "x" ? x : part === "z" ? z : Math.sqrt(x * x + z * z);
   };
   return sourceWay({ speed, absent, order, unit, begun: whole.start, ended: whole.end, edges: track.cuts, resolution, shortest });

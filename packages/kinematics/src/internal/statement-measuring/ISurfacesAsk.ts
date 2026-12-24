@@ -1,5 +1,6 @@
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { ISurfacePoints } from "../motion-measuring/ISurfacePoints";
+import type { ITouchPair } from "../surface-touch/ITouchPair";
 
 /** How two surfaces that meet are compared. */
 export interface ISurfacesAsk {
@@ -14,18 +15,21 @@ export interface ISurfacesAsk {
 }
 
 export namespace ISurfacesAsk {
-  /** One surface over the plane of the other one. */
+  /** One surface over the other one. */
   export interface IHeight {
-    /** The side whose surface is the plane. */
+    /** The side that lies under the other one. */
     readonly plane: "a" | "b";
 
     /** The surface over it, in the axes of its own frame. */
     readonly over: ISurfacePoints;
+
+    /** Both surfaces, or `null` where the lower one is flat and its plane stands for it. */
+    readonly touch: ITouchPair | null;
   }
 
-  /** A round surface over the plane of the other one. */
+  /** A surface that rolls or slides over the other one. */
   export interface IRolls extends IHeight {
-    /** Where the round one is at a known slip, or `null` where both begin to meet. */
+    /** Where the upper one is at a known slip, or `null` where both begin to meet. */
     readonly reference: AutoMovieKinematicsStatementMeasuring.IRolled | null;
   }
 }

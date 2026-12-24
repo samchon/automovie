@@ -37,7 +37,7 @@ interface IFreedom {
 }
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const [ALONG_X, UPWARD, ALONG_Z]: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+
 
 /**
  * Prepare how one body has to move beside its own movement so that what rolls on it slips as
@@ -46,7 +46,8 @@ const [ALONG_X, UPWARD, ALONG_Z]: readonly [IAutoMovieVector3, IAutoMovieVector3
  * The state is the shift of its root, its turn as a quaternion, and what was added to each
  * coordinate. All touches are taken together: each asks that the round side's own point passes
  * the flat one with no speed along the directions that its relation holds, and each freedom that
- * nothing states helps with it. So a wheel that is led turns by its way, a wheel that is turned
+ * nothing states helps with it. Over a surface that is not flat all of it counts in the plane of
+ * touch as it lies at that second. So a wheel that is led turns by its way, a wheel that is turned
  * leads its axle, a trailer takes the heading that its wheels allow, and a wheel that trails
  * behind its axis swings in, all by one rule.
  *
@@ -142,10 +143,10 @@ export function prepareRollSection(
       });
       const axis = (one: IAutoMovieVector3): IAutoMovieVector3 => rotateVector(rotation, one);
       if (shifts && !freedoms.some(({ shift }): boolean => shift !== NONE))
-        freedoms.push({ shift: axis(ALONG_X), turn: NONE, way: null }, { shift: axis(ALONG_Z), turn: NONE, way: null });
-      if (turns && heads && !freedoms.some(({ turn }): boolean => turn !== NONE)) freedoms.push({ shift: NONE, turn: axis(UPWARD), way: null });
+        freedoms.push(...touch.level.map((one): IFreedom => ({ shift: axis(one), turn: NONE, way: null })));
+      if (turns && heads && !freedoms.some(({ turn }): boolean => turn !== NONE)) freedoms.push({ shift: NONE, turn: axis(touch.up), way: null });
       if (turns && isRound && tumbles)
-        rollings.push(...(touch.axis === null ? [ALONG_X, ALONG_Z] : [touch.axis]).map((one): IFreedom => ({ shift: NONE, turn: axis(one), way: null })));
+        rollings.push(...(touch.axis === null ? touch.level : [touch.axis]).map((one): IFreedom => ({ shift: NONE, turn: axis(one), way: null })));
     }
     freedoms.push(...rollings, ...tieFreedoms(rig, values, open).map((way): IFreedom => ({ shift: NONE, turn: NONE, way })));
 

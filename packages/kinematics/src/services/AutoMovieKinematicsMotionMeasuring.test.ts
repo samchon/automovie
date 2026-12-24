@@ -169,6 +169,39 @@ describe("A measure of a motion", (): void => {
     }
   });
 
+  test("two wheels that drive each other do not slip, and slip by what one turns beyond the other", (): void => {
+    const [low, high]: readonly [number, number] = [0.3, 0.2];
+    for (const kind of ["cylinder", "sphere"] as const) for (const beyond of [0, 0.25]) {
+      // Each number is the way of a rim in metres. The lower wheel turns by 0.6 in 2 seconds.
+      const turn = (way: readonly number[], radius: number): readonly number[] => way.map((one) => (one / radius) * (180 / Math.PI));
+      const { staging, schedule, motion, numberOf } = playStated({
+        end: 2,
+        bodies: [
+          { id: "low", rig: drawWheel({ kind, radius: low }), values: { hub: turn([0, 0.1, 0.1], low) } },
+          { id: "high", rig: drawWheel({ kind, radius: high }), place: [0, low + high, 0], values: { hub: turn([0, beyond - 0.1, -0.1], high) } },
+        ],
+        statements: [{
+          type: "relation", id: "drives", location: { file: "wheels.ts", line: 2, column: 1 }, meet: "surfaces",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: { type: "body", body: "low", frame: "tread" }, b: { type: "body", body: "high", frame: "tread" },
+          hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+        }],
+      });
+      const common = { staging, schedule, motion, question: null, side: "left", resolution: 1e-4, interval: { start: 2, end: 2 } } as const;
+      const read = (props: Pick<AutoMovieKinematicsMotionMeasuring.IProps, "statement" | "measure">): number => {
+        const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({ ...common, ...props })).spans;
+        assert.ok(span?.type === "known");
+        return span.last;
+      };
+      const statement: number = numberOf("drives");
+      assert.ok(Math.abs(read({ statement, measure: "y" })) < 1e-9);
+      assert.ok(Math.abs(read({ statement, measure: "x" })) < 1e-6);
+      // The site has its own +Z against the +X of the world, along which the upper rim passes.
+      assert.ok(Math.abs(read({ statement, measure: "z" }) + 2 * beyond) < 1e-4, `${kind} ${beyond} ${read({ statement, measure: "z" })}`);
+      const slid: number = read({ measure: 0, statement: askBoom(staging, { type: "within", measure: { type: "slip", relation: "drives" }, within: { most: 0 }, tolerance: 0.001 }) });
+      assert.ok(Math.abs(slid - 2 * beyond) < 1e-4);
+    }
+  });
+
   test("what the rig does not state is unknown and not 0", (): void => {
     const { spans } = measure({ type: "effort", coordinate: { body: "excavator", of: "slew" } }, { start: 0, end: 6 });
     assert.ok(spans.length > 0 && spans.every((span) => span.type === "unknown" && span.missing.length > 0));

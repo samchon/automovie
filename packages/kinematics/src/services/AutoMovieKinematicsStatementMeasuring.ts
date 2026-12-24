@@ -49,10 +49,10 @@ export namespace AutoMovieKinematicsStatementMeasuring {
     readonly moved: readonly IMoved[];
 
     /**
-     * Where the round surfaces of relations are at a known slip, at this second. Without its
-     * entry a relation that asks for `x` or `z` of a round surface gives no row for them, and
-     * that is told as missing. At the second at which it begins it needs none. Absent, nobody
-     * gives one.
+     * Where the round surfaces of relations are at a known slip, at this second. A surface on a
+     * ground that is given by a rule counts among them. Without its entry a relation that asks
+     * for `x` or `z` of a round surface gives no row for them, and that is told as missing. At
+     * the second at which it begins it needs none. Absent, nobody gives one.
      */
     readonly rolled?: readonly IRolled[];
 
@@ -132,13 +132,13 @@ export namespace AutoMovieKinematicsStatementMeasuring {
     readonly turn: boolean;
   }
 
-  /** Where a round surface is after its way over a flat one. */
+  /** Where a round surface is after its way over the other one. Of two round ones that is the one that moves, that rolls or else the second. */
   export interface IRolled {
     /** Number of the relation. */
     readonly statement: number;
 
     /**
-     * Place and attitude of the frame of the round side in the frame of the flat one, near
+     * Place and attitude of the frame of the round side in the frame of the other one, near
      * the pose that is asked. From there the slip is counted on.
      */
     readonly at: IAutoMovieRigidTransform;
@@ -147,6 +147,21 @@ export namespace AutoMovieKinematicsStatementMeasuring {
      * How far both surfaces have slipped there since they began to touch, metres along `x`
      * and `z` of the relation.
      */
+    readonly slip: readonly [x: number, z: number];
+
+    /**
+     * How far they had slipped at the moments from which the relation keeps `x` or `z`, counted
+     * as `slip` is. Absent, none is known, and what is kept is told as missing.
+     */
+    readonly kept?: readonly ISlipped[];
+  }
+
+  /** The slip of a relation at a moment. */
+  export interface ISlipped {
+    /** Number of the moment. */
+    readonly moment: number;
+
+    /** Metres along `x` and `z` of the relation. */
     readonly slip: readonly [x: number, z: number];
   }
 

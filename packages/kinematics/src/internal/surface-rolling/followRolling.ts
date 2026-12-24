@@ -11,9 +11,9 @@ import { seePair } from "./seePair";
 
 type Places = readonly (AutoMovieKinematicsStatementMeasuring.IRolled | null)[];
 
-/** Follow the round side of a relation over the flat one, and give where it is at some seconds, as far as the movement is known. */
+/** Follow the round side of a relation over the other one, and give where it is at some seconds, as far as the movement is known. */
 export function followRolling({ staging, seconds, pieces, statement, at, side }: AutoMovieKinematicsSurfaceRolling.IProps): IAutoMovieStagingResult<Places, Places | null> {
-  const refuse = (kind: "conflict" | "missing" | "range" | "uncalculated", expected: string, reason: string, fix: string) =>
+  const refuse = (kind: "conflict" | "missing" | "range" | "unsupported", expected: string, reason: string, fix: string) =>
     refuseWay("AutoMovieKinematicsSurfaceRolling.follow", { kind, value: null, expected, reason, fix }, ["statements", statement]);
   const findings: StagedFinding[] = [];
   const { statement: declared, frames, from, to } = staging.statements[statement]!;
@@ -21,7 +21,7 @@ export function followRolling({ staging, seconds, pieces, statement, at, side }:
     return refuse("conflict", "A relation between surfaces", "Only surfaces that meet roll over each other.", "Ask it for a relation whose surfaces meet.");
   const pair: IRollingPair | string | null = seePair(staging, frames[0]!, frames[1]!);
   if (pair === null) return refuse("conflict", "A round surface on one side", "Both surfaces are flat, and none of them can roll.", "Ask it for a relation with a round side.");
-  if (typeof pair === "string") return refuse("uncalculated", "One round and one flat surface", pair, "Name a site with a flat surface on one side.");
+  if (typeof pair === "string") return refuse("unsupported", "Two surfaces on links, one of which can roll", pair, "Name sites on links on both sides.");
 
   const [begin, end]: readonly [number, number] = [seconds[from]!, seconds[to]!];
   const outside: number | undefined = Array.from(at).find((second: number): boolean => !(second >= begin && second <= end));

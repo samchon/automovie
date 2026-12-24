@@ -34,7 +34,8 @@ const NONE: IRowBound = { first: Infinity, second: Infinity, fourth: Infinity, a
  *
  * The height of a surface over another one is that of its lowest point, which passes from
  * corner to corner, so only its speed is bounded. A round surface slips by the speed of that
- * point along the plane, and the same bound holds for it.
+ * point along the plane, and the same bound holds for it. Over a ground only the points of the
+ * other surface move, so they alone bound both.
  *
  * @param relations The relations that hold over the interval.
  */
@@ -84,14 +85,17 @@ export function rowBounds(
 
   let height: IRowBound | null = null;
   if (statement.type === "relation" && statement.meet === "surfaces") {
-    const reaches: readonly (number | null)[] = [surfaceReach(staging, a), surfaceReach(staging, b)];
+    const reaches: readonly (number | "ground" | null)[] = [surfaceReach(staging, a), surfaceReach(staging, b)];
     if (reaches.includes(null)) return "How far the surface of a site reaches is not known.";
     const other = AutoMovieKinematicsFrameVariation.bound({ staging, pieces, tracks, frame: a, in: b, interval, relations });
     if (!other.success) return other.errors[0]!.reason;
-    const reach: number = Math.max(...reaches.map(Number));
+    const reach: number = Math.max(0, ...reaches.filter((one): one is number => typeof one === "number"));
     height = {
       ...NONE,
-      first: Math.max(place[0]! + axes[0]! * reach, other.value.place[0]! + other.value.axes[0]! * reach),
+      first: Math.max(
+        reaches[1] === "ground" ? 0 : place[0]! + axes[0]! * reach,
+        reaches[0] === "ground" ? 0 : other.value.place[0]! + other.value.axes[0]! * reach,
+      ),
     };
   }
   return first.rows.map(({ part, least, most }: ISampledRow): IRowBound => {

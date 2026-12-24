@@ -19,7 +19,7 @@ export function seePair(staging: IAutoMovieResolvedStaging, a: IAutoMovieResolve
   const seen = seeRound({ staging }, a, b);
   if (seen === null) return null;
   if ("type" in seen) return `It needs a ${seen.missing}.`;
-  const { surface, first } = seen;
+  const { surface, first, touch } = seen;
   const [flat, round]: readonly (IAutoMovieResolvedFrameFixed | null)[] = [anchorFrame(seen.flat), anchorFrame(seen.round)];
   if (!flat || !round) return "It needs two frames that links or the world carry.";
   const on = surface.rolls === null ? null : findSite(staging.bodies[round.body]!.rig, round.site).on;
@@ -35,6 +35,8 @@ export function seePair(staging: IAutoMovieResolvedStaging, a: IAutoMovieResolve
   const moved: ISurfacePoints = { ...surface, points: surface.points.map((point: IAutoMovieVector3): IAutoMovieVector3 => subtract(point, pivot)) };
   return {
     flat, pivot, surface: moved, first,
+    // The upper surface never is a ground, so its axes are those of its frame.
+    touch: touch && { ...touch, over: { ...touch.over, at: touch.over.at && { ...touch.over.at, position: subtract(touch.over.at.position, pivot) } } },
     round: { ...round, transform: composePlaces(transform, { position: pivot, rotation: AutoMovieGeometryQuaternion.identity() }) },
   };
 }

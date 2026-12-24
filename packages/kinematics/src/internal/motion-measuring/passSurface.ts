@@ -1,10 +1,13 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IRoundTouch } from "../surface-touch/IRoundTouch";
+import type { ITouchPair } from "../surface-touch/ITouchPair";
+import { meetRound } from "../surface-touch/meetRound";
+import { slipAlong } from "../surface-touch/slipAlong";
 import type { ISurfacePoints } from "./ISurfacePoints";
 import type { ITrackEnd } from "./ITrackEnd";
-import { directSlip } from "./directSlip";
-import { touchSurface } from "./touchSurface";
+import { placeOfEnd } from "./placeOfEnd";
 
 /**
  * Tell how fast the second surface of a relation passes the first one where both touch.
@@ -13,14 +16,20 @@ import { touchSurface } from "./touchSurface";
  * wanders over both. So a surface that rolls has none, and one that turns on the spot has
  * its radius times the turn.
  *
- * @param end The round side as the flat one sees it.
- * @param first Whether the round side is the first one.
+ * @param end The upper side as the lower one sees it.
+ * @param pair.first Whether the upper side is the first one.
+ * @param pair.touch Both surfaces, or `null` over a plane.
  * @returns Metres per second along `x` and `z` of the relation.
  */
-export function passSurface({ placeRate, axes, axesRate }: ITrackEnd, round: ISurfacePoints, first: boolean): readonly [x: number, z: number] {
-  const normal: IAutoMovieVector3 = { x: axes[1]!, y: axes[4]!, z: axes[7]! };
-  const touch: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(touchSurface(round, normal), normal, -round.radius);
-  const along = (values: Float64Array, { x, y, z }: IAutoMovieVector3, row: 0 | 2): number => x * values[row]! + y * values[3 + row]! + z * values[6 + row]!;
-  const rolls: IAutoMovieVector3 | null = round.rolls && { x: along(axes, round.rolls, 0), y: 0, z: along(axes, round.rolls, 2) };
-  return directSlip([placeRate[0]! + along(axesRate, touch, 0), placeRate[2]! + along(axesRate, touch, 2)], rolls, first);
+export function passSurface(
+  end: ITrackEnd,
+  { surface, first, touch }: { readonly surface: ISurfacePoints; readonly first: boolean; readonly touch: ITouchPair | null },
+): readonly [x: number, z: number] {
+  const { inverse, rotateVector } = AutoMovieGeometryQuaternion;
+  const { placeRate, axesRate }: ITrackEnd = end;
+  const at: IAutoMovieRigidTransform = placeOfEnd(end);
+  const met: IRoundTouch = meetRound(touch, surface, at);
+  const point: IAutoMovieVector3 = rotateVector(inverse(at.rotation), met.arm);
+  const speed = (row: 0 | 1 | 2): number => placeRate[row]! + point.x * axesRate[row]! + point.y * axesRate[3 + row]! + point.z * axesRate[6 + row]!;
+  return slipAlong(met, surface.rolls && rotateVector(at.rotation, surface.rolls), first)({ x: speed(0), y: speed(1), z: speed(2) });
 }

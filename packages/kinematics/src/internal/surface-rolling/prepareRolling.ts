@@ -18,7 +18,7 @@ import { touchRound } from "./touchRound";
 type IRolledSide = Omit<AutoMovieKinematicsStatementMeasuring.IRolled, "statement">;
 
 /**
- * Prepare the slip of a round side over a flat one since both began to touch, or say what is
+ * Prepare the slip of a round side over the other one since both began to touch, or say what is
  * missing.
  *
  * It is added up from the speed of the round side's own point where it touches, within a

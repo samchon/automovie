@@ -11,14 +11,13 @@ import { placeCarried } from "./placeCarried";
 import { sweptLink } from "./sweptLink";
 import { touchRound } from "./touchRound";
 
-const UPWARD: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /** What steers a round side. */
 interface ISteer {
   /** Number of the coordinate. */
   readonly coordinate: number;
 
-  /** Metres along the plane from its axis to the touch, at rest. */
+  /** Metres along the plane of touch from its axis to the touch, at rest. */
   readonly trail: number;
 }
 
@@ -45,7 +44,7 @@ export function findSteer(staging: IAutoMovieResolvedStaging, pair: IRollingPair
 
   const { rotateVector } = AutoMovieGeometryQuaternion;
   const plane: IAutoMovieRigidTransform | null = standingFrame(staging, flat);
-  const normal: IAutoMovieVector3 = plane === null ? UPWARD : rotateVector(plane.rotation, UPWARD);
+
   const around: IAutoMovieRigidTransform | null = start === null ? null : standingFrame(staging, start.in);
   const root: IAutoMovieRigidTransform = around === null
     ? start?.place ?? { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() }
@@ -64,13 +63,15 @@ export function findSteer(staging: IAutoMovieResolvedStaging, pair: IRollingPair
     const [x, y, z]: readonly number[] = [0, 1, 2].map((row: number): number => change[(first + row) * width + 6 + coordinate]!);
     return { x: x!, y: y!, z: z! };
   };
-  const coordinate: number | undefined = turning.find((one: number): boolean => Math.abs(dot(normal, read(one, 3))) > Math.SQRT1_2);
-  if (coordinate === undefined) return null;
 
   const under: IPlaceState = { at: plane ?? { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() }, velocity: REST_VELOCITY };
   const link: IPlaceState = sweptLink(swept.value, round.link);
   const place: IPlaceState = placeCarried(link, { at: round.transform, velocity: REST_VELOCITY });
-  const { arm } = touchRound(pair, placeSeenFrom(under, place));
+  const { arm, up } = touchRound(pair, placeSeenFrom(under, place));
+  const normal: IAutoMovieVector3 = rotateVector(under.at.rotation, up);
+  const coordinate: number | undefined = turning.find((one: number): boolean => Math.abs(dot(normal, read(one, 3))) > Math.SQRT1_2);
+  if (coordinate === undefined) return null;
+
   const touch: IAutoMovieVector3 = subtract(add(place.at.position, rotateVector(under.at.rotation, arm)), link.at.position);
   // Its speed for one radian of the turn is its distance from the axis.
   const speed: IAutoMovieVector3 = add(scale(read(coordinate, 0), AutoMovieGeometryMath.degrees(1)), cross(read(coordinate, 3), touch));

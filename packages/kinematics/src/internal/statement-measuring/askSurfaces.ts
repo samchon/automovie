@@ -1,16 +1,10 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type {
-  IAutoMovieResolvedFrame,
-  IAutoMovieResolvedFrameFixed,
-  IAutoMovieResolvedStaging,
-  IAutoMovieResolvedStatement,
-} from "@automovie/interface";
+import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { ISurfacePoints } from "../motion-measuring/ISurfacePoints";
-import { anchorFrame } from "../motion-measuring/anchorFrame";
-import { pointSurface } from "../motion-measuring/pointSurface";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { pairSurfaces } from "../surface-touch/pairSurfaces";
 import type { AskedDirection } from "./AskedDirection";
 import type { ISurfacesAsk } from "./ISurfacesAsk";
 import { tellMeasured } from "./tellMeasured";
@@ -29,11 +23,11 @@ interface IAskedSurfaces {
 /**
  * Find the surfaces of a relation that the asked directions read.
  *
- * The distance is that of one surface over the plane of the other one, so one of them has to
- * be flat. The slip of two flat ones is the way of the second frame, and so is that of a
- * single point over the first one. Where one is round, its point of touch has a way on both
- * surfaces, which is a sum over the time. So whoever asks says where the round one is at a
- * known slip.
+ * The distance is that of one surface over the plane of a flat one, or that of the nearest
+ * points where neither is flat or one is a ground. The slip of two flat ones is the way of
+ * the second frame, and so is that of a single point over a flat first one. Of all others the
+ * point of touch has a way on both surfaces, which is a sum over the time. So whoever asks
+ * says where the upper one is at a known slip.
  *
  * A direction that nothing here can read asks for nothing, and what is wrong with it is told.
  * Where a side has no surface its frame stands for it.
@@ -50,15 +44,11 @@ export function askSurfaces(
 ): IAskedSurfaces {
   const without = (...axes: readonly number[]): readonly AskedDirection[] => directions.map((one: AskedDirection, axis: number) => (axes.includes(axis) ? null : one));
   const [x, y, z] = directions;
-  const surface = (frame: IAutoMovieResolvedFrame): ISurfacePoints | null => {
-    const fixed: IAutoMovieResolvedFrameFixed | null = anchorFrame(frame);
-    return fixed !== null && fixed.body >= 0 ? pointSurface(staging.bodies[fixed.body]!.rig, fixed) : null;
-  };
   const slips: boolean = x !== null || z !== null;
   const plain: ISurfacesAsk = { from: slips ? from : -1, height: null, rolls: null };
   if (!slips && y === null) return { surfaces: plain, directions };
-  const [a, b] = [surface(frames[0]!), surface(frames[1]!)];
-  if (a === null || b === null) {
+  const pair: ReturnType<typeof pairSurfaces> = pairSurfaces(staging, frames[0]!, frames[1]!);
+  if (pair.type === "none") {
     findings.push(tellMeasured(
       statement, "unsupported", "Two sites with surfaces",
       "The surfaces of a relation meet, and one of its frames has none. The frames meet in their place.",
@@ -66,27 +56,20 @@ export function askSurfaces(
     ));
     return { surfaces: plain, directions };
   }
-  if (!a.flat && !b.flat) {
+  if (pair.type === "grounds") {
     findings.push(tellMeasured(
-      statement, "uncalculated", "Two surfaces, one of which is flat",
-      "Where two round surfaces touch is not calculated, so their distance and their slip count for nothing here.",
-      "Name a site with a flat surface on one side, or let the frames meet in place of the surfaces.",
+      statement, "conflict", "One side that can move",
+      "Both surfaces of the relation are grounds, which never move, so nothing can bring them together or hold them.",
+      "Name the surface of a body that moves on one side.",
     ));
     return { surfaces: { from: -1, height: null, rolls: null }, directions: without(0, 1, 2) };
   }
-  const over: ISurfacesAsk.IHeight = a.flat ? { plane: "a", over: b } : { plane: "b", over: a };
+  const over: ISurfacesAsk.IHeight = pair.type === "flat"
+    ? { plane: "a", over: pair.over, touch: null }
+    : { plane: pair.first ? "b" : "a", over: pair.over, touch: pair.touch };
   const height: ISurfacesAsk.IHeight | null = y === null ? null : over;
-  const round: boolean = !over.over.flat && !(over.plane === "a" && isPoint(over.over));
+  const round: boolean = pair.type === "round" && !(pair.touch === null && !pair.first && isPoint(pair.over));
   if (!slips || !round) return { surfaces: { ...plain, height }, directions };
-  const kept: readonly number[] = [0, 2].filter((axis: number): boolean => directions[axis]?.type === "kept");
-  if (kept.length > 0)
-    findings.push(tellMeasured(
-      statement, "uncalculated", "Directions x and z that are held, bounded or open",
-      "A round surface slips by a sum over the time, and the sum at the moment from which it is kept is not calculated, so the pose does not keep it.",
-      "Hold the slip at the value that it has there.",
-    ));
-  const left: readonly AskedDirection[] = without(...kept);
-  if (left[0] === null && left[2] === null) return { surfaces: { from: -1, height, rolls: null }, directions: left };
   const reference: AutoMovieKinematicsStatementMeasuring.IRolled | undefined = rolled?.find((one) => one.statement === statement);
   if (rolled !== null && reference === undefined) {
     findings.push(tellMeasured(
@@ -96,7 +79,7 @@ export function askSurfaces(
     ));
     return { surfaces: { from: -1, height, rolls: null }, directions: without(0, 2) };
   }
-  return { surfaces: { from: -1, height, rolls: { ...over, reference: reference ?? null } }, directions: left };
+  return { surfaces: { from: -1, height, rolls: { ...over, reference: reference ?? null } }, directions };
 }
 
 /** Whether a surface is one point at the origin of its frame. */

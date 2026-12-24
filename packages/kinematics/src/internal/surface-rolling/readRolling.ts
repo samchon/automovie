@@ -14,7 +14,7 @@ export function readRolling({
   if (roller === null) return { success: true, value: null };
   if (typeof roller === "string")
     return refuseWay("AutoMovieKinematicsSurfaceRolling.read", {
-      kind: "uncalculated", value: null, expected: "One round and one flat surface", reason: roller, fix: "Name a site with a flat surface on one side.",
+      kind: "unsupported", value: null, expected: "Two surfaces on links, one of which can roll", reason: roller, fix: "Name sites on links on both sides.",
     }, ["statements", statement]);
   const { pair: { flat, round }, spin, steer, trail, heads, tumbles } = roller;
   if (round.body < 0) return { success: true, value: { body: -1, flat: flat.body, coordinates: new Int32Array(0), driven: false, steers: false, heads, tumbles } };

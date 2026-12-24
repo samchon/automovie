@@ -194,6 +194,7 @@ describe("A statement on a pose", (): void => {
     drum: relate(frame("block", "above"), frame("drum", "tread"), { meet: "surfaces", hold: { x: { type: "open" }, z: { type: "open" } } }),
     rollingBall: relate(frame("ball", "skin"), frame("block", "above"), { meet: "surfaces" }),
     rollingDrum: relate(frame("block", "above"), frame("drum", "tread"), { meet: "surfaces" }),
+    bothRound: relate(frame("ball", "skin"), frame("drum", "tread"), { meet: "surfaces" }),
     keys: { type: "keys", id: "asked", location, body: "arm", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "joint-1", value: 0 }, { of: "joint-3", value: 0 }] }, { at: at("last"), values: [{ of: "joint-1", value: 5 }, { of: "joint-3", value: 0 }] }] },
     solids: { type: "meeting", id: "asked", location, during: from, a: { bodies: ["arm"] }, b: { bodies: ["ball"] }, law: { type: "clear" } },
   };
@@ -539,10 +540,65 @@ describe("A statement on a pose", (): void => {
     assert.deepEqual(answer.warnings?.map(({ kind, severity }) => [kind, severity]), [["missing", "warning"]]);
   });
 
-  test("two round surfaces leave the turns that are asked", (): void => {
-    const answer = ask(mixed(relate(frame("ball", "skin"), frame("drum", "tread"), { meet: "surfaces" })));
-    assert.deepEqual(refuseStaged(answer).map(({ kind }) => kind), ["uncalculated"]);
-    assert.deepEqual(answer.value.rows.map(({ part }) => part), ["turnX", "turnY", "turnZ"]);
+  const TURNS_FREE = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } } as const;
+
+  test("two balls are as far apart as their middles without both radii, however they are turned", (): void => {
+    for (const [x, y, z] of [[0.6, 0.3, -0.2], [0, 0.3, 0], [0.1, 0.1, 0.1]] as const) for (const exchanged of [false, true]) {
+      const [one, other] = [frame("ball", "skin"), frame("other", "skin")];
+      const { rows } = acceptStaged(ask(stateBodies({
+        bodies: [{ rig: BALL, place: place(1, 2, 3, degrees(30, 40, 50)) }, { id: "other", rig: BALL, place: place(1 + x, 2 + y, 3 + z, degrees(-10, 70, 5)) }],
+        statements: [relate(exchanged ? other : one, exchanged ? one : other, { meet: "surfaces", hold: TURNS_FREE })],
+      })));
+      assert.deepEqual(rows.map(({ part }) => part), ["y"]);
+      near(rows[0]!.value, Math.sqrt(x * x + y * y + z * z) - 0.3, 1e-9);
+    }
+  });
+
+  test("a ball that turns on another one slips by the way of its own point there", (): void => {
+    // It stands on the top, and a turn about +Z carries its lowest point along +X.
+    const turn: number = 0.02;
+    const stated: stateBodies.IStated = stateBodies({
+      bodies: [{ rig: BALL, fixed: true }, { id: "other", rig: BALL, place: place(0.001, 0.3, 0.002, degrees(0, 0, (turn * 180) / Math.PI)) }],
+      statements: [relate(frame("ball", "skin"), frame("other", "skin"), { meet: "surfaces", hold: { ...TURNS_FREE, z: { type: "kept", at: at("touch") } } })],
+      instants: { start: 0, touch: 0.25, last: 1 },
+    });
+    const statement: number = stated.numbers.get("asked")!;
+    const rolled: AutoMovieKinematicsStatementMeasuring.IRolled = { statement, at: place(0, 0.3, 0), slip: [0.01, -0.02] };
+    const moment: number = stated.staging.statements[stated.numbers.get("touch")!]!.from;
+    const measured = acceptStaged(ask(stated, { second: 0.5, rolled: [{ ...rolled, kept: [{ moment, slip: [3, 0.004] }] }] }));
+    near(valueOf(measured, "x"), 0.001 + 0.15 * turn + 0.01, 1e-9);
+    near(valueOf(measured, "z"), 0.002 - 0.02, 1e-9);
+    const kept = measured.rows.find(({ part }) => part === "z")!;
+    assert.deepEqual([kept.least, kept.most], [0.004, 0.004]);
+    // What is kept needs the slip of its moment, and everything else goes on without it.
+    const without = ask(stated, { second: 0.5, rolled: [rolled] });
+    assert.deepEqual([refuseStaged(without).map(({ kind }) => kind), without.value.rows.map(({ part }) => part)], [["missing"], ["x", "y"]]);
+  });
+
+  test("a ball stands over a slope that a rule gives in the world, wherever the body of the ground is", (): void => {
+    const HILL: IAutoMovieRig = {
+      type: "rig", id: "hill", location, materials: [{ id: "steel", friction: 0.4 }],
+      links: [{
+        id: "hill", mass: null,
+        solids: [{
+          kind: "terrain", id: "slope", material: "steel",
+          ground: {
+            kind: "ground", spaceId: "field", surfaceId: "floor", key: "floor", holes: [],
+            rule: { kind: "plane", originHeight: 0.2, slopeX: 0.75, slopeZ: 0 }, boundary: [{ x: -5, z: -5 }, { x: 5, z: -5 }, { x: 5, z: 5 }, { x: -5, z: 5 }],
+          },
+        }],
+      }],
+      sites: [{ id: "slope", on: { type: "link", id: "hill", frame: place(0, 0, 0) }, material: "steel", surface: { type: "solid", solid: "slope" } }],
+    };
+    for (const ground of [place(0, 0, 0), place(3, 1, -2, degrees(0, 40, 0))]) for (const first of [false, true]) {
+      const [slope, skin] = [frame("hill", "slope"), frame("ball", "skin")];
+      const { rows } = acceptStaged(ask(stateBodies({
+        bodies: [{ rig: HILL, place: ground, fixed: true }, { rig: BALL, place: place(1, 1.95, 0.5, degrees(30, 40, 50)) }],
+        statements: [relate(first ? skin : slope, first ? slope : skin, { meet: "surfaces", hold: TURNS_FREE })],
+      })));
+      // Its middle is 1 m above the slope, whose normal leans by 3 in 5.
+      near(rows[0]!.value, 0.8 - 0.15, 1e-9);
+    }
   });
 
   test("a frame without a surface stands for it", (): void => {

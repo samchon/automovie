@@ -36,7 +36,7 @@ const HALVINGS: number = 12;
 /** Share of a piece by which a reading goes inward from an end at which nothing moves, and by which a rate is read. */
 const INWARD: number = 1 / 4096;
 
-/** The axis of steering and what moves there at one second, in the axes of the flat side. */
+/** The axis of steering and what moves there at one second. `y` runs along the normal of the touch, `x` and `z` along its plane. */
 interface ILook {
   /** Unit axis of the coordinate. */
   readonly axis: IAutoMovieVector3;
@@ -76,7 +76,7 @@ export function steerRoller(
   const { rig } = staging.bodies[pair.round.body]!;
   const { link, least, most } = rig.coordinates[steer]!;
   const width: number = 6 + rig.coordinates.length;
-  const { add, addScaled, cross, length, scale, subtract } = AutoMovieGeometryVector3;
+  const { add, addScaled, cross, dot, length, scale, subtract } = AutoMovieGeometryVector3;
   const { fromAxisAngleVector, inverse, rotateVector } = AutoMovieGeometryQuaternion;
 
   const look = (second: number, side: AutoMovieCompilerSide): ILook | string => {
@@ -92,13 +92,14 @@ export function steerRoller(
     const axis: IAutoMovieVector3 = rotateVector(inverse(flat.at.rotation), { x: x!, y: y!, z: z! });
     const round: IPlaceState = placeSeenFrom(flat, placeCarried(sweptLink(swept.value, pair.round.link), { at: pair.round.transform, velocity: REST_VELOCITY }));
     const carrier: IPlaceState = placeSeenFrom(flat, sweptLink(swept.value, link));
-    const { arm, axis: rolls } = touchRound(pair, round);
+    const { arm, axis: rolls, up, level: [level, across] } = touchRound(pair, round);
     const touch: IAutoMovieVector3 = add(round.at.position, arm);
     const { position } = carrier.at;
-    const ground: IAutoMovieVector3 = addScaled(position, axis, (touch.y - position.y) / axis.y);
+    const ground: IAutoMovieVector3 = addScaled(position, axis, dot(subtract(touch, position), up) / dot(axis, up));
+    const along = (one: IAutoMovieVector3): IAutoMovieVector3 => ({ x: dot(one, level), y: dot(one, up), z: dot(one, across) });
     const turning: IAutoMovieVector3 = scale(carrier.velocity.angular, AutoMovieGeometryMath.radians(1));
     const velocity: IAutoMovieVector3 = add(carrier.velocity.linear, cross(turning, subtract(ground, position)));
-    return { axis, rolls: rolls!, trail: length(subtract(touch, ground)), velocity: { ...velocity, y: 0 }, value: pose.values[steer]! };
+    return { axis: along(axis), rolls: along(rolls!), trail: length(subtract(touch, ground)), velocity: { ...along(velocity), y: 0 }, value: pose.values[steer]! };
   };
   /**
    * What is left of a turn when its search ends, degrees. A rate is read from three turns that lie

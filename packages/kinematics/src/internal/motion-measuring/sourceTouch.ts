@@ -1,14 +1,18 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   AutoMovieStagingUnit,
   IAutoMovieMotionInterval,
+  IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
   IAutoMovieStagedRelation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { meetRound } from "../surface-touch/meetRound";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureSource } from "./IMeasureSource";
@@ -42,7 +46,7 @@ export function sourceTouch(
     return sourceOpen(unit, "the speed of a surface whose frame no single link carries");
   const curve: IAutoMovieStagedCurve = context.motion.curves[relation.point]!;
   const player = prepareFramePlayer(context, [a, b]);
-  // A round first side turns, and then the normal is that of the flat second one.
+  // A round first side turns, and then the normal is that of the second one.
   const pair = seeRound(context, a, b);
   const plane: 0 | 1 = pair !== null && !("type" in pair) && pair.first ? 1 : 0;
 
@@ -57,7 +61,10 @@ export function sourceTouch(
       velocity
         ? add(velocity.linear, cross(scale(velocity.angular, AutoMovieGeometryQuaternion.DEG2RAD), subtract(point, at.position)))
         : { x: 0, y: 0, z: 0 };
-    const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(placed[plane]!.at.rotation, { x: 0, y: 1, z: 0 });
+    const under: IAutoMovieRigidTransform = placed[plane]!.at;
+    const up: IAutoMovieVector3 = pair === null || "type" in pair || pair.touch === null ? { x: 0, y: 1, z: 0 }
+      : meetRound(pair.touch, pair.surface, AutoMovieGeometryRigidTransform.prepareRelative(under)(placed[1 - plane]!.at)).up;
+    const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(under.rotation, up);
     const passing: IAutoMovieVector3 = subtract(speed(placed[1]!), speed(placed[0]!));
     return length(addScaled(passing, normal, -dot(passing, normal)));
   };

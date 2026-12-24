@@ -16,7 +16,7 @@ export function followRound(
   { staging, schedule: { seconds }, pieces }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule" | "pieces">,
   number: number,
 ): ((second: number, side: AutoMovieCompilerSide) => AutoMovieKinematicsStatementMeasuring.IRolled | string | null) | null {
-  const { statement, frames, from, to } = staging.statements[number]!;
+  const { statement, frames, from, to, moments } = staging.statements[number]!;
   if (statement.type !== "relation" || statement.meet !== "surfaces") return null;
   if (statement.hold?.x?.type === "open" && statement.hold.z?.type === "open") return null;
   const pair = seePair(staging, frames[0]!, frames[1]!);
@@ -25,9 +25,15 @@ export function followRound(
   const begin: number = seconds[from]!;
   const end: number = Math.max(begin, Math.min(seconds[to]!, Math.max(...pieces.map(({ interval }): number => interval.end))));
   const read = prepareRolling(staging, pieces, pair, { start: begin, end }, end - begin);
+  // Before the begin nothing has slipped, and what comes after the known movement is not known.
+  const kept: readonly AutoMovieKinematicsStatementMeasuring.ISlipped[] = typeof read === "string" ? [] : [...new Set(moments)].flatMap((moment: number) => {
+    const at: number = Math.max(begin, Math.min(seconds[moment]!, seconds[to]!));
+    const there = at > end ? null : read(at, at <= begin ? "right" : "left");
+    return there === null || typeof there === "string" ? [] : [{ moment, slip: there.slip }];
+  });
   return (second, side) => {
     if (second < begin || second > end) return null;
     const seen = typeof read === "string" ? read : read(second, side);
-    return typeof seen === "string" ? seen : { statement: number, at: seen.at, slip: seen.slip };
+    return typeof seen === "string" ? seen : { statement: number, at: seen.at, slip: seen.slip, kept };
   };
 }

@@ -19,8 +19,8 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  *
  * Of two surfaces the second one is read after half a turn about its own `+X`, so all six
  * are 0 where both lie on each other. `y` is then their distance, and `x` and `z` are the
- * place of the second frame, from which a slip is counted, or the slip itself of a round
- * surface.
+ * place of the second frame, from which a slip is counted, or the slip itself where one of
+ * both is round.
  */
 export function relateHold(
   scene: IMeasuringScene,
@@ -39,7 +39,7 @@ export function relateHold(
   const change: Float64Array[] = [...seen.change];
   const sides = (plane: "a" | "b"): readonly [flat: IMovedFrame, over: IMovedFrame] => (plane === "a" ? [first.value, second.value] : [second.value, first.value]);
   if (height !== null) {
-    const stands: IComparison = heightOver(...sides(height.plane), height.over);
+    const stands: IComparison = heightOver(...sides(height.plane), height);
     [value[1], change[1]] = [stands.value[0]!, stands.change[0]!];
   }
   if (rolls !== null) {
