@@ -52,7 +52,7 @@ export function moveHumanFaceSkin({ region, positions, stations, mobility }: {
   readonly mobility: Float64Array;
 }, notes: IAutoMovieConstructionDiagnostic[]): IAutoMovieMeshMorphTarget[] {
   const sides: Readonly<Record<1 | -1, IHumanFaceSideStations>> = {
-    [1]: sideHumanFaceStations(stations, 1),
+    1: sideHumanFaceStations(stations, 1),
     [-1]: sideHumanFaceStations(stations, -1),
   };
   const unit: number = V.distance(sides[1].globe, mirror(sides[-1].globe));

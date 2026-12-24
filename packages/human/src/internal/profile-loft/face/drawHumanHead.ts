@@ -1,5 +1,7 @@
-import { AutoMovieGeometryUnitStepOperations as U } from "@automovie/geometry";
-import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import {
+  type AutoMovieGeometryLoftAssembly,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { lapHumanSkin } from "../limb/lapHumanSkin";
