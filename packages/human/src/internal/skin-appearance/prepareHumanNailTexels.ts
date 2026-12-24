@@ -20,7 +20,7 @@ import { weighHumanNailMoon } from "./weighHumanNailMoon";
  * @param regions The located regions.
  * @param corners Three vertices per triangle.
  * @param coordinates Owner, station and phase per vertex.
- * @param tone Colours of the bed and the edge.
+ * @param tone Colours of the regions, of which the bed and the edge are read.
  * @param factors Vertex colours over the base, three per vertex.
  * @returns The reader, or null without nails.
  */
@@ -29,10 +29,11 @@ export function prepareHumanNailTexels(
     Pick<IHumanSkinRegions, "nail" | "edge" | "nailPlaces" | "nailSides" | "nailRoots">,
   corners: ArrayLike<number>,
   coordinates: ArrayLike<number>,
-  tone: Pick<IHumanSkinTone, "nail" | "edge">,
+  { regions }: Pick<IHumanSkinTone, "regions">,
   factors: ArrayLike<number>,
 ): IHumanNailTexels | null {
   if (nail.vertices.length === 0) return null;
+  const [bedColor, edgeColor]: readonly (readonly [number, number, number])[] = [regions.nail!.rgb, regions.edge!.rgb];
   const plate: Uint8Array = new Uint8Array(nailPlaces.length);
   for (const { vertices } of [nail, edge])
     for (let i: number = 0; i < vertices.length; ++i) plate[vertices[i]!] = 1;
@@ -95,7 +96,7 @@ export function prepareHumanNailTexels(
           // The nail's own colour is the light one of its vertices.
           if (plate[vertex] === 1) out[c] = factors[3 * vertex + c]!;
         }
-        const nailed: number = share === 0 ? 0 : out[c]! * (1 - bed * (1 - tone.nail.rgb[c]! / tone.edge.rgb[c]!));
+        const nailed: number = share === 0 ? 0 : out[c]! * (1 - bed * (1 - bedColor![c]! / edgeColor![c]!));
         out[c] = drawn > 0 ? Math.min(1, (share * nailed + (1 - share) * bare) / drawn) : 1;
       }
     },

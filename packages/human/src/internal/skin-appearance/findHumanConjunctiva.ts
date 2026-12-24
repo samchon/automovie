@@ -12,9 +12,7 @@ import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
  * the eyeball and turns by a right angle into the lid margin, so a triangle at
  * the edge belongs to the wall up to 45 degrees from that direction.
  *
- * @todo The lids stand open past the eyeball at the outer corner of a long opening, so the
- *   wall shows there with an edge. When their form closes on the ball, lay a film of tears
- *   along the margin where both meet.
+ * Where the lids stand open past the eyeball, the wall is seen as wet conjunctiva.
  *
  * @param skin The prepared rest generation.
  * @param positions Its flat rest positions, metres.

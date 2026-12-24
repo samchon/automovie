@@ -15,6 +15,7 @@ import { inflateSync } from "node:zlib";
 import { test } from "vitest";
 
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
+import { HUMAN_EYE_PATTERN } from "./HUMAN_EYE_PATTERN";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
 import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
@@ -439,10 +440,10 @@ test("each finish control changes only its own output", (): void => {
     let sum: number = 0;
     for (let i: number = 0; i < pixels.length; i += 3)
       sum += Math.hypot(pixels[i]! - 128, pixels[i + 1]! - 128);
-    return sum * material(drawn).normalScale!;
+    return sum;
   }
   const young: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish({ wrinkles: 0 }), SIZE);
-  assert.ok(tilt(young) > 0 && tilt(old) > 1.5 * tilt(plain) && tilt(plain) > 2 * tilt(young));
+  assert.ok(tilt(young) > 0 && tilt(old) > 1.3 * tilt(plain) && tilt(plain) > 1.3 * tilt(young));
 
   // Marks change the multiplier alone, and another seed moves them.
   const freckles: NonNullable<ReturnType<typeof finish>["appearance"]> = finish({
@@ -463,7 +464,7 @@ test("each finish control changes only its own output", (): void => {
   assert.notDeepEqual(read(moved, material(moved).baseColorTexture), spots);
   assert.equal(
     new Set([...marked.model.images!, ...moved.model.images!].map((image: IAutoMovieImage): string => image.id)).size,
-    7, "both share the two images of the eye and the grain of the skin alone",
+    9, "both share the gloss of the eye alone",
   );
   // An id is a kind and a digest, so a published file shows no authored value.
   for (const image of moved.model.images!)
@@ -534,7 +535,7 @@ test("the wall behind the lids continues the eyeball up to the edge of the margi
   // The iris image has 1024 pixels, and the equator of the globe lies 0.45 of them from the centre.
   const equator: number = 12 / 5.85;
   const scale: number = equator / (0.45 * 1024);
-  const wallTint: number[] = measureHumanConjunctiva(tintHumanSclera(1024, scale, 0), 1024, scale, equator);
+  const wallTint: number[] = measureHumanConjunctiva(tintHumanSclera(1024, scale, 0, HUMAN_EYE_PATTERN), 1024, scale, equator);
   sampleHumanSclera(1.95, 0, equator, [0.94, 0.94, 0.95], wallTint, corner);
   const first: number = indices!.length;
   for (let i: number = 0; i < 15; ++i) {

@@ -4,8 +4,7 @@ import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
  * Bake a height over the rest surface into a tangent-space normal image.
  *
  * Each texel of an active triangle takes one height. Its slope is a central
- * difference inside its own chart, one-sided at the rim. A largest slope of 3.5
- * bounds it.
+ * difference inside its own chart, one-sided at the rim.
  *
  * Chart coordinates are orthogonal projections, so their gradients on a
  * slanted surface are shorter than one. Render normalizes its tangent frame by
@@ -186,13 +185,7 @@ export function bakeHumanSkinRelief(
       const along: number =
         aX === bX
           ? 0
-          : Math.max(
-              -SLOPE,
-              Math.min(
-                SLOPE,
-                ((heights[bX]! - heights[aX]!) * chartDensity) / (bX - aX),
-              ),
-            );
+          : ((heights[bX]! - heights[aX]!) * chartDensity) / (bX - aX);
 
       const oU: number = y > 0 ? owners[i - size]! : -1;
       const aY: number = oU >= 0 && chartOf[oU] === chart ? i - size : i;
@@ -201,13 +194,7 @@ export function bakeHumanSkinRelief(
       const down: number =
         aY === bY
           ? 0
-          : Math.max(
-              -SLOPE,
-              Math.min(
-                SLOPE,
-                ((heights[bY]! - heights[aY]!) * chartDensity * size) / (bY - aY),
-              ),
-            );
+          : ((heights[bY]! - heights[aY]!) * chartDensity * size) / (bY - aY);
 
       if (along === 0 && down === 0) continue;
       const gradient: number = gradients[i]!;
@@ -222,12 +209,3 @@ export function bakeHumanSkinRelief(
   }
   return pixels;
 }
-
-/**
- * Largest stored slope.
- *
- * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
- *   Core/Editor/Scripts/Wrinkles/UMAWrinkleProceduralGenerator.cs, `MaxSlope`;
- *   https://github.com/umasteeringgroup/UMA
- */
-const SLOPE: number = 3.5;

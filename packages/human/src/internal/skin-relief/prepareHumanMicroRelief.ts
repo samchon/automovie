@@ -2,7 +2,7 @@ import type { IHumanMicroRelief } from "./IHumanMicroRelief";
 
 /**
  * Lay the fine furrows and grain of skin over a rest surface as a height
- * and the depth of its hollows.
+ * in depths of a full furrow, and the share of its hollows.
  *
  * A seamless tile is drawn without any scan or photograph: two nets of broken furrows
  * between irregular islands, four fields of noise and pits with a raised lip, over a
@@ -18,34 +18,38 @@ import type { IHumanMicroRelief } from "./IHumanMicroRelief";
  *   https://github.com/azakhary/humanoit
  *
  * @param texel Texel of the image it is baked into, metres.
+ * @param seed Pattern of the person, an unsigned 32-bit integer.
  */
 export function prepareHumanMicroRelief(
   texel: number,
+  seed: number,
 ): IHumanMicroRelief {
-  const tile: ITile = drawTile();
+  const tile: ITile = drawTile(seed);
   const width: number = Math.max(1, Math.round(texel / PIXEL));
   const height: Float32Array = average(tile.height, width);
   // The source stores the cavity in one byte.
-  const cavity: Float32Array = average(
-    tile.cavity.map((value: number): number => Math.min(1, Math.max(0, value))),
-    width,
+  const hollows: Float32Array = tile.cavity.map(
+    (value: number): number => Math.min(1, Math.max(0, value)),
   );
+  const mean: number = hollows.reduce((sum: number, value: number): number => sum + value, 0) /
+    hollows.length;
+  const cavity: Float32Array = average(hollows, width);
   return {
-    tile: { size: N, edge: EDGE, draw: (): Uint8Array => drawNormals(tile.height) },
+    tile: { size: N, edge: EDGE, draw: (depth: number): Uint8Array => drawNormals(tile.height, depth / (FURROW * PIXEL)) },
     height: (point: readonly number[], normal: readonly number[]): number =>
-      PIXEL * project(height, point, normal),
+      project(height, point, normal) / FURROW,
     cavity: (point: readonly number[], normal: readonly number[]): number =>
-      project(cavity, point, normal) - HOLLOW,
+      project(cavity, point, normal) - mean,
   };
 }
 
-/** Slopes of the tile's height as unit normals in bytes. Height and place share the unit of a pixel. */
-function drawNormals(height: Float32Array): Uint8Array {
+/** Slopes of the tile's height times `gain` as unit normals in bytes. Height and place share the unit of a pixel. */
+function drawNormals(height: Float32Array, gain: number): Uint8Array {
   const pixels: Uint8Array = new Uint8Array(3 * height.length);
   for (let y: number = 0, i: number = 0; y < N; ++y)
     for (let x: number = 0; x < N; ++x, i += 3) {
-      const along: number = (height[at(x + 1, y)]! - height[at(x - 1, y)]!) / 2;
-      const down: number = (height[at(x, y + 1)]! - height[at(x, y - 1)]!) / 2;
+      const along: number = gain * (height[at(x + 1, y)]! - height[at(x - 1, y)]!) / 2;
+      const down: number = gain * (height[at(x, y + 1)]! - height[at(x, y - 1)]!) / 2;
       const length: number = Math.sqrt(along * along + down * down + 1);
       pixels[i] = Math.round((1 - along / length) * 127.5);
       pixels[i + 1] = Math.round((1 - down / length) * 127.5);
@@ -92,12 +96,12 @@ interface ITile {
   readonly cavity: Float32Array;
 }
 
-function drawTile(): ITile {
-  const random: () => number = createRandom(912811);
+function drawTile(seed: number): ITile {
+  const random: () => number = createRandom(seed);
   const height: Float32Array = new Float32Array(N * N);
   const cavity: Float32Array = new Float32Array(N * N);
   const tile: ITile = { height, cavity };
-  cutFurrows(tile, random, 66, 98, 2.8, 0.165);
+  cutFurrows(tile, random, 66, 98, 2.8, FURROW);
   cutFurrows(tile, random, 141, 117, 1.65, 0.068);
   const field: INoise = createNoise(random, 46);
   const coarse: INoise = createNoise(random, 19);
@@ -111,8 +115,8 @@ function drawTile(): ITile {
   return tile;
 }
 
-/** Mean cavity of the tile, `skinNormals`' own. */
-const HOLLOW: number = 0.12783;
+/** Depth of a full furrow of the wider net, pixels of the tile. */
+const FURROW: number = 0.165;
 
 /** Mean over a square of `width` pixels around every pixel. */
 function average(height: Float32Array, width: number): Float32Array {

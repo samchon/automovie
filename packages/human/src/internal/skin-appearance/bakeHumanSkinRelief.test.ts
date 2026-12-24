@@ -123,6 +123,24 @@ test("the stored normal shades the surface gradient of the height on slanted ski
   assert.ok(steepest > 0.15, String(steepest));
 });
 
+test("a sine of 0.05 mm over 1 mm stands as steep in the image as on the skin", (): void => {
+  const positions: number[] = [0, 0, 0, 0, 0.01, 0, 0, 0.01, 0.01, 0, 0, 0.01];
+  const normals: number[] = [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0];
+  const corners: number[] = [0, 1, 2, 0, 2, 3];
+  const unwrap: IHumanSkinUnwrap = layout({ positions, normals, corners }, 512, 0.00002);
+  const pixels: Uint8Array = bakeHumanSkinRelief(
+    unwrap, rasterizeHumanSkinTexels(unwrap), positions, normals, Uint8Array.of(1, 1),
+    (point: readonly number[]): number => 0.00005 * Math.sin((2 * Math.PI * point[1]!) / 0.001),
+  );
+  let steepest: number = 0;
+  for (let i: number = 0; i < pixels.length; i += 3) {
+    const [x, y, z]: number[] = [0, 1, 2].map((c: number): number => pixels[i + c]! / 127.5 - 1);
+    steepest = Math.max(steepest, Math.hypot(x!, y!) / z!);
+  }
+  // The steepest slope is 2 pi 0.05 / 1.
+  assert.ok(Math.abs(steepest / 0.314 - 1) < 0.02, String(steepest));
+});
+
 test("marks multiply bare white by their ratio in linear light", (): void => {
   const surface: ReturnType<typeof arc> = arc();
   const unwrap: IHumanSkinUnwrap = layout(surface, 128, 0.0008);

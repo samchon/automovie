@@ -111,8 +111,8 @@ test("a plane cuts pores at the measured density, area and depth", (): void => {
 });
 
 test("young skin keeps faint lines and the vermilion has no pores", (): void => {
-  const young: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 0, 3, 1);
-  const old: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 1, 3, 1);
+  const young: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 0, 3);
+  const old: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 1, 3);
   const wrinkles: ReturnType<typeof prepareHumanWrinkles> = prepareHumanWrinkles(FACE, 3);
   let compared: number = 0;
   let deepest: number = 0;
@@ -123,26 +123,23 @@ test("young skin keeps faint lines and the vermilion has no pores", (): void => 
       const z: number = FACE.radius * Math.sin(angle);
       const line: number = wrinkles(across, up, 1) / 1000;
       assert.ok(nclose(old(x, up / 1000, z, 1, 1), line, 1e-9));
-      assert.ok(nclose(young(x, up / 1000, z, 1, 1), (line * 0.1) / 1.7, 1e-9));
+      assert.ok(nclose(young(x, up / 1000, z, 1, 1), (line * 0.04) / 1.7, 1e-9));
       deepest = Math.min(deepest, young(x, up / 1000, z, 1, 1));
       ++compared;
     }
   assert.ok(compared > 6000 && deepest > -0.0002 && deepest < 0);
-  assert.throws((): unknown => prepareHumanSkinRelief(FACE, 1.01, 0, 1), RangeError);
+  assert.throws((): unknown => prepareHumanSkinRelief(FACE, 1.01, 0), RangeError);
 });
 
-test("pores keep their depth when the material softens the lines", (): void => {
-  const full: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 0, 3, 1);
-  const soft: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 0, 3, 0.42);
+test("the share of the pores scales them and leaves the lines", (): void => {
+  const full: ReturnType<typeof prepareHumanSkinRelief> = prepareHumanSkinRelief(FACE, 0, 3);
   const [none, twice]: ReturnType<typeof prepareHumanSkinRelief>[] =
-    [0, 2].map((share: number): ReturnType<typeof prepareHumanSkinRelief> => prepareHumanSkinRelief(FACE, 0, 3, 1, share));
+    [0, 2].map((share: number): ReturnType<typeof prepareHumanSkinRelief> => prepareHumanSkinRelief(FACE, 0, 3, share));
   let pores: number = 0;
   for (let up: number = 1780; up < 1840; up += 0.11) {
     const at: [number, number, number, number] = [FACE.radius, up / 1000, 0.0003, 1];
     // The vermilion has the lines alone.
     const pore: number = full(...at, 0) - full(...at, 1);
-    assert.ok(nclose(0.42 * (soft(...at, 0) - soft(...at, 1)), pore, 1e-12));
-    assert.equal(soft(...at, 1), full(...at, 1));
     // A person without pores keeps the lines, and the share of the pores scales them alone.
     assert.equal(none!(...at, 0), full(...at, 1));
     assert.ok(nclose(twice!(...at, 0) - full(...at, 1), 2 * pore, 1e-12));

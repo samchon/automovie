@@ -12,18 +12,19 @@ import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentCha
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
+import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
 import type { IHumanIrisPaint } from "./IHumanIrisPaint";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import type { IHumanSkinAppearanceProfile } from "./IHumanSkinAppearanceProfile";
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
-import type { IHumanSkinMask } from "./IHumanSkinMask";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
-import type { IHumanSkinRegions } from "./IHumanSkinRegions";
+import type { IHumanSkinRegion } from "./IHumanSkinRegion";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
 import { paintHumanIris } from "./paintHumanIris";
-import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
+import { spreadHumanSkinMask } from "./spreadHumanSkinMask";
+import { weighHumanSkinRegions } from "./weighHumanSkinRegions";
 
 /**
  * Resolve admitted pigmentation and skin finish on one immutable prepared
@@ -50,8 +51,8 @@ import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
  * measured on the cheek (`HUMAN_FACE_GLOSS`), and an image over the skin gives
  * the other regions theirs. It never changes diffuse colour.
  *
- * The flush and the shade under the eyes blend toward their colours by their
- * weight times twice the authored share, so half keeps the usual face.
+ * A region with a control blends toward its colour by its weight times twice the authored
+ * share, so half keeps the usual face.
  *
  * Regions are located once per generation and seed. Pigment, oil and iris edits
  * recompute only their own output. The reader retains the last result.
@@ -60,6 +61,7 @@ import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
  *   beds of the nails (`bakeHumanSkinMarks`). The vertices then keep the skin
  *   under the lips and the light free edge all over a nail.
  * @param globe Eyeball of the person. Without it the mean of adults holds.
+ * @param table Regions that depart from the ordinary colour.
  * @throws RangeError for a value outside the admitted contracts.
  * @throws Error when the generation behind the reader has been replaced.
  */
@@ -68,6 +70,7 @@ export function prepareHumanSkinAppearance(
   profile?: IHumanSkinAppearanceProfile,
   imaged: boolean = false,
   globe?: IAutoMovieHumanEyeGlobe.IDimensions,
+  table: readonly IHumanSkinRegion[] = HUMAN_SKIN_REGIONS,
 ): (
   pigmentation?: IAutoMovieHumanPigmentation,
   appearance?: Pick<IAutoMovieHumanSkinAppearance, "oiliness" | "seed" | "flush" | "eyeShade">,
@@ -105,7 +108,7 @@ export function prepareHumanSkinAppearance(
       if (last?.base === null && last.specularIntensity === oil) return last;
       last = {
         bodyMesh, base: null, ...finish(oil), vertices: EMPTY_VERTICES,
-        factors: EMPTY_FACTORS, eyes: [], clipped: 0,
+        factors: EMPTY_FACTORS, eyes: [], clipped: 0, missing: [],
       };
       return last;
     }
@@ -133,16 +136,15 @@ export function prepareHumanSkinAppearance(
       rows = undefined;
       tone = undefined;
     }
-    const scales: Parameters<typeof paintRows>[2] = {
-      flush: redness / USUAL,
-      shade: darkness / USUAL,
-    };
+    const scales: readonly number[] = table.map(({ control }: IHumanSkinRegion): number =>
+      control === undefined ? 1 : { flush: redness, eyeShade: darkness }[control] / USUAL);
     if (change !== undefined) {
-      rows ??= prepareRows(skin, profile, imaged, pattern);
+      rows ??= prepareRows(skin, profile, imaged, pattern, table);
       seed = pattern;
       const covered: IHumanSkinTone = prepareHumanSkinTone(
         { melanin, eumelaninShare, haemoglobin },
         change,
+        table,
       );
       return {
         bodyMesh,
@@ -152,6 +154,7 @@ export function prepareHumanSkinAppearance(
         factors: paintRows(rows, covered, scales),
         eyes: [],
         clipped: clip(covered),
+        missing: rows.missing,
       };
     }
     // The spectrum multiplies both melanin species by the total fraction.
@@ -159,13 +162,17 @@ export function prepareHumanSkinAppearance(
         (melanin !== 0 &&
           pigment.eumelaninShare !== eumelaninShare) || pigment.haemoglobin !== haemoglobin ||
         flush !== redness || shade !== darkness) {
-      rows ??= prepareRows(skin, profile, imaged, pattern);
+      rows ??= prepareRows(skin, profile, imaged, pattern, table);
       const input: Parameters<typeof prepareHumanSkinTone>[0] = {
         melanin,
         eumelaninShare,
         haemoglobin,
       };
-      const next: IHumanSkinTone = prepareHumanSkinTone(input);
+      const next: IHumanSkinTone = prepareHumanSkinTone(
+        input,
+        undefined,
+        table,
+      );
       factors = paintRows(rows, next, scales);
       seed = pattern;
       flush = redness;
@@ -196,6 +203,7 @@ export function prepareHumanSkinAppearance(
       factors,
       eyes,
       clipped: clip(tone),
+      missing: rows!.missing,
     };
     return last;
   };
@@ -205,22 +213,22 @@ export function prepareHumanSkinAppearance(
 function clip(tone: IHumanSkinTone): number {
   return Math.max(
     tone.skin.clipped,
-    ...TONES.map((name: (typeof TONES)[number]): number => tone[name].clipped),
+    ...Object.values(tone.regions).map(({ clipped }: IHumanSkinReflectance): number => clipped),
   );
 }
 
 /** Flush and eye shade of an omitted share. */
 const USUAL: number = 0.5;
 
-/** Regions that blend toward a tone of their own. */
-const TONES: readonly ["lip", "palm", "flush", "tan", "shade", "nail", "edge"] =
-  ["lip", "palm", "flush", "tan", "shade", "nail", "edge"];
-
 /** Union of the regional vertices with their fixed weights and lining colour. */
 interface IRows {
   readonly vertices: Uint32Array;
-  /** Weight per row of each entry of `TONES`. */
+  /** The regions in the order of their weights. */
+  readonly table: readonly IHumanSkinRegion[];
+  /** Weight per row of each region. */
   readonly weights: readonly Float32Array[];
+  /** Regions without landmarks, by name. */
+  readonly missing: readonly string[];
   /** Prepared factor per row, three channels. */
   readonly prepared: Float32Array;
   /** One for oral lining rows, zero otherwise. */
@@ -257,8 +265,10 @@ function prepareRows(
   profile: IHumanSkinAppearanceProfile | undefined,
   imaged: boolean,
   seed: number,
+  table: readonly IHumanSkinRegion[],
 ): IRows {
-  const regions: IHumanSkinRegions = prepareHumanSkinRegions(skin, seed);
+  const { parts, weights: dense, missing }: ReturnType<typeof weighHumanSkinRegions> =
+    weighHumanSkinRegions(skin, table, seed, imaged);
   if (profile) ++profile.regions;
   const material: IAutoMovieMaterial | undefined = skin.model.materials.find(
     (entry: IAutoMovieMaterial): boolean => entry.id === "human.skin",
@@ -270,48 +280,13 @@ function prepareRows(
   const count: number = skin.coordinates.length / 3;
   const flags: Uint8Array = new Uint8Array(count);
   const inLining: Uint8Array = new Uint8Array(count);
-  for (let i: number = 0; i < regions.lining.length; ++i) {
-    const v: number = regions.lining[i]!;
+  for (const v of parts.lining) {
     flags[v] = 1;
     inLining[v] = 1;
   }
-  const [lip, palm, flush, tan, shade, nail, edge]: Float32Array[] = TONES.map((
-    name: (typeof TONES)[number],
-  ): Float32Array => {
-    const { vertices, weights }: IHumanSkinMask = regions[name];
-    const dense: Float32Array = new Float32Array(count);
-    for (let i: number = 0; i < vertices.length; ++i) {
-      flags[vertices[i]!] = 1;
-      dense[vertices[i]!] = weights[i]!;
-    }
-    return dense;
-  });
-  const wet: Float32Array = new Float32Array(count);
-  for (let i: number = 0; i < regions.wet.vertices.length; ++i)
-    wet[regions.wet.vertices[i]!] = regions.wet.weights[i]!;
-  for (let v: number = 0; v < count; ++v) {
-    // The vermilion has its own colour, and a nail covers the skin under it.
-    const bare: number = 1 - nail![v]! - edge![v]!;
-    const skinned: number = (1 - lip![v]!) * bare;
-    flush![v] = flush![v]! * skinned;
-    tan![v] = tan![v]! * skinned * (1 - palm![v]!);
-    shade![v] = shade![v]! * skinned;
-    palm![v] = palm![v]! * bare;
-  }
-  if (imaged) {
-    lip!.fill(0);
-    for (let v: number = 0; v < count; ++v) edge![v] = edge![v]! + nail![v]!;
-    nail!.fill(0);
-  }
-  const dense: readonly Float32Array[] = [
-    lip!,
-    palm!,
-    flush!,
-    tan!,
-    shade!,
-    nail!,
-    edge!,
-  ];
+  for (const weights of dense)
+    for (let v: number = 0; v < count; ++v) if (weights[v] !== 0) flags[v] = 1;
+  const wet: Float32Array = spreadHumanSkinMask(parts.wet, count);
   const vertices: number[] = [];
   for (let v: number = 0; v < count; ++v) if (flags[v] === 1) vertices.push(v);
   const base0: number = material.baseColor.r;
@@ -319,6 +294,8 @@ function prepareRows(
   const base2: number = material.baseColor.b;
   const rowCount: number = vertices.length;
   const rows: IRows = {
+    table,
+    missing,
     vertices: Uint32Array.from(vertices),
     weights: dense.map((weights: Float32Array): Float32Array =>
       Float32Array.from(vertices, (v: number): number => weights[v]!),
@@ -352,7 +329,7 @@ function prepareRows(
 function paintRows(
   rows: IRows,
   tone: IHumanSkinTone,
-  scales: Readonly<Partial<Record<(typeof TONES)[number], number>>>,
+  scales: readonly number[],
 ): Float32Array {
   const skin: readonly [number, number, number] = tone.skin.rgb;
   if (skin[0] <= 0 || skin[1] <= 0 || skin[2] <= 0)
@@ -361,13 +338,17 @@ function paintRows(
   const inv1: number = 1 / skin[1];
   const inv2: number = 1 / skin[2];
   // Departure of each region's colour from the ordinary skin, three channels.
-  const deltas: readonly number[] = TONES.flatMap((
-    name: (typeof TONES)[number],
+  const deltas: readonly number[] = rows.table.flatMap((
+    { name }: IHumanSkinRegion, region: number,
   ): number[] => {
-    const { rgb }: IHumanSkinReflectance = tone[name];
-    const scale: number = scales[name] ?? 1;
+    const { rgb }: IHumanSkinReflectance = tone.regions[name]!;
+    const scale: number = scales[region]!;
     return [scale * (rgb[0] * inv0 - 1), scale * (rgb[1] * inv1 - 1), scale * (rgb[2] * inv2 - 1)];
   });
+  // What the wet lip shows behind the rim. An image draws it itself.
+  const lip: readonly [number, number, number] = rows.imaged
+    ? skin
+    : tone.regions.lip?.rgb ?? skin;
   const prepared: Float32Array = rows.prepared;
   const lining: Float32Array = rows.lining;
   const isLining: Uint8Array = rows.isLining;
@@ -376,19 +357,10 @@ function paintRows(
   const factors: Float32Array = new Float32Array(prepared.length);
   for (let row: number = 0, dst: number = 0; row < rowCount; ++row, dst += 3) {
     if (isLining[row] === 1) {
-      // The lips are the first of `TONES`.
       const share: number = rows.wet[row]!;
-      const dry: number = 1 - share;
-      factors[dst] =
-        dry * lining[dst]! * inv0 + share * (rows.imaged ? 1 : 1 + deltas[0]!);
-      factors[dst +
-        1] =
-        dry * lining[dst +
-        1]! * inv1 + share * (rows.imaged ? 1 : 1 + deltas[1]!);
-      factors[dst +
-        2] =
-        dry * lining[dst +
-        2]! * inv2 + share * (rows.imaged ? 1 : 1 + deltas[2]!);
+      factors[dst] = (1 - share) * lining[dst]! * inv0 + share * lip[0] * inv0;
+      factors[dst + 1] = (1 - share) * lining[dst + 1]! * inv1 + share * lip[1] * inv1;
+      factors[dst + 2] = (1 - share) * lining[dst + 2]! * inv2 + share * lip[2] * inv2;
     } else {
       for (let c: number = 0; c < 3; ++c) {
         let factor: number = 1;

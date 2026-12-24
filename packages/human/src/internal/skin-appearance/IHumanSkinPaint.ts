@@ -56,4 +56,7 @@ export interface IHumanSkinPaint {
    * @minimum 0
    */
   readonly clipped: number;
+
+  /** Regions of the colour that this skin has no landmarks for, by name. */
+  readonly missing: readonly string[];
 }

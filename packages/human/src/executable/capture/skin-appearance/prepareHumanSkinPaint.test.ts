@@ -100,6 +100,7 @@ test("skin and iris paint reach every drawn copy, refuse edits beneath another l
       vertices: Uint32Array.of(1, 2), factors: Float32Array.of(1.2, 1.1, 1, 1.5, 0.8, 0.9),
       eyes: [{ name: "eye.globe", factors: Float32Array.of(0.1, 0.2, 0.3, 1, 1, 1, 1, 1, 1) }],
       clipped: 0,
+      missing: [],
     };
     skin.apply(paint);
     assert.deepEqual([material.color.r, material.color.g, material.color.b], [0.5, 0.3, 0.2]);

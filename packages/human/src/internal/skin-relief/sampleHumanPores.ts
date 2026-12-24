@@ -1,3 +1,4 @@
+import { HUMAN_PORE } from "./HUMAN_PORE";
 import { smoothHumanRelief } from "./smoothHumanRelief";
 
 /**
@@ -7,7 +8,7 @@ import { smoothHumanRelief } from "./smoothHumanRelief";
  * The surface cuts a lattice with one jittered sphere per cell, so the pattern has no seam
  * and stays on the skin. Only the cells a pore sphere can reach are searched.
  *
- * Size, spacing and depth are measured on facial skin. A plane cuts spheres of
+ * Size, spacing and depth are measured on facial skin (`HUMAN_PORE`). A plane cuts spheres of
  * radius `r` and number density `n` with area density `2 n r` and mean section
  * area `2 pi r^2 / 3`, which gives the two constants. Nothing measured was
  * found off the face, so callers draw pores on the face alone.
@@ -15,8 +16,6 @@ import { smoothHumanRelief } from "./smoothHumanRelief";
  * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
  *   OverlayPainter/Plugins/AAAOrganicGeneratorPlugins.cs, the pores of `MicroDetail` with
  *   `Noise.Worley` and `Hash`, ported; https://github.com/umasteeringgroup/UMA
- * @reference J Cosmet Dermatol, doi:10.1111/jocd.16795, PMC11755000: 10.99 pores on a
- *   square centimetre of mean area 0.1186 mm2 and greatest depth 0.0249 mm.
  *
  * @param x Forward rest place, metres.
  * @param y Upward rest place, metres.
@@ -66,14 +65,14 @@ export function sampleHumanPores(
   }
   return depth === 0
     ? 0
-    : -DEPTH * depth * (1 - smoothHumanRelief(FLOOR, RADIUS, Math.sqrt(best)));
+    : -HUMAN_PORE.depthMm * depth * (1 - smoothHumanRelief(FLOOR, RADIUS, Math.sqrt(best)));
 }
 
 /** Pore sphere radius `sqrt(3 A / (2 pi))` for the mean section area, millimetres. */
-const PORE_RADIUS: number = Math.sqrt((3 * 0.1186) / (2 * Math.PI));
+const PORE_RADIUS: number = Math.sqrt((3 * HUMAN_PORE.areaMm2) / (2 * Math.PI));
 
 /** Lattice cells per metre, from `N / (2 r)` pore spheres per cubic millimetre. */
-const CELLS_PER_METRE: number = 1000 * Math.cbrt(0.1099 / (2 * PORE_RADIUS));
+const CELLS_PER_METRE: number = 1000 * Math.cbrt(HUMAN_PORE.perSquareCm / 100 / (2 * PORE_RADIUS));
 
 /** Pore radius in lattice cells. */
 const RADIUS: number = (PORE_RADIUS * CELLS_PER_METRE) / 1000;
@@ -83,9 +82,6 @@ const RADIUS_SQ: number = RADIUS * RADIUS;
 
 /** Radius of the flat pore floor, lattice cells. */
 const FLOOR: number = 0.02;
-
-/** Greatest measured pore depth, millimetres. */
-const DEPTH: number = 0.0249;
 
 function mixHash(seed: number): number {
   let h: number = seed >>> 0;

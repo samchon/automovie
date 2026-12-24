@@ -31,6 +31,8 @@ import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import { listHumanSkinMarkLayers } from "../skin-marks/listHumanSkinMarkLayers";
 import { prepareHumanSkinMarks } from "../skin-marks/prepareHumanSkinMarks";
+import { HUMAN_PORE } from "../skin-relief/HUMAN_PORE";
+import { HUMAN_SKIN_GRAIN } from "../skin-relief/HUMAN_SKIN_GRAIN";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import type { IHumanMicroRelief } from "../skin-relief/IHumanMicroRelief";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
@@ -40,6 +42,7 @@ import { weighHumanFaceSkin } from "../skin-relief/weighHumanFaceSkin";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import { HUMAN_EYE_PATTERN } from "./HUMAN_EYE_PATTERN";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
@@ -132,6 +135,11 @@ export function prepareHumanTexturedSkin(
       globe,
     );
   const paint: IHumanSkinPaint | undefined = read(pigmentation, finish);
+  for (const name of paint?.missing ?? [])
+    findings.push({
+      path: `skin.${name}`,
+      reason: "This skin has no landmarks for it, and the rest is drawn.",
+    });
   const { bodyMesh, model }: typeof prepared = prepared;
   // The conjunctiva goes on from the eyeball and takes the colour of its corners.
   const pattern: number = finish?.seed ?? 0;
@@ -141,7 +149,7 @@ export function prepareHumanTexturedSkin(
     IRIS_SIZE);
   const tissue: Float32Array | null = pigmentation === undefined
     ? null
-    : tintHumanSclera(IRIS_SIZE, scale, pattern);
+    : tintHumanSclera(IRIS_SIZE, scale, pattern, HUMAN_EYE_PATTERN);
   const wall: readonly number[] | null = tissue &&
     measureHumanConjunctiva(tissue, IRIS_SIZE, scale, globe.radial / globe.limbusRadius);
   const conjunctiva: number[] | null = finish === undefined || wall === null
@@ -228,7 +236,7 @@ export function prepareHumanTexturedSkin(
   ) {
     const sclera: [number, number, number] = rgb(material(model, "human.eye"));
     iris = carry(
-      "iris", bakeHumanIris(pigmentation.iris, sclera, IRIS_SIZE, globe, tissue, pattern), IRIS_SIZE, "srgb",
+      "iris", bakeHumanIris(pigmentation.iris, sclera, IRIS_SIZE, globe, tissue, HUMAN_EYE_PATTERN, pattern), IRIS_SIZE, "srgb",
       [pigmentation.iris, ...[...sclera, globe.radial, globe.limbusRadius, globe.pupilRadius, pattern].map(String)],
     );
     film =
@@ -293,10 +301,8 @@ interface IDrawn {
   readonly skin: Partial<Pick<
     IAutoMovieMaterial,
     | "baseColorTexture"
-    | "detailNormalScale"
     | "detailNormalTexture"
     | "metallicRoughnessTexture"
-    | "normalScale"
     | "normalTexture"
     | "roughness"
     | "specularIntensity"
@@ -314,26 +320,11 @@ interface ITone {
 /** ESTIMATE: texel on the face at `REFERENCE_SIZE` pixels, metres. */
 const REFERENCE_TEXEL: number = 0.00016;
 
+/** Diameter of a mean pore, metres. A texel wider than one draws none. */
+const PORE: number = Math.sqrt(HUMAN_PORE.areaMm2 / Math.PI) / 500;
+
 /** Image edge that `REFERENCE_TEXEL` belongs to, pixels. */
 const REFERENCE_SIZE: number = 4096;
-
-/**
- * Strength of the fine relief's slopes: `1.34 * 0.65`, times the 0.79 of a cheek.
- *
- * @reference Humanoit src/skin/material.js at ab8ca9cf (MIT): the normals of a face at
- *   its defaults; https://github.com/azakhary/humanoit
- */
-const MICRO_SCALE: number = 0.688;
-
-/**
- * ESTIMATE: height of the grain off the face over the source's. The furrows of its
- * tile are some 8 micrometres deep and those of a forearm 30 to 60. The tile is
- * filtered as it shrinks, so it takes a part of the difference.
- */
-const BODY_GRAIN: number = 2.2;
-
-/** ESTIMATE: height of the grain of the face over the source's, whose furrows are finer there. */
-const FACE_GRAIN: number = 1.8;
 
 /**
  * Index of refraction of the tear film and the aqueous humour.
@@ -449,7 +440,7 @@ function drawSkin(
     throw new Error("Textured skin needs an indexed surface with normals.");
   const seed: number = finish.seed ?? 0;
   const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(prepared);
-  const regions: IHumanSkinRegions = prepareHumanSkinRegions(prepared, seed);
+  const regions: IHumanSkinRegions = prepareHumanSkinRegions(prepared);
   const sites: IHumanSkinSites = weighHumanSkinSites(prepared, regions, face);
   const lips: IHumanLipTexels | null = regions.vermilion &&
     prepareHumanLipTexels(regions.vermilion, positions, corners, prepared.coordinates, furrowHumanLips(seed));
@@ -488,10 +479,8 @@ function drawSkin(
   const owners: Int32Array = rasterizeHumanSkinTexels(unwrap);
   const skin: {
     baseColorTexture?: IAutoMovieTextureReference;
-    detailNormalScale?: number;
     detailNormalTexture?: IAutoMovieTextureReference;
     metallicRoughnessTexture?: IAutoMovieTextureReference;
-    normalScale?: number;
     normalTexture?: IAutoMovieTextureReference;
     roughness?: number;
     specularIntensity?: number;
@@ -544,14 +533,10 @@ function drawSkin(
   let facial: ((
     point: readonly number[], normal: readonly number[], triangle: number, weights: readonly [number, number, number],
   ) => number) | null = null;
-  // Attenuate young-skin normal scale smoothly by wrinkle depth so 0.1 mm
-  // primary lines stay delicate while old skin keeps full relief. The grain,
-  // the pores and the marks are the same at every age.
-  const scale: number = 0.42 + 0.58 * finish.wrinkles;
   if (face !== null) {
     const height: ReturnType<typeof prepareHumanSkinRelief> =
-      prepareHumanSkinRelief(face, finish.wrinkles, seed, scale, grown);
-    const micro: IHumanMicroRelief = prepareHumanMicroRelief(texel);
+      prepareHumanSkinRelief(face, finish.wrinkles, seed, texel > PORE ? 0 : grown);
+    const micro: IHumanMicroRelief = prepareHumanMicroRelief(texel, seed);
     // The charts of the body share one density. The finer ones of the face hold
     // the grain themselves, and the tile shrinks below what is seen there.
     const coarse: number = unwrap.density.reduce(
@@ -560,12 +545,13 @@ function drawSkin(
     );
     const turns: number = unwrap.size / (coarse * micro.tile.edge);
     skin.detailNormalTexture = {
-      ...carry("grain", micro.tile.draw(), micro.tile.size, "linear", []),
+      ...carry(
+        "grain", micro.tile.draw(grown * HUMAN_SKIN_GRAIN.bodyMm / 1000), micro.tile.size, "linear", [String(seed), String(grown)],
+      ),
       transform: { offset: { x: 0, y: 0 }, scale: { x: turns, y: turns }, rotationDeg: 0 },
       sampler: { wrapS: "repeat", wrapT: "repeat", minFilter: "linearMipmapLinear", magFilter: "linear" },
     };
-    skin.detailNormalScale = grown * MICRO_SCALE * BODY_GRAIN;
-    const grain: number = (grown * MICRO_SCALE * FACE_GRAIN) / scale;
+    const grain: number = (grown * HUMAN_SKIN_GRAIN.faceMm) / 1000;
     pores = {
       triangles: active,
       depth(triangle, weights, vermilion): number {
@@ -581,14 +567,14 @@ function drawSkin(
         const length: number = Math.hypot(...normal);
         if (length === 0) return 0;
         for (let d: number = 0; d < 3; ++d) normal[d]! /= length;
-        return grown * MICRO_SCALE * (1 - vermilion) * (1 - wet(triangle, weights)) *
+        return grown * HUMAN_SKIN_GRAIN.hollow * (1 - vermilion) * (1 - wet(triangle, weights)) *
           weighHumanFaceSkin(face, 1000 * point[1], normal[0]) * micro.cavity(point, normal);
       },
     };
     facial = (point, normal, triangle, weights): number => {
       const vermilion: number = lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0;
       const furrow: number = vermilion === 0 ? 0 : vermilion * lips!.detail(triangle, weights)[0];
-      return furrow / scale + height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
+      return furrow + height(point[0]!, point[1]!, point[2]!, normal[0]!, vermilion) +
         grain * (1 - vermilion) * (1 - wet(triangle, weights)) *
           weighHumanFaceSkin(face, 1000 * point[1]!, normal[0]!) * micro.height(point, normal);
     };
@@ -607,7 +593,7 @@ function drawSkin(
         if (raised !== null && raised[triangle] === 1) {
           marks.sample(triangle, weights[0], weights[1], weights[2], cover);
           for (let f: number = 0; f < layers.length; ++f)
-            height += (cover[f]! * layers[f]!.relief) / scale;
+            height += cover[f]! * layers[f]!.relief;
         }
         return height;
       },
@@ -616,7 +602,6 @@ function drawSkin(
       ...(grown === 1 ? [] : [`p:${grown}`]),
       ...(raised === null ? [] : [JSON.stringify(finish.marks)]),
     ]);
-    skin.normalScale = scale;
   }
 
   if (regions.nail.vertices.length > 0) {
@@ -675,7 +660,7 @@ function drawSkin(
     ? null
     : {
         ...lips,
-        ratio: [0, 1, 2].map((c: number): number => own.lip.rgb[c]! / own.skin.rgb[c]!) as [number, number, number],
+        ratio: [0, 1, 2].map((c: number): number => own.regions.lip!.rgb[c]! / own.skin.rgb[c]!) as [number, number, number],
       };
   const { tints, most }: ReturnType<typeof prepareHumanSkinMarkTints> =
     prepareHumanSkinMarkTints(

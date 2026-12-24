@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
 
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
+import { HUMAN_EYE_PATTERN } from "./HUMAN_EYE_PATTERN";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import { sampleHumanIris } from "./sampleHumanIris";
 
@@ -57,7 +58,8 @@ export function paintHumanIris(
       pixel,
       pupil,
       palette,
-      0,
+      HUMAN_EYE_PATTERN,
+      SEED,
       sample,
     );
     for (let k: number = 0; k < 3; ++k)
@@ -65,3 +67,6 @@ export function paintHumanIris(
   }
   return factors;
 }
+
+/** Seed of the pattern. The vertices lie wider apart than the fibres, so no person is told by it. */
+const SEED: number = 1731;

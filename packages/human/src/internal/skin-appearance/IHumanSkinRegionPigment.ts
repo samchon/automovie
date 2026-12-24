@@ -1,4 +1,4 @@
-/** Multipliers of a person's chromophore fractions on one anatomical region. */
+/** Factors on a person's skin in one region of the body. */
 export interface IHumanSkinRegionPigment {
   /**
    * Factor on the epidermal melanin fraction.
@@ -13,4 +13,11 @@ export interface IHumanSkinRegionPigment {
    * @minimum 0
    */
   readonly haemoglobin: number;
+
+  /**
+   * Factor on the thickness of the epidermis. Omitted, one.
+   *
+   * @exclusiveMinimum 0
+   */
+  readonly epidermis?: number;
 }

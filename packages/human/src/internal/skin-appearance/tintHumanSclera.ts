@@ -1,4 +1,5 @@
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
+import type { IHumanEyePattern } from "./IHumanEyePattern";
 import { decodeHumanSrgb } from "./decodeHumanSrgb";
 import { growHumanVessels } from "./growHumanVessels";
 
@@ -15,20 +16,22 @@ import { growHumanVessels } from "./growHumanVessels";
  * @param size Image edge, pixels.
  * @param scale Iris radii per pixel.
  * @param seed Pattern of the person.
+ * @param pattern Number of vessels of this eye and its redness, which scales all that is blood.
  * @returns Three linear factors over the white of an eye per pixel.
  */
 export function tintHumanSclera(
   size: number,
   scale: number,
   seed: number,
+  { vessels: trunks, redness }: Pick<IHumanEyePattern, "redness" | "vessels">,
 ): Float32Array {
   const pixel: number = LIMBUS * scale;
-  let state: number = (SEED + seed) >>> 0;
+  let state: number = seed >>> 0;
   const random = (): number => {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return state / 4294967296;
   };
-  const vessels: Float32Array = growHumanVessels(size, pixel, random);
+  const vessels: Float32Array = growHumanVessels(size, pixel, trunks, random);
   const tissue: INoise = weave(random, [
     [12, 0.53],
     [25, 0.29],
@@ -58,14 +61,14 @@ export function tintHumanSclera(
       const shade: number = tissue(u, v);
       const capillary: number = web(u, v) + fine(4 * u, 4 * v);
       const d: number = radius + 1.25 * shade;
-      const depth: number = 0.36 * smoothHumanRelief(5.7, 13, d) +
-        0.64 * smoothHumanRelief(10.4, 14.7, d);
+      const depth: number = redness * (0.36 * smoothHumanRelief(5.7, 13, d) +
+        0.64 * smoothHumanRelief(10.4, 14.7, d));
       const network: number = 1 -
         smoothHumanRelief(0, 0.32, Math.abs(capillary));
       const variation: number = 6 * shade + 4 * capillary;
-      const vessel: number = smoothHumanRelief(4.8, 7.2, radius) * vessels[at]! *
+      const vessel: number = redness * smoothHumanRelief(4.8, 7.2, radius) * vessels[at]! *
         Math.max(0, 0.88 + 0.66 * shade + 0.55 * capillary);
-      const blush: number = 8 * network + 33 * vessel + 12 * shade;
+      const blush: number = 8 * redness * network + 33 * vessel + 12 * shade;
       const bytes: readonly [number, number, number] =
         [
           variation + 6 * depth + 2 * vessel,
@@ -75,7 +78,7 @@ export function tintHumanSclera(
       for (let c: number = 0; c < 3; ++c)
         out[3 * at +
           c] =
-          decodeHumanSrgb((WHITE[c]! + bytes[c]!) / 255) / decodeHumanSrgb(WHITE[c]! / 255);
+          decodeHumanSrgb(Math.max(0, WHITE[c]! + bytes[c]!) / 255) / decodeHumanSrgb(WHITE[c]! / 255);
     }
   return out;
 }
@@ -133,6 +136,3 @@ const TILE: number = 6.04 / 0.165;
 
 /** White of the source under its tissue, sRGB bytes. */
 const WHITE: readonly [number, number, number] = [190, 190, 186];
-
-/** Seed of the source's pattern. */
-const SEED: number = 627491;

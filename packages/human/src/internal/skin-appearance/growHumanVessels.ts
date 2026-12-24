@@ -10,12 +10,14 @@ import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
  *
  * @param size Image edge, pixels.
  * @param pixel Edge of a pixel, millimetres of the source's eye.
+ * @param trunks Vessels that start around the globe.
  * @param random Draws between zero and one.
  * @returns Strength of the vessels, zero to one, one per pixel.
  */
 export function growHumanVessels(
   size: number,
   pixel: number,
+  trunks: number,
   random: () => number,
 ): Float32Array {
   const field: Float32Array = new Float32Array(size * size);
@@ -77,8 +79,8 @@ export function growHumanVessels(
       }
     }
   };
-  for (let i: number = 0; i < TRUNKS; ++i) {
-    const a: number = 2 * Math.PI * (i + random()) / TRUNKS;
+  for (let i: number = 0; i < trunks; ++i) {
+    const a: number = 2 * Math.PI * (i + random()) / trunks;
     const r: number = 10.1 + 4 * random();
     grow(
       r * Math.cos(a),
@@ -91,9 +93,6 @@ export function growHumanVessels(
   }
   return field;
 }
-
-/** Vessels that start around the globe. */
-const TRUNKS: number = 52;
 
 /** Way between two dabs of a vessel, millimetres. */
 const STEP: number = 0.045;

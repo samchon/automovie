@@ -4,8 +4,8 @@ import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import { decodeHumanSrgb } from "./decodeHumanSrgb";
 
 /**
- * Iris albedo by category, decoded from the sRGB presets of an artist and not
- * measured.
+ * Iris albedo by category: defaults for a person who names a colour, decoded from the sRGB
+ * presets of an artist and not measured.
  *
  * The source has no light or dark brown look, so those two mappings are unverified.
  * Light brown takes the brown of the inner ring that all looks share. Dark brown,

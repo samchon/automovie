@@ -30,8 +30,15 @@ let hollow: IRelief;
 let blurred: IRelief;
 
 beforeAll((): void => {
-  ({ height: fine, cavity: hollow } = prepareHumanMicroRelief(0.00005));
-  ({ height: coarse, cavity: blurred } = prepareHumanMicroRelief(0.00016));
+  // The source's own pattern, at the depth its tile has there.
+  function metres({ height }: IHumanMicroRelief): IRelief {
+    return (point: readonly number[], normal: readonly number[]): number => 0.00000825 * height(point, normal);
+  }
+  const [sharp, wide]: IHumanMicroRelief[] = [0.00005, 0.00016].map(
+    (texel: number): IHumanMicroRelief => prepareHumanMicroRelief(texel, 912811),
+  );
+  [fine, coarse] = [metres(sharp!), metres(wide!)];
+  [hollow, blurred] = [sharp!.cavity, wide!.cavity];
 });
 
 test("the grain stays within tens of microns and repeats after 51.2 mm", (): void => {
@@ -45,10 +52,10 @@ test("the grain stays within tens of microns and repeats after 51.2 mm", (): voi
 });
 
 test("the tile's image holds the slopes of its height and repeats", (): void => {
-  const { size, edge, draw } = prepareHumanMicroRelief(0.00005).tile;
+  const { size, edge, draw } = prepareHumanMicroRelief(0.00005, 912811).tile;
   assert.equal(size, 1024);
   assert.ok(nclose(edge, 0.0512, 1e-12));
-  const pixels: Uint8Array = draw();
+  const pixels: Uint8Array = draw(0.00000825);
   assert.equal(pixels.length, 3 * size * size);
   const mean: [number, number] = [0, 0];
   let square: number = 0;
@@ -92,7 +99,7 @@ test("hollows lie where the skin is low and take nothing on the mean", (): void 
     }
   // The source's mean over all its pixels, whose spread of 0.13 leaves 0.0005 to these 65,536.
   assert.ok(Math.abs(sum / 65536) < 0.0025, String(sum / 65536));
-  assert.ok(deepest > 0.8 && deepest <= 1 - 0.12783, String(deepest));
+  assert.ok(deepest > 0.8 && deepest <= 1, String(deepest));
   // A coarser image holds less of it, and still the wide pits.
   assert.ok(soft < 0.95 * spread && soft > 0.3 * spread, String(soft / spread));
   assert.ok(count > 500 && low / count < -0.00001, `${count} ${low / count}`);

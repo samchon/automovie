@@ -24,10 +24,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * tip of the finger turns away under the nail, so skin joined to a vertex past either
  * arc is placed past it as well.
  *
- * @todo The outline is read back from the triangles of the finger. When the digit's own form
- *   lays a nail with its root and its free border as edges of the mesh, take the place from
- *   those and drop the fitted arcs.
- *
  * @param positions Flat rest positions, metres.
  * @param normals Flat unit normals, or null.
  * @param indices Triangle corners.

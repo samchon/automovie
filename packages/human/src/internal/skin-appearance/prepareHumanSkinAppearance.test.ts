@@ -13,7 +13,10 @@ import type { IHumanSkinAppearanceProfile } from "./IHumanSkinAppearanceProfile"
 import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 import type { IHumanSkinPaint } from "./IHumanSkinPaint";
 import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
+import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
+import type { IHumanSkinSurface } from "./IHumanSkinSurface";
 import { prepareHumanSkinTone } from "./prepareHumanSkinTone";
+import { weighHumanSkinNear } from "./weighHumanSkinNear";
 
 /** Prepared base colour and oral tint of the fixture, linear RGB. */
 const BASE: AutoMovieVector3Tuple = [0.85, 0.72, 0.64];
@@ -187,7 +190,7 @@ test("parted lips show their own colour behind the rim, on fair and on dark skin
   for (const melanin of [0, 0.43]) {
     const paint: IHumanSkinPaint = prepareHumanSkinAppearance(near)(pigment(melanin))!;
     drawn(paint, at.band!)!.forEach((value: number, c: number): void =>
-      assert.ok(nclose(value, prepareHumanSkinTone(pigment(melanin)).lip.rgb[c]!, 1e-6), `${melanin} ${c}`));
+      assert.ok(nclose(value, prepareHumanSkinTone(pigment(melanin)).regions.lip!.rgb[c]!, 1e-6), `${melanin} ${c}`));
     // An image colours the lips there too, so the vertex keeps the skin under it.
     const imaged: IHumanSkinPaint = prepareHumanSkinAppearance(near, undefined, true)(pigment(melanin))!;
     drawn(imaged, at.band!)!.forEach((value: number, c: number): void =>
@@ -225,7 +228,7 @@ test("vermilion and glabrous skin blend at their anatomical boundaries", (): voi
   // Blood absorbs green, so the vermilion is redder than the cheek.
   assert.ok(redness(upper) > redness(base) && redness(lower) > redness(base));
   // Both lips take the colour of their own pigments.
-  prepareHumanSkinTone(pigment(0.43)).lip.rgb.forEach((value: number, k: number): void =>
+  prepareHumanSkinTone(pigment(0.43)).regions.lip!.rgb.forEach((value: number, k: number): void =>
     assert.ok(nclose(lower[k]!, value, 1e-6) && nclose(upper[k]!, value, 1e-6)));
   // The upper border lies exactly at its 8 mm height: half vermilion.
   for (let k: number = 0; k < 3; ++k) assert.ok(nclose(border[k]!, (base[k]! + upper[k]!) / 2, 1e-6));
@@ -240,6 +243,22 @@ test("vermilion and glabrous skin blend at their anatomical boundaries", (): voi
   // The side of the hand lies in the band where the back's colour passes into the palm's.
   const side: number = luminance(drawn(paint, at.border2!)!);
   assert.ok(side > luminance(base) && side < (luminance(base) + luminance(palm)) / 2);
+});
+
+test("a region without code of its own is one more row", (): void => {
+  const { skin, at }: IFixture = fixture();
+  const elbow = {
+    name: "elbow", pigment: { melanin: 1.5, haemoglobin: 1.2 }, layer: 1, hides: false,
+    weigh: (surface: IHumanSkinSurface): Float32Array => weighHumanSkinNear(surface, /^leftHand$/u, 0.1),
+  };
+  const table = [...HUMAN_SKIN_REGIONS, elbow];
+  const plain: IHumanSkinPaint = prepareHumanSkinAppearance(skin)(pigment(0.2))!;
+  const more: IHumanSkinPaint = prepareHumanSkinAppearance(skin, undefined, false, undefined, table)(pigment(0.2))!;
+  // What lies far from it keeps its colour, and a nail hides it.
+  for (const name of ["upper", "palm", "sole", "root"]) assert.deepEqual(drawn(more, at[name]!), drawn(plain, at[name]!), name);
+  assert.ok(luminance(drawn(more, at.left!)!) < luminance(drawn(plain, at.left!)!));
+  // The regions that need a face are named.
+  assert.deepEqual(more.missing, ["flush", "tan", "shade"]);
 });
 
 test("a nail shows blood through its bed and none through its free edge", (): void => {

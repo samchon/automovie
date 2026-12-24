@@ -1,66 +1,65 @@
 import type { IAutoMovieHumanPigmentation } from "@automovie/interface";
 
 import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
-import { HUMAN_SHADE_REFLECTANCE } from "./HUMAN_SHADE_REFLECTANCE";
-import { HUMAN_SKIN_REGION_PIGMENT } from "./HUMAN_SKIN_REGION_PIGMENT";
+import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
+import { HUMAN_SKIN_TISSUE } from "./HUMAN_SKIN_TISSUE";
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
-import type { IHumanSkinRegionPigment } from "./IHumanSkinRegionPigment";
+import type { IHumanSkinRegion } from "./IHumanSkinRegion";
+import type { IHumanSkinTissue } from "./IHumanSkinTissue";
 import type { IHumanSkinTone } from "./IHumanSkinTone";
 import { changeHumanSkinPigment } from "./changeHumanSkinPigment";
 import { humanSkinReflectance } from "./humanSkinReflectance";
-import { pigmentHumanLips } from "./pigmentHumanLips";
 
 /**
- * Evaluate the ordinary and regional albedo of one admitted pigmentation. The
- * vermilion takes the pigments of `pigmentHumanLips`, the skin under the eye scales the
- * ordinary albedo by a published ratio, and every other region scales its pigment. A
- * regional blood fraction is capped at the public maximum of 0.32. The iris is not read
- * here.
+ * Evaluate the ordinary and regional albedo of one admitted pigmentation: the pigments of a
+ * region follow from the person's, its colour from the pigments, and its reflectance scales
+ * that colour. A regional blood fraction is capped at the public maximum of 0.32. The iris is
+ * not read here.
  *
  * @param pigmentation The admitted pigments.
  * @param change A mark that covers the whole skin, or omitted for none. It
  *   changes the pigments that each region has already, so skin which loses its
  *   melanin takes one colour in a palm and on an arm.
+ * @param table The regions.
+ * @param tissue Layers and blood of the person.
  */
 export function prepareHumanSkinTone(
   pigmentation: Pick<IAutoMovieHumanPigmentation, "melanin" | "eumelaninShare" | "haemoglobin">,
   change?: IHumanSkinPigmentChange,
+  table: readonly IHumanSkinRegion[] = HUMAN_SKIN_REGIONS,
+  tissue: IHumanSkinTissue = HUMAN_SKIN_TISSUE,
 ): IHumanSkinTone {
-  function region(scale: IHumanSkinRegionPigment): IHumanSkinReflectance {
-    return colour({
-      melanin: pigmentation.melanin * scale.melanin,
-      eumelaninShare: pigmentation.eumelaninShare,
-      haemoglobin: Math.min(0.32, pigmentation.haemoglobin * scale.haemoglobin),
-    });
-  }
-  function colour(own: typeof pigmentation): IHumanSkinReflectance {
-    const { melanin, eumelaninShare, haemoglobin }: typeof pigmentation =
-      change === undefined ? own : changeHumanSkinPigment(own, change);
-    return humanSkinReflectance(melanin, eumelaninShare, haemoglobin);
-  }
-  const skin: IHumanSkinReflectance = region({ melanin: 1, haemoglobin: 1 });
-  function tint(
-    ratio: readonly [number, number, number],
+  function colour(
+    { pigment, reflectance }: Pick<IHumanSkinRegion, "pigment" | "reflectance">,
   ): IHumanSkinReflectance {
-    const [r, g, b]: IHumanSkinReflectance["rgb"] = skin.rgb;
-    return { rgb: [r * ratio[0], g * ratio[1], b * ratio[2]], clipped: 0 };
-  }
-  const lips: ReturnType<typeof pigmentHumanLips> = pigmentHumanLips(
-    pigmentation,
-  );
-  return {
-    skin,
-    lip: colour({
-      melanin: lips.melanin,
+    const own: Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin"> =
+      typeof pigment === "function"
+        ? pigment(pigmentation)
+        : {
+            melanin: pigmentation.melanin * pigment.melanin,
+            haemoglobin: pigmentation.haemoglobin * pigment.haemoglobin,
+          };
+    const held: typeof pigmentation = {
+      melanin: own.melanin,
       eumelaninShare: pigmentation.eumelaninShare,
-      haemoglobin: lips.haemoglobin,
-    }),
-    lipResiduals: lips.residuals,
-    palm: region(HUMAN_SKIN_REGION_PIGMENT.palm),
-    flush: region(HUMAN_SKIN_REGION_PIGMENT.flush),
-    tan: region(HUMAN_SKIN_REGION_PIGMENT.tan),
-    shade: tint(HUMAN_SHADE_REFLECTANCE),
-    nail: region(HUMAN_SKIN_REGION_PIGMENT.nail),
-    edge: region(HUMAN_SKIN_REGION_PIGMENT.edge),
+      haemoglobin: Math.min(0.32, own.haemoglobin),
+    };
+    const { melanin, eumelaninShare, haemoglobin }: typeof pigmentation =
+      change === undefined ? held : changeHumanSkinPigment(held, change);
+    const thickness: number = typeof pigment === "function" ? 1 : pigment.epidermis ?? 1;
+    const { rgb, clipped }: IHumanSkinReflectance = humanSkinReflectance(
+      melanin,
+      eumelaninShare,
+      haemoglobin,
+      { ...tissue, epidermisMm: tissue.epidermisMm * thickness },
+    );
+    return reflectance === undefined
+      ? { rgb, clipped }
+      : { rgb: [rgb[0] * reflectance[0], rgb[1] * reflectance[1], rgb[2] * reflectance[2]], clipped };
+  }
+  return {
+    skin: colour({ pigment: { melanin: 1, haemoglobin: 1 } }),
+    regions: Object.fromEntries(table.map((region: IHumanSkinRegion): [string, IHumanSkinReflectance] =>
+      [region.name, colour(region)])),
   };
 }

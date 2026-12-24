@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_EYE_PATTERN } from "./HUMAN_EYE_PATTERN";
 import { measureHumanConjunctiva } from "./measureHumanConjunctiva";
 import { sampleHumanSclera } from "./sampleHumanSclera";
 import { tintHumanSclera } from "./tintHumanSclera";
@@ -40,7 +41,7 @@ test("the white darkens at the limbus, and the back of the globe keeps the prepa
 });
 
 test("the white reddens toward the equator, where the wall behind the lids goes on in its colour", (): void => {
-  const tint: Float32Array = tintHumanSclera(SIZE, SCALE, 0);
+  const tint: Float32Array = tintHumanSclera(SIZE, SCALE, 0, HUMAN_EYE_PATTERN);
   const inner: AutoMovieVector3Tuple = mean(tint, 1.1, 1.3);
   const outer: AutoMovieVector3Tuple = mean(tint, 0.9 * EQUATOR, EQUATOR);
   assert.ok(outer[0] / outer[1] > 1.1 * inner[0] / inner[1], `${outer[0] / outer[1]} ${inner[0] / inner[1]}`);
@@ -49,7 +50,7 @@ test("the white reddens toward the equator, where the wall behind the lids goes 
 });
 
 test("vessels cross the white as thin lines and keep off the iris", (): void => {
-  const tint: Float32Array = tintHumanSclera(SIZE, SCALE, 0);
+  const tint: Float32Array = tintHumanSclera(SIZE, SCALE, 0, HUMAN_EYE_PATTERN);
   let marked: number = 0;
   let whole: number = 0;
   for (let y: number = 0; y < SIZE; ++y)
@@ -64,7 +65,14 @@ test("vessels cross the white as thin lines and keep off the iris", (): void => 
   assert.ok(marked / whole > 0.005 && marked / whole < 0.3, `${marked / whole}`);
 });
 
+test("an eye without redness shows neither a vessel nor a red corner", (): void => {
+  const tint: Float32Array = tintHumanSclera(64, 0.07, 0, { ...HUMAN_EYE_PATTERN, redness: 0 });
+  // Only the grey and the slow variation of the tissue is left, at most 12 bytes of 190.
+  for (let i: number = 0; i < tint.length; i += 3) assert.ok(tint[i + 1]! / tint[i]! > 0.8);
+});
+
 test("another person has other vessels", (): void => {
-  const [one, other]: Float32Array[] = [tintHumanSclera(64, 0.07, 0), tintHumanSclera(64, 0.07, 1)];
+  const [one, other]: Float32Array[] = [0, 1].map((seed: number): Float32Array =>
+    tintHumanSclera(64, 0.07, seed, HUMAN_EYE_PATTERN));
   assert.ok(one!.some((value: number, i: number): boolean => Math.abs(value - other![i]!) > 0.05));
 });
