@@ -160,6 +160,7 @@ export function measureRenderInventory(
       gaps,
     },
   );
+  const partial: readonly IAutoMovieConstraintError[] = [...population.errors, ...textureErrors];
   const geometryBytes: number = measureRenderGeometryBytes({
     base: population.groundBytes + simulatedBytes,
     byId,
@@ -178,7 +179,7 @@ export function measureRenderInventory(
       value: null,
       errors: [
         ...errors,
-        ...textureErrors,
+        ...partial,
         inventoryError("$input.subject.models", null, error.message),
       ],
     };
@@ -212,7 +213,7 @@ export function measureRenderInventory(
     if (count !== null && (!Number.isSafeInteger(count) || count < 0))
       errors.push(inventoryError("$input.subject", count, "The " + metric + " total exceeds the representable count."));
   if (errors.length)
-    return { success: false, value: null, errors: [...errors, ...textureErrors] };
+    return { success: false, value: null, errors: [...errors, ...partial] };
   const compare: typeof AutoMovieGeometryText.compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;
   const value: IAutoMovieRenderInventory = {
     version: 1,
@@ -229,7 +230,7 @@ export function measureRenderInventory(
       (a, b): number => compare(a.owner, b.owner) || compare(a.metric, b.metric),
     ),
   };
-  return textureErrors.length
-    ? { ...shadows, success: false, value, errors: textureErrors }
+  return partial.length
+    ? { ...shadows, success: false, value, errors: [...partial] }
     : { ...shadows, value };
 }

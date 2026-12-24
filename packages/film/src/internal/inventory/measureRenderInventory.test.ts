@@ -47,6 +47,19 @@ test("leaves a total open when one drawable does not state its cost", (): void =
   assert.deepEqual(totals(null), [null, null, null, null, null, 1]);
 });
 
+test("counts the ground that is drawn and names the surface that is not", (): void => {
+  const pad = (id: string, depth: number) => ({
+    id, kind: "platform" as const, height: { kind: "constant" as const, value: 0 },
+    polygon: [[0, 0], [2, 0], [2, depth], [0, depth]].map(([x, z]) => ({ x: x!, y: 0, z: z! })),
+  });
+  const space = { id: "yard", walkable: [], surfaces: [pad("floor", 1), pad("line", 0)] };
+  const measured = measureRenderInventory({ ...input, subject: { ...input.subject, scene: { ...input.subject.scene, space } } });
+  assert.ok(!measured.success);
+  assert.deepEqual(measured.errors.map(({ path }) => path), ["$input.subject.scene.space.surfaces[1].polygon"]);
+  // Two triangles of the floor, once more in the outline guide, beside the film pass.
+  assert.equal(measured.value?.totals.vertices, 4);
+});
+
 test("counts the mesh that a flame draws", (): void => {
   const measured = measureRenderInventory({ ...input, subject: { ...input.subject, flames: [
     { id: "coal", node: "brazier", emitter: "bed", seed: 1, size: { kind: "ember", radius: 0.01 } },

@@ -6,6 +6,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledInstancePrototype,
+  IAutoMovieConstraintError,
   IAutoMovieMeasureRenderPopulation,
   IAutoMovieRenderInstanceSetCost,
   IAutoMovieRenderModelCost,
@@ -13,10 +14,20 @@ import type {
   IAutoMovieSpace,
 } from "@automovie/interface";
 
+import { inventoryError } from "./inventoryError";
+
+/**
+ * Count what the nodes, the ground and the compact populations of a scene cost.
+ *
+ * @returns The counts, with a finding for each surface of the ground that is not drawn as
+ *   declared. What such a surface does draw is counted.
+ */
 export function measureInventoryPopulation(
   props: Omit<IAutoMovieMeasureRenderPopulation.IProps, "model">,
   instanceSets: IAutoMovieRenderInstanceSetCost[],
-): IAutoMovieMeasureRenderPopulation.IResult {
+): IAutoMovieMeasureRenderPopulation.IResult & {
+  readonly errors: readonly IAutoMovieConstraintError[];
+} {
   const { subject, nodeIndex, costs, drawnModels, flattenedModels, add } = props;
   let triangles: number = 0;
   let vertices: number = 0;
@@ -55,6 +66,7 @@ export function measureInventoryPopulation(
   // --- the standable ground -------------------------------------------------
   const space: IAutoMovieSpace | null = subject.scene.space ?? null;
   let groundBytes: number = 0;
+  const errors: IAutoMovieConstraintError[] = [];
   if (space !== null) {
     // Measured through the SAME tessellator the viewer draws the ground with,
     // so the ground is counted exactly rather than left out. Leaving it out was
@@ -66,12 +78,13 @@ export function measureInventoryPopulation(
     let groundTriangles: number = 0;
     let groundVertices: number = 0;
     let groundDraws: number = 0;
-    // @todo A surface of the ground that gives no mesh is not counted, and its errors are
-    //   dropped here. They wait for a list of findings in the result of this measure.
     for (
-      const { value: mesh } of
+      const drawn of
       AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space)
     ) {
+      for (const { path, value, reason } of drawn.success ? [] : drawn.errors)
+        errors.push(inventoryError(path.replace("$input", "$input.subject.scene.space"), value, reason, "coverage"));
+      const { value: mesh } = drawn;
       if (mesh === null) continue;
       ++groundDraws;
       groundTriangles += mesh.indices.length / 3;
@@ -184,5 +197,6 @@ export function measureInventoryPopulation(
     instanceSlots,
     instanceChunks,
     simulatedNodes,
+    errors,
   };
 }
