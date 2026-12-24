@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypePhone {
    * - `microphone`: the bottom edge microphone facing down and forward.
    * - `sideButton`: the wake key in the right edge, flush with the case and
    *   pressed inward along `-X`.
-   * - `sideButtonPad`: that key's face, facing `+X` and moving with it.
+   * - `sideButtonPush`: that key's face, facing `+X` and moving with it.
    * - `topEdge`: the top edge, pinched across the case thickness.
    * - `selfiePinch`: the extended lower right-hand grip across the case.
    */
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypePhone {
     | "face"
     | "selfiePinch"
     | "sideButton"
-    | "sideButtonPad"
+    | "sideButtonPush"
     | "topEdge";
 
   /** A maker's phone or one of the author's own sizes. */

@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeGarmentStorage {
    *
    * - `hook`: the inside top of a clothes hanger's bent hook, facing down onto
    *   the rail it hangs from.
-   * - `shoulderLeft`, `shoulderRight`: the middle of a hanger's two sloping arms
+   * - `leftShoulder`, `rightShoulder`: the middle of a hanger's two sloping arms
    *   toward `+X` and `-X`, each a surface facing up and outward.
    * - `trouserBar`: the horizontal bar of a hanger, a round bar along `X`.
    * - `rail`: the top rail of a rack, a round bar along `X`.
@@ -50,8 +50,8 @@ export namespace AutoMovieArchetypeGarmentStorage {
    */
   export type Affordance =
     | "hook"
-    | "shoulderLeft"
-    | "shoulderRight"
+    | "leftShoulder"
+    | "rightShoulder"
     | "trouserBar"
     | "rail"
     | "leftPost"

@@ -75,7 +75,7 @@ export const stylusCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeStylus.create({ ...AutoMovieArchetypeStylus.REFERENCE, buttonTravel: 0.00025 }, 1),
     state: { sideButton: 0.00025 },
     promises: [
-      ...padPromises("sideButtonPad", "button", "y", "max"),
+      ...padPromises("sideButtonPush", "button", "y", "max"),
       {
         name: "the pressed side button sinks by its travel and no further",
         read: {

@@ -85,7 +85,7 @@ export function declareLaserPointer(
     ],
     sites: touching([
       {
-        id: "thumbButtonPad",
+        id: "thumbButtonPush",
         at: { part: "thumbKey", align: { y: "max" } },
         width: quantity<Dimension>("buttonDiameter"),
         depth: quantity<Dimension>("buttonDiameter"),

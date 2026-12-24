@@ -48,9 +48,9 @@ export namespace AutoMovieArchetypeTissueBox {
    * Places and joint of the box:
    *
    * - `rest`: the underside it rests on.
-   * - `gripLeft`, `gripRight`: the `+X` and `-X` ends, one hand's flat hold each,
+   * - `leftGrip`, `rightGrip`: the `+X` and `-X` ends, one hand's flat hold each,
    *   to lift the box or slide it.
-   * - `slot`: the opening in the top, an aperture whose `+Z` goes down into the
+   * - `mouth`: the opening in the top, an aperture whose `+Z` goes down into the
    *   box.
    * - `pullTip`: the tip of the standing tissue, a precision pinch from above.
    * - `tissuePull`: the standing tissue's slide up out of the slot.
@@ -59,9 +59,9 @@ export namespace AutoMovieArchetypeTissueBox {
    */
   export type Affordance =
     | "rest"
-    | "gripLeft"
-    | "gripRight"
-    | "slot"
+    | "leftGrip"
+    | "rightGrip"
+    | "mouth"
     | "pullTip"
     | "tissuePull"
     | "tissueRoot";

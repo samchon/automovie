@@ -237,7 +237,7 @@ function board(): readonly IStagedCase[] {
       does: () => [
         inHand.round("right", "pointer", "grip", tools.laserPointer.diameter / 2), propAct.shapes("grips", STAGE_START, "right", { ...FINGERS.gripped, Thumb: [10, 20, 20] }, 0.2, null),
         beam("high", BEGIN, 0.6, 2, 4), beam("low", at("high/end"), -0.8, 1.2, 4),
-        propAct.drives({ id: "lights", from: BEGIN, join: { a: onPart("pointer", "thumbButtonPad"), b: facing(onPart("a", "rightThumbPad")), hold: tilted(60) }, joint: ["pointer", "thumbButton"], arrives: 0.42, values: [[0.001, 0.08], [0.001, at("low/end")], [0, 0.08]], lasts: 0.02 }),
+        propAct.drives({ id: "lights", from: BEGIN, join: { a: onPart("pointer", "thumbButtonPush"), b: facing(onPart("a", "rightThumbPad")), hold: tilted(60) }, joint: ["pointer", "thumbButton"], arrives: 0.42, values: [[0.001, 0.08], [0.001, at("low/end")], [0, 0.08]], lasts: 0.02 }),
         propAct.home(at("low/end"), "right", 0.6), seen.moved(mouth, "high/brought", "low/end", { most: 0.02 }),
       ],
     });
@@ -374,8 +374,8 @@ function paperwork(): readonly IStagedCase[] {
         inHand.pinched("sheet", { side: "left", site: "grip" }), propAct.shapes("holds", STAGE_START, "left", FINGERS.pinched, 0.2, null),
         propAct.brings("inserts", BEGIN, [comesTo(onPart("sheet"), outAt({ x: -0.02, y: TOP + 0.022, z: 0.4 }, AXES.up, AXES.back), 0.8)], at("presses/end")), propAct.home(at("inserts/end"), "left"),
         propAct.shapes("flat", BEGIN, "right", FINGERS.flat, 0.6, at("presses/end")),
-        propAct.drives({ id: "presses", from: at("inserts/brought"), join: { a: onPart("stapler", "pressPad"), b: facing(onPart("a", "rightPalm")), hold: propAct.nearly(25) }, joint: ["stapler", "pressTop"], arrives: 0.5, values: [[3.9, 0.12], [3.9, 0.15], [0, 0.12]], lasts: 0.05 }),
-        propAct.home(at("presses/end")), seen.moved(onPart("stapler", "pressPad"), "presses/contact", "presses/value0", { most: -0.006 }, seen.UP), seen.moved(onPart("sheet"), "presses/contact", "presses/end", { most: 0.004 }),
+        propAct.drives({ id: "presses", from: at("inserts/brought"), join: { a: onPart("stapler", "push"), b: facing(onPart("a", "rightPalm")), hold: propAct.nearly(25) }, joint: ["stapler", "pressTop"], arrives: 0.5, values: [[3.9, 0.12], [3.9, 0.15], [0, 0.12]], lasts: 0.05 }),
+        propAct.home(at("presses/end")), seen.moved(onPart("stapler", "push"), "presses/contact", "presses/value0", { most: -0.006 }, seen.UP), seen.moved(onPart("sheet"), "presses/contact", "presses/end", { most: 0.004 }),
       ],
     }),
     /** The stamp is inked, pressed on its mark and put back. */

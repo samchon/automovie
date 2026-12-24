@@ -40,7 +40,7 @@ export function createBoard(
   const places = (
     [
       { name: "cutLine", from: "cut", reason: "The line lies on the board." },
-      { name: "hold", from: "hold", reason: "The hand holds the board itself." },
+      { name: "grip", from: "hold", reason: "The hand holds the board itself." },
     ] as const
   ).filter(({ from }) => fixed[from] !== undefined);
   const inward = ({ name, from }: (typeof places)[number]) =>

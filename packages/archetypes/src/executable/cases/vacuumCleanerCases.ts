@@ -29,7 +29,7 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R }, 1),
     state: travelEndState("powerTrigger"),
     promises: [
-      ...padPromises("powerTriggerPad", "trigger", "y", "min"),
+      ...padPromises("powerTriggerPush", "trigger", "y", "min"),
       { name: "the pulled trigger meets the bar", read: { type: "distance", from: { parts: ["trigger"], align: { y: "max" } }, to: { site: "grip" }, along: "y" }, equals: { read: { type: "dimension", id: "handleDiameter" }, times: 0.5 } },
     ],
   },

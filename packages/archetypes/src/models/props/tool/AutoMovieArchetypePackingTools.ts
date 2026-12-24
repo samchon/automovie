@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypePackingTools {
    *
    * - `grip`: the box cutter's body, a power grip across its thickness.
    * - `bladeSlider`: the box cutter's slider, moving the blade along `+Z`.
-   * - `bladeSliderPad`: the hollow on top of the slider where the thumb pushes,
+   * - `bladeSliderPush`: the hollow on top of the slider where the thumb pushes,
    *   facing `+Y` and riding `bladeSlider`.
    * - `tip`: the box cutter's cutting tip, facing `+Z` and riding
    *   `bladeSlider`.
@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypePackingTools {
   export type Affordance =
     | "grip"
     | "bladeSlider"
-    | "bladeSliderPad"
+    | "bladeSliderPush"
     | "tip"
     | "roller"
     | "tapeRoll"

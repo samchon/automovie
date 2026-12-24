@@ -81,7 +81,7 @@ export namespace AutoMovieArchetypeTray {
    * The affordance ids:
    *
    * - `inside`: the floor inside, facing up.
-   * - `leftHandle`, `rightHandle`: a tray's short end rims at `+X` and `-X`,
+   * - `leftGrip`, `rightGrip`: a tray's short end rims at `+X` and `-X`,
    *   taken from outside.
    * - `grip`: a basket's bar over its middle, along `Z`.
    * - `fold`: the hinge that lets a basket's bar down toward `-X`; upright at
@@ -92,8 +92,8 @@ export namespace AutoMovieArchetypeTray {
    */
   export type Affordance =
     | "inside"
-    | "leftHandle"
-    | "rightHandle"
+    | "leftGrip"
+    | "rightGrip"
     | "grip"
     | "fold"
     | "push"

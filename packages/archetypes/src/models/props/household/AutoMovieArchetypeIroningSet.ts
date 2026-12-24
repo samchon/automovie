@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeIroningSet {
    * - `soleplate`: the iron's ironing face, facing down.
    * - `heelRest`: the back face the iron stands on when set down upright.
    * - `steamButton`, `dial`: the button on the bar and the heat knob.
-   * - `steamButtonPad`: the button's top, which the thumb presses, moving with it.
+   * - `steamButtonPush`: the button's top, which the thumb presses, moving with it.
    * - `boardTop`, `taperedNose`: the board's ironing faces.
    * - `ironRest`: the plate the iron is set on.
    * - `boardHeight`: lowers the board from its stated height, in metres, until
@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeIroningSet {
     | "soleplate"
     | "heelRest"
     | "steamButton"
-    | "steamButtonPad"
+    | "steamButtonPush"
     | "dial"
     | "boardTop"
     | "taperedNose"

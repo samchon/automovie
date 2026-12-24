@@ -159,7 +159,7 @@ function filmed(): IStagedCase {
   const [comes, found, stays, followed] = [0.8, 1.4, 0.8, 2.4];
   const works = found + stays + followed + stays;
   const over = at("focuses/end");
-  const [bar, finder] = [onPart("rig", "panHandle"), onPart("rig", "viewfinder")];
+  const [bar, finder] = [onPart("rig", "panGrip"), onPart("rig", "viewfinder")];
   const turned = (pan: number, tilt: number) => [{ of: "pan", value: pan }, { of: "tilt", value: tilt }] as const;
   const swings = (from: string, to: string, along: IAutoMovieVector3, least: number) => promised(`the bar goes along ${along.x} ${along.y} until ${to.split("/")[1]}`, here(), at(to), { type: "distance", from: held(bar, at(from)), to: bar, along }, { least });
   return companyCase("film-crew-tripod-camera", {

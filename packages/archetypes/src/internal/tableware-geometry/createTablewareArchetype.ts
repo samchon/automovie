@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { TABLEWARE_FORMS } from "./TABLEWARE_FORMS";
 import { TABLEWARE_REFERENCE } from "./TABLEWARE_REFERENCE";
@@ -154,6 +155,11 @@ export function createTablewareArchetype(
         depth: footWidth,
       },
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftRim", "rightRim"],
+      ]),
+    },
     physics: {
       mass: dim("mass"),
       material: form.material,

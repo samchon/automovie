@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeDeskTools {
   /**
    * Places and joints:
    *
-   * - `pressTop`: the stapler's arm, turned down to the anvil; `pressPad`: where
+   * - `pressTop`: the stapler's arm, turned down to the anvil; `push`: where
    *   the palm bears on it.
    * - `capLift`: the stapler's cap, lifted off the magazine; `magazine`: the
    *   channel a strip of staples is laid in.
@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeDeskTools {
    */
   export type Affordance =
     | "pressTop"
-    | "pressPad"
+    | "push"
     | "capLift"
     | "magazine"
     | "mouth"

@@ -145,7 +145,7 @@ export function createTabletArchetype(
         },
       },
       {
-        id: "topButtonPad",
+        id: "topButtonPush",
         at: pressed,
         rides: "topButton",
         width: scaled(topButton.length, width),

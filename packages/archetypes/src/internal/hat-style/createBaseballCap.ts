@@ -140,7 +140,7 @@ export function createBaseballCap(
     ],
     sites: touching([
       ...([
-        ["hold", { ...pinched, turn: -pinched.turn }],
+        ["grip", { ...pinched, turn: -pinched.turn }],
         ["leftBrim", pinched],
         ["frontBrim", middle],
       ] as const).map(([id, { turn, reach, rise }]) =>

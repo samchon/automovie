@@ -8,6 +8,7 @@ import type {
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { scaled } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { TABLETOP_SOCIAL_PROPS_OPTIONS } from "./TABLETOP_SOCIAL_PROPS_OPTIONS";
 import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
@@ -245,6 +246,11 @@ export function createChessClock(
       }),
     ),
     stands: true,
+    rig: {
+      symmetries: sidesAlike([
+        ["leftButton", "rightButton"],
+      ]),
+    },
     physics: { mass, material: "plastic" },
   };
 }

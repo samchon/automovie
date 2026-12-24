@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeNecktie {
    * - `knot`: the pinch on the knot; `knotDrop` slides a necktie's knot and
    *   blades down.
    * - `wideBlade`, `narrowBlade`: the necktie's two blades.
-   * - `wingLeft`, `wingRight`: the bow's outer edges.
+   * - `leftWingGrip`, `rightWingGrip`: the bow's outer edges.
    */
   export type Affordance =
     | "wear"
@@ -53,8 +53,8 @@ export namespace AutoMovieArchetypeNecktie {
     | "knotDrop"
     | "wideBlade"
     | "narrowBlade"
-    | "wingLeft"
-    | "wingRight";
+    | "leftWingGrip"
+    | "rightWingGrip";
 
   /** A necktie's dimensions, metres except `mass` in kilograms. */
   export type NecktieDimension =

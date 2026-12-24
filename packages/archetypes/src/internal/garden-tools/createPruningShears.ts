@@ -105,7 +105,7 @@ export function createPruningShears(
     child: { part: name, align: { z: "min" } },
   });
   const grip = (
-    name: "lowerHandle" | "upperHandle",
+    name: "lowerGrip" | "upperGrip",
     side: 1 | -1,
   ): Node<IAutoMovieModelElement> => ({
     id: name,
@@ -125,7 +125,7 @@ export function createPruningShears(
     color: color.grip,
   });
   const hold = (
-    name: "lowerHandle" | "upperHandle",
+    name: "lowerGrip" | "upperGrip",
     side: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
@@ -194,16 +194,16 @@ export function createPruningShears(
       ],
     },
     relations: [
-      { type: "apart", things: ["lowerHandle"], from: ["upperHandle"] },
-      { type: "apart", things: ["lowerHandle"], from: ["upperBlade"] },
-      { type: "apart", things: ["upperHandle"], from: ["lowerBlade"] },
+      { type: "apart", things: ["lowerGrip"], from: ["upperGrip"] },
+      { type: "apart", things: ["lowerGrip"], from: ["upperBlade"] },
+      { type: "apart", things: ["upperGrip"], from: ["lowerBlade"] },
       { type: "above", things: ["lowerBlade", "nut"] },
     ],
     parts: [
       plate("lowerBlade", lowerOutline, color.fixedBlade),
       plate("upperBlade", upperOutline, color.turningBlade),
-      grip("lowerHandle", 1),
-      grip("upperHandle", -1),
+      grip("lowerGrip", 1),
+      grip("upperGrip", -1),
       boltHead("bolt", sum(middle, thickness)),
       boltHead("nut", difference(middle, scaled(1 + form.boltHead, thickness))),
     ],
@@ -217,12 +217,12 @@ export function createPruningShears(
         kind: "hinge",
         at: { part: null, offset: { y: middle } },
         travel: opening,
-        carries: ["upperBlade", "upperHandle"],
+        carries: ["upperBlade", "upperGrip"],
       },
     ],
     sites: touching([
-      hold("lowerHandle", 1),
-      hold("upperHandle", -1),
+      hold("lowerGrip", 1),
+      hold("upperGrip", -1),
       {
         id: "blade",
         at: {

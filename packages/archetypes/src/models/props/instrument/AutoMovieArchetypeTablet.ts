@@ -54,14 +54,14 @@ export namespace AutoMovieArchetypeTablet {
    * - `face`: the display on the front, inside its bezel.
    * - `lens`: the camera on the back.
    * - `topButton`: the power key in the top edge, pressed down along `-Y`.
-   * - `topButtonPad`: that key's face, moving with it.
+   * - `topButtonPush`: that key's face, moving with it.
    */
   export type Affordance =
     | "grip"
     | "lens"
     | "face"
     | "topButton"
-    | "topButtonPad";
+    | "topButtonPush";
 
   /** A maker's tablet or one of the author's own sizes. */
   export type IParams = IPublishedParams | ISpecimenParams;

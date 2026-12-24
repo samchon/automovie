@@ -119,13 +119,13 @@ export const packingToolsCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { bladeSlider: boxCutter.sliderTravel },
     promises: [
       travelPromise("bladeSlider"),
-      ...padPromises("bladeSliderPad", "slider", "y", "max", 0.3 * boxCutter.sliderRise),
+      ...padPromises("bladeSliderPush", "slider", "y", "max", 0.3 * boxCutter.sliderRise),
       {
         name: "the thumb's place goes with the slider",
         read: {
           type: "distance",
           from: { parts: ["slider"], align: { z: "min" } },
-          to: { site: "bladeSliderPad" },
+          to: { site: "bladeSliderPush" },
           along: "z",
         },
         equals: boxCutter.sliderLength / 2,

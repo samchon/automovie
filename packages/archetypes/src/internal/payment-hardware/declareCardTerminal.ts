@@ -261,7 +261,7 @@ export function declareCardTerminal(
         depth: sum(scaled(3, keyPitch), keySize),
       },
       {
-        id: "chipSlot",
+        id: "chipMouth",
         at: {
           part: null,
           offset: { y: scaled(base + chipGap / 2, height), z: front },
@@ -269,7 +269,7 @@ export function declareCardTerminal(
         },
       },
       {
-        id: "swipeSlot",
+        id: "swipeMouth",
         at: {
           part: null,
           offset: {
@@ -282,7 +282,7 @@ export function declareCardTerminal(
       {
         // The receipt is a sheet of its own, which a staging slides up out of the
         // slot.
-        id: "receiptSlot",
+        id: "receiptMouth",
         at: {
           part: null,
           offset: {

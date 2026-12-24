@@ -187,7 +187,7 @@ function squared(): IStagedCase {
 /** Five cards in the left hand open into a fan with their faces to the player, and a sixth one is drawn up out of it and laid down. */
 function played(): IStagedCase {
   const spread: number = 25;
-  const [slot, laid] = [onPart("cards", "slot"), workBench.spot(-0.1, 0.5)] as const;
+  const [slot, laid] = [onPart("cards", "mouth"), workBench.spot(-0.1, 0.5)] as const;
   // The backs look ahead and the far edge is up. The +Z of the slot comes back to the player then.
   const fan = gripOf({ on: slot, out: AXES.back, fingers: AXES.right, hold: propAct.within(20) });
   return companyCase("game-play-from-fan", {

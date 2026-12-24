@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoM
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { SCARF_UNITS } from "./SCARF_UNITS";
 
@@ -100,6 +101,11 @@ export function createFlatScarf(
         }),
       ),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftTail", "rightTail"],
+      ], "z"),
+    },
     physics: {
       massPer: {
         squareMetre: quantity("arealMass"),

@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
@@ -33,7 +34,7 @@ const JAWS = [
     side: "Left",
     sign: 1,
     joint: "jawAngle",
-    pinch: "pinchLeft",
+    pinch: "leftGrip",
     teeth: [-0.4, 0, 0.4],
     arc: { from: 90, to: -90 },
     beam: 45,
@@ -44,7 +45,7 @@ const JAWS = [
     side: "Right",
     sign: -1,
     joint: "jawAngleRight",
-    pinch: "pinchRight",
+    pinch: "rightGrip",
     teeth: [-0.2, 0.2],
     arc: { from: 90, to: 270 },
     beam: 135,
@@ -242,6 +243,12 @@ export function createClawClip(
         },
       },
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["jawAngle", "jawAngleRight"],
+        ["leftGrip", "rightGrip"],
+      ]),
+    },
     physics: { mass: quantity("mass"), material: "plastic" },
   };
 }

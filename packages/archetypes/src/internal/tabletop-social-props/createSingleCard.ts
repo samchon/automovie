@@ -91,7 +91,7 @@ export function createSingleCard(
         length: cardWidth,
       },
       {
-        id: "slot",
+        id: "mouth",
         symmetry: "half",
         at: {
           part: "card0",

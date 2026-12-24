@@ -42,14 +42,14 @@ export namespace AutoMovieArchetypeHairClip {
   /**
    * Places and controls:
    *
-   * - `pinchLeft`, `pinchRight`, `wear`, `jawAngle`, `jawAngleRight`: the claw
+   * - `leftGrip`, `rightGrip`, `wear`, `jawAngle`, `jawAngleRight`: the claw
    *   clip's wings, its underside and its two jaws.
    * - `grip`, `tip`: the bobby pin's bend and prong ends.
    * - `leftTip`, `rightTip`, `wear`: the headband's ends and inner top.
    */
   export type Affordance =
-    | "pinchLeft"
-    | "pinchRight"
+    | "leftGrip"
+    | "rightGrip"
     | "wear"
     | "jawAngle"
     | "jawAngleRight"

@@ -120,7 +120,7 @@ export const retailCheckoutCases: Readonly<Record<string, IArchetypeCase>> = {
         "the pulled trigger moves its travel toward the grip",
         TRIGGER_FRONT - SCANNER.triggerTravel,
       ),
-      ...padPromises("triggerPad", "trigger", "z", "max", SCANNER.triggerDepth / 2),
+      ...padPromises("triggerPush", "trigger", "z", "max", SCANNER.triggerDepth / 2),
     ],
   },
   "retail-checkout-barcode-scanner-trigger-past-stop": {

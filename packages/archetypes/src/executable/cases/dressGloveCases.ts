@@ -47,7 +47,7 @@ export const dressGloveCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "cuffLength", ["cuff"]),
       spanPromise("z", "palmDepth", ["cuff"]),
       ...HOLLOW,
-      facingPromise("cuffOpening", "y", 180),
+      facingPromise("cuffMouth", "y", 180),
       facingPromise("wear", "y", 0),
       facingPromise("middleTipPull", "y", 0),
       {

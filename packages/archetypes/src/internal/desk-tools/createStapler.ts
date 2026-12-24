@@ -233,7 +233,7 @@ export function createStapler(
     ],
     sites: touching([
       {
-        id: "pressPad",
+        id: "push",
         at: {
           part: null,
           offset: { y: sum(open, arm), z: scaled(0.25, length) },

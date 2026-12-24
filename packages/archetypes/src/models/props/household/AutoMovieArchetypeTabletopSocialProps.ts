@@ -93,7 +93,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
    *   others follow by their share, the lowest as far the other way.
    * - `pinch`: the hand of cards held between thumb and fingers at the fan's
    *   pivot, near the short edge at `-Z`.
-   * - `slot`: the far edge of a hand's top card, pinched to draw a card there or to
+   * - `mouth`: the far edge of a hand's top card, pinched to draw a card there or to
    *   put one in; there it rides `fan`. A single card has it too.
    * - `rest`, `top`: the middle of a single card's face and of its back, where the
    *   card below and the card above it lie.
@@ -114,7 +114,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   export type Affordance =
     | "fan"
     | "pinch"
-    | "slot"
+    | "mouth"
     | "rest"
     | "top"
     | "pivot"

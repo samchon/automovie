@@ -67,7 +67,7 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
           REFERENCE.earring.dropLength +
           REFERENCE.earring.stoneDiameter,
       },
-      facingPromise("wearLobeLeft", "y", 180),
+      facingPromise("leftLobeWear", "y", 180),
     ],
   },
   "jewelrySmall-earring-swung": {
@@ -75,7 +75,7 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("dropSwing"),
     promises: [
       travelPromise("dropSwing"),
-      ...placedAt("pinchGrip", { z: -swungStone(REFERENCE.earring, 60) }),
+      ...placedAt("grip", { z: -swungStone(REFERENCE.earring, 60) }),
     ],
   },
   "jewelrySmall-earring-own-sizes": {
@@ -84,8 +84,8 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       travelPromise("dropSwing", "reverse"),
-      facingPromise("wearLobeRight", "y", 180),
-      ...placedAt("pinchGrip", { z: swungStone(OWN_EARRING, OWN_EARRING.swing) }),
+      facingPromise("rightLobeWear", "y", 180),
+      ...placedAt("grip", { z: swungStone(OWN_EARRING, OWN_EARRING.swing) }),
     ],
   },
   "jewelrySmall-bracelet-own-sizes": {
@@ -96,7 +96,7 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "diameter"),
       {
         name: "the opening is the bangle less its wire on both sides",
-        read: { type: "size", site: "wearWrist", of: "radius" },
+        read: { type: "size", site: "wristWear", of: "radius" },
         equals: 0.058 / 2 - 0.009,
       },
     ],
@@ -129,7 +129,7 @@ export const jewelrySmallCases: Readonly<Record<string, IArchetypeCase>> = {
         read: { type: "extent", along: "y", end: "min", parts: ["leftProng"] },
         equals: 0,
       },
-      facingPromise("wearHair", "z", 0),
+      facingPromise("hairWear", "z", 0),
     ],
   },
   ...faultyCases(earring, {

@@ -207,13 +207,13 @@ function phones(): readonly IStagedCase[] {
       does: () => [
         inHand.pinched("phone", ON_BACK), pinches(HOLDING), ...watched(onPart("phone", "face"), "reads/leaves"), bows(0.3, 2.6),
         reads(BEGIN, [
-          { type: "presses", waits: 0.1, presses: { end: thumb, sites: [{ on: onPart("phone", "sideButtonPad"), when: 0.2, lasts: 0.1 }], hold: propAct.nearly(60), force: null, clear: 0.01 } },
+          { type: "presses", waits: 0.1, presses: { end: thumb, sites: [{ on: onPart("phone", "sideButtonPush"), when: 0.2, lasts: 0.1 }], hold: propAct.nearly(60), force: null, clear: 0.01 } },
           {
             type: "repeats", waits: 0,
             repeats: { count: 2, period: { least: 0.87, most: 0.87 }, touches: [], places: [{ end: thumb, target: facing(onGlass(-0.035, 0)), share: 0.35, sets: null }, { end: thumb, target: facing(onGlass(0.005, 0)), share: 0.65, sets: null }, { end: thumb, target: facing(onGlass(-0.02, 0.015)), share: 1, sets: null }] },
           },
         ], 0.6, [goesHome({ arrives: 0.6 })]),
-        seen.apart("rightThumbPad", onPart("phone", "sideButtonPad"), "reads/way/works0/contact0", { most: 0.012 }),
+        seen.apart("rightThumbPad", onPart("phone", "sideButtonPush"), "reads/way/works0/contact0", { most: 0.012 }),
       ],
     }),
     companyCase("face-phone-from-pocket", {

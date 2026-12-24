@@ -68,7 +68,7 @@ export function createClayWorkpieceArchetype(
   const mouth = { dimension: "mouthDiameter" } as const;
 
   const side = (
-    name: "outerWallLeft" | "outerWallRight",
+    name: "leftOuterWall" | "rightOuterWall",
     sign: 1 | -1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
@@ -148,7 +148,7 @@ export function createClayWorkpieceArchetype(
         }),
     sites: touching([
       {
-        id: "baseMount",
+        id: "mount",
         symmetry: "round",
         at: {
           part: "floor",
@@ -159,8 +159,8 @@ export function createClayWorkpieceArchetype(
         width: base,
         depth: base,
       },
-      side("outerWallLeft", 1),
-      side("outerWallRight", -1),
+      side("leftOuterWall", 1),
+      side("rightOuterWall", -1),
       {
         id: "innerFloor",
         symmetry: "round",

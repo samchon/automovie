@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { EARBUDS_BUILDS } from "./EARBUDS_BUILDS";
 import { EARBUDS_LIMITS } from "./EARBUDS_LIMITS";
@@ -182,7 +183,7 @@ export function createEarbudCase(
       },
       {
         // The flat front of the lid, between its bevelled corners.
-        id: "lidPad",
+        id: "lidPush",
         at: {
           part: null,
           offset: { y: scaled(0.5, sum(seam, roof)), z: halfDepth },
@@ -204,6 +205,11 @@ export function createEarbudCase(
         }),
       ),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftSlot", "rightSlot"],
+      ]),
+    },
     physics: {
       mass: quantity("mass"),
       material: "composite",

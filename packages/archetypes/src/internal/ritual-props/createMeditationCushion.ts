@@ -95,7 +95,7 @@ export function createMeditationCushion(
     ],
     sites: touching([
       sitting({
-        id: "seatSurface",
+        id: "seat",
         at: {
           part: "upperPanel",
           align: { y: "max" },

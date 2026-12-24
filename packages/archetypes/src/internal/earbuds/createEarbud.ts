@@ -124,7 +124,7 @@ export function createEarbud(
         },
       },
       {
-        id: "touchTap",
+        id: "touchPush",
         at: {
           part: null,
           offset: { x: scaled(-medial, head), y: center },

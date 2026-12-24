@@ -13,6 +13,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { HEADPHONES_UNITS } from "./HEADPHONES_UNITS";
 
@@ -365,6 +366,18 @@ export function createHeadphonesArchetype(
     }),
     sites: touching(sites),
     stands: true,
+    // The links of a band that spreads have no names here, so no map can pair them.
+    ...(springy
+      ? {}
+      : {
+          rig: {
+            symmetries: sidesAlike([
+              ["cupSwivel", "cupSwivelRight"],
+              ["leftCup", "rightCup"],
+              ["leftEarSeat", "rightEarSeat"],
+            ]),
+          },
+        }),
     physics: {
       mass: quantity("mass"),
       material: "composite",

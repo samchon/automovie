@@ -271,7 +271,7 @@ export function createHairdryer(
     ],
     sites: touching([
       {
-        id: "powerSwitchPad",
+        id: "powerSwitchPush",
         at: {
           part: "powerSwitch",
           align: { z: "max" },

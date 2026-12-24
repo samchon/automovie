@@ -295,8 +295,8 @@ export function createWalletArchetype(
       },
       ...(
         [
-          ["flapLeft", "lowerLeaf", -1],
-          ["flapRight", "upperLeaf", 1],
+          ["leftFlap", "lowerLeaf", -1],
+          ["rightFlap", "upperLeaf", 1],
         ] as const
       ).map(([site, part, down]) => ({
         id: site,
@@ -312,10 +312,10 @@ export function createWalletArchetype(
       })),
       ...(
         [
-          ["billSlot", "billHem"],
-          ["cardSlot", "cardHem"],
-          ["upperBillSlot", "upperHem"],
-          ["upperCardSlot", "upperCardHem"],
+          ["billMouth", "billHem"],
+          ["cardMouth", "cardHem"],
+          ["upperBillMouth", "upperHem"],
+          ["upperCardMouth", "upperCardHem"],
         ] as const
       ).map(([site, part]) => ({
         id: site,

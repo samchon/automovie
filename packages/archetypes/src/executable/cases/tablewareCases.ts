@@ -274,14 +274,14 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "leftHandle" },
+          to: { site: "leftGrip" },
           along: "x",
         },
         equals: {
           read: {
             type: "distance",
             from: { at: {} },
-            to: { site: "rightHandle" },
+            to: { site: "rightGrip" },
             along: "x",
           },
           times: -1,

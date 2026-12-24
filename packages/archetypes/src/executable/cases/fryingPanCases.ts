@@ -27,7 +27,7 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the cooking surface faces up",
-        read: { type: "angle", from: { site: "cookingSurface", axis: "y" }, to: "y" },
+        read: { type: "angle", from: { site: "inside", axis: "y" }, to: "y" },
         equals: 0,
         within: 1e-6,
       },
@@ -60,14 +60,14 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["floor"], align: { y: "max" } },
-          to: { site: "cookingSurface" },
+          to: { site: "inside" },
           along: "y",
         },
         equals: 0,
       },
       {
         name: "the cooking surface spans the flat floor",
-        read: { type: "size", site: "cookingSurface", of: "width" },
+        read: { type: "size", site: "inside", of: "width" },
         equals: { read: { type: "dimension", id: "floorDiameter" } },
       },
       {
@@ -111,7 +111,7 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the helper loop reaches its length from the wall, held inside the wall thickness",
         read: {
           type: "distance",
-          from: { site: "helperHandle" },
+          from: { site: "helperGrip" },
           to: { parts: ["wall"], align: { z: "min" } },
           along: "z",
         },
@@ -122,7 +122,7 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the helper handle site spans the loop's clear width",
-        read: { type: "size", site: "helperHandle", of: "length" },
+        read: { type: "size", site: "helperGrip", of: "length" },
         equals: { read: { type: "dimension", id: "helperHandleWidth" } },
       },
     ],
@@ -167,7 +167,7 @@ export const fryingPanCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
       spanPromise("x", "diameter", ["floor", "wall"]),
       spanPromise("y", "depth", ["floor", "wall"]),
-      partReaches("helperHandle", "y", "center", 0.018),
+      partReaches("helperGrip", "y", "center", 0.018),
       {
         name: "the hold is what the tang leaves of the handle",
         read: { type: "size", site: "grip", of: "length" },

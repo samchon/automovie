@@ -241,7 +241,7 @@ function hangsGarment(): IStagedCase {
 function irons(): IStagedCase {
   const { clothesIron, ironingBoard } = AutoMovieArchetypeIroningSet.REFERENCE;
   const [z, board, press] = [0.48, ironingBoard.height, clothesIron.buttonTravel];
-  const [sole, button] = [onPart("iron", "soleplate"), onPart("iron", "steamButtonPad")];
+  const [sole, button] = [onPart("iron", "soleplate"), onPart("iron", "steamButtonPush")];
   /** The heel looks down and the handle toward the person. */
   const stand = outAt({ x: -0.41, y: 0.8775, z }, AXES.up, AXES.back);
   /** Metres to the left and ahead over the board, with the nose to the left. */
@@ -302,9 +302,9 @@ function watersPlants(): IStagedCase {
   return companyCase("housework-water-plants", {
     seconds: 0.3 + 0.8 + 0.3 + 2 * 4.2 + 0.9 + 0.2 + 0.7, boxes: [workBench()], things: () => [lying(can(), { at: workBench.place(-0.32, 0.55) })],
     does: () => [
-      propAct.takes({ id: "takes", from: BEGIN, thing: "can", grip: worked(barGrip.join("right", { on: onPart("can", "topHandle"), radius: 0.011, hold: "firm" })), lies: spot, arrives: 0.8, clear: 0.1, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
+      propAct.takes({ id: "takes", from: BEGIN, thing: "can", grip: worked(barGrip.join("right", { on: onPart("can", "topGrip"), radius: 0.011, hold: "firm" })), lies: spot, arrives: 0.8, clear: 0.1, closes: { digits: ["Thumb", "Index", "Middle", "Ring", "Little"], open: "cupped" }, holds: at("puts/leaves") }),
       ...poured("pours", at("takes/end"), [...plant(place[0]), ...plant(place[1])]), propAct.puts({ id: "puts", from: at("pours/arrival13"), thing: "can", on: spot, arrives: 0.9, clear: 0.1, returns: { arrives: 0.6 } }),
-      seen.moved(rose, "pours/arrival1", "pours/arrival2", { least: 2 * sweep - 0.01 }, AXES.right), seen.moved(onPart("can", "rearHandle"), "pours/arrival0", "pours/arrival1", { least: 0.15 }, seen.UP),
+      seen.moved(rose, "pours/arrival1", "pours/arrival2", { least: 2 * sweep - 0.01 }, AXES.right), seen.moved(onPart("can", "rearGrip"), "pours/arrival0", "pours/arrival1", { least: 0.15 }, seen.UP),
       seen.moved(rose, "pours/arrival0", "pours/arrival7", { least: 0.28, most: 0.32 }, seen.LEFT),
     ],
   });
@@ -312,11 +312,11 @@ function watersPlants(): IStagedCase {
 
 /** The can is in the right hand from the begin, and the left palm bears its rear handle while it pours. */
 function watersWithBoth(): IStagedCase {
-  const [x, tilt, sweep, rear] = [-0.05, 25, 0.03, onPart("can", "rearHandle")];
+  const [x, tilt, sweep, rear] = [-0.05, 25, 0.03, onPart("can", "rearGrip")];
   return companyCase("housework-water-both-hands", {
     seconds: 0.3 + 1.2 + 0.6 + 1.4 + 0.6 + 0.9, boxes: [workBench()], things: () => [loose(can())],
     does: () => [
-      inHand.round("right", "can", "topHandle", 0.011), grips("right"), ...steadies("bears", "left", BEGIN, { a: rear, b: facing(onPart("a", "leftPalm")), hold: nearly(35) }, 0.9, "pours/arrival4"),
+      inHand.round("right", "can", "topGrip", 0.011), grips("right"), ...steadies("bears", "left", BEGIN, { a: rear, b: facing(onPart("a", "leftPalm")), hold: nearly(35) }, 0.9, "pours/arrival4"),
       ...poured("pours", BEGIN, [[x + sweep, 0, 1.2], [x + sweep, tilt, 0.6], [x - sweep, tilt, 0.7], [x + sweep, tilt, 0.7], [x + sweep, 0, 0.6]]),
       seen.apart("leftPalm", rear, ["bears/contact", "bears/end"], { most: 0.03 }), seen.moved(rear, "pours/arrival0", "pours/arrival1", { least: 0.12 }, seen.UP),
     ],

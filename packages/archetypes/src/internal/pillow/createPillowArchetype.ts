@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { createCushionSections } from "../soft-cushion/createCushionSections";
 import { thicknessAt } from "../soft-cushion/thicknessAt";
@@ -94,6 +95,11 @@ export function createPillowArchetype(
       corner("leftCornerGrip", 1),
       corner("rightCornerGrip", -1),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftCornerGrip", "rightCornerGrip"],
+      ]),
+    },
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }

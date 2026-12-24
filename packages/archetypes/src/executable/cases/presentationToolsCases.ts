@@ -163,7 +163,7 @@ export const presentationToolsCases: Readonly<Record<string, IArchetypeCase>> =
       create: () => tool("laserPointer"),
       state: travelEndState("thumbButton"),
       promises: [
-        ...padPromises("thumbButtonPad", "thumbKey", "y", "max"),
+        ...padPromises("thumbButtonPush", "thumbKey", "y", "max"),
         proud(
           "the pressed button still stands proud of the body",
           0.5 * REFERENCE.laserPointer.buttonTravel,

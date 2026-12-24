@@ -2,14 +2,15 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
 import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { TRAY_MODELS } from "./TRAY_MODELS";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";
 
 const ENDS = [
-  { id: "leftHandle", wall: "wallLeft", out: 1 },
-  { id: "rightHandle", wall: "wallRight", out: -1 },
+  { id: "leftGrip", wall: "wallLeft", out: 1 },
+  { id: "rightGrip", wall: "wallRight", out: -1 },
 ] as const;
 
 /**
@@ -67,6 +68,11 @@ export function createServingTrayArchetype(
         at: { part: "floor", align: { y: "max" } },
       },
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftGrip", "rightGrip"],
+      ]),
+    },
     physics: {
       mass,
       material: params.material ?? "composite",

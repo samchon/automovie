@@ -129,14 +129,14 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => shears(),
     promises: [
       RESTING_PROMISE,
-      spanPromise("y", "handleThickness", ["lowerHandle"]),
+      spanPromise("y", "handleThickness", ["lowerGrip"]),
       liesOn("upperBlade", "lowerBlade"),
       facingPromise("blade", "z", 0),
-      facingPromise("lowerHandle", "x", 0),
-      facingPromise("upperHandle", "x", 180),
+      facingPromise("lowerGrip", "x", 0),
+      facingPromise("upperGrip", "x", 180),
       {
         name: "the closed grips stand apart",
-        read: { type: "gap", from: ["lowerHandle"], to: ["upperHandle"] },
+        read: { type: "gap", from: ["lowerGrip"], to: ["upperGrip"] },
         least: 0.01,
       },
       {
@@ -144,7 +144,7 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "pivot" },
-          to: { parts: ["lowerHandle"], align: { z: "max" } },
+          to: { parts: ["lowerGrip"], align: { z: "max" } },
           along: "z",
         },
         equals: {
@@ -160,18 +160,18 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       travelPromise("pivot"),
       facingPromise("blade", "x", 90 - pruningShears.opening),
-      facingPromise("lowerHandle", "x", 0),
+      facingPromise("lowerGrip", "x", 0),
       {
         name: "the turned blade does not touch the fixed grip",
-        read: { type: "gap", from: ["upperBlade"], to: ["lowerHandle"] },
+        read: { type: "gap", from: ["upperBlade"], to: ["lowerGrip"] },
         least: 0.005,
       },
       {
         name: "the opened grips spread to a hand's reach",
         read: {
           type: "distance",
-          from: { site: "upperHandle" },
-          to: { site: "lowerHandle" },
+          from: { site: "upperGrip" },
+          to: { site: "lowerGrip" },
         },
         least: 0.06,
         most: 0.1,
@@ -183,7 +183,7 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "grips set as close as they may stand do not meet",
-        read: { type: "gap", from: ["lowerHandle"], to: ["upperHandle"] },
+        read: { type: "gap", from: ["lowerGrip"], to: ["upperGrip"] },
         least: 1e-6,
       },
     ],
@@ -212,12 +212,12 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
       travelPromise("pivot"),
       {
         name: "the grips keep apart at their widest opening",
-        read: { type: "gap", from: ["lowerHandle"], to: ["upperHandle"] },
+        read: { type: "gap", from: ["lowerGrip"], to: ["upperGrip"] },
         least: 0.02,
       },
       {
         name: "the turned blade keeps clear of the fixed grip",
-        read: { type: "gap", from: ["upperBlade"], to: ["lowerHandle"] },
+        read: { type: "gap", from: ["upperBlade"], to: ["lowerGrip"] },
         least: 0.005,
       },
     ],

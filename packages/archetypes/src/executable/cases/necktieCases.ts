@@ -64,8 +64,8 @@ export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         most: 1e-9,
       },
-      facingPromise("wingLeft", "x", 0),
-      facingPromise("wingRight", "x", 180),
+      facingPromise("leftWingGrip", "x", 0),
+      facingPromise("rightWingGrip", "x", 180),
     ],
   },
   "necktie-drop-past-its-stop": {

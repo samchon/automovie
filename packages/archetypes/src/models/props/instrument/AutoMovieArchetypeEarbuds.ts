@@ -41,20 +41,20 @@ export namespace AutoMovieArchetypeEarbuds {
    *
    * - `stemGrip`: a bud's pinch on the stem.
    * - `wear`: the face of the ear tip, toward the ear.
-   * - `touchTap`: a bud's outer face, tapped to pause.
+   * - `touchPush`: a bud's outer face, tapped to pause.
    * - `caseGrip`: a case's pinch across its depth, from below.
    * - `lid`: a case's flip hinge at the back.
-   * - `lidPad`: the front of the lid, where a thumb pushes it open and shut.
+   * - `lidPush`: the front of the lid, where a thumb pushes it open and shut.
    * - `leftSlot`, `rightSlot`: the mouths of a case's two bud pockets, facing up,
    *   as deep as the pocket. A bud stands in one on its stem.
    */
   export type Affordance =
     | "stemGrip"
     | "wear"
-    | "touchTap"
+    | "touchPush"
     | "caseGrip"
     | "lid"
-    | "lidPad"
+    | "lidPush"
     | "leftSlot"
     | "rightSlot";
 

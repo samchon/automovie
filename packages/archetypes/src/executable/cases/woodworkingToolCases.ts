@@ -183,7 +183,7 @@ export const woodworkingToolCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { bladeLock: measuringTape.lockTravel },
     promises: [
       travelPromise("bladeLock"),
-      ...padPromises("bladeLockPad", "lockButton", "y", "max"),
+      ...padPromises("bladeLockPush", "lockButton", "y", "max"),
       {
         name: "the pressed lock button sinks by its travel",
         read: {

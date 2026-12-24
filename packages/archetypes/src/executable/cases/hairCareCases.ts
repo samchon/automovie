@@ -60,8 +60,8 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("powerSwitch"),
     promises: [
       travelPromise("powerSwitch"),
-      ...padPromises("powerSwitchPad", "powerSwitch", "z", "max"),
-      { name: "the thumb's place goes with the switch", read: { type: "distance", from: { parts: ["powerSwitch"], align: { y: "min" } }, to: { site: "powerSwitchPad" }, along: "y" }, equals: { read: { type: "size", site: "powerSwitchPad", of: "width" }, times: 0.5 } },
+      ...padPromises("powerSwitchPush", "powerSwitch", "z", "max"),
+      { name: "the thumb's place goes with the switch", read: { type: "distance", from: { parts: ["powerSwitch"], align: { y: "min" } }, to: { site: "powerSwitchPush" }, along: "y" }, equals: { read: { type: "size", site: "powerSwitchPush", of: "width" }, times: 0.5 } },
       { name: "the switch travels as far as it states", read: { type: "size", site: "powerSwitch", of: "travel" }, equals: { read: { type: "dimension", id: "switchTravel" } } },
       { name: "the switch stops below the housing", read: { type: "gap", from: ["powerSwitch"], to: ["housing"] }, least: 0.001 },
     ],

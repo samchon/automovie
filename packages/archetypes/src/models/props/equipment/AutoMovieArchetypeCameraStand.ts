@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeCameraStand {
   export type Kind = "tripod" | "ringLightStand";
 
   /**
-   * - `mountSocket`: the seat of the camera or phone on the clamp's lower jaw.
+   * - `mount`: the seat of the camera or phone on the clamp's lower jaw.
    * - `lensTarget`: the gaze point in the middle of the clamp, which is the
    *   ring's middle too, facing `+Z`.
    * - `heightCollar`: the grip at the top of the column's sleeve.
@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeCameraStand {
    *   and pushed up into the leg.
    */
   export type Affordance =
-    | "mountSocket"
+    | "mount"
     | "lensTarget"
     | "heightCollar"
     | "powerSwitch"

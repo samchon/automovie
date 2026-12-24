@@ -289,7 +289,7 @@ export function createSelfieStickArchetype(
     ],
     sites: touching([
       {
-        id: "shutterButtonPad",
+        id: "shutterButtonPush",
         at: {
           part: "shutterCap",
           align: { y: "max" },

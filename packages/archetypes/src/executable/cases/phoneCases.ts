@@ -72,7 +72,7 @@ export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the finger's place sinks into the edge with the button",
-        read: { type: "distance", from: { parts: ["body"], align: { x: "max" } }, to: { site: "sideButtonPad" }, along: "x" },
+        read: { type: "distance", from: { parts: ["body"], align: { x: "max" } }, to: { site: "sideButtonPush" }, along: "x" },
         equals: { read: { type: "size", site: "sideButton", of: "travel" }, times: -1 },
       },
       {

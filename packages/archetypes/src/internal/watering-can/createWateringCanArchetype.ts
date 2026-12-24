@@ -226,7 +226,7 @@ export function createWateringCanArchetype(
       surface: "plastic",
     },
     {
-      id: "rearHandle",
+      id: "rearGrip",
       shape: {
         type: "path",
         radius: handleRadius,
@@ -244,7 +244,7 @@ export function createWateringCanArchetype(
       surface: "plastic",
     },
     {
-      id: "topHandle",
+      id: "topGrip",
       shape: {
         type: "path",
         radius: handleRadius,
@@ -288,7 +288,7 @@ export function createWateringCanArchetype(
   ];
   const sites: Node<IAutoMovieModelSite<Affordance>>[] = [
     {
-      id: "rearHandle",
+      id: "rearGrip",
       symmetry: "none",
       at: {
         part: null,
@@ -302,7 +302,7 @@ export function createWateringCanArchetype(
       length: difference<Dimension>(difference(top, bottom), scaled(2, handle)),
     },
     {
-      id: "topHandle",
+      id: "topGrip",
       symmetry: "half",
       at: {
         part: null,
@@ -323,7 +323,7 @@ export function createWateringCanArchetype(
       depth: scaled(2, roseRadius),
     },
     {
-      id: "fillOpening",
+      id: "fillMouth",
       at: {
         part: "cover",
         align: { y: "max" },

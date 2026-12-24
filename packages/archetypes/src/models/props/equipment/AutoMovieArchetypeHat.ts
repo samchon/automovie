@@ -34,14 +34,14 @@ export namespace AutoMovieArchetypeHat {
   /**
    * Places:
    *
-   * - `hold`, `leftBrim`, `frontBrim`: finger pinches on the right, left and
+   * - `grip`, `leftBrim`, `frontBrim`: finger pinches on the right, left and
    *   front of the brim, the visor or the cuff.
    * - `wear`: the crown's inside top, which rests on the head.
    * - `crownTop`: the top of the crown, where a hand is laid over it.
    * - `band`: the round opening the head enters.
    */
   export type Affordance =
-    | "hold"
+    | "grip"
     | "wear"
     | "frontBrim"
     | "leftBrim"

@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
    *   the knuckle between the head's two cheeks.
    * - `powerTrigger`: the trigger under the loop's top bar, pulled up in its slot
    *   until it meets the bar.
-   * - `powerTriggerPad`: the trigger's underside, which a finger pulls up, moving
+   * - `powerTriggerPush`: the trigger's underside, which a finger pulls up, moving
    *   with it.
    * - `wheelSpin`: the two back wheels' shared spin about their axles.
    */
@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
     | "grip"
     | "neckHinge"
     | "powerTrigger"
-    | "powerTriggerPad"
+    | "powerTriggerPush"
     | "wheelSpin";
 
   /**

@@ -13,6 +13,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
@@ -30,8 +31,8 @@ type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>
 
 /** Where each ear loop is fast to the shell, its upper root first. */
 const ROOTS = {
-  loopLeft: ["loopLeftUpper", "loopLeftLower"],
-  loopRight: ["loopRightUpper", "loopRightLower"],
+  loopLeft: ["leftLoopUpper", "leftLoopLower"],
+  loopRight: ["rightLoopUpper", "rightLoopLower"],
 } as const;
 
 /** Places along a cup's nose wire, shares of its spread to each side. */
@@ -217,7 +218,7 @@ export function createFaceMaskArchetype(
       ]
     : [];
   const handle = (
-    id: "earLoopLeft" | "earLoopRight",
+    id: "leftEarLoop" | "rightEarLoop",
     x: Amount,
     out: -1 | 1,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
@@ -248,8 +249,8 @@ export function createFaceMaskArchetype(
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
       },
     },
-    handle("earLoopLeft", halfWidth, 1),
-    handle("earLoopRight", west, -1),
+    handle("leftEarLoop", halfWidth, 1),
+    handle("rightEarLoop", west, -1),
     ...([1, -1] as const).flatMap((sign) =>
       ROOTS[sign > 0 ? "loopLeft" : "loopRight"].map(
         (id, index): Node<IAutoMovieModelSite<Affordance>> => ({
@@ -321,6 +322,15 @@ export function createFaceMaskArchetype(
     parts,
     connections,
     sites: touching(sites),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftEarLoop", "rightEarLoop"],
+        ["leftLoopUpper", "rightLoopUpper"],
+        ["leftLoopLower", "rightLoopLower"],
+        // A limp loop is a body of its own.
+        ...(elastic === undefined ? [] : [["loopLeft", "loopRight"] as const]),
+      ]),
+    },
     physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }

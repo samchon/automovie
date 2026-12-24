@@ -38,21 +38,21 @@ export namespace AutoMovieArchetypeJewelrySmall {
   /**
    * Places:
    *
-   * - `wearLobeLeft` or `wearLobeRight`: the inside top of an earring's hoop,
+   * - `leftLobeWear` or `rightLobeWear`: the inside top of an earring's hoop,
    *   by the ear it is made for.
-   * - `wearWrist`: a bangle's opening.
-   * - `wearHair`: the tips of a hairpin's prongs, which point into the hair.
-   * - `pinchGrip`: the stone, the bangle's front or the ornament.
+   * - `wristWear`: a bangle's opening.
+   * - `hairWear`: the tips of a hairpin's prongs, which point into the hair.
+   * - `grip`: the stone, the bangle's front or the ornament.
    * - `dropSwing`: an earring's drop swinging fore and aft about its hoop.
    *
    * An earring's hoop is closed: it has no clasp and is worn as it stands.
    */
   export type Affordance =
-    | "wearLobeLeft"
-    | "wearLobeRight"
-    | "wearWrist"
-    | "wearHair"
-    | "pinchGrip"
+    | "leftLobeWear"
+    | "rightLobeWear"
+    | "wristWear"
+    | "hairWear"
+    | "grip"
     | "dropSwing";
 
   /**

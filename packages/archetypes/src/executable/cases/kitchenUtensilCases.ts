@@ -29,7 +29,7 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
   "kitchen-utensil-grater": {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "grater", ...R.grater }, 1),
     promises: [
-      RESTING_PROMISE, MASS_PROMISE, facingPromise("topHandle", "y", 0), facingPromise("grateFace", "z", 0), facingPromise("rest", "y", 180), spanPromise("x", "width", ["grateFace"]),
+      RESTING_PROMISE, MASS_PROMISE, facingPromise("topGrip", "y", 0), facingPromise("grateFace", "z", 0), facingPromise("rest", "y", 180), spanPromise("x", "width", ["grateFace"]),
       { name: "the teeth stand out of the face", read: { type: "distance", from: { site: "grateFace" }, to: { parts: ["toothMiddle-0"], align: { z: "max" } }, along: "z" }, least: 0.002 },
       { name: "the box is open at its foot", read: { type: "crossings", from: { at: { y: -0.01 } }, to: { at: { y: 0.1 } } }, equals: 0 },
     ],
@@ -38,7 +38,7 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => AutoMovieArchetypeKitchenUtensil.create({ kind: "rollingPin", ...R.rollingPin }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "barrelLength", ["barrel"]),
-      { name: "the hands stand a barrel and a handle apart", read: { type: "distance", from: { site: "rightHandle" }, to: { site: "leftHandle" }, along: "x" }, equals: R.rollingPin.barrelLength + R.rollingPin.handleLength },
+      { name: "the hands stand a barrel and a handle apart", read: { type: "distance", from: { site: "rightGrip" }, to: { site: "leftGrip" }, along: "x" }, equals: R.rollingPin.barrelLength + R.rollingPin.handleLength },
     ],
   },
   "kitchen-utensil-spatula": {
@@ -128,7 +128,7 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       { name: "the barrel turns past a whole turn", read: { type: "travel", joint: "roll" }, equals: 1080 },
-      facingPromise("leftHandle", "y", 0), facingPromise("rightHandle", "y", 0), facingPromise("barrel", "y", 0),
+      facingPromise("leftGrip", "y", 0), facingPromise("rightGrip", "y", 0), facingPromise("barrel", "y", 0),
     ],
   },
   "kitchen-utensil-peeler-small": {
@@ -152,7 +152,7 @@ export const kitchenUtensilCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => create({ kind: "rollingPin", barrelLength: 0.38, barrelDiameter: 0.07, handleLength: 0.12, handleDiameter: 0.028, rodDiameter: 0.012, mass: 1.1 }, 1),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "barrelLength", ["barrel"]), spanPromise("y", "barrelDiameter", ["barrel"]), spanPromise("y", "rodDiameter", ["rod"]),
-      { name: "the hands stand a barrel and a handle apart", read: { type: "distance", from: { site: "rightHandle" }, to: { site: "leftHandle" }, along: "x" }, equals: 0.5 },
+      { name: "the hands stand a barrel and a handle apart", read: { type: "distance", from: { site: "rightGrip" }, to: { site: "leftGrip" }, along: "x" }, equals: 0.5 },
     ],
   },
   "kitchen-utensil-spatula-four-slots": {

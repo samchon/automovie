@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypeProductionGear {
    * - Clapperboard: `slateGrip`, `stickGrip` and the `hinge` of its clap stick.
    * - Boom pole: `lowerGrip`, `upperGrip`, `micCapsule` and the `extension`
    *   slider.
-   * - Camera rig: `panHandle`, `viewfinder`, the `pan`, `tilt` and `focusRing`
+   * - Camera rig: `panGrip`, `viewfinder`, the `pan`, `tilt` and `focusRing`
    *   joints, and `focusGrip`, the finger grip round the focus ring from below,
    *   clear of the tab on its top. It turns with the ring. Each leg folds in at
    *   `legFold0` to `legFold2` until it hangs straight, and its lower section is
@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeProductionGear {
     | "upperGrip"
     | "micCapsule"
     | "extension"
-    | "panHandle"
+    | "panGrip"
     | "viewfinder"
     | "pan"
     | "tilt"

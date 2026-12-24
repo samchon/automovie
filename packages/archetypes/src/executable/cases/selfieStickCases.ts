@@ -126,7 +126,7 @@ export const selfieStickCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("shutterButton", {
         z: R.gripDiameter / 2 + 0.3 * R.buttonDiameter - R.buttonTravel,
       }),
-      ...padPromises("shutterButtonPad", "shutterCap", "z", "max"),
+      ...padPromises("shutterButtonPush", "shutterCap", "z", "max"),
     ],
   },
   "selfieStick-of-an-own-size": {

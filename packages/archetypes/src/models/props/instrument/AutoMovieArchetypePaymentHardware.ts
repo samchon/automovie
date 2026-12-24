@@ -32,8 +32,8 @@ export namespace AutoMovieArchetypePaymentHardware {
 
   /**
    * - Card: `grip`, `chipEnd`, `magstripe`, `tapFace`.
-   * - Terminal: `grip`, `tapZone`, `pinKeys`, `chipSlot`, `swipeSlot`,
-   *   `receiptSlot`, `tearBar`, and the key buttons `pin0` to `pin9`,
+   * - Terminal: `grip`, `tapZone`, `pinKeys`, `chipMouth`, `swipeMouth`,
+   *   `receiptMouth`, `tearBar`, and the key buttons `pin0` to `pin9`,
    *   `pinCancel` and `pinEnter`.
    */
   export type Affordance =
@@ -43,9 +43,9 @@ export namespace AutoMovieArchetypePaymentHardware {
     | "tapFace"
     | "tapZone"
     | "pinKeys"
-    | "chipSlot"
-    | "swipeSlot"
-    | "receiptSlot"
+    | "chipMouth"
+    | "swipeMouth"
+    | "receiptMouth"
     | "tearBar"
     | "pin0"
     | "pin1"

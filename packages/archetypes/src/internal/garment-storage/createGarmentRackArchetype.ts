@@ -7,6 +7,8 @@ import type {
 import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { touching } from "../contact-surfaces/touching";
 import { drawGarmentStorage } from "./drawGarmentStorage";
 
 /** A steel-tube garment rack: two posts on feet, a hanging rail and a lower rail. */
@@ -101,7 +103,7 @@ export function createGarmentRackArchetype(
       rail("lower-rail", lowerRailHeight),
     ],
     stands: true,
-    sites: [
+    sites: touching([
       {
         id: "rail",
         symmetry: "round",
@@ -115,7 +117,12 @@ export function createGarmentRackArchetype(
       },
       postGrip("leftPost", "post-left"),
       postGrip("rightPost", "post-right"),
-    ],
+    ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftPost", "rightPost"],
+      ]),
+    },
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }

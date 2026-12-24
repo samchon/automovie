@@ -44,9 +44,9 @@ const WORN: readonly IArchetypePromise[] = [
   })),
   facingPromise("noseBridge", "z", 0),
   facingPromise("wear", "z", 180),
-  facingPromise("earLoopLeft", "x", 0),
-  facingPromise("earLoopRight", "x", 180),
-  ...(["earLoopLeft", "earLoopRight"] as const).map((site) => ({
+  facingPromise("leftEarLoop", "x", 0),
+  facingPromise("rightEarLoop", "x", 180),
+  ...(["leftEarLoop", "rightEarLoop"] as const).map((site) => ({
     name: `the ${site} reaches back from the mask`,
     read: {
       type: "distance" as const,
@@ -107,7 +107,7 @@ export const faceMaskCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("loopLeft", "y", "max", 0.0875),
       partReaches("loopLeft", "y", "min", 0.0075),
       partReaches("pleatLower-2", "y", "center", 0.0285, 1e-3),
-      { name: "a finger passes round the cord", read: { type: "size", site: "earLoopLeft", of: "aperture" }, equals: 0.004 },
+      { name: "a finger passes round the cord", read: { type: "size", site: "leftEarLoop", of: "aperture" }, equals: 0.004 },
     ],
   },
   ...faultyCases((change: Partial<Record<AutoMovieArchetypeFaceMask.AuthoredDimension, number>>) => mask("cloth", change), {

@@ -12,6 +12,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { HAIR_TIE_LOOKS } from "./HAIR_TIE_LOOKS";
 import { HAIR_TIE_REFERENCE } from "./HAIR_TIE_REFERENCE";
@@ -29,7 +30,7 @@ const BENDS = [
   {
     part: "bendLeft",
     joint: "stretch",
-    grip: "stretchGripLeft",
+    grip: "leftStretchGrip",
     sign: 1,
     end: "min",
     arc: { from: -82.5, to: 82.5 },
@@ -37,7 +38,7 @@ const BENDS = [
   {
     part: "bendRight",
     joint: "stretchRight",
-    grip: "stretchGripRight",
+    grip: "rightStretchGrip",
     sign: -1,
     end: "max",
     arc: { from: 97.5, to: 262.5 },
@@ -176,7 +177,7 @@ export function createHairTieArchetype(
         }),
       ),
       {
-        id: "mouthHold",
+        id: "mouthGrip",
         symmetry: "round",
         at: {
           part: null,
@@ -186,6 +187,12 @@ export function createHairTieArchetype(
         aperture: thickness,
       },
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["stretch", "stretchRight"],
+        ["leftStretchGrip", "rightStretchGrip"],
+      ]),
+    },
     physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }

@@ -486,7 +486,7 @@ export function createVacuumCleanerArchetype(
     ],
     sites: touching([
       {
-        id: "powerTriggerPad",
+        id: "powerTriggerPush",
         at: {
           part: "trigger",
           align: { y: "min" },

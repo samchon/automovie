@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeRadio {
    * - `grip`: the full-height power grip on the back.
    * - `speaker`: the front face the grille lies in.
    * - `talk`: the talk key in the `-X` edge, pressed in along `+X`.
-   * - `talkPad`: that key's face, moving with it.
+   * - `talkPush`: that key's face, moving with it.
    * - `volume`, `channel`: the two knobs on top, turning about `+Y`.
    */
   export type Affordance =
@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeRadio {
     | "grip"
     | "speaker"
     | "talk"
-    | "talkPad"
+    | "talkPush"
     | "volume";
 
   /** A maker's radio or one of the author's own sizes. */

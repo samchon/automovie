@@ -75,9 +75,9 @@ export namespace AutoMovieArchetypeKitchenUtensil {
    *
    * - `grip`: the handle of a peeler, spatula, whisk or the arms of tongs.
    * - `bladeEdge`: the peeler's blade.
-   * - `topHandle`, `grateFace`, `rest`: the grater's handle, perforated face
+   * - `topGrip`, `grateFace`, `rest`: the grater's handle, perforated face
    *   and open foot.
-   * - `leftHandle`, `rightHandle`, `barrel`: the rolling pin; `roll`: its barrel,
+   * - `leftGrip`, `rightGrip`, `barrel`: the rolling pin; `roll`: its barrel,
    *   which turns on the rod between the handles without an end.
    * - `workingFace`: the spatula's blade or the whisk's crown.
    * - `leftArm`, `rightArm`: the tongs' arms. The left one closes to where the
@@ -88,11 +88,11 @@ export namespace AutoMovieArchetypeKitchenUtensil {
   export type Affordance =
     | "grip"
     | "bladeEdge"
-    | "topHandle"
+    | "topGrip"
     | "grateFace"
     | "rest"
-    | "leftHandle"
-    | "rightHandle"
+    | "leftGrip"
+    | "rightGrip"
     | "barrel"
     | "roll"
     | "workingFace"

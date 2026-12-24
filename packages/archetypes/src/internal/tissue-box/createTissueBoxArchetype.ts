@@ -118,7 +118,7 @@ export function createTissueBoxArchetype(
     surface: "paper",
   });
   const side = (
-    id: "gripLeft" | "gripRight",
+    id: "leftGrip" | "rightGrip",
     sign: 1 | -1,
   ): IAutoMovieModelDeclaration.INode<
     IAutoMovieModelSite<Affordance>,
@@ -381,10 +381,10 @@ export function createTissueBoxArchetype(
         width: length,
         depth: width,
       },
-      side("gripLeft", 1),
-      side("gripRight", -1),
+      side("leftGrip", 1),
+      side("rightGrip", -1),
       {
-        id: "slot",
+        id: "mouth",
         at: {
           part: null,
           offset: { y: height, z: scaled(0.5, slotWidth) },

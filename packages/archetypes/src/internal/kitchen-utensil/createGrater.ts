@@ -175,7 +175,7 @@ export function createGrater(
         depth: difference(depth, scaled(2, wall)),
       }),
       {
-        id: "topHandle",
+        id: "topGrip",
         shape: {
           type: "path",
           radius: handleRadius,
@@ -231,7 +231,7 @@ export function createGrater(
     ],
     sites: touching([
       {
-        id: "topHandle",
+        id: "topGrip",
         symmetry: "half",
         at: {
           part: null,

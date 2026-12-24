@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeWoodStock {
    * - `farEnd`: the board's end at `-X`, facing out.
    * - `cutLine`: the middle of the line to cut on the board's top, its `+X` along
    *   the line.
-   * - `hold`: where the free hand presses the board's top down.
+   * - `grip`: where the free hand presses the board's top down.
    * - `edge`: the board's whole long edge on the `+Z` side, pinched to carry it.
    * - `beamGrip`: a sawhorse's whole beam, gripped from above.
    */
@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeWoodStock {
     | "measureEnd"
     | "farEnd"
     | "cutLine"
-    | "hold"
+    | "grip"
     | "edge"
     | "beamGrip";
 

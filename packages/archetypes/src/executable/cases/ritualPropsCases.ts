@@ -52,13 +52,13 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE,
       spanPromise("x", "diameter", ["side"]),
       spanPromise("y", "height"),
-      facingPromise("seatSurface", "y", 0),
+      facingPromise("seat", "y", 0),
       {
         name: "the seat is the cushion's height up",
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "seatSurface" },
+          to: { site: "seat" },
           along: "y",
         },
         equals: { read: { type: "dimension", id: "height" } },
@@ -68,17 +68,17 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { site: "seatSurface" },
+          to: { site: "seat" },
           along: "z",
         },
         equals: {
-          read: { type: "size", site: "seatSurface", of: "depth" },
+          read: { type: "size", site: "seat", of: "depth" },
           times: 0.5,
         },
       },
       {
         name: "the seat's corners lie on the round face",
-        read: { type: "size", site: "seatSurface", of: "width" },
+        read: { type: "size", site: "seat", of: "width" },
         most: {
           read: { type: "extent", along: "x", parts: ["upperPanel"] },
           times: 0.7,

@@ -40,18 +40,18 @@ export namespace AutoMovieArchetypeHairTie {
    * Places and controls:
    *
    * - `wristWear`, `hairWear`: the loop's centre, facing up and down.
-   * - `stretchGripLeft`, `stretchGripRight`: the band at each side, taken from
+   * - `leftStretchGrip`, `rightStretchGrip`: the band at each side, taken from
    *   inside the loop.
-   * - `mouthHold`: the middle of the front strand, held between lips.
+   * - `mouthGrip`: the middle of the front strand, held between lips.
    * - `stretch`: the left side drawing out, which the right side follows as
    *   `stretchRight`.
    */
   export type Affordance =
     | "wristWear"
     | "hairWear"
-    | "stretchGripLeft"
-    | "stretchGripRight"
-    | "mouthHold"
+    | "leftStretchGrip"
+    | "rightStretchGrip"
+    | "mouthGrip"
     | "stretch"
     | "stretchRight";
 

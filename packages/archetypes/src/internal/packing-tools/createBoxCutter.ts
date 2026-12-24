@@ -255,7 +255,7 @@ export function createBoxCutter(
     sites: touching([
       // The thumb lies in the hollow between the slider's two ridges.
       {
-        id: "bladeSliderPad",
+        id: "bladeSliderPush",
         at: { part: "slider", offset: { y: scaled(hollow.up, sliderRise) } },
         width: scaled(hollow.long, sliderLength),
         depth: sliderWidth,

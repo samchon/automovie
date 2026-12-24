@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeRitualProps {
   /**
    * Places:
    *
-   * - `seatSurface`: the cushion's top, a seat whose front edge faces `+Z`.
+   * - `seat`: the cushion's top, a seat whose front edge faces `+Z`.
    * - `top`: the whole of the mat's top, facing `+Y`.
    * - `kneeZone`, `palmZone`, `foreheadZone`: places on the mat, facing `+Y`,
    *   measured from its `-Z` end, each present where its distance is stated.
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeRitualProps {
    *   the ash's depth.
    */
   export type Affordance =
-    | "seatSurface"
+    | "seat"
     | "top"
     | "kneeZone"
     | "palmZone"

@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeDressGlove {
    * Places:
    *
    * - `wear`: the wrist inside the cuff, where a hand goes in upward.
-   * - `cuffOpening`: the cuff's mouth.
+   * - `cuffMouth`: the cuff's mouth.
    * - `cuffPull`: the palm side of the cuff's hem.
    * - `indexTipPull`, `middleTipPull`: the ends of two fingers.
    * - `digit1Knuckle` to `digit5End`: the bends of the thumb, `digit1`, and of the
@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeDressGlove {
    */
   export type Affordance =
     | "wear"
-    | "cuffOpening"
+    | "cuffMouth"
     | "cuffPull"
     | "indexTipPull"
     | "middleTipPull"

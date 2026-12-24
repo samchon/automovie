@@ -182,7 +182,7 @@ export function createStylusArchetype(
     ],
     sites: touching([
       {
-        id: "sideButtonPad",
+        id: "sideButtonPush",
         at: { part: "button", align: { y: "max" } },
         width: { dimension: "buttonWidth" },
         depth: { dimension: "buttonLength" },

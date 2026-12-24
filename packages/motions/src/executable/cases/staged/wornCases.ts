@@ -162,7 +162,7 @@ function glasses(): readonly IStagedCase[] {
 function hats(): readonly IStagedCase[] {
   const thing = () => placed(AutoMovieArchetypeHat.create({ location: here(), id: "hat", style: "brimHat", width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 }, 1));
   const front: IGrip = ["frontBrim", AXES.left, AXES.back];
-  const side: IGrip = ["hold", AXES.down, AXES.back];
+  const side: IGrip = ["grip", AXES.down, AXES.back];
   const hat = (name: string, from: number, to: number, grip: IGrip, within: Parameters<typeof seen.moved>[3], second?: IGrip): IStagedCase => adjusted(`habit-${name}`, {
     thing, id: "hat", from: wornOn.crown({ tips: from }), to: wornOn.crown({ tips: to }), grip, ...(second === undefined ? {} : { second }), pace: [0.6, 0.35, 0.6],
     also: [seen.moved(onPart("hat", "frontBrim"), "takes/contact", "puts/leaves", within, seen.UP)],

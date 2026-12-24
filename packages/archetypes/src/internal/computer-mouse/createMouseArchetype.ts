@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrum
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { extrudedPart } from "../device-parts/extrudedPart";
@@ -276,6 +277,7 @@ export function createMouseArchetype(
         depth: scaled(0.8, length),
       },
     ]),
+    rig: { symmetries: sidesAlike([["leftButton", "rightButton"]]) },
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }

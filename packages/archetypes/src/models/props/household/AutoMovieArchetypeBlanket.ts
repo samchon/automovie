@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeBlanket {
   /**
    * Contact places of a blanket:
    *
-   * - `topEdgeLeft`, `topEdgeCenter`, `topEdgeRight`: pinches on the top edge,
+   * - `leftTopEdge`, `topEdge`, `rightTopEdge`: pinches on the top edge,
    *   to pull up, tuck in or throw off.
    * - `bottomEdge`, `bottomLeftCorner`, `bottomRightCorner`: pinches on the
    *   bottom edge.
@@ -51,9 +51,9 @@ export namespace AutoMovieArchetypeBlanket {
    *   the top edge; present only with `fold`.
    */
   export type Affordance =
-    | "topEdgeLeft"
-    | "topEdgeCenter"
-    | "topEdgeRight"
+    | "leftTopEdge"
+    | "topEdge"
+    | "rightTopEdge"
     | "bottomEdge"
     | "bottomLeftCorner"
     | "bottomRightCorner"

@@ -93,13 +93,13 @@ export const garmentStorageCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "hook" },
-          to: { site: "shoulderLeft" },
+          to: { site: "leftShoulder" },
         },
         equals: {
           read: {
             type: "distance",
             from: { site: "hook" },
-            to: { site: "shoulderRight" },
+            to: { site: "rightShoulder" },
           },
         },
         within: 1e-9,
@@ -108,7 +108,7 @@ export const garmentStorageCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the hook hangs above the shoulders",
         read: {
           type: "distance",
-          from: { site: "shoulderLeft" },
+          from: { site: "leftShoulder" },
           to: { site: "hook" },
           along: "y",
         },

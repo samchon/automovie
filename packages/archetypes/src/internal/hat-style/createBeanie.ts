@@ -110,7 +110,7 @@ export function createBeanie(
     ],
     sites: touching([
       hatPinch(
-        "hold",
+        "grip",
         {
           part: null,
           offset: { x: scaled(-1, dome), y: lip },

@@ -20,9 +20,9 @@ const CLEAR: IArchetypePromise = {
 /** What a hand finds on either carton at rest. */
 const RESTING: readonly IArchetypePromise[] = [
   RESTING_PROMISE, MASS_PROMISE, CLEAR,
-  facingPromise("rest", "y", 180), facingPromise("gripLeft", "x", 0), facingPromise("gripRight", "x", 180), facingPromise("pullTip", "y", 0),
-  { name: "the slot leads down", read: { type: "angle", from: { site: "slot", axis: "z" }, to: "y" }, equals: 180, within: 1e-6 },
-  { name: "the tissue stands out of the slot", read: { type: "distance", from: { site: "slot" }, to: { site: "pullTip" }, along: "y" }, equals: { read: { type: "dimension", id: "tipHeight" } } },
+  facingPromise("rest", "y", 180), facingPromise("leftGrip", "x", 0), facingPromise("rightGrip", "x", 180), facingPromise("pullTip", "y", 0),
+  { name: "the slot leads down", read: { type: "angle", from: { site: "mouth", axis: "z" }, to: "y" }, equals: 180, within: 1e-6 },
+  { name: "the tissue stands out of the slot", read: { type: "distance", from: { site: "mouth" }, to: { site: "pullTip" }, along: "y" }, equals: { read: { type: "dimension", id: "tipHeight" } } },
   { name: "the slot opens onto the stack", read: { type: "crossings", from: { at: { y: 0.2 } }, to: { at: { y: 0.01 } }, parts: ["top"] }, equals: 0 },
 ];
 

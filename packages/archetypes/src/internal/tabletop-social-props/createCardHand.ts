@@ -104,7 +104,7 @@ export function createCardHand(
         length: scaled(0.5, cardWidth),
       },
       {
-        id: "slot",
+        id: "mouth",
         symmetry: "half",
         at: {
           part: `card${last}`,

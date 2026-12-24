@@ -363,7 +363,7 @@ export function createCameraStandArchetype(
     ],
     sites: touching([
       {
-        id: "mountSocket",
+        id: "mount",
         at: {
           part: "lowerJaw",
           align: { y: "max" },

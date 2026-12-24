@@ -7,6 +7,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import { sheetOf } from "../yielding-parts/sheetOf";
@@ -63,7 +64,7 @@ export function createBowtie(
       ...limp,
     } as const;
   };
-  const wingGrip = (id: "wingLeft" | "wingRight", sign: 1 | -1) =>
+  const wingGrip = (id: "leftWingGrip" | "rightWingGrip", sign: 1 | -1) =>
     ({
       id,
       symmetry: "half",
@@ -180,9 +181,14 @@ export function createBowtie(
         aperture: knotHeight,
         length: knotSize,
       },
-      wingGrip("wingLeft", 1),
-      wingGrip("wingRight", -1),
+      wingGrip("leftWingGrip", 1),
+      wingGrip("rightWingGrip", -1),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftWingGrip", "rightWingGrip"],
+      ]),
+    },
     physics: { mass: quantity("mass"), material: "fabric", acoustic: "soft" },
   };
 }

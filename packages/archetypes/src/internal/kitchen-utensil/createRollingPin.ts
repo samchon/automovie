@@ -5,6 +5,7 @@ import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
@@ -100,8 +101,8 @@ export function createRollingPin(
         color: WOOD,
         surface: "wood",
       },
-      handle("leftHandle"),
-      handle("rightHandle"),
+      handle("leftGrip"),
+      handle("rightGrip"),
     ],
     connections: [
       {
@@ -118,7 +119,7 @@ export function createRollingPin(
           offset: { x: half, y: radius },
           turn: { z: -90 },
         },
-        child: { part: "leftHandle", align: { y: "min" } },
+        child: { part: "leftGrip", align: { y: "min" } },
       },
       {
         parent: {
@@ -126,7 +127,7 @@ export function createRollingPin(
           offset: { x: scaled(-1, half), y: radius },
           turn: { z: 90 },
         },
-        child: { part: "rightHandle", align: { y: "min" } },
+        child: { part: "rightGrip", align: { y: "min" } },
       },
     ],
     joints: [
@@ -146,7 +147,7 @@ export function createRollingPin(
     ],
     sites: touching([
       {
-        id: "leftHandle",
+        id: "leftGrip",
         symmetry: "round",
         rides: null,
         at: {
@@ -158,7 +159,7 @@ export function createRollingPin(
         length: handleLength,
       },
       {
-        id: "rightHandle",
+        id: "rightGrip",
         symmetry: "round",
         rides: null,
         at: {
@@ -182,6 +183,11 @@ export function createRollingPin(
         aperture: barrelDiameter,
       },
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftGrip", "rightGrip"],
+      ]),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "wood",

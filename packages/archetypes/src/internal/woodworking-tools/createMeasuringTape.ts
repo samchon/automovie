@@ -338,7 +338,7 @@ export function createMeasuringTape(
     ],
     sites: touching([
       {
-        id: "bladeLockPad",
+        id: "bladeLockPush",
         at: { part: "lockButton", align: { y: "max" } },
         width: scaled(1.6, buttonHalf),
         depth: scaled(0.84, lockLength),

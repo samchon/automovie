@@ -150,9 +150,9 @@ function earbuds(way: "on" | "off"): IStagedCase {
     does: () => [
       inHand.pinched("case", { side: "left", site: "caseGrip" }), propAct.shapes("holds", STAGE_START, "left", { Index, Middle, Ring, Little }, 0.2, null),
       propAct.brings("offers", BEGIN, [propAct.comes(onPart("case"), outAt({ x: 0.05, y: 1.15, z: 0.32 }, AXES.up, AXES.ahead), 0.5, SQUARE)], at("lid/end")), propAct.home(at("offers/end"), "left", 0.6),
-      propAct.drives({ id: "lid", from: BEGIN, join: { a: onPart("case", "lidPad"), b: facing(onPart("a", "leftThumbPad")), hold: tilted(60) }, joint: ["case", "lid"], arrives: 0.4, values: [[100, 0.2], [100, at("puts left/end")], [0, 0.2]], lasts: 0.05 }),
+      propAct.drives({ id: "lid", from: BEGIN, join: { a: onPart("case", "lidPush"), b: facing(onPart("a", "leftThumbPad")), hold: tilted(60) }, joint: ["case", "lid"], arrives: 0.4, values: [[100, 0.2], [100, at("puts left/end")], [0, 0.2]], lasts: 0.05 }),
       ...goes("right", at("lid/value0")), ...goes("left", at("puts right/end")), propAct.home(at("puts left/end"), "right", 0.5),
-      seen.moved(onPart("case", "lidPad"), "lid/contact", "lid/value0", { least: 0.01 }, seen.UP), seen.moved(onPart("case", "lidPad"), "lid/value1", "lid/value2", { most: -0.01 }, seen.UP),
+      seen.moved(onPart("case", "lidPush"), "lid/contact", "lid/value0", { least: 0.01 }, seen.UP), seen.moved(onPart("case", "lidPush"), "lid/value1", "lid/value2", { most: -0.01 }, seen.UP),
     ],
   });
 }

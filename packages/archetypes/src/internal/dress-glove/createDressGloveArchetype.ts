@@ -288,7 +288,7 @@ export function createDressGloveArchetype(
       },
     },
     {
-      id: "cuffOpening",
+      id: "cuffMouth",
       at: {
         part: null,
         facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },

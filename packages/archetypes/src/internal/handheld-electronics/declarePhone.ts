@@ -153,7 +153,7 @@ export function declarePhone(
         },
       },
       {
-        id: "sideButtonPad",
+        id: "sideButtonPush",
         at: pressed,
         rides: "sideButton",
         width: scaled(sideButton.length, height),

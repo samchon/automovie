@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeFryingPan {
    * The pan has a flat cooking floor and a wall that widens to the rim. The
    * long handle leaves a bracket on the wall below the rim by a short metal
    * tang and rises by `handleRise`; `handleLength` is its reach from the wall.
-   * With `helperHandle`, a short round loop leaves the opposite side of the
+   * With `helperGrip`, a short round loop leaves the opposite side of the
    * wall.
    *
    * @param params Source location, optional scene ID, the authored dimensions
@@ -43,15 +43,15 @@ export namespace AutoMovieArchetypeFryingPan {
    *
    * - `grip`: the long grip along the `+Z` handle bar, taken from above. Its
    *   `+Z` axis lies across the handle, along the model's `-X`.
-   * - `helperHandle`: the hook grip on the outer run of the `-Z` helper loop,
+   * - `helperGrip`: the hook grip on the outer run of the `-Z` helper loop,
    *   present only when the helper handle is requested.
-   * - `cookingSurface`: the flat inner floor, facing up.
+   * - `inside`: the flat inner floor, facing up.
    * - `edge`: the open mouth over the rim, facing up.
    */
   export type Affordance =
     | "grip"
-    | "helperHandle"
-    | "cookingSurface"
+    | "helperGrip"
+    | "inside"
     | "edge";
 
   /**

@@ -9,6 +9,8 @@ import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/Au
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
+import { touching } from "../contact-surfaces/touching";
 import { drawGarmentStorage } from "./drawGarmentStorage";
 
 type Affordance = AutoMovieArchetypeGarmentStorage.Affordance;
@@ -90,7 +92,7 @@ export function createClothesHangerArchetype(
     color: "#b08a60",
   });
   const shoulder = (
-    id: "shoulderLeft" | "shoulderRight",
+    id: "leftShoulder" | "rightShoulder",
     part: string,
   ): Node<IAutoMovieModelSite<Affordance>> => ({
     id,
@@ -160,7 +162,7 @@ export function createClothesHangerArchetype(
         color: "#9aa0a6",
       },
     ],
-    sites: [
+    sites: touching([
       {
         id: "hook",
         at: {
@@ -171,8 +173,8 @@ export function createClothesHangerArchetype(
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
-      shoulder("shoulderLeft", "shoulder-left"),
-      shoulder("shoulderRight", "shoulder-right"),
+      shoulder("leftShoulder", "shoulder-left"),
+      shoulder("rightShoulder", "shoulder-right"),
       {
         id: "trouserBar",
         symmetry: "round",
@@ -184,7 +186,12 @@ export function createClothesHangerArchetype(
         radius: barY,
         length: sub(width, mul(4, stock)),
       },
-    ],
+    ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftShoulder", "rightShoulder"],
+      ]),
+    },
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }

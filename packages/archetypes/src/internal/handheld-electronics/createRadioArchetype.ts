@@ -168,7 +168,7 @@ export function createRadioArchetype(
         depth: height,
       },
       {
-        id: "talkPad",
+        id: "talkPush",
         at: pressed,
         rides: "talk",
         width: scaled(talk.length, height),

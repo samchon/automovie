@@ -36,7 +36,7 @@ const rest = (kind: AutoMovieArchetypeBlanket.Kind): IArchetypeCase => ({
       name: "the top edge lies a length from the bottom edge",
       read: {
         type: "distance",
-        from: { site: "topEdgeCenter" },
+        from: { site: "topEdge" },
         to: { site: "bottomEdge" },
         along: "z",
       },
@@ -46,8 +46,8 @@ const rest = (kind: AutoMovieArchetypeBlanket.Kind): IArchetypeCase => ({
       name: "the left and right top corners lie a width apart",
       read: {
         type: "distance",
-        from: { site: "topEdgeRight" },
-        to: { site: "topEdgeLeft" },
+        from: { site: "rightTopEdge" },
+        to: { site: "leftTopEdge" },
         along: "x",
       },
       equals: { read: { type: "dimension", id: "width" } },
@@ -63,7 +63,7 @@ const rest = (kind: AutoMovieArchetypeBlanket.Kind): IArchetypeCase => ({
       equals: { read: { type: "dimension", id: "thickness" } },
     },
     facingPromise("centerDrape", "y", 0),
-    facingPromise("topEdgeCenter", "y", 0),
+    facingPromise("topEdge", "y", 0),
   ],
 });
 
@@ -88,7 +88,7 @@ export const blanketCases: Readonly<Record<string, IArchetypeCase>> = {
             name: "the fold lies its distance from the top edge",
             read: {
               type: "distance",
-              from: { site: "topEdgeCenter" },
+              from: { site: "topEdge" },
               to: { site: "foldCenter" },
               along: "z",
             },
@@ -114,7 +114,7 @@ export const blanketCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "thickness"),
       {
         name: "a pinch closes on the author's upright edge",
-        read: { type: "size", site: "topEdgeCenter", of: "aperture" },
+        read: { type: "size", site: "topEdge", of: "aperture" },
         equals: 0.8 * 0.01,
         within: 1e-9,
       },

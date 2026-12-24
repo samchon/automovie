@@ -191,7 +191,7 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
       }),
     parts: ["panel"],
     along: "z",
-    held: ["topEdgeCenter"],
+    held: ["topEdge"],
   },
   "opened handkerchief": {
     create: (sheet) =>
@@ -296,10 +296,10 @@ const PROPS: Readonly<Record<string, ILimpProp>> = {
           parts: ["shell"],
           along: "x",
           held: [
-            "loopLeftUpper",
-            "loopLeftLower",
-            "loopRightUpper",
-            "loopRightLower",
+            "leftLoopUpper",
+            "leftLoopLower",
+            "rightLoopUpper",
+            "rightLoopLower",
             "noseBridge",
           ],
         },

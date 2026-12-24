@@ -337,7 +337,7 @@ export const tabletopSocialPropsCases: Readonly<
       spanPromise("x", "cardWidth"),
       spanPromise("z", "cardLength"),
       ...placedAt("pivot", { x: 0.035 - 0.015, y: 0, z: 0.015 - 0.06 }),
-      ...placedAt("slot", { x: 0, y: 0.0002, z: 0.06 }),
+      ...placedAt("mouth", { x: 0, y: 0.0002, z: 0.06 }),
     ],
   },
   "tabletop-social-props-card-of-a-loose-deck": {

@@ -327,7 +327,7 @@ export function createClothesIron(
     ],
     sites: touching([
       {
-        id: "steamButtonPad",
+        id: "steamButtonPush",
         at: { part: "button", align: { y: "max" } },
         width: quantity<Dimension>("buttonDiameter"),
         depth: quantity<Dimension>("buttonDiameter"),

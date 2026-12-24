@@ -28,22 +28,22 @@ export namespace AutoMovieArchetypeWallet {
 
   /**
    * - `spine`: the pocket-draw pinch.
-   * - `flapLeft`, `flapRight`: the pinches at the lower and upper leaf edges.
-   * - `billSlot`, `upperBillSlot`: the mouths of the compartments a banknote lies
+   * - `leftFlap`, `rightFlap`: the pinches at the lower and upper leaf edges.
+   * - `billMouth`, `upperBillMouth`: the mouths of the compartments a banknote lies
    *   in, of the lower and the upper leaf.
-   * - `cardSlot`, `upperCardSlot`: the mouths of the pockets a card goes into.
+   * - `cardMouth`, `upperCardMouth`: the mouths of the pockets a card goes into.
    * - `foldHinge`: the upper leaf's turn on the spine, half of the opening; 0 is
    *   shut.
    * - `spineTurn`: the spine's turn on the lower leaf, the other half; it follows.
    */
   export type Affordance =
     | "spine"
-    | "flapLeft"
-    | "flapRight"
-    | "billSlot"
-    | "cardSlot"
-    | "upperBillSlot"
-    | "upperCardSlot"
+    | "leftFlap"
+    | "rightFlap"
+    | "billMouth"
+    | "cardMouth"
+    | "upperBillMouth"
+    | "upperCardMouth"
     | "foldHinge"
     | "spineTurn";
 

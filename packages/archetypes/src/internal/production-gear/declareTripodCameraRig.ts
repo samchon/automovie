@@ -336,7 +336,7 @@ export function declareTripodCameraRig(
     ],
     sites: touching([
       {
-        id: "panHandle",
+        id: "panGrip",
         symmetry: "round",
         at: {
           part: "handleSleeve",

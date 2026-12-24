@@ -88,7 +88,7 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { steamButton: R.clothesIron.buttonTravel, dial: 270 },
     promises: [
       travelPromise("steamButton"), travelPromise("dial"),
-      ...padPromises("steamButtonPad", "button", "y", "max"),
+      ...padPromises("steamButtonPush", "button", "y", "max"),
       { name: "the pressed button still stands above the bar", read: { type: "distance", from: { parts: ["heelPlate"], align: { y: "max" } }, to: { site: "steamButton" }, along: "y" }, equals: R.clothesIron.buttonTravel },
     ],
   },
@@ -151,7 +151,7 @@ export const ironingSetCases: Readonly<Record<string, IArchetypeCase>> = {
       RESTING_PROMISE, MASS_PROMISE, travelPromise("dial"),
       { name: "the dial turns as far as its author says", read: { type: "travel", joint: "dial" }, equals: TRAVEL_IRON.dialTurn },
       spanPromise("x", "heelWidth", ["heelPlate"]),
-      ...placedAt("steamButtonPad", { z: TRAVEL_IRON.buttonAhead }),
+      ...placedAt("steamButtonPush", { z: TRAVEL_IRON.buttonAhead }),
       { name: "the dial sits its own way behind the middle", read: { type: "distance", from: { at: {} }, to: { site: "dial" }, along: "z" }, equals: -TRAVEL_IRON.dialBehind },
     ],
   },

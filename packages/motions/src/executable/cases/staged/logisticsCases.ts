@@ -87,7 +87,7 @@ function unpacks(): IStagedCase {
   const [rest, inside, out] = [{ x: -0.36, z: 0.42 }, { x: 0, z: Z }, { x: -0.42, z: 0.55 }];
   const tip = onPart("cutter", "tip");
   const slide = (id: string, from: IAutoMovieInstantReference, value: number, stays: IAutoMovieInstantReference | number) => propAct.drives({
-    id, from, join: { a: onPart("cutter", "bladeSliderPad"), b: facing(onPart("a", "rightThumbPad")), hold: tilted(60) }, joint: ["cutter", "bladeSlider"], arrives: 0.15, values: [[value, 0.3]], lasts: stays,
+    id, from, join: { a: onPart("cutter", "bladeSliderPush"), b: facing(onPart("a", "rightThumbPad")), hold: tilted(60) }, joint: ["cutter", "bladeSlider"], arrives: 0.15, values: [[value, 0.3]], lasts: stays,
   });
   // The blade leans back from the way that it goes.
   const blade = (x: number, up: number): IAutoMovieFrameReference => outAt({ x, y: LID + up, z: Z }, { x: 0.6, y: -0.8, z: 0 }, { x: -0.8, y: -0.6, z: 0 });

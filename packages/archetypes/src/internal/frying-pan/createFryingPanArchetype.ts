@@ -141,7 +141,7 @@ export function createFryingPanArchetype(
     ...(helperHandle !== undefined
       ? [
           {
-            id: "helperHandle",
+            id: "helperGrip",
             shape: {
               type: "path",
               radius: scaled(0.5, helperThickness),
@@ -199,10 +199,10 @@ export function createFryingPanArchetype(
     ...(helperHandle !== undefined
       ? [
           {
-            id: "helperHandle",
+            id: "helperGrip",
             symmetry: "none",
             at: {
-              part: "helperHandle",
+              part: "helperGrip",
               axes: "model",
               facing: {
                 out: { x: 0, y: 1, z: 0 },
@@ -215,7 +215,7 @@ export function createFryingPanArchetype(
         ]
       : []),
     {
-      id: "cookingSurface",
+      id: "inside",
       at: { part: "floor", align: { y: "max" } },
       width: floorDiameter,
       depth: floorDiameter,
@@ -246,7 +246,7 @@ export function createFryingPanArchetype(
                 ),
               },
             },
-            child: { part: "helperHandle", turn: { x: 90 } },
+            child: { part: "helperGrip", turn: { x: 90 } },
           } satisfies Node<IAutoMovieModelConnection>,
         ]
       : []),

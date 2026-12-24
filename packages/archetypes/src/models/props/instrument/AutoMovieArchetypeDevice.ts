@@ -67,10 +67,10 @@ export namespace AutoMovieArchetypeDevice {
    * - `viewfinder`: the window over a camera's screen.
    * - `button`, `key0` and on: a remote's keys; `button` is also a camera's
    *   shutter key.
-   * - `speaker`, `talk`, `talkPad`, `volume`, `channel`: a radio's front speaker,
+   * - `speaker`, `talk`, `talkPush`, `volume`, `channel`: a radio's front speaker,
    *   talk key with its pressed face, and knobs.
-   * - `topButton`, `topButtonPad`: a tablet's power key and its pressed face.
-   * - `earpiece`, `microphone`, `sideButton`, `sideButtonPad`, `topEdge`,
+   * - `topButton`, `topButtonPush`: a tablet's power key and its pressed face.
+   * - `earpiece`, `microphone`, `sideButton`, `sideButtonPush`, `topEdge`,
    *   `selfiePinch`: a phone's receiver, bottom microphone, lateral wake button
    *   and its pressed face, top edge and extended selfie grip.
    */

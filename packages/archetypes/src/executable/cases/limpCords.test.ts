@@ -56,8 +56,8 @@ const CORDS: Readonly<
         elastic,
       }),
     held: {
-      loopLeft: ["loopLeftUpper", "loopLeftLower"],
-      loopRight: ["loopRightUpper", "loopRightLower"],
+      loopLeft: ["leftLoopUpper", "leftLoopLower"],
+      loopRight: ["rightLoopUpper", "rightLoopLower"],
     },
   },
   "tote": {

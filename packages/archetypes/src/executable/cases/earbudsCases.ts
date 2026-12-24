@@ -40,7 +40,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
       spanPromise("y", "stemLength", ["stem"]),
       facingPromise("wear", "x", 180),
-      facingPromise("touchTap", "x", 0),
+      facingPromise("touchPush", "x", 0),
       {
         name: "the ear tip sits on the head",
         read: { type: "gap", from: ["head"], to: ["tip"] },
@@ -52,7 +52,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => bud("right"),
     promises: [
       facingPromise("wear", "x", 0),
-      facingPromise("touchTap", "x", 180),
+      facingPromise("touchPush", "x", 180),
     ],
   },
   "earbuds-chargingCase": {
@@ -63,12 +63,12 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "caseWidth"),
       spanPromise("y", "caseHeight"),
       spanPromise("z", "caseDepth"),
-      facingPromise("lidPad", "z", 0),
+      facingPromise("lidPush", "z", 0),
       {
         name: "a thumb's pad finds the lid's front",
         read: {
           type: "distance",
-          from: { site: "lidPad" },
+          from: { site: "lidPush" },
           to: { parts: ["lidWall"], align: { z: "max" } },
           along: "z",
         },
@@ -92,7 +92,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
     state: { lid: REFERENCE.chargingCase.lidAngle },
     promises: [
       travelPromise("lid"),
-      facingPromise("lidPad", "z", REFERENCE.chargingCase.lidAngle),
+      facingPromise("lidPush", "z", REFERENCE.chargingCase.lidAngle),
       {
         name: "the open lid stands behind the pockets",
         read: {
@@ -149,7 +149,7 @@ export const earbudsCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("y", "caseHeight"),
       {
         name: "the lid's flat front ends at its corners",
-        read: { type: "size", site: "lidPad", of: "width" },
+        read: { type: "size", site: "lidPush", of: "width" },
         equals: 0.066,
       },
     ],

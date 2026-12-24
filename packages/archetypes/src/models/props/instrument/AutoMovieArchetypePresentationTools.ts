@@ -43,7 +43,7 @@ export namespace AutoMovieArchetypePresentationTools {
    *   its `seat` coincides with a seat of the marker.
    * - Eraser: `grip`, `feltFace`.
    * - Laser pointer: `grip`, `emitterAxis`, the `thumbButton` button and its
-   *   top `thumbButtonPad`, which moves with it.
+   *   top `thumbButtonPush`, which moves with it.
    */
   export type Affordance =
     | "grip"
@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypePresentationTools {
     | "feltFace"
     | "emitterAxis"
     | "thumbButton"
-    | "thumbButtonPad";
+    | "thumbButtonPush";
 
   /**
    * Sizes and button travel in metres and the mass in kilograms. A cap takes the

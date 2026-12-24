@@ -173,7 +173,7 @@ export function createBrimHat(
     ],
     sites: touching([
       hatPinch(
-        "hold",
+        "grip",
         {
           part: null,
           offset: { x: scaled(-1, inset), y: lip },

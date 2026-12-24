@@ -97,7 +97,7 @@ function scansOnGlass(): IStagedCase {
 function scansWithGun(): IStagedCase {
   const rest = { x: -0.25, z: 0.5 } as const;
   const gun = AutoMovieArchetypeRetailCheckout.REFERENCE.barcodeScanner;
-  const [glass, trigger] = [onPart("scanner", "scanWindow"), onPart("scanner", "triggerPad")];
+  const [glass, trigger] = [onPart("scanner", "scanWindow"), onPart("scanner", "triggerPush")];
   return companyCase("service-handheld-scan", {
     seconds: 4.6, boxes: [workBench()], things: () => [bottle("water", workBench.place(0.1, 0.6)), lying(AutoMovieArchetypeRetailCheckout.create({ location: here(), id: "scanner", kind: "barcodeScanner", ...gun }), { at: workBench.place(rest.x, rest.z) })],
     does: () => [
@@ -137,16 +137,16 @@ function taps(): IStagedCase {
 }
 
 function insertsChip(): IStagedCase {
-  const [chip, inside] = [onPart("card", "chipEnd"), before("chipSlot", -0.012)];
+  const [chip, inside] = [onPart("card", "chipEnd"), before("chipMouth", -0.012)];
   return pays("chip", 3.8, "pays/arrival3", () => [
-    propAct.leads("pays", BEGIN, chip, [[before("chipSlot", 0.02), 0.7], [inside, 0.35], [inside, 0.8], [before("chipSlot", 0.02), 0.35]], nearly(5)), seen.apart(chip, onPart("terminal", "chipSlot"), "pays/arrival0", { least: 0.015 }),
+    propAct.leads("pays", BEGIN, chip, [[before("chipMouth", 0.02), 0.7], [inside, 0.35], [inside, 0.8], [before("chipMouth", 0.02), 0.35]], nearly(5)), seen.apart(chip, onPart("terminal", "chipMouth"), "pays/arrival0", { least: 0.015 }),
     seen.moved(chip, "pays/arrival0", "pays/arrival1", { least: 0.025 }, seen.AHEAD), seen.moved(chip, "pays/arrival2", "pays/arrival3", { most: -0.025 }, seen.AHEAD),
   ]);
 }
 
 function swipes(): IStagedCase {
   const stripe = onPart("card", "magstripe");
-  return pays("swipe", 2.4, "swipes/arrival1", () => [propAct.leads("swipes", BEGIN, stripe, [[before("swipeSlot", 0, -0.08), 0.7], [before("swipeSlot", 0, 0.08), 0.4]], nearly(8)), seen.moved(stripe, "swipes/arrival0", "swipes/arrival1", { least: 0.15 })]);
+  return pays("swipe", 2.4, "swipes/arrival1", () => [propAct.leads("swipes", BEGIN, stripe, [[before("swipeMouth", 0, -0.08), 0.7], [before("swipeMouth", 0, 0.08), 0.4]], nearly(8)), seen.moved(stripe, "swipes/arrival0", "swipes/arrival1", { least: 0.15 })]);
 }
 
 /** Four digits and the last key are pressed under the other hand. */
@@ -167,7 +167,7 @@ function enters(): IStagedCase {
 /** The strip stands in the slot, is torn off upward and offered. */
 function tears(): IStagedCase {
   const [strip, grip] = [onPart("receipt"), onPart("receipt", "grip")];
-  const stands = (up: number): IAutoMovieFrameReference => shifted(onPart("terminal", "receiptSlot"), { y: 0.06 + up }, turnedBy("x", 90));
+  const stands = (up: number): IAutoMovieFrameReference => shifted(onPart("terminal", "receiptMouth"), { y: 0.06 + up }, turnedBy("x", 90));
   return companyCase("service-tear-receipt", {
     seconds: 3, boxes: [workBench()], things: () => [terminal(), loose(AutoMovieArchetypePaper.create({ location: here(), id: "receipt", format: "sheet", width: 0.057, length: 0.12, thickness: 0.0001, mass: 0.0005 }))],
     does: () => [
@@ -200,7 +200,7 @@ function serves(name: string, side: AutoMovieHumanSide, height: keyof typeof CAR
       standsUntil("a", at("walks/begin")), goesAlong({ ...gait, id: "walks", from: at("carries/arrival"), carries: ["tray", ...(stands ? ["glass"] : [])] }), ...(stands ? [inHand.holds("glass", { a: onPart("glass"), b: onTray }, at("takes/lifts"))] : []),
       propAct.takes({ id: "takes", from: at("walks/end"), thing: "glass", grip: roundBody("glass", other, 0.06, 0.0375), lies: stands ? null : onTable, arrives: 0.7, closes: { ...ROUND, side: other }, holds: at("puts/leaves") }),
       propAct.puts({ id: "puts", from: at("takes/end"), thing: "glass", on: stands ? onTable : onTray, arrives: 0.8, clear: 0.05, returns: null }),
-      seen.moved(onPart("a"), "walks/begin", "walks/end", { least: limbs.leg(2.044) }, seen.AHEAD), seen.past(onPart("tray", "leftHandle"), onPart("tray", "rightHandle"), seen.UP, ["carries/arrival", "puts/end"], { least: -0.04, most: 0.04 }),
+      seen.moved(onPart("a"), "walks/begin", "walks/end", { least: limbs.leg(2.044) }, seen.AHEAD), seen.past(onPart("tray", "leftGrip"), onPart("tray", "rightHandle"), seen.UP, ["carries/arrival", "puts/end"], { least: -0.04, most: 0.04 }),
       stands ? seen.past(onPart("tray", "push"), `${side}ShoulderTop`, side === "left" ? seen.LEFT : { x: -1, y: 0, z: 0 }, "walks/end", { least: 0.03 }) : seen.past(`${side}ShoulderTop`, onPart("tray", "push"), seen.UP, "walks/end", { least: 0.15 }),
       seen.apart(onPart("glass"), stands ? onTable : onTray, "puts/end", { most: 0.02 }),
     ],

@@ -6,6 +6,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { bevelledBlock } from "../device-parts/bevelledBlock";
@@ -429,6 +430,16 @@ export function createGamepadArchetype(
         depth: scaled(2 * buttonReach, buttonDiameter),
       },
     ]),
+    rig: {
+      // Both sticks roll about one axis along the pad, which a mirror turns over.
+      symmetries: sidesAlike(
+        ["StickPitch", "StickRoll", "Trigger", "Grip", "Stick", "TriggerFace"].map(
+          (name) => [`left${name}`, `right${name}`] as const,
+        ),
+        "x",
+        SIDES.map(({ side }) => ({ of: `${side}StickRoll` })),
+      ),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

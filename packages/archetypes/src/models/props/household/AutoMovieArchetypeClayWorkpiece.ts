@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeClayWorkpiece {
    * Declare the clay at the stage chosen by `kind`.
    *
    * The clay stands round about `+Y` with its base on the floor at the origin.
-   * Set its `baseMount` on a potter's wheel head.
+   * Set its `mount` on a potter's wheel head.
    *
    * @param params Source location, the required stage, optional scene ID and
    *   the measurements, metres and kilograms.
@@ -54,19 +54,19 @@ export namespace AutoMovieArchetypeClayWorkpiece {
   /**
    * Places, the same at every stage:
    *
-   * - `baseMount`: the underside, facing `-Y`.
-   * - `outerWallLeft`: the widest place of the outer wall on the `+X` side,
+   * - `mount`: the underside, facing `-Y`.
+   * - `leftOuterWall`: the widest place of the outer wall on the `+X` side,
    *   facing `+X`.
-   * - `outerWallRight`: the same on the `-X` side, facing `-X`.
+   * - `rightOuterWall`: the same on the `-X` side, facing `-X`.
    * - `innerFloor`: the floor of the hollow, facing `+Y`.
    * - `innerRim`: the inner wall just below the rim on the `+X` side, facing
    *   `-X`.
    * - `rimTop`: the top of the rim on the `+X` side, facing `+Y`.
    */
   export type Affordance =
-    | "baseMount"
-    | "outerWallLeft"
-    | "outerWallRight"
+    | "mount"
+    | "leftOuterWall"
+    | "rightOuterWall"
     | "innerFloor"
     | "innerRim"
     | "rimTop";

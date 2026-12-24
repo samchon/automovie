@@ -178,7 +178,7 @@ export function createBarcodeScannerArchetype(
     sites: touching([
       // The finger rests in the lever's hollow front, between its two horns.
       {
-        id: "triggerPad",
+        id: "triggerPush",
         at: {
           part: "trigger",
           align: { x: "center", y: "center", z: "center" },

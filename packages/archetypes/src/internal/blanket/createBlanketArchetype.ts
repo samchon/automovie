@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
 import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { BLANKET_BUILD } from "./BLANKET_BUILD";
@@ -98,16 +99,16 @@ export function createBlanketArchetype(
         },
         massPer: { squareMetre: { dimension: "arealMass" }, across: "y" },
         color: params.color ?? BLANKET_COLORS[params.kind],
-        ...sheetOf(params.sheet, "z", ["topEdgeCenter"]),
+        ...sheetOf(params.sheet, "z", ["topEdge"]),
       },
     ],
     connections: [
       { parent: { part: null }, child: { part: "panel", align: { y: "min" } } },
     ],
     sites: touching([
-      pinch("topEdgeLeft", 1, -1),
-      pinch("topEdgeCenter", 0, -1),
-      pinch("topEdgeRight", -1, -1),
+      pinch("leftTopEdge", 1, -1),
+      pinch("topEdge", 0, -1),
+      pinch("rightTopEdge", -1, -1),
       pinch("bottomEdge", 0, 1),
       pinch("bottomLeftCorner", 1, 1),
       pinch("bottomRightCorner", -1, 1),
@@ -145,6 +146,12 @@ export function createBlanketArchetype(
             } satisfies Node<IAutoMovieModelSite<Affordance>>,
           ]),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftTopEdge", "rightTopEdge"],
+        ["bottomLeftCorner", "bottomRightCorner"],
+      ]),
+    },
     physics: { material: "fabric" },
   };
 }

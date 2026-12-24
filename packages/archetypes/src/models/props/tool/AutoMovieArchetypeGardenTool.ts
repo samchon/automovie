@@ -57,8 +57,8 @@ export namespace AutoMovieArchetypeGardenTool {
    * - `grip`: the trowel handle, a power grip with the palm on top.
    * - `scoopBlade`: the inside of the trowel's scoop, facing `+Y`.
    * - `pivot`: the shears' hinge about `+Y`; positive opens the blades.
-   * - `lowerHandle`: the shears' fixed grip on the `+X` side, facing out.
-   * - `upperHandle`: the shears' turning grip on the `-X` side, facing out.
+   * - `lowerGrip`: the shears' fixed grip on the `+X` side, facing out.
+   * - `upperGrip`: the shears' turning grip on the `-X` side, facing out.
    * - `blade`: the tip of the shears' turning blade, facing `+Z`.
    * - `cut`: where the shears' blades close on a stem that stands along `+Y`.
    * - `pot`: the wall of a nursery pot, a round power grip.
@@ -71,8 +71,8 @@ export namespace AutoMovieArchetypeGardenTool {
     | "grip"
     | "scoopBlade"
     | "pivot"
-    | "lowerHandle"
-    | "upperHandle"
+    | "lowerGrip"
+    | "upperGrip"
     | "blade"
     | "cut"
     | "pot"

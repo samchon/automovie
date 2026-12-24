@@ -8,6 +8,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { bentByShare } from "../bending-parts/bentByShare";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { HAIR_CLIP_LIMITS } from "./HAIR_CLIP_LIMITS";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
@@ -107,6 +108,10 @@ export function createHeadband(
         },
       },
     ]),
+    // The links of a band that spreads have no names here, so no map can pair them.
+    ...(spread === undefined
+      ? { rig: { symmetries: sidesAlike([["leftTip", "rightTip"]]) } }
+      : {}),
     physics: { mass: quantity("mass"), material: "plastic" },
   };
 }

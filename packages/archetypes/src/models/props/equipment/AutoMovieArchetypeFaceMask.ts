@@ -59,8 +59,8 @@ export namespace AutoMovieArchetypeFaceMask {
    * - `wear`: the middle of the inner face, seated over nose and mouth.
    * - `topEdge`: the middle of the upper edge, facing up; a mask pulled down lies
    *   with it under the chin.
-   * - `earLoopLeft`, `earLoopRight`: the back of each loop, toward `+X`, `-X`.
-   * - `loopLeftUpper`, `loopLeftLower`, `loopRightUpper`, `loopRightLower`: where
+   * - `leftEarLoop`, `rightEarLoop`: the back of each loop, toward `+X`, `-X`.
+   * - `leftLoopUpper`, `leftLoopLower`, `rightLoopUpper`, `rightLoopLower`: where
    *   each loop is fast to the mask.
    * - `noseBridge`: the wire a finger pinches at the top.
    * - `chinEdge`: the bottom edge a hand pulls.
@@ -68,12 +68,12 @@ export namespace AutoMovieArchetypeFaceMask {
   export type Affordance =
     | "wear"
     | "topEdge"
-    | "earLoopLeft"
-    | "earLoopRight"
-    | "loopLeftUpper"
-    | "loopLeftLower"
-    | "loopRightUpper"
-    | "loopRightLower"
+    | "leftEarLoop"
+    | "rightEarLoop"
+    | "leftLoopUpper"
+    | "leftLoopLower"
+    | "rightLoopUpper"
+    | "rightLoopLower"
     | "noseBridge"
     | "chinEdge";
 

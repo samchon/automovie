@@ -46,7 +46,7 @@ export const cameraStandCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       facingPromise("lensTarget", "z", 0),
-      facingPromise("mountSocket", "y", 0),
+      facingPromise("mount", "y", 0),
       columnInSleeve(T.overlap),
       partReaches("lowerJaw", "y", "max", JAW),
       {

@@ -54,7 +54,7 @@ export function createBracelet(
     ],
     sites: touching([
       {
-        id: "wearWrist",
+        id: "wristWear",
         at: {
           part: null,
           offset: { y: tube },
@@ -63,7 +63,7 @@ export function createBracelet(
         radius: difference(radius, tube),
       },
       {
-        id: "pinchGrip",
+        id: "grip",
         symmetry: "round",
         at: {
           part: null,

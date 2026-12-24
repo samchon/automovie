@@ -87,7 +87,7 @@ export const woodStockCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the holding hand's place lies its distance in",
         read: {
           type: "distance",
-          from: { site: "hold" },
+          from: { site: "grip" },
           to: { site: "measureEnd" },
           along: "x",
         },

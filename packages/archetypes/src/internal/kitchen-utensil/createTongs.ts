@@ -9,6 +9,7 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
@@ -206,6 +207,12 @@ export function createTongs(
       tipFace(1),
       tipFace(-1),
     ]),
+    rig: {
+      symmetries: sidesAlike([
+        ["leftArm", "rightArm"],
+        ["leftTip", "rightTip"],
+      ]),
+    },
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "steel",
