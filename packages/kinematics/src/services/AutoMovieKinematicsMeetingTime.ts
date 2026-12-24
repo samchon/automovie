@@ -81,9 +81,9 @@ export namespace AutoMovieKinematicsMeetingTime {
     readonly power: number;
   }
 
-  /** The meeting. */
+  /** The meeting, or the nearest that they come when there is none. */
   export interface IMeeting {
-    /** The first second at which it is possible. */
+    /** The first second at which it is possible, or that at which the least distance is left. */
     readonly second: number;
 
     /** Where the target is then, metres. */
@@ -99,13 +99,13 @@ export namespace AutoMovieKinematicsMeetingTime {
    * gets the earliest one. A later target place changes the answer by itself. A meeting
    * that lasts less than an eighth of the tolerance may be passed over.
    *
-   * A target that cannot be reached within the interval is refused as `missed`
-   * with the least distance that is left. A speed without any limit is refused as
-   * `missing`, because every second would do.
+   * For a target that cannot be reached within the interval the answer is the second at which
+   * the least distance is left, beside a finding `missed` with that distance. Who goes without
+   * any limit covers every distance at once, beside a finding `missing`.
    *
    * It reads no rig. The cost grows with the pieces of the target's curve.
    */
-  export function find(props: IProps): IAutoMovieStagingResult<IMeeting> {
+  export function find(props: IProps): IAutoMovieStagingResult<IMeeting, IMeeting> {
     return findMeeting(props);
   }
 }

@@ -3,6 +3,7 @@ import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/inte
 
 import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
 import { timesFinding } from "../path-timing/timesFinding";
+import { isUnbounded } from "./isUnbounded";
 import { joinCovers } from "./joinCovers";
 import { missedMeeting } from "./missedMeeting";
 import { targetSpeed } from "./targetSpeed";
@@ -25,42 +26,42 @@ const HALVINGS = 30;
  * meeting is stepped over, whatever the target does between two readings, except one that
  * opens and closes within the least step.
  *
+ * Where there is no meeting, the reading with the least distance left stands beside the finding.
+ *
  * @reference FCL ae86ecde, include/fcl/narrowphase/detail/conservative_advancement_func_matrix-inl.h:107-136 and include/fcl/narrowphase/detail/traversal/distance/mesh_conservative_advancement_traversal_node-inl.h:154-164, conservative advancement: go on by the time in which the gap cannot close, until that time is small. Departure: the reach of who goes grows with the time, so the step comes from its law and not from a quotient.
  */
 export function findMeeting(
   props: AutoMovieKinematicsMeetingTime.IProps,
-): IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.IMeeting> {
+): IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.IMeeting, AutoMovieKinematicsMeetingTime.IMeeting> {
   const { target, goers, interval, tolerance }: AutoMovieKinematicsMeetingTime.IProps = props;
-  const free: number = goers.findIndex(({ speed, acceleration, braking, wants }): boolean =>
-    speed === null && acceleration === null && braking === null && wants === null);
-  if (free >= 0)
-    return {
-      success: false,
-      value: null,
-      errors: [
-        timesFinding("AutoMovieKinematicsMeetingTime.find", {
+  const errors: ReturnType<typeof timesFinding>[] = goers.flatMap((goer, index: number): ReturnType<typeof timesFinding>[] =>
+    isUnbounded(goer)
+      ? [timesFinding("AutoMovieKinematicsMeetingTime.find", {
           kind: "missing",
-          value: free,
+          value: index,
           expected: "A greatest speed, a greatest change of speed or a wanted time for each that goes",
-          reason: "Without any limit the target is reached at once, wherever it is.",
+          reason: "Without any limit it covers every distance at once, and it is played so.",
           fix: "State a limit in the rig, or the time that the movement wants.",
-        }),
-      ],
-    };
+        })]
+      : []);
 
   const place: Float64Array = new Float64Array(3);
   const origin: IAutoMovieVector3 = goers.length === 1 ? goers[0].at : { x: 0, y: 0, z: 0 };
-  let second: number = Math.max(interval.start, Math.min(...goers.map(({ leaves }): number => leaves)));
-  let nearest: { readonly second: number; readonly left: number } = { second, left: Infinity };
+  const first: number = Math.max(interval.start, Math.min(...goers.map(({ leaves }): number => leaves)));
+  let second: number = Math.min(first, interval.end);
+  let nearest: AutoMovieKinematicsMeetingTime.IMeeting | null = null;
+  let least: number = Infinity;
   for (;;) {
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(target, second, "right", place);
     const at: IAutoMovieVector3 = { x: place[0], y: place[1], z: place[2] };
     const gap: number = AutoMovieGeometryMath.hypot(at.x - origin.x, at.y - origin.y, at.z - origin.z);
-    if (second <= interval.end && joinCovers(goers, second + tolerance * EARLY_SHARE) >= gap)
-      return { success: true, value: { second, at } };
+    const meeting: AutoMovieKinematicsMeetingTime.IMeeting = { second, at };
+    if (first <= interval.end && joinCovers(goers, second + tolerance * EARLY_SHARE) >= gap)
+      return errors.length === 0 ? { success: true, value: meeting } : { success: false, value: meeting, errors };
     const left: number = gap - Math.max(0, joinCovers(goers, second));
-    if (left < nearest.left) nearest = { second, left };
-    if (second >= interval.end) return { success: false, value: null, errors: [missedMeeting(props, nearest)] };
+    if (nearest === null || left < least) [nearest, least] = [meeting, left];
+    if (second >= interval.end)
+      return { success: false, value: nearest, errors: [...errors, missedMeeting(props, nearest.second, least)] };
 
     const next: number = Math.min(interval.end, ...goers.map(({ leaves }): number => leaves > second ? leaves : Infinity));
     const { speed, until }: ReturnType<typeof targetSpeed> = targetSpeed(target, second, next);
