@@ -194,6 +194,7 @@ function tucksCorner(): IStagedCase {
     things: () => [lying(AutoMovieArchetypeMattress.create({ location: here(), id: "mattress", sizes: "specimen", width: 2 * half.z, length: 2 * half.x, thickness, mass: 14 }), { at: lies, facing: 90 })],
     boxes: [
       // The base of the bed is a plain box, narrower than the mattress, so a hand reaches below the edge.
+      // The models of a bed have their own mattress as one piece with the base, which no hand can lift.
       placeBox({ id: "frame", half: { x: half.x, y: BED / 2, z: half.z - 0.06 }, mass: null, at: { x: 0, y: BED / 2, z: lies.z + 0.06 } }),
       softThing.cloth({ id: "sheet", width: 0.6, length: 0.7, matter: "linen", at: { x: -0.12, y: BED + thickness + 0.002, z: near - 0.2 + 0.35 }, sites: { hem: [4, 0] } }),
     ],

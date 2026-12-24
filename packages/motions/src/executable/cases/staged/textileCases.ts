@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -112,20 +113,20 @@ function wavesFlag(): IStagedCase {
   });
 }
 
-/** Two hands take a rope at two places and draw it back. The box at its other end follows over the bench. */
+/** Two hands take a rope at two places and draw it back. The carton at its other end follows over the bench. */
 function drawsRope(): IStagedCase {
   const [up, way, near, far] = [0.012, 0.16, 0.38, 0.56];
-  const [box, half] = [onPart("box"), 0.04];
+  const [box, size] = [onPart("box"), { width: 0.08, height: 0.06, depth: 0.08 }];
   const place = (z: number): readonly IStop[] => [[0, 0.05, z, 0.3], [0, 0.05, z - way, 0.9], [0, 0.05, z - way, 0.3]];
   const until: IAutoMovieInstantReference = at("right draws/arrival4", 0.1);
   return companyCase("textile-pull-rope", {
     seconds: 0.3 + REACHES + CLOSES + 1.5 + 0.5,
     tables: [workBench()], boxes: [
-      placeBox({ id: "box", half: { x: half, y: 0.03, z: half }, mass: 1.5, at: { x: 0, y: TOP + 0.03, z: 0.7 + half } }),
       softThing.cord({ id: "rope", matter: "rope", from: { x: 0, y: TOP + up, z: 0.3 }, to: { x: 0, y: TOP + up, z: 0.7 }, sites: { near: 0.2, far: 0.65, end: 1 } }),
     ],
+    things: () => [inHand.lying(AutoMovieArchetypeBox.create({ location: here(), id: "box", ...size, mass: 0.05, load: 1.45 }, 1), { at: { x: 0, y: TOP, z: 0.7 + size.depth / 2 } })],
     does: () => [
-      AutoMovieMotionContact.hold({ id: "rope is tied", location: here(), from: STAGE_START, a: shifted(box, { y: up - 0.03, z: -half }), b: onPart("rope", "end"), hold: propAct.ANYHOW, lasts: null, stance: UNSTATED }),
+      AutoMovieMotionContact.hold({ id: "rope is tied", location: here(), from: STAGE_START, a: shifted(box, { y: up, z: -size.depth / 2 }), b: onPart("rope", "end"), hold: propAct.ANYHOW, lasts: null, stance: UNSTATED }),
       ...takesAlong("right draws", "right", onPart("rope", "near"), BEGIN, place(near), until, inward("right")), ...takesAlong("left draws", "left", onPart("rope", "far"), BEGIN, place(far), until, inward("left")),
       seen.moved(box, "right draws/arrival2", "right draws/arrival3", { least: way - 0.06 }, AXES.back), seen.apart(onPart("rope", "near"), onPart("rope", "far"), ["right draws/arrival2", "right draws/arrival4"], { least: 0.15, most: 0.19 }),
     ],
@@ -133,18 +134,18 @@ function drawsRope(): IStagedCase {
 }
 
 /**
- * A lace is fixed in its middle. Its ends are laid across each other, each hand takes the other end, one end goes below the
+ * A lace is fixed in its middle on a small block, for what plays here is the crossing and not a shoe. Its ends are laid across each other, each hand takes the other end, one end goes below the
  * raised other one, and the lace is drawn shut at the crossing.
  */
 function crossesLace(): IStagedCase {
   const [middle, half, reach] = [0.5, 0.012, 0.2];
-  const [one, other] = [onPart("shoe", "leftEnd"), onPart("shoe", "rightEnd")];
-  const [first, second] = [onPart("shoe", "leftNear"), onPart("shoe", "rightNear")];
+  const [one, other] = [onPart("block", "leftEnd"), onPart("block", "rightEnd")];
+  const [first, second] = [onPart("block", "leftNear"), onPart("block", "rightNear")];
   const [laid, done] = [at("left crosses/arrival3", 0.1), at("left threads/arrival4")];
   return companyCase("textile-tie-lace", {
     seconds: 0.3 + 2 * (REACHES + CLOSES) + 1 + 0.1 + 1.2 + 0.9 + 0.7 + 0.2,
     tables: [workBench()], boxes: [softThing.tied(
-      placeBox({ id: "shoe", half: { x: 0.01, y: half, z: 0.03 }, mass: null, at: { x: 0, y: TOP + half, z: middle } }),
+      placeBox({ id: "block", half: { x: 0.01, y: half, z: 0.03 }, mass: null, at: { x: 0, y: TOP + half, z: middle } }),
       { id: "lace", matter: "lace", from: { x: -reach, y: half + 0.002, z: 0 }, to: { x: reach, y: half + 0.002, z: 0 }, sites: { rightEnd: 0, rightNear: 0.4, leftNear: 0.6, leftEnd: 1 } }, 0.5,
     )],
     does: () => [
