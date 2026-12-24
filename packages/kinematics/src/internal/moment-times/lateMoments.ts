@@ -1,19 +1,22 @@
 import type { IMomentRow } from "./IMomentRow";
+import type { IMomentState } from "./IMomentState";
 
 /**
- * Moments that no chain of rows keeps behind the begin of the staging.
+ * Moments that no chain of rows keeps at the floor or above it.
  *
- * All others follow a moment that is not before the begin by 0 seconds or more. Leaving
+ * All others follow a moment that is not below the floor by 0 seconds or more. Leaving
  * them out gives a network that falls apart into more blocks.
  *
  * @param rows Rows with their bounds as they gave way.
- * @param set Set of each moment. Set 0 stands at stated seconds.
+ * @param state Set 0 stands at decided seconds, and every other moment is alone.
  * @param never Which moments never come.
+ * @param floor Second before which no moment to be found may lie.
  */
 export function lateMoments(
   rows: readonly IMomentRow[],
-  set: Int32Array,
+  { set, shift }: IMomentState,
   never: readonly boolean[],
+  floor: number,
 ): readonly number[] {
   const after: number[][] = never.map((): number[] => []);
   for (const { from, to, least, most } of rows) {
@@ -31,10 +34,10 @@ export function lateMoments(
     }
   };
   set.forEach((owner: number, moment: number): void => {
-    if (owner === 0) hold(moment);
+    if (owner === 0 && shift[moment] >= floor) hold(moment);
   });
   never.forEach((gone: boolean, moment: number): void => {
-    if (gone || held.has(moment)) return;
+    if (gone || set[moment] === 0 || held.has(moment)) return;
     late.push(moment);
     hold(moment);
   });

@@ -13,9 +13,10 @@ import { boundEdges } from "./boundEdges";
 export function heldEdges(
   rows: readonly IMomentRow[],
   late: readonly number[],
+  floor: number,
   state: IMomentState,
 ): readonly IMomentEdge[] {
-  return boundEdges(rows, late, state, false)
+  return boundEdges(rows, late, floor, state, false)
     .filter(({ from, to }: IMomentEdge): boolean => from !== to)
     .map((edge: IMomentEdge): IMomentEdge => ({
       ...edge,

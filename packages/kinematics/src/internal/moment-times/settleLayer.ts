@@ -16,7 +16,8 @@ import { wishEdges } from "./wishEdges";
  *
  * @param wishes Rows of the layer.
  * @param rows All rows with their bounds as they gave way.
- * @param late Moments that need the begin of the staging as a bound.
+ * @param late Moments that need the floor as a bound.
+ * @param floor Second before which no moment to be found may lie.
  * @param start Times that meet every bound.
  * @returns The moments with every wish of the layer decided, or `null` when the seconds
  *   are too large to be told apart within the slack.
@@ -26,6 +27,7 @@ export function settleLayer(
   wishes: readonly IMomentRow[],
   rows: readonly IMomentRow[],
   late: readonly number[],
+  floor: number,
   start: IMomentState,
   slack: number,
 ): IMomentState | null {
@@ -34,7 +36,7 @@ export function settleLayer(
     const { set, times }: IMomentState = state;
     const open: IMomentRow[] = wishes.filter(({ from, to }: IMomentRow): boolean => set[from] !== set[to]);
     if (open.length === 0) return state;
-    const edges: IMomentEdge[] = [...heldEdges(rows, late, state), ...wishEdges(open, state)];
+    const edges: IMomentEdge[] = [...heldEdges(rows, late, floor, state), ...wishEdges(open, state)];
     const after: Float64Array = times.slice();
     const links: (readonly [number, number])[] = [];
     for (const block of momentBlocks(times.length, edges)) {

@@ -1,6 +1,6 @@
 /** One duration as this package solves it. */
 export interface IMomentRow {
-  /** Number of the duration. */
+  /** Number of the duration. Below -1 it is a need of moments at a share. */
   readonly duration: number;
 
   /** Number of the moment from which it counts. */

@@ -1,0 +1,33 @@
+import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
+
+/**
+ * What is settled about a staging before its next moments are planned.
+ *
+ * The first plan knows what the author stated. Each event that comes and each moment that
+ * calls something off gives the next plan, which keeps every second before it.
+ */
+export interface IMomentPlan {
+  /** Second of each moment that was stated or that has passed, `null` for one to be found. */
+  readonly seconds: readonly (number | null)[];
+
+  /** Moments that do not come by themselves: open events, and what was called off. */
+  readonly never: ReadonlySet<number>;
+
+  /** Statements that may still be called off. */
+  readonly cuts: readonly AutoMovieKinematicsMomentTimes.ICut[];
+
+  /** Numbers of durations of what was called off. They ask nothing any more. */
+  readonly left: ReadonlySet<number>;
+
+  /** Numbers of durations that would bring a moment before one that already came. */
+  readonly late: ReadonlySet<number>;
+
+  /** Moments inside a statement that ended before them. The staging may end before them too. */
+  readonly inner: ReadonlySet<number>;
+
+  /** The second up to which everything has passed, `null` for the first plan. */
+  readonly now: number | null;
+
+  /** Seconds of the plan before this one, `null` for the first plan. */
+  readonly before: Float64Array | null;
+}

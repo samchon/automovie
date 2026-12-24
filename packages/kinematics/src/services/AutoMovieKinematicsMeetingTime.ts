@@ -1,10 +1,11 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { findMeeting } from "../internal/moment-times/findMeeting";
 
 /** Find when something can first reach a target that moves. */
 export namespace AutoMovieKinematicsMeetingTime {
@@ -93,9 +94,10 @@ export namespace AutoMovieKinematicsMeetingTime {
    * Find the first second at which the target is within reach of who goes there.
    *
    * No earlier second in the interval is possible under the limits and with the time
-   * that each wants to take, whatever the target does between two readings, because its own speed bounds each step. So
-   * the author names a moving target and no second, and gets the earliest one. A
-   * later target place changes the answer by itself.
+   * that each wants to take, whatever the target does between two readings, because its
+   * own speed bounds each step. So the author names a moving target and no second, and
+   * gets the earliest one. A later target place changes the answer by itself. A meeting
+   * that lasts less than an eighth of the tolerance may be passed over.
    *
    * A target that cannot be reached within the interval is refused as `missed`
    * with the least distance that is left. A speed without any limit is refused as
@@ -104,9 +106,6 @@ export namespace AutoMovieKinematicsMeetingTime {
    * It reads no rig. The cost grows with the pieces of the target's curve.
    */
   export function find(props: IProps): IAutoMovieStagingResult<IMeeting> {
-    // @todo Step forward by what the target's speed allows until the least time of
-    // the way fits, then close in on that second. A contact with a body that moves
-    // needs its time before its pose.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsMeetingTime.find", props);
+    return findMeeting(props);
   }
 }

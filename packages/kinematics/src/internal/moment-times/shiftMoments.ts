@@ -1,0 +1,68 @@
+import type { IAutoMovieResolvedMoment } from "@automovie/interface";
+
+import type { IMomentEdge } from "./IMomentEdge";
+import type { IMomentNetwork } from "./IMomentNetwork";
+import type { IMomentState } from "./IMomentState";
+import { giveRows } from "./giveRows";
+import { heldEdges } from "./heldEdges";
+import { settleTargets } from "./settleTargets";
+import { shareSecond } from "./shareSecond";
+import { shareWeights } from "./shareWeights";
+
+/**
+ * Move single moments by what their manner states, as far as the bounds let them.
+ *
+ * A moment that moves does so alone: every other one stays where it was unless a bound
+ * pushes it. One at a share goes with the two moments around it. Each group of moments is
+ * placed once and then stands still, so no list order changes a second.
+ *
+ * @param seconds Seconds that meet every bound.
+ * @param giving Seconds by which the bounds gave way for them.
+ */
+export function shiftMoments(
+  network: IMomentNetwork,
+  moments: readonly IAutoMovieResolvedMoment[],
+  seconds: Float64Array,
+  giving: number,
+): Float64Array {
+  const { rows, never, floor, slack }: IMomentNetwork = network;
+  const isOpen = (moment: number): boolean => network.seconds[moment] === null && !never[moment];
+  const open: readonly number[] = [...moments.keys()].filter(isOpen);
+  if (!open.some((moment: number): boolean => moments[moment].shift !== 0)) return seconds;
+
+  const state: IMomentState = {
+    set: Int32Array.from(seconds, (_, moment: number): number => moment),
+    shift: new Float64Array(seconds.length),
+    times: seconds,
+  };
+  const edges: readonly IMomentEdge[] = heldEdges(giveRows(rows, giving), open, floor, state);
+  const known: (number | null)[] = [...network.seconds];
+  const place = (which: readonly number[], target: (moment: number) => number | null): void => {
+    const placed: Float64Array = settleTargets(
+      edges,
+      known,
+      known.map((second: number | null, moment: number): number | null => second === null && isOpen(moment) ? target(moment) : null),
+      slack,
+    );
+    for (const moment of which) known[moment] = placed[moment];
+  };
+  const stay = (moment: number): number => seconds[moment];
+  const moved: readonly number[] = open.filter((moment: number): boolean => moments[moment].shift !== 0);
+  place(moved, (moment: number): number | null =>
+    moments[moment].shift === 0 ? null : seconds[moment] + moments[moment].shift);
+
+  const shares: ReadonlyMap<number, ReadonlyMap<number, number>> = new Map(open
+    .filter((moment: number): boolean => moments[moment].between !== null)
+    .map((moment: number): [number, ReadonlyMap<number, number>] => [moment, shareWeights(moments, network.seconds, moment)]));
+  if (shares.size > 0) {
+    const around: ReadonlySet<number> = new Set([...shares.values()].flatMap((weights): number[] => [...weights.keys()]));
+    place(open.filter((moment: number): boolean => around.has(moment) && known[moment] === null), stay);
+    place([...shares.keys()].filter((moment: number): boolean => known[moment] === null), (moment: number): number => {
+      const weights: ReadonlyMap<number, number> | undefined = shares.get(moment);
+      return weights === undefined ? stay(moment)
+        : shareSecond(weights, known.map((second: number | null): number => second ?? 0));
+    });
+  }
+  place(open.filter((moment: number): boolean => known[moment] === null), stay);
+  return seconds.map((second: number, moment: number): number => known[moment] ?? second);
+}

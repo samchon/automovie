@@ -23,7 +23,10 @@ export namespace AutoMovieKinematicsMomentTimes {
     /** Seconds within which two times are one. */
     readonly tolerance: number;
 
-    /** What is known of the moments that wait for an event. */
+    /**
+     * Every event. One that is still open is handed over as one that never comes,
+     * because the plan up to it is the same.
+     */
     readonly events: readonly IEvent[];
 
     /**
@@ -72,7 +75,7 @@ export namespace AutoMovieKinematicsMomentTimes {
     /** The second of each moment. Not a number for one that never comes. */
     readonly seconds: Float64Array;
 
-    /** Preferred durations that gave way. */
+    /** Preferred durations that gave way, and those that an event left no time for. */
     readonly missed: readonly IAutoMovieResolvedSchedule.IMiss[];
 
     /**
@@ -87,10 +90,14 @@ export namespace AutoMovieKinematicsMomentTimes {
    *
    * Bounds never give way. They come first, then what is preferred, and then what only
    * a limit bounds becomes as short as it may. A later one never costs an earlier one
-   * anything. Among the
-   * times that the bounds allow, the greatest change of a preferred duration in
-   * proportion to it is least, then the next greatest, and so on. So one set of
-   * times is the answer, whatever the order of the lists.
+   * anything. Among the times that the bounds allow, the greatest change of a preferred
+   * duration in proportion to it is least, then the next greatest, and so on. So one
+   * set of times is the answer, whatever the order of the lists.
+   *
+   * An event and a moment that calls something off change nothing before them: every
+   * earlier second stays as it was planned without them, and the rest is planned
+   * again. A moment that is counted back from an event cannot come before it. It comes
+   * with the event, and its duration is listed as missed.
    *
    * Bounds that contradict each other are refused as `conflict`. The finding
    * names every statement and limit of one ring and the seconds that are missing
