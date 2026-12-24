@@ -1,5 +1,7 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieStagingResult } from "@automovie/interface";
+
+import { boundChain } from "../internal/reach/boundChain";
+import { chainBetween } from "../internal/reach/chainBetween";
 
 /** Tell from a rig alone what two of its frames can never do. */
 export namespace AutoMovieKinematicsReach {
@@ -48,8 +50,6 @@ export namespace AutoMovieKinematicsReach {
    * between them.
    */
   export function bound(props: IProps): IAutoMovieStagingResult<IReach> {
-    // @todo Bound the lengths between the joints with their ranges from one frame
-    // to the other. It proves that a wish is impossible before any solve.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsReach.bound", props);
+    return { success: true, value: boundChain(chainBetween(props)) };
   }
 }
