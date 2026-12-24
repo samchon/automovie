@@ -28,7 +28,7 @@ function driven(id: string, least: number, most: number, speed: number, moment: 
     type: "axes",
     axes: [{
       id, motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least, most }, rest,
-      speed, acceleration: 40, strength: { raising: moment, lowering: moment },
+      speed, acceleration: 40, strength: { raising: { most: moment }, lowering: { most: moment } },
     }],
   };
 }

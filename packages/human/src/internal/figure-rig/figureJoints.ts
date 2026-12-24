@@ -116,7 +116,7 @@ export function figureJoints({ solids, person }: Pick<IHumanFigure, "solids" | "
   function strength(bone: AutoMovieHumanoidBone, name: AutoMovieClinicalAxis, way: number): Pick<IAutoMovieRigFreedom, "strength"> {
     const measured = person === null ? undefined : readHumanJointStrength(person, bone, name);
     if (measured === undefined) return {};
-    const { toMaximum, toMinimum } = measured;
+    const [toMaximum, toMinimum] = [{ most: measured.toMaximum }, { most: measured.toMinimum }];
     return { strength: way > 0 ? { raising: toMaximum, lowering: toMinimum } : { raising: toMinimum, lowering: toMaximum } };
   }
 }

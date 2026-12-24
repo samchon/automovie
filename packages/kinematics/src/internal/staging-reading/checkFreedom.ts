@@ -79,14 +79,18 @@ export function checkFreedom(
   }
   for (const field of ["stiffness", "damping", "friction"] as const) checkNumber(report, [...segments, field], freedom[field], { least: 0 });
   for (const field of ["speed", "acceleration"] as const) checkNumber(report, [...segments, field], freedom[field], { above: 0 });
-  for (const field of ["raising", "lowering", "braking"] as const) checkNumber(report, [...segments, "strength", field], strength?.[field], { least: 0 });
-  for (const field of ["byValue", "bySpeed"] as const) {
-    const rows: readonly IAutoMovieRigFactor[] | undefined = strength?.[field];
-    if (rows === undefined) continue;
-    checkRising(report, [...segments, "strength", field], "at", rows.map(({ at }): number => at), 1);
-    rows.forEach(({ factor }, index: number): void => {
-      checkNumber(report, [...segments, "strength", field, index, "factor"], factor, { least: 0 });
-    });
-  }
+  if (strength)
+    for (const direction of ["raising", "lowering"] as const) {
+      const place: ReadingPath = [...segments, "strength", direction];
+      for (const field of ["most", "braking"] as const) checkNumber(report, [...place, field], strength[direction][field], { least: 0 });
+      for (const field of ["byValue", "bySpeed"] as const) {
+        const rows: readonly IAutoMovieRigFactor[] | undefined = strength[direction][field];
+        if (rows === undefined) continue;
+        checkRising(report, [...place, field], "at", rows.map(({ at }): number => at), 1);
+        rows.forEach(({ factor }, index: number): void => {
+          checkNumber(report, [...place, field, index, "factor"], factor, { least: 0 });
+        });
+      }
+    }
   return other ?? -1;
 }

@@ -71,6 +71,19 @@ export interface IAutoMovieRigMaterial {
   /** How it sounds when it is struck. Absent, it is unknown. */
   readonly acoustic?: AutoMovieAcousticMaterial;
 
+  /**
+   * How rough it sounds when something slides over it: the power `b` of the
+   * frequency to which the power spectrum of that sound is proportional, fitted to
+   * the recording of a scrape. -2 is dull and smooth, -1 is rougher, 0 is white
+   * noise. Two surfaces have the mean of both. Absent, it is unknown, and sliding
+   * makes no sound.
+   *
+   * The roughness of a picture is another quantity and says nothing of it.
+   *
+   * @maximum 0
+   */
+  readonly scraping?: number;
+
   /** Measured answers against another matter. They count before the mean. */
   readonly pairs?: readonly IAutoMovieRigMaterial.IPair[];
 }

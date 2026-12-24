@@ -13,6 +13,7 @@ export function checkRigMaterials({ rig, names }: IRigLayout, report: IReadingRe
     const { compliance, maximumCompression } = material;
     checkResponse(material, segments);
     for (const field of ["compliance", "damping", "rolling"] as const) checkNumber(report, [...segments, field], material[field], { least: 0 });
+    checkNumber(report, [...segments, "scraping"], material.scraping, { most: 0 });
     checkNumber(report, [...segments, "maximumCompression"], maximumCompression, { above: 0, unit: "m" });
     if (compliance !== undefined && compliance > 0 && maximumCompression === undefined)
       addFinding(report, {

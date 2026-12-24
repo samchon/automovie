@@ -9,6 +9,7 @@ import type {
   IAutoMovieRigJointBall,
   IAutoMovieRigLoose,
   IAutoMovieRigMaterial,
+  IAutoMovieRigStrength,
   IAutoMovieRigSymmetry,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -232,6 +233,19 @@ describe("Admission of a rig", (): void => {
     assert.deepEqual(partial.warnings?.map(({ value }) => value), ["j3.turn, j4.turn"]);
   });
 
+  test("each direction of a strength is checked by its own tables", (): void => {
+    const admit = (strength: IAutoMovieRigStrength) => AutoMovieKinematicsRigAdmission.admit({ rig: drawRig([-1, 0], () => ({ strength })) });
+    const falling = [{ at: 0, factor: 1 }, { at: 90, factor: 0.75 }];
+    assert.ok(admit({ raising: { most: 200, byValue: falling, bySpeed: falling }, lowering: { most: 0, braking: 0 } }).success);
+    const errors = refuseStaged(admit({
+      raising: { most: -1, bySpeed: [...falling].reverse() },
+      lowering: { most: 100, byValue: [], bySpeed: [{ at: 0, factor: -1 }], braking: -2 },
+    }));
+    assert.deepEqual(errors.map(({ segments }) => segments.slice(segments.indexOf("strength") + 1).join(".")).sort(), [
+      "lowering.bySpeed.0.factor", "lowering.braking", "lowering.byValue", "raising.bySpeed.1.at", "raising.most",
+    ].sort());
+  });
+
   test("a range may depend on another joint and never comes back to itself", (): void => {
     const by = (others: Readonly<Record<number, number>>, most: number = 40) => AutoMovieKinematicsRigAdmission.admit({
       rig: drawRig([-1, 0, 1, 2], (link) => {
@@ -260,6 +274,12 @@ describe("Admission of a rig", (): void => {
     assert.equal(error?.kind, "conflict");
     assert.deepEqual(error?.segments, ["materials", 1, "pairs", 0, "friction"]);
     assert.ok(error?.expected.includes("materials.0.pairs.0.friction"));
+  });
+
+  test("the spectrum of a scrape falls or is even", (): void => {
+    const admit = (scraping: number) => AutoMovieKinematicsRigAdmission.admit({ rig: { ...drawRig([-1]), materials: [{ id: "slate", scraping }] } });
+    assert.ok(admit(-1.4).success && admit(0).success);
+    assert.deepEqual(refuseStaged(admit(0.5)).map(({ kind, segments }) => [kind, segments]), [["range", ["materials", 0, "scraping"]]]);
   });
 
   test("the rows of a pressed surface grow deeper and stand alone", (): void => {
