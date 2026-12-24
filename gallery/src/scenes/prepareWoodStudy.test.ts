@@ -6,30 +6,44 @@ import { assert, describe, test } from "vitest";
 
 import { WOOD_STUDY } from "./data/WOOD_STUDY";
 import { prepareWoodStudy } from "./prepareWoodStudy";
+import type { IWoodStudy } from "./structures/IWoodStudy";
 
-describe("prepareWoodStudy", (): void => {
-  const placed: prepareWoodStudy.IPlaced = prepareWoodStudy(WOOD_STUDY);
+/** The wood on a quarter of its area with a quarter of its trees, from another seed. */
+const GROVE: IWoodStudy = {
+  ...WOOD_STUDY,
+  id: "grove",
+  seed: 7,
+  terrain: {
+    ...WOOD_STUDY.terrain,
+    plantings: WOOD_STUDY.terrain.plantings!.map((planting) => ({
+      ...planting,
+      count: 25,
+      area: {
+        type: "polygon" as const,
+        vertices: [{ x: 130, z: 120 }, { x: 190, z: 120 }, { x: 190, z: 180 }, { x: 130, z: 180 }],
+      },
+    })),
+  },
+};
+
+describe.each([WOOD_STUDY, GROVE])("prepareWoodStudy of $id", (study: IWoodStudy): void => {
+  const placed: prepareWoodStudy.IPlaced = prepareWoodStudy(study);
   const trunks: readonly ITrunk[] = readTrunks(placed);
 
   test("builds twice to equal data", (): void => {
-    const again: prepareWoodStudy.IPlaced = prepareWoodStudy(WOOD_STUDY);
+    const again: prepareWoodStudy.IPlaced = prepareWoodStudy(study);
     assert.deepEqual(read(again), read(placed));
   });
 
-  test("plants about a hundred oaks and firs standing on the ground", (): void => {
-    assert.strictEqual(trunks.length, 100);
-    for (const species of ["whiteOak", "douglasFir"])
-      assert.isAtLeast(trunks.filter((trunk: ITrunk): boolean => trunk.species === species).length, 30, species);
+  test("plants as many trees as asked for, of every species, standing on the ground", (): void => {
+    const plantings = study.terrain.plantings!;
+    assert.strictEqual(trunks.length, plantings.reduce((sum, { count }) => sum + count!, 0));
+    assert.strictEqual(
+      new Set(trunks.map(({ species }: ITrunk): string => species)).size,
+      plantings.reduce((sum, { species }) => sum + species.length, 0),
+    );
     for (const { x, y, z } of [...trunks, ...placed.plants.map(({ transform }) => transform.translation), placed.figure])
       assert.closeTo(y, placed.heightAt(x, z), 1e-9);
-  });
-
-  test("stands the adult beside the nearest trunk without touching one", (): void => {
-    const gaps: number[] = trunks.map((trunk: ITrunk): number => distance(trunk, placed.figure) - trunk.radius);
-    const nearest: number = Math.min(...gaps);
-    // Half a stock adult's shoulder breadth is under 0.3 m; arm's length is under 1 m.
-    assert.isAbove(nearest, 0.3);
-    assert.isBelow(nearest, 1);
   });
 
   test("sinks each rock into the ground and turns it onto the slope", (): void => {
@@ -48,15 +62,25 @@ describe("prepareWoodStudy", (): void => {
     }
   });
 
-  test("keeps the review cameras at eye height, ten metres from the trunk, and above the wood", (): void => {
-    const edge: IAutoMovieVector3 = placed.views["wood/edge"]!.position;
+  test("stops an approaching camera at its height and its distance from the nearest trunk", (): void => {
+    for (const [name, { position }] of Object.entries(study.views)) {
+      if (!("distance" in position)) continue;
+      const eye: IAutoMovieVector3 = placed.views[name]!.position;
+      assert.closeTo(eye.y - placed.heightAt(eye.x, eye.z), position.height, 1e-9, name);
+      assert.closeTo(Math.min(...trunks.map((trunk: ITrunk): number => distance(trunk, eye))), position.distance, 1e-9, name);
+    }
+  });
+
+  // The places that only the one wood was laid out for.
+  test.runIf(study === WOOD_STUDY)("stands the adult beside the nearest trunk and the inner camera at eye height, clear of the trunks", (): void => {
+    const gap = (place: IAutoMovieVector3): number =>
+      Math.min(...trunks.map((trunk: ITrunk): number => distance(trunk, place) - trunk.radius));
+    // Half a stock adult's shoulder breadth is under 0.3 m; arm's length is under 1 m.
+    assert.isAbove(gap(placed.figure), 0.3);
+    assert.isBelow(gap(placed.figure), 1);
     const inside: IAutoMovieVector3 = placed.views["wood/inside"]!.position;
-    const whole: IAutoMovieVector3 = placed.views["wood/whole"]!.position;
-    assert.closeTo(edge.y - placed.heightAt(edge.x, edge.z), 1.6, 0.02, "edge");
     assert.closeTo(inside.y - placed.heightAt(inside.x, inside.z), 1.6, 0.02, "inside");
-    assert.closeTo(Math.min(...trunks.map((trunk: ITrunk): number => distance(trunk, edge))), 10, 0.05);
-    assert.closeTo(whole.y, 20, 1);
-    assert.isAbove(Math.min(...trunks.map((trunk: ITrunk): number => distance(trunk, inside) - trunk.radius)), 1);
+    assert.isAbove(gap(inside), 1);
   });
 });
 

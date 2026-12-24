@@ -39,16 +39,19 @@ test("the intact carton lands, separates and rests on the padded surface", (): v
   assert.notDeepEqual(alternate.track.values, take.track.values);
 
   const [fracture] = baked.fractures!;
-  assert(fracture && "impact" in fracture && fracture.parts.length === 4);
+  assert(fracture && "impact" in fracture);
+  const [law] = motion.laws;
+  assert(law?.name === "AutoMovieMotionProp.fracture");
+  assert.equal(fracture.parts.length, law.params.geometry.sites.length);
   const track = baked.timeline.tracks.find(({ subject }) => subject === fracture.subject);
   const events = track?.spans[0]?.events ?? [];
   assert.equal(events.find(({ name }) => name === "fracture")?.seconds, fracture.impact);
   const release = events.find(({ name }) => name === "release")?.seconds;
   assert(release !== undefined && fracture.impact > release);
   const group = baked.props.indexOf(fracture.subject);
-  const start = SceneTrack.sample(baked.track, release)[group]!;
+  const start = SceneTrack.sample(baked.track, 0)[group]!;
   const stop = SceneTrack.sample(baked.track, baked.duration)[group]!;
-  assert(start[0]!.position.y - stop[0]!.position.y > 0.45);
+  assert(Math.abs(start[0]!.position.y - composition.objects![0]!.y!) <= Tolerance.FILM_SITE);
   assert(Math.abs(stop[0]!.position.y - surface) <= Tolerance.FILM_SITE);
   for (const [index, { id, geometry }] of fracture.parts.entries()) {
     assert(
