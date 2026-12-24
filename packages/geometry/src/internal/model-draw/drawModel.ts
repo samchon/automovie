@@ -308,7 +308,7 @@ export function drawModel(
     const most: number = row.maximum ?? Infinity;
     // Weighted sum of dimensions can overflow to Infinity.
     if (Math.abs(total) !== Infinity) {
-      if (total >= least && total <= most) continue;
+      if (!row.open && total >= least && total <= most) continue;
       const error: number = roundedSum(
         terms.flatMap(([name, factor]) =>
           factor
@@ -321,7 +321,12 @@ export function drawModel(
             : [],
         ),
       );
-      if (total >= least - error && total <= most + error) continue;
+      // What rounding alone holds off an excluded bound lies on it.
+      const above: boolean = row.open === "minimum" || row.open === "both"
+        ? total > least + error : total >= least - error;
+      const below: boolean = row.open === "maximum" || row.open === "both"
+        ? total < most - error : total <= most + error;
+      if (above && below) continue;
     }
     tell(
       ["constraints", index],

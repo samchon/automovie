@@ -18,6 +18,9 @@ export interface IAutoMovieModelConstraint<Dimension extends string = string> {
   /** Greatest value of the sum; absent when unbounded above. */
   maximum?: number;
 
+  /** Excluded bounds, as a gap that must stay above zero; both are included when absent. */
+  open?: "minimum" | "maximum" | "both";
+
   /** The fit, support or anatomy that couples them, as a finding states it. */
   reason: string;
 }

@@ -153,6 +153,17 @@ test("rounding alone breaks neither a row nor a dependent limit, and a real miss
   assert.deepEqual(short.errors.map(({ segments }) => segments), [["fixed", "spare"], ["constraints", 0]]);
 });
 
+test("a row leaves out the bounds that it calls open", (): void => {
+  const trial = (inner: number, open?: "minimum" | "maximum" | "both") => drawModel({
+    family: "ring", units: { inner: "m", outer: "m" }, fixed: { inner, outer: 1 },
+    constraints: [{ terms: { outer: 1, inner: -1 }, minimum: 0, maximum: 0.5, reason: "wall", ...(open && { open }) }],
+  }).success;
+  assert.deepEqual([0.5, 0.75, 1].map((inner) => trial(inner)), [true, true, true]);
+  assert.deepEqual([0.5, 0.75, 1].map((inner) => trial(inner, "minimum")), [true, true, false]);
+  assert.deepEqual([0.5, 0.75, 1].map((inner) => trial(inner, "maximum")), [false, true, true]);
+  assert.deepEqual([0.5, 0.75, 1].map((inner) => trial(inner, "both")), [false, true, false]);
+});
+
 test("each dimension owns a stream and fixed siblings restrict a coupled band", (): void => {
   const full: ReturnType<typeof drawModel> = drawModel({ ...box, seed: 42 });
   const fixed: ReturnType<typeof drawModel> = drawModel({ ...box, seed: 42, fixed: { width: 1 } });
