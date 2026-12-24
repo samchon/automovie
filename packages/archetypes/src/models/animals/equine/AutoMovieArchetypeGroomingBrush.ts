@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { GROOMING_BRUSH_BANDS } from "../../../internal/animal-care-props/GROOMING_BRUSH_BANDS";
+import { GROOMING_BRUSH_COLORS } from "../../../internal/animal-care-props/GROOMING_BRUSH_COLORS";
 import { GROOMING_BRUSH_UNITS } from "../../../internal/animal-care-props/GROOMING_BRUSH_UNITS";
 import { createGroomingBrushArchetype } from "../../../internal/animal-care-props/createGroomingBrushArchetype";
 
@@ -60,12 +61,22 @@ export namespace AutoMovieArchetypeGroomingBrush {
 
     /** Thickness of the wooden back in metres. */
     backThickness: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
+
     location?: IAutoMovieCompilerLocation;
     /** Complete brush mass in kilograms. */
     mass: number;
     /** The model's id, unique in a scene; `groomingBrush` when absent. */
     id?: string;
   }
+
+  /** What has a color of its own: the `bristles` and the wooden `back`. */
+  export type Colored = keyof typeof GROOMING_BRUSH_COLORS;
+
+  /** The authored colors of a brush whose author states none. */
+  export const COLORS: Readonly<Record<Colored, string>> = GROOMING_BRUSH_COLORS;
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

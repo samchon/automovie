@@ -42,7 +42,7 @@ export function createMascaraTube(
             radius: difference(tubeRadius, wall),
             height: difference(tubeLength, scaled(2, wall)),
           },
-          color: mascara.color ?? MASCARA,
+          color: painted.mascara,
           on: { part: "tubeBottom", align: { y: "max" } },
           share: mascara.level,
           repose: 90,
@@ -211,6 +211,3 @@ export function createMascaraTube(
 type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
 
 type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
-
-/** The mascara where the author states no colour: authored. */
-const MASCARA: string = "#0b0a0c";

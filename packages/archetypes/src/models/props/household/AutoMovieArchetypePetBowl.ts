@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { PET_BOWL_BANDS } from "../../../internal/pet-bowl/PET_BOWL_BANDS";
+import { PET_BOWL_COLORS } from "../../../internal/pet-bowl/PET_BOWL_COLORS";
 import { PET_BOWL_REFERENCE } from "../../../internal/pet-bowl/PET_BOWL_REFERENCE";
 import { PET_BOWL_UNITS } from "../../../internal/pet-bowl/PET_BOWL_UNITS";
 import { createBowlArchetype } from "../../../internal/pet-bowl/createBowlArchetype";
@@ -150,8 +151,8 @@ export namespace AutoMovieArchetypePetBowl {
     /** Selects the floor bowl. */
     kind: "bowl";
 
-    /** The shell's and the foot ring's colours; the stock ones when absent. */
-    colors?: Readonly<Partial<Record<"shell" | "foot", string>>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored<"bowl">, string>>>;
 
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
@@ -165,8 +166,8 @@ export namespace AutoMovieArchetypePetBowl {
     /** Selects the food scoop. */
     kind: "foodScoop";
 
-    /** The cup's and the handle's colours; the stock ones when absent. */
-    colors?: Readonly<Partial<Record<"cup" | "handle", string>>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored<"foodScoop">, string>>>;
 
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
@@ -198,8 +199,8 @@ export namespace AutoMovieArchetypePetBowl {
     /** How the food falls over the `mouth`. Absent, none falls. */
     stream?: AutoMovieArchetypePourVessel.IStream;
 
-    /** The bag's and the food's colours; the stock ones when absent. */
-    colors?: Readonly<Partial<Record<"bag" | "food", string>>>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored<"foodBag">, string>>>;
 
     /** Source position of the authored model declaration. */
     location?: IAutoMovieCompilerLocation;
@@ -207,6 +208,17 @@ export namespace AutoMovieArchetypePetBowl {
     /** Scene object ID, defaulting to `petBowl`. */
     id?: string;
   }
+
+  /**
+   * What of a kind has a color of its own: a bowl's `shell` and `foot` ring, a
+   * scoop's `cup` and `handle`, a `bag` and its `food`.
+   */
+  export type Colored<Name extends Kind> = keyof (typeof PET_BOWL_COLORS)[Name];
+
+  /** The authored colors of each kind. */
+  export const COLORS: {
+    readonly [Name in Kind]: Readonly<Record<Colored<Name>, string>>;
+  } = PET_BOWL_COLORS;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

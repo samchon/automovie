@@ -8,6 +8,7 @@ import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { contentsOf } from "../vessel-contents/contentsOf";
 import { streamOf } from "../vessel-contents/streamOf";
+import { PET_BOWL_COLORS } from "./PET_BOWL_COLORS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
@@ -18,8 +19,6 @@ const FOOD: number = 400;
 
 /** Authored slope at which dry food still lies, degrees. */
 const REPOSE: number = 35;
-
-const COLORS = { bag: "#c9583a", food: "#7a5230" };
 
 /**
  * An open bag of four stiff walls on a floor, filled to a level with food. The food
@@ -32,7 +31,7 @@ export function createFoodBagArchetype(
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePetBowl.Affordance, Dimension> {
   const { kind: _kind, location, id, colors, foodDensity = FOOD, repose = REPOSE, squeeze, stream, ...fixed } = params;
-  const { bag, food } = { ...COLORS, ...colors };
+  const { bag, food } = { ...PET_BOWL_COLORS.foodBag, ...colors };
   const film = { color: bag };
   const width = { dimension: "bagWidth" } as const;
   const depth = { dimension: "bagDepth" } as const;

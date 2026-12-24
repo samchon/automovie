@@ -211,7 +211,7 @@ export namespace AutoMovieArchetypeMakeupItem {
    */
   export const REFERENCE: IReference = MAKEUP_ITEM_REFERENCE;
 
-  /** What of a brush, a tube and a wand has a colour of its own. */
+  /** What of a brush, a tube with its mascara and a wand has a colour of its own. */
   export type Colored = keyof typeof MAKEUP_ITEM_COLORS;
 
   /** The authored colours, as `#rrggbb`. */
@@ -353,9 +353,6 @@ export namespace AutoMovieArchetypeMakeupItem {
      * takes from it: minus `level` is used up.
      */
     level: number;
-
-    /** Its color, as `#rrggbb`; near black when absent. */
-    color?: string;
 
     /**
      * Its density, kilograms per cubic metre. The tube's `mass` is then that of the

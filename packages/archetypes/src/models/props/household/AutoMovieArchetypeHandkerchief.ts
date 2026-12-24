@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { HANDKERCHIEF_COLOR } from "../../../internal/handkerchief/HANDKERCHIEF_COLOR";
 import { HANDKERCHIEF_UNITS } from "../../../internal/handkerchief/HANDKERCHIEF_UNITS";
 import { createHandkerchiefArchetype } from "../../../internal/handkerchief/createHandkerchiefArchetype";
 
@@ -82,6 +83,9 @@ export namespace AutoMovieArchetypeHandkerchief {
   /** No dimension has a measured range; the author states every value. */
   export const BANDS: Readonly<Record<never, IAutoMovieModelBand>> = {};
 
+  /** The authored color of the cloth, a linen white. */
+  export const COLOR: string = HANDKERCHIEF_COLOR;
+
   /** What the author states of the cloth. */
   export interface ICloth {
     /** The opened square's side, metres. */
@@ -122,7 +126,7 @@ export namespace AutoMovieArchetypeHandkerchief {
     /** Folded in eighths, or opened flat for the engine to drape. */
     state: "folded" | "draped";
 
-    /** Colour of the cloth, as `#rrggbb`; an authored linen white when absent. */
+    /** Colour of the cloth, as `#rrggbb`; {@link COLOR} when absent. */
     color?: string;
 
     /**

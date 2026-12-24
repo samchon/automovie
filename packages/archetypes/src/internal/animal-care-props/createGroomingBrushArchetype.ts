@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";
+import { GROOMING_BRUSH_COLORS } from "./GROOMING_BRUSH_COLORS";
 import { GROOMING_BRUSH_MODELS } from "./GROOMING_BRUSH_MODELS";
 import { GROOMING_BRUSH_UNITS } from "./GROOMING_BRUSH_UNITS";
 
@@ -11,6 +12,7 @@ export function createGroomingBrushArchetype(
   params: AutoMovieArchetypeGroomingBrush.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeGroomingBrush.Affordance> {
+  const colors = { ...GROOMING_BRUSH_COLORS, ...params.colors };
   const length = { dimension: "length" } as const;
   const width = { dimension: "width" } as const;
   const bristle = { dimension: "bristle" } as const;
@@ -66,12 +68,12 @@ export function createGroomingBrushArchetype(
     parts: [
       {
         id: "bristles",
-        color: "#c9b48a",
+        color: colors.bristles,
         shape: { type: "box", width, height: bristle, depth: length },
       },
       {
         id: "back",
-        color: "#7a4a2a",
+        color: colors.back,
         shape: {
           type: "box",
           width,

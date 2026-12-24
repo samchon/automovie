@@ -7,14 +7,13 @@ import type {
 
 import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
 import { touching } from "../contact-surfaces/touching";
+import { PET_BOWL_COLORS } from "./PET_BOWL_COLORS";
 import { PET_BOWL_OPTIONS } from "./PET_BOWL_OPTIONS";
 import { PET_BOWL_UNITS } from "./PET_BOWL_UNITS";
 
 type Dimension = AutoMovieArchetypePetBowl.Dimension;
 type Affordance = AutoMovieArchetypePetBowl.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const COLORS = { cup: "#d9dde0", handle: "#3a2a1e" };
 
 /** A hollow food-scoop cup open at the top with a straight handle. */
 export function createScoopArchetype(
@@ -28,7 +27,7 @@ export function createScoopArchetype(
     colors,
     ...fixed
   } = params;
-  const { cup, handle } = { ...COLORS, ...colors };
+  const { cup, handle } = { ...PET_BOWL_COLORS.foodScoop, ...colors };
   const cupDiameter = { dimension: "cupDiameter" } as const;
   const cupBaseDiameter = { dimension: "cupBaseDiameter" } as const;
   const cupDepth = { dimension: "cupDepth" } as const;

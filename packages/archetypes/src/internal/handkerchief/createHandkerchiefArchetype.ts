@@ -12,14 +12,12 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { HANDKERCHIEF_COLOR } from "./HANDKERCHIEF_COLOR";
 import { HANDKERCHIEF_UNITS } from "./HANDKERCHIEF_UNITS";
 
 type Dimension = AutoMovieArchetypeHandkerchief.Dimension;
 type Affordance = AutoMovieArchetypeHandkerchief.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** The cloth where the author states no colour; authored. */
-const LINEN: string = "#f2eee4";
 
 /** The layers of a cloth folded in half three times. */
 const LAYERS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
@@ -53,7 +51,7 @@ export function createHandkerchiefArchetype(
   params: AutoMovieArchetypeHandkerchief.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<Affordance, Dimension> {
-  const { location, id, state, sideLength, sheet, color = LINEN, ...fixed } = params;
+  const { location, id, state, sideLength, sheet, color = HANDKERCHIEF_COLOR, ...fixed } = params;
   const width = quantity<Dimension>("width");
   const length = quantity<Dimension>("length");
   const thickness = quantity<Dimension>("thickness");

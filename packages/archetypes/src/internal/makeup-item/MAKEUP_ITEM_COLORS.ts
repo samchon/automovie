@@ -4,6 +4,7 @@ export const MAKEUP_ITEM_COLORS = {
   ferrule: "#c9a55c",
   bristles: "#6b4a3a",
   tube: "#1d1b22",
+  mascara: "#0b0a0c",
   cap: "#8a2f52",
   rod: "#c9c9cc",
   brush: "#111013",

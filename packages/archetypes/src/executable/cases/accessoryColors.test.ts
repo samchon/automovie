@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
 import { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
 import { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
 import { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
@@ -33,12 +34,16 @@ import { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieAr
 import { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
 import { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
 import { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
+import { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
 import { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
+import { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
+import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
 import { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
 import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
 import { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
 import { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
 import { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
+import { AutoMovieArchetypeSeatbeltTongue } from "../../models/vehicles/land/AutoMovieArchetypeSeatbeltTongue";
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { CLICK_PEN_INPUTS } from "./internal/CLICK_PEN_INPUTS";
@@ -64,6 +69,16 @@ const standard = { length: 2.4, shaftDiameter: 0.05, headSpan: 0.9, faceDepth: 0
 
 describe("colors of small accessories", () => {
   const made: Readonly<Record<string, IAutoMovieModelDeclaration<string, string>>> = {
+    groomingBrush: AutoMovieArchetypeGroomingBrush.create({ mass: 0.2, backThickness: 0.02, colors: all(AutoMovieArchetypeGroomingBrush.COLORS) }, 1),
+    handkerchief: AutoMovieArchetypeHandkerchief.create({ ...AutoMovieArchetypeHandkerchief.REFERENCE, color: OWN }),
+    mascara: AutoMovieArchetypeMakeupItem.create({
+      kind: "mascaraTube", ...AutoMovieArchetypeMakeupItem.REFERENCE.mascaraTube, mascara: { level: 0.8 },
+      colors: all(AutoMovieArchetypeMakeupItem.COLORS),
+    }),
+    petBowl: AutoMovieArchetypePetBowl.create({ kind: "bowl", ...AutoMovieArchetypePetBowl.REFERENCE.bowl, colors: all(AutoMovieArchetypePetBowl.COLORS.bowl) }),
+    foodScoop: AutoMovieArchetypePetBowl.create({ kind: "foodScoop", ...AutoMovieArchetypePetBowl.REFERENCE.foodScoop, colors: all(AutoMovieArchetypePetBowl.COLORS.foodScoop) }),
+    foodBag: AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...AutoMovieArchetypePetBowl.REFERENCE.foodBag, colors: all(AutoMovieArchetypePetBowl.COLORS.foodBag) }),
+    seatbeltTongue: AutoMovieArchetypeSeatbeltTongue.create({ ...AutoMovieArchetypeSeatbeltTongue.REFERENCE, colors: all(AutoMovieArchetypeSeatbeltTongue.COLORS) }),
     sheet: AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.paper, format: "sheet", colors: all(AutoMovieArchetypePaper.COLORS) }),
     map: AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.map, format: "foldedMap", panels: 4, colors: all(AutoMovieArchetypePaper.COLORS) }, 1),
     pen: AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS, colors: all(AutoMovieArchetypePen.COLORS) }),

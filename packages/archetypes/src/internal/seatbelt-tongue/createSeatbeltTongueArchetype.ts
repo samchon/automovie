@@ -12,6 +12,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
+import { SEATBELT_TONGUE_COLORS } from "./SEATBELT_TONGUE_COLORS";
 import { SEATBELT_TONGUE_REFERENCE } from "./SEATBELT_TONGUE_REFERENCE";
 import { SEATBELT_TONGUE_UNITS } from "./SEATBELT_TONGUE_UNITS";
 
@@ -26,7 +27,8 @@ export function createSeatbeltTongueArchetype(
   AutoMovieArchetypeSeatbeltTongue.Affordance,
   Dimension
 > {
-  const { location, id, ...fixed } = params;
+  const { location, id, colors: own, ...fixed } = params;
+  const colors = { ...SEATBELT_TONGUE_COLORS, ...own };
   const { slotRib, windowWidth, windowHeight, windowRib } = SEATBELT_TONGUE_REFERENCE;
   const gripHeight = quantity<Dimension>("gripHeight");
   const gripThickness = quantity<Dimension>("gripThickness");
@@ -119,7 +121,7 @@ export function createSeatbeltTongueArchetype(
           ],
           depth: quantity<Dimension>("thickness"),
         },
-        color: "#c9ccd1",
+        color: colors.plate,
         surface: "steel",
         density: MATERIAL_DENSITIES.steel,
       },
@@ -131,7 +133,7 @@ export function createSeatbeltTongueArchetype(
           height: gripHeight,
           depth: gripThickness,
         },
-        color: "#22262b",
+        color: colors.grip,
         density: MATERIAL_DENSITIES.abs,
       },
     ],
