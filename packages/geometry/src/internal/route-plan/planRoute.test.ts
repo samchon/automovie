@@ -106,12 +106,13 @@ describe("planRoute", () => {
     assert.deepEqual(planRoute(through(0.7)), planRoute(through(0.7)));
   });
 
-  // Two corridors of 1 m meet in a corner.
+  // Two corridors of 1 m meet in a corner. The walls are thicker than any load is
+  // long, so no way through or behind them needs less room than the corner.
   const corridor: Shape[] = [
-    floor("floor", [-0.2, 6.2], [-0.2, 6.2]),
-    solid("block", [1, 6.2], [0, 2.5], [-0.2, 5]),
-    solid("left", [-0.2, 0], [0, 2.5], [-0.2, 6.2]),
-    solid("top", [0, 6.2], [0, 2.5], [6, 6.2]),
+    floor("floor", [0, 6], [0, 6]),
+    solid("block", [1, 11], [0, 2.5], [-5, 5]),
+    solid("left", [-5, 0], [0, 2.5], [-5, 11]),
+    solid("top", [0, 11], [0, 2.5], [6, 11]),
   ];
   const carried = (length: number): IAutoMovieRoutePlan.IProps => ({
     scene: corridor, spacing: 0.2, most: 100_000,
@@ -214,6 +215,8 @@ describe("planRoute", () => {
       if (turn !== 0) assert.ok(length / Math.abs(turn * Math.PI / 180) >= 2 - 1e-9);
     // It has to come back to its own heading: at least one whole circle.
     assert.ok(ahead.length > 4 * Math.PI);
+    // A way that is known when the search ends is an answer, though a longer one.
+    assert.ok(found({ ...props([0]), most: 1 }).length >= ahead.length - 1e-9);
     const back = found(props([0, 180]));
     near(back.length, 5);
     assert.deepEqual(back.pieces.map(({ course, turn }) => [Math.round(Math.abs(course)), turn]), [[180, 0]]);

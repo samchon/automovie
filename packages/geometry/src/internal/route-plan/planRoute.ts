@@ -53,7 +53,8 @@ interface ITried {
  * The search is A* over places and headings. A node keeps the exact pose that its
  * moves reach and closes the cell around it, and from every node the shortest way
  * straight to the goal is tried. The found way is then shortened between its nodes,
- * the farthest first. The order is fixed, so one input has one answer.
+ * the farthest first. The order is fixed, so one input has one answer. A search
+ * that ends at its greatest number of placements gives the cheapest way it knows.
  *
  * Where no way exists, the same search is repeated with every limit open and in
  * the order of the greatest excess so far. It ends with the way whose worst place
@@ -128,6 +129,7 @@ export function planRoute(
     const queue: IIndexMinHeap = createIndexMinHeap();
     const closed: Set<string> = new Set();
     let nearest: INode = root;
+    let arrived: INode | null = null;
     /** Greatest excess that is still worth a try. */
     let limit: number | undefined = relaxed ? Infinity : undefined;
     queue.push(0, 0);
@@ -138,7 +140,8 @@ export function planRoute(
       const { pose, feet } = node.stand;
       const cell: string = cellOf(pose, feet[0]!.ground);
       if (closed.has(cell)) continue;
-      if (closed.size === most) return { end: null, nodes, nearest, whole: false };
+      // An open search promises the least change, which only its order proves.
+      if (closed.size === most) return { end: relaxed ? null : arrived, nodes, nearest, whole: false };
       closed.add(cell);
       if (away(node.stand) < away(nearest.stand)) nearest = node;
       extend(node, index, aim(pose, goal), true);
@@ -158,14 +161,31 @@ export function planRoute(
       const excess: number = breach === null ? 0 : breach.excess;
       const cost: number = node.cost + costOf(pieces);
       if (arrives && relaxed) limit = Math.min(limit ?? Infinity, excess);
-      nodes.push({ stand, from: index, pieces, cost, breach, goal: arrives });
-      queue.push(relaxed ? excess : cost + (arrives ? 0 : away(stand)), nodes.length - 1);
+      const next: INode = { stand, from: index, pieces, cost, breach, goal: arrives };
+      if (arrives && (arrived === null || cost < arrived.cost)) arrived = next;
+      nodes.push(next);
+      queue.push(relaxed ? excess : cost + (arrives ? 0 : ahead(stand)), nodes.length - 1);
     }
   }
 
   /** Metres on the plan from a stand to the goal. */
   function away({ pose }: IRouteStand): number {
     return Math.hypot(goal.x - pose.x, goal.z - pose.z);
+  }
+
+  /**
+   * The least cost that any way from a stand to the goal can have: the straight
+   * distance, or the shortest curves of a body that only goes one way, and the
+   * turning between both headings.
+   */
+  function ahead(stand: IRouteStand): number {
+    const { heading } = goal;
+    if (body.round || heading === null) return away(stand);
+    const way: number = radius > 0 && courses.length === 1
+      ? turnRouteCurves(stand.pose, { x: goal.x, z: goal.z, heading }, radius, courses[0]!)
+        .reduce((sum, { length }) => sum + length, 0)
+      : away(stand);
+    return way + body.girth * Math.abs(near(heading - stand.pose.heading));
   }
 
   function cellOf({ x, z, heading }: IRoutePose, under: number): string {
