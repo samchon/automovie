@@ -27,6 +27,9 @@ export interface IAutoMovieModelLimit<Dimension extends string = string> {
   /** Excluded finite bounds; both are included when absent. */
   open?: "minimum" | "maximum" | "both";
 
+  /** True for a count: a value that is no whole number is reported at the fixed field. */
+  whole?: true;
+
   /** Measurement unit of both bounds. */
   unit: AutoMovieModelUnit;
 
