@@ -39,8 +39,9 @@ export function figureWarnings(
       "The rig has no skin, so this keypoint picture shows no lips, no brows and no outline of eyes and nose.",
     ),
     warning(
-      SKIN, "a coefficient of friction measured on the sole and on each other surface that touches",
-      "One coefficient stands for all skin. It was measured on sliding palms against five materials, and the sole is assumed to hold alike.",
+      SKIN, "the friction and the give of the sole and of each other surface that touches",
+      "One material stands for all skin. Its friction was measured on sliding palms against five materials, and its give on the base of the thumb of 15 adults under a slow press. " +
+      "The sole and every other place are assumed to be alike, so a thigh or a belly gives way too little.",
     ),
     joints?.some(({ id }) => id === "leftShoulder") ? warning(
       "leftShoulder, rightShoulder", "how far shoulder blades and collar bones go up, down, ahead and back on their own",

@@ -11,6 +11,7 @@ import { AutoMovieHumanSounds } from "../../skeleton/rig/AutoMovieHumanSounds";
 import { FIGURE_SIDES } from "./FIGURE_SIDES";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
+import { SKIN_PRESSED } from "./SKIN_PRESSED";
 import { eyeSite } from "./eyeSite";
 import { figureChannels } from "./figureChannels";
 import { figureCouplings } from "./figureCouplings";
@@ -95,7 +96,7 @@ export function figureRig(
         channels.map((channel) => channel.id),
       ),
     ],
-    materials: [{ id: SKIN, friction: SKIN_FRICTION }],
+    materials: [{ id: SKIN, friction: SKIN_FRICTION, pressed: SKIN_PRESSED }],
     landmarks: figureLandmarks(figure),
     sounds: Object.entries(AutoMovieHumanSounds).map(([id, values]) => ({ id, values })),
   };

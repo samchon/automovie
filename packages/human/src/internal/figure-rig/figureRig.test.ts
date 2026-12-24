@@ -249,6 +249,19 @@ describe("The rig of a person", (): void => {
     }
   });
 
+  test("the skin gives way as stiffly as it was measured, and less the deeper it is pressed", (): void => {
+    const [skin] = rig.materials!;
+    const { greatest, rows } = skin!.pressed!;
+    assert.ok(rig.sites!.every(({ material }) => material === skin!.id));
+    const slopes: readonly number[] = rows.map(({ force, depth }, index) => {
+      const before = rows[index - 1] ?? { force: 0, depth: 0 };
+      return (force - before.force) / (depth - before.depth);
+    });
+    assert.ok(nclose(slopes[0]!, 260, 1e-6) && nclose(slopes.at(-1)!, 540, 1e-6));
+    assert.ok(slopes.every((slope, index) => slope > (slopes[index - 1] ?? 0)));
+    assert.ok(greatest > rows.at(-1)!.depth);
+  });
+
   test("the palm lies on the lower side of the hand, halfway to the middle finger", (): void => {
     for (const side of ["left", "right"]) {
       const site = rig.sites!.find(({ id }) => id === `${side}Palm`)!;
