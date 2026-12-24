@@ -13,6 +13,7 @@ import type { IPasses } from "./IPasses";
 import type { IPlayedLegs } from "./IPlayedLegs";
 import type { ITimed } from "./ITimed";
 import { findingsOf } from "./findingsOf";
+import { measureStruts } from "./measureStruts";
 import { playLeg } from "./playLeg";
 import { playLegs } from "./playLegs";
 import { playMovement } from "./playMovement";
@@ -58,6 +59,7 @@ export function playStaging(
   const { played, motion } = legs.value;
   const timed: ITimed = { ...legs.value.timed, passes };
   const { staging, schedule, reads } = timed;
+  findings.push(...measureStruts(timed, played.movement));
 
   const bare: ReturnType<typeof writeLaid> = writeLaid(timed, played.movement);
   findings.push(...findingsOf(bare));

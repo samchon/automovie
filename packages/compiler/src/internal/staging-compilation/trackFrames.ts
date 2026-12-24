@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { ILooseFollowed } from "./ILooseFollowed";
 import type { IMoving } from "./IMoving";
 import type { IPasses } from "./IPasses";
 import type { IRootCurves } from "./IRootCurves";
@@ -28,6 +29,8 @@ import { relativeMotion } from "./relativeMotion";
  *
  * @param props.interval Seconds in which every body exists from which the frames are read.
  * @param props.within The frame in whose axes they are written, or `null` for the world.
+ * @param props.loose Tells where the frames on loose parts are among them. Absent, one of them
+ *   has no place.
  * @param props.name What moves, for a finding.
  * @param props.tell Takes a finding without a place.
  */
@@ -37,18 +40,22 @@ export function trackFrames(props: {
   readonly frames: readonly IAutoMovieResolvedFrame[];
   readonly within: IAutoMovieResolvedFrame | null;
   readonly interval: IAutoMovieMotionInterval;
+  readonly loose?: ILooseFollowed;
   readonly name: string;
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<readonly IRootCurves[]> {
-  const { timed, pieces, frames, within, interval, name, tell } = props;
+  const { timed, pieces, frames, within, interval, loose, name, tell } = props;
   const { staging, schedule: { seconds } } = timed;
   const asked: readonly IAutoMovieResolvedFrame[] = within === null
     ? frames
     : [...frames, within];
   // A frame that is made of others may read what its bodies carry, and that changes at moments.
-  const bends: readonly number[] = asked.some(({ type }) => type === "derived")
-    ? [...seconds, ...bendsOf(staging, pieces, staging.bodies.keys())]
-    : bendsOf(staging, pieces, asked.flatMap(bodiesOfFrame));
+  const bends: readonly number[] = [
+    ...(asked.some(({ type }) => type === "derived")
+      ? [...seconds, ...bendsOf(staging, pieces, staging.bodies.keys())]
+      : bendsOf(staging, pieces, asked.flatMap(bodiesOfFrame))),
+    ...(loose?.bends ?? []),
+  ];
   const known: Map<string, IAutoMovieStagingResult<readonly IMoving[]>> = new Map();
   const readAll = (
     second: number,
@@ -65,6 +72,7 @@ export function trackFrames(props: {
       asked,
       second,
       side,
+      loose?.placeAt,
     );
     known.set(key, read);
     return read;

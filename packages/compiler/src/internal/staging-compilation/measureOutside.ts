@@ -1,5 +1,4 @@
-import type { IAutoMovieResolvedPieces } from "@automovie/interface";
-
+import type { IMovement } from "./IMovement";
 import type { IOutside } from "./IOutside";
 import type { ITimed } from "./ITimed";
 import { findingsOf } from "./findingsOf";
@@ -14,7 +13,7 @@ import { writeOutside } from "./writeOutside";
  */
 export function measureOutside(
   timed: ITimed,
-  pieces: readonly IAutoMovieResolvedPieces[],
+  movement: Pick<IMovement, "pieces" | "runs">,
   bodies: readonly number[],
   outside: IOutside,
 ): IOutside {
@@ -28,12 +27,16 @@ export function measureOutside(
     return outside;
   const measured: ReturnType<typeof measureInfluence> = measureInfluence(
     timed,
-    pieces,
+    movement,
     bodies,
     { start: phases[0]!.interval.start, end: phases.at(-1)!.interval.end },
   );
   findingsOf(measured).forEach((finding) => passes.tell(finding));
-  const own: IOutside.IActing = writeOutside(timed, pieces, measured.value);
+  const own: IOutside.IActing = writeOutside(
+    timed,
+    movement.pieces,
+    measured.value,
+  );
   const isOther = ({ body }: { readonly body: number }): boolean => !bodies.includes(
     body,
   );

@@ -1,128 +1,217 @@
-import {
-  AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedStaging,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { AutoMoviePhysicsInfluencePreparing } from "@automovie/physics";
+import {
+  AutoMoviePhysicsMassAssuming,
+  type AutoMoviePhysicsInfluencePreparing,
+} from "@automovie/physics";
 
 import type { IRootCurves } from "./IRootCurves";
 import { WORLD } from "./WORLD";
-import { rigidFrame } from "./rigidFrame";
+import { linkFrame } from "./linkFrame";
 
 /**
- * Write the frames of an influence for physics.
+ * Prepare the writing of the frames of an influence for physics.
  *
- * A frame on a link that physics moves stays a frame on that link. One between such frames, or beside one, is
- * made of them, so that physics reads it in the state that it has just found and hands its push on to them.
- * Any other frame gets its finished movement.
+ * A frame on a link of which physics knows the movement stays on that link. One that
+ * a rule places from such frames is handed over with its rule and all that it is
+ * placed from, so physics reads it in the state that it has just found and hands a
+ * push on it to whoever bears it. Any other frame gets its finished movement, and
+ * so does one that stays where it was or where a base has it.
  *
- * @param carries Whether physics moves a link.
- * @param follows For each frame, whether it is made of others there. `followsFrame` tells whether it can be.
+ * @param props.finds Whether physics finds the movement of a link only now.
+ * @param props.carries Whether physics takes a push on a link.
+ * @param props.groupOf Gives the bodies of a common mass with all that they
+ *   carry, which are the same over the time for which the frames are written.
+ * @param props.track Gives the finished movement of a frame, or `null` when it
+ *   cannot be followed, which is told.
+ * @param props.undecided Takes a second at which a rule names no single frame.
+ *   Absent, the answer holds no function.
  */
-export function framesOfLaw(
-  frames: readonly IAutoMovieResolvedFrame[],
-  carries: (link: IAutoMovieResolvedFrameFixed) => boolean,
-  follows: readonly boolean[],
-): ILawFrames {
-  type IWriter = (curves: readonly IRootCurves[]) => IFrame;
+export function framesOfLaw(props: {
+  readonly staging: Pick<IAutoMovieResolvedStaging, "bodies" | "staging">;
+  readonly finds: IOnLink;
+  readonly carries: IOnLink;
+  readonly groupOf: (bodies: Int32Array) => readonly number[];
+  readonly track: (frame: IAutoMovieResolvedFrame) => IRootCurves | null;
+  readonly undecided?: IFrameMade["undecided"];
+}): ILawFrames {
+  const { staging, finds, groupOf, track, undecided } = props;
   const { prepareCompose } = AutoMovieGeometryRigidTransform;
-  const moving: IAutoMovieResolvedFrame[] = [];
 
-  function track(
-    frame: IAutoMovieResolvedFrame,
-    inside: IAutoMovieRigidTransform | null,
-  ): IWriter {
-    const place: number = moving.push(frame) - 1;
-    return (curves): IFrame => {
-      const own: IFrame = { type: "moves", move: curves[place]! };
-      return inside === null
-        ? own
-        : { type: "made", members: [{ frame: own, weight: 1 }], at: inside };
-    };
+  /** Whether a link that stays one takes part in a frame. */
+  function reaches(frame: IAutoMovieResolvedFrame, isLink: IOnLink): boolean {
+    if (frame.type === "fixed") return isLink(frame);
+    if (frame.type === "loose") return false;
+    const { rule, of, bodies } = frame;
+    const isOn = (body: number): boolean =>
+      staging.bodies[body]!.rig.links.some((_, link) => isLink({ body, link }));
+    switch (rule.type) {
+      case "base":
+        return false;
+      case "mass":
+        return groupOf(bodies).some(isOn);
+      case "projected":
+        return reaches(of[0]!, isLink) || Array.from(bodies).some(isOn);
+      default:
+        // One that stays is told by its own movement, also inside of others.
+        return of.some((one) => reaches(one, isLink));
+    }
   }
+
   /** @param inside A frame in this one, which is written in its place, or `null` for itself. */
   function write(
     frame: IAutoMovieResolvedFrame,
     inside: IAutoMovieRigidTransform | null,
-    isMade: boolean,
-  ): IWriter {
-    const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(frame);
-    if (rigid !== null && carries(rigid)) {
-      const { body, link, transform } = rigid;
-      const own: IFrame = {
+    isLink: IOnLink,
+  ): IFrame | null {
+    if (frame.type === "fixed" && isLink(frame)) {
+      const { body, link, transform } = frame;
+      return {
         type: "link",
         body,
         link,
         at: inside === null ? transform : prepareCompose(transform)(inside),
       };
-      return () => own;
     }
-    if (
-      rigid !== null ||
-      frame.type !== "derived" ||
-      !isMade ||
-      !reaches(frame, carries)
-    )
-      return track(frame, inside);
-    const { rule, of } = frame;
-    if (rule.type === "offset") {
-      const { by: { position, rotation }, shift } = rule;
-      const at: IAutoMovieRigidTransform = {
-        position: AutoMovieGeometryVector3.add(position, {
-          x: shift?.x ?? 0,
-          y: shift?.y ?? 0,
-          z: shift?.z ?? 0,
-        }),
-        rotation,
+    const follow = (): IFrame | null => {
+      const move: IRootCurves | null = track(frame);
+      if (move === null) return null;
+      const own: IFrame = { type: "moves", move };
+      return inside === null
+        ? own
+        : { type: "made", members: [{ frame: own, weight: 1 }], at: inside };
+    };
+    if (frame.type !== "derived" || !reaches(frame, isLink)) return follow();
+    const make = (
+      members: readonly IMemberAsked[],
+      rule?: IFrameMade["rule"],
+    ): IFrame | null => {
+      const written: AutoMoviePhysicsInfluencePreparing.IFrameMade.IMember[] =
+        [];
+      for (const { of, weight, places = isLink } of members) {
+        const own: IFrame | null = write(of, null, places);
+        if (own === null) return null;
+        written.push({ frame: own, weight });
+      }
+      return {
+        type: "made",
+        members: written,
+        at: inside ?? WORLD.at,
+        ...(rule === undefined ? {} : { rule }),
+        ...(undecided === undefined ? {} : { undecided }),
       };
-      return write(
-        of[0]!,
-        inside === null ? at : prepareCompose(at)(inside),
-        true,
-      );
+    };
+    const { rule, of, bodies } = frame;
+    switch (rule.type) {
+      case "held":
+      case "base":
+        return follow();
+      case "offset":
+        return write(
+          of[0]!,
+          inside === null ? rule.by : prepareCompose(rule.by)(inside),
+          isLink,
+        );
+      case "between":
+        return make(
+          rule.members.flatMap(({ weight }, index) =>
+            weight === 0 ? [] : [{ of: of[index]!, weight }],
+          ),
+        );
+      case "aimed":
+        return make(
+          [
+            { of: of[0]!, weight: 1 },
+            { of: of[1]!, weight: 0, places: finds },
+          ],
+          { type: "aimed", axis: rule.axis, upright: rule.upright ?? null },
+        );
+      case "projected": {
+        const solids = Array.from(bodies).flatMap((body) =>
+          staging.bodies[body]!.rig.rig.links.flatMap((link) =>
+            link.solids.map((solid) => ({
+              solid,
+              of: linkFrame(body, numberOf(body, link.id)),
+              weight: 1,
+            })),
+          ),
+        );
+        return make([{ of: of[0]!, weight: 1 }, ...solids], {
+          type: "projected",
+          along: rule.direction ?? { x: 0, y: -1, z: 0 },
+          sunk: staging.staging.tolerance.distance,
+          onto: solids.map(({ solid }) => solid),
+        });
+      }
+      case "mass":
+        return make(weigh(groupOf(bodies)), { type: "mass" });
     }
-    if (rule.type !== "between") return track(frame, inside);
-    const members: readonly { readonly own: IWriter; readonly weight: number }[] = rule.members.flatMap((
-      { weight },
-      index,
-    ) =>
-      (weight === 0 ? [] : [{ own: write(of[index]!, null, true), weight }]));
-    return (curves): IFrame => ({
-      type: "made",
-      members: members.map(({ own, weight }) => ({
-        frame: own(curves),
-        weight,
-      })),
-      at: inside ?? WORLD.at,
+  }
+
+  /** The masses of some bodies at their centres. Those that weigh nothing together count alike. */
+  function weigh(bodies: readonly number[]): readonly IMemberAsked[] {
+    const weighed = bodies.map((body) => {
+      const { links } = staging.bodies[body]!.rig.rig;
+      return links.map(({ id, mass, solids }) => {
+        const { centre, mass: weight } =
+          mass ?? AutoMoviePhysicsMassAssuming.assume({ solids });
+        const frame: IAutoMovieResolvedFrameFixed = linkFrame(
+          body,
+          numberOf(body, id),
+        );
+        return { frame, centre, weight, share: 1 / links.length };
+      });
+    });
+    const isEmpty: boolean = weighed.flat().every(({ weight }) => weight === 0);
+    return weighed.flat().flatMap(({ frame, centre, weight, share }) => {
+      if (isEmpty) return [{ of: frame, weight: share }];
+      const transform: IAutoMovieRigidTransform = {
+        position: centre,
+        rotation: WORLD.at.rotation,
+      };
+      return weight === 0 ? [] : [{ of: { ...frame, transform }, weight }];
     });
   }
-  const writers: readonly IWriter[] = frames.map((frame, index) =>
-    write(frame, null, follows[index]!),
-  );
-  return { moving, write: (curves) => writers.map((own) => own(curves)) };
+
+  function numberOf(body: number, id: string): number {
+    return staging.bodies[body]!.rig.links.findIndex((link) => link.id === id);
+  }
+  return {
+    place: (frame) => write(frame, null, finds),
+    bear: (frame) =>
+      write(
+        frame,
+        null,
+        (link) => props.carries(link) || finds(link),
+      ),
+  };
 }
 
 type IFrame = AutoMoviePhysicsInfluencePreparing.IFrame;
+type IFrameMade = AutoMoviePhysicsInfluencePreparing.IFrameMade;
+type IOnLink = (
+  link: Pick<IAutoMovieResolvedFrameFixed, "body" | "link">,
+) => boolean;
 
-/** The frames of an influence as physics takes them. */
-interface ILawFrames {
-  /** The frames whose finished movement is needed. */
-  readonly moving: readonly IAutoMovieResolvedFrame[];
+/** One of the frames from which a rule places another. */
+interface IMemberAsked {
+  readonly of: IAutoMovieResolvedFrame;
+  readonly weight: number;
 
-  /** Write all of them, with the curves of `moving` in the same order. */
-  readonly write: (curves: readonly IRootCurves[]) => readonly IFrame[];
+  /** Which links stay links in it, where it differs from the frame itself. */
+  readonly places?: IOnLink;
 }
 
-/** Whether one of the links of which a frame is made is moved by physics. */
-function reaches(
-  frame: IAutoMovieResolvedFrame,
-  carries: (link: IAutoMovieResolvedFrameFixed) => boolean,
-): boolean {
-  if (frame.type === "fixed") return carries(frame);
-  return frame.type === "derived" &&
-    frame.of.some((one) => reaches(one, carries));
+/** The writing of the frames of an influence. `null` stands for one that cannot be followed. */
+interface ILawFrames {
+  /** Write a frame that only gives axes or a place. */
+  readonly place: (frame: IAutoMovieResolvedFrame) => IFrame | null;
+
+  /** Write a frame that takes a push. */
+  readonly bear: (frame: IAutoMovieResolvedFrame) => IFrame | null;
 }

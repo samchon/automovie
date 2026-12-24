@@ -150,7 +150,7 @@ export function playSteps(
   // The ways so far tell what pushes the bodies until their own step measures it again, and tells it then.
   movement = {
     ...movement,
-    outside: measureOutside(holdFindings(timed).timed, movement.pieces, [...timed.staging.bodies.keys()], { ...movement.outside, loads: loadRuns(timed, movement, movement.runs).loads }),
+    outside: measureOutside(holdFindings(timed).timed, movement, [...timed.staging.bodies.keys()], { ...movement.outside, loads: loadRuns(timed, movement, movement.runs).loads }),
   };
   // What a step tells goes with it where the work goes back behind it.
   const told: Parameters<IPasses["tell"]>[] = [];

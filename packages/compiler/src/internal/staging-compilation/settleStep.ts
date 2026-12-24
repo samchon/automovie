@@ -120,7 +120,7 @@ export function settleStep(
     // An influence is measured along the way that the bodies have now, so each round measures it again.
     const outside: IMovement["outside"] = measureOutside(
       timed,
-      read.pieces,
+      read,
       bodiesOfStep(timed, step),
       start.outside,
     );

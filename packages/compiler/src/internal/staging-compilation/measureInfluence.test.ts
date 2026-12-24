@@ -1,5 +1,6 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieFrameReference,
   IAutoMovieResolvedPieces,
   IAutoMovieRig,
   IAutoMovieStagedCurve,
@@ -26,6 +27,7 @@ import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
 import { lineCurve } from "./lineCurve";
 import { measureInfluence } from "./measureInfluence";
+import { measureStruts } from "./measureStruts";
 import { readLaws } from "./readLaws";
 import { standCurve } from "./standCurve";
 
@@ -95,14 +97,27 @@ describe("Influences on bodies whose movement is known", (): void => {
   });
 
   test("what cannot be followed is told where it is written", (): void => {
-    const strut = act("strut", { type: "tie", a: onBody("table"), b: onBody("box"), length: 1, stretch: null });
     const nowhere = act("nowhere", { type: "force", at: TRIAL_WORLD, in: TRIAL_WORLD, force: { x: 1, y: 0, z: 0 } });
-    const { laws: read, findings } = laws([strut, nowhere]);
+    const { laws: read, findings } = laws([nowhere]);
     assert.deepEqual(read, []);
     assert.deepEqual(findings.map(({ kind, segments }) => [kind, segments]), [
-      ["uncalculated", ["statements", 5, "law"]],
-      ["unsupported", ["statements", 6, "law", "at"]],
+      ["unsupported", ["statements", 5, "law", "at"]],
     ]);
+  });
+
+  test("a tie that cannot be stretched is played as its ends are led, and its greatest excess is told", (): void => {
+    const strut = (length: number) => act("strut", { type: "tie", a: onBody("table"), b: onBody("box"), length, stretch: null });
+    const told = (length: number) => {
+      const { timed, pieces } = stage([strut(length)]);
+      assert.deepEqual(laws([strut(length)]), { laws: [], findings: [] });
+      return measureStruts(timed, { pieces, masses: [], runs: [] });
+    };
+    // The box stands a metre above the table and ends four metres beside it.
+    const farthest: number = Math.sqrt(1 + 4 ** 2);
+    assert.deepEqual(told(farthest), []);
+    const [finding, ...others] = told(3);
+    assert.deepEqual([finding?.kind, finding?.segments, others], ["missed", ["statements", 5, "law", "length"], []]);
+    near(Number(finding!.value), farthest - 3, distance, "excess");
   });
 
   test("a place between links that physics moves is handed over as made of them", (): void => {
@@ -111,7 +126,7 @@ describe("Influences on bodies whose movement is known", (): void => {
     const tie = act("rope", { type: "tie", a: between, b: TRIAL_WORLD, length: 1, stretch: 100 });
     const read = (moved: readonly number[], isFound: boolean) =>
       readLaws({
-        ...stage([push, tie]), bodies: moved, owns: () => true, interval: LIFE, tell: ({ reason }) => assert.fail(reason), ...(isFound ? { finds: () => true } : {}),
+        ...stage([push, tie]), bodies: moved, owns: () => true, interval: LIFE, tell: ({ reason }) => assert.fail(reason), ...(isFound ? { finds: ({ body }) => moved.includes(body) } : {}),
       });
     const kindsOf = (frame: AutoMoviePhysicsInfluencePreparing.IFrame): unknown =>
       frame.type === "made" ? frame.members.map((one) => [kindsOf(one.frame), one.weight]) : frame.type === "link" ? frame.body : frame.type;
@@ -122,8 +137,61 @@ describe("Influences on bodies whose movement is known", (): void => {
     // What is led by itself comes with its movement.
     const alone = read([1], true);
     assert.deepEqual(alone.map((law) => (law.type === "force" ? kindsOf(law.at) : null)), [[["moves", 1], [1, 3]], null]);
-    // In a finished movement a force is divided beforehand, and a tie by its frames.
-    assert.deepEqual(read([0, 1], false).flatMap((law) => (law.type === "tie" ? [kindsOf(law.a)] : [])), [[[0, 1], [1, 3]]]);
+    // A finished movement hands over the same members, since each bears its share there too.
+    assert.deepEqual(read([0, 1], false).map((law) => kindsOf(law.type === "force" ? law.at : law.type === "tie" ? law.a : law.type === "impulse" ? law.at : law.type === "fluid" ? law.surface : law.in)), [
+      [[0, 1], [1, 3]], [[0, 1], [1, 3]],
+    ]);
+  });
+
+  test("every rule hands over what bears a push on it, and what only places it", (): void => {
+    const membersOf = (at: IAutoMovieFrameReference): readonly (readonly [string, number])[] => {
+      const { laws: [law], findings } = laws([act("push", { type: "force", at, in: TRIAL_WORLD, force: { x: 1, y: 0, z: 0 } })]);
+      assert.deepEqual(findings, []);
+      assert.ok(law?.type === "force" && law.at.type === "made");
+      return law.at.members.map(({ frame, weight }) => [frame.type === "link" ? `link ${frame.body}` : frame.type, weight]);
+    };
+    // A cable whose frame aims at its load pulls at the body from which it is aimed.
+    assert.deepEqual(membersOf({ type: "aimed", from: onBody("table", "top"), axis: { x: 0, y: 1, z: 0 }, toward: onBody("box") }), [["link 0", 1], ["moves", 0]]);
+    // A push where a line meets a surface goes to that surface, or to the start where it meets none.
+    assert.deepEqual(membersOf({ type: "projected", from: onBody("box"), onto: ["table"] }), [["link 1", 1], ["link 0", 1]]);
+    // A common mass bears it by the masses.
+    assert.deepEqual(membersOf({ type: "mass", bodies: ["table", "box"] }), [["link 0", 20], ["link 1", 2]]);
+  });
+
+  test("a push on a common mass is written anew where a body is taken up and let go", (): void => {
+    const { laws: read, findings } = laws([BEARS, act("push", { type: "force", at: { type: "mass", bodies: ["table"] }, in: TRIAL_WORLD, force: { x: 1, y: 0, z: 0 } })]);
+    assert.deepEqual(findings, []);
+    assert.deepEqual(read.map((law) => [law.during, law.type === "force" && law.at.type === "made" ? law.at.members.map(({ weight }) => weight) : null]), [
+      [{ start: 0, end: 1 }, [20]], [{ start: 1, end: 3 }, [20, 2]], [{ start: 3, end: 4 }, [20]],
+    ]);
+  });
+
+  test("a place that stays from a later second is read where the movement begins to be found", (): void => {
+    const push = act("push", {
+      type: "force", at: onBody("box"), in: { type: "held", frame: onBody("box"), at: atMoment("3") }, force: { x: 1, y: 0, z: 0 },
+    });
+    const read = (isFound: boolean) => {
+      const findings: IPasses.IFinding[] = [];
+      const [law] = readLaws({
+        ...stage([push]), bodies: [1], owns: () => true, interval: { start: 1, end: 4 }, tell: (finding) => findings.push(finding), ...(isFound ? { finds: ({ body }) => body === 1 } : {}),
+      });
+      assert.ok(law?.type === "force" && law.in.type === "moves");
+      return { x: readAt(law.in.move.place, 2)[0]!, findings };
+    };
+    const [found, finished] = [read(true), read(false)];
+    near(found.x, 1, distance, "place at the begin of the run");
+    near(finished.x, 3, distance, "place at the stated second");
+    assert.deepEqual([found.findings.map(({ kind, severity }) => [kind, severity]), finished.findings], [[["uncalculated", "warning"]], []]);
+  });
+
+  test("a rule without a single answer is played as it is assumed, and told once", (): void => {
+    const aimed = { type: "aimed", from: onBody("box"), axis: { x: 0, y: 1, z: 0 }, toward: onBody("box") } as const;
+    const beside = { type: "offset", from: onBody("box"), by: { position: { x: 0, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation }, scatter: undefined } as const;
+    const { timed, pieces } = stage([act("push", { type: "force", at: { ...aimed, toward: { type: "between", members: [{ frame: beside, weight: 1 }, { frame: onBody("box"), weight: 1 }] } }, in: TRIAL_WORLD, force: { x: 0, y: 5, z: 0 } })]);
+    const answer = measureInfluence(timed, { pieces }, [1], LIFE);
+    assert.ok(answer.success);
+    assert.deepEqual(answer.warnings?.map(({ kind, segments }) => [kind, segments]), [["missing", ["statements", 5, "law"]]]);
+    near(readAt(answer.value.applied[0]!.force, 2)[1]!, 5, 2 * 9.80665 * distance / Math.sqrt(3 * 0.1 ** 2), "the push is played");
   });
 
   test("an even field and a force beside the centre give force and moment on the link", (): void => {
@@ -131,7 +199,7 @@ describe("Influences on bodies whose movement is known", (): void => {
       act("pull", { type: "field", on: { bodies: ["box"] }, in: TRIAL_WORLD, even: { x: 0, y: -3, z: 0 } }),
       act("push", { type: "force", at: onBody("box", "side"), in: TRIAL_WORLD, force: { x: 0, y: 5, z: 0 } }, "1", "3"),
     ]);
-    const answer = measureInfluence(timed, pieces, [0, 1], LIFE);
+    const answer = measureInfluence(timed, { pieces }, [0, 1], LIFE);
     assert.ok(answer.success);
     const [weight, mass] = [2 * 9.80665, 2];
     const most: number = (weight * distance) / Math.sqrt(3 * 0.1 ** 2);
@@ -148,7 +216,7 @@ describe("Influences on bodies whose movement is known", (): void => {
       const force = { x: 200, y: 500, z: -300 };
       const between = { type: "between", members: [{ frame: onBody("table", "top"), weight: table }, { frame: onBody("box", "side"), weight: box }] } as const;
       const { timed, pieces } = stage([act("push", { type: "force", at: between, in: TRIAL_WORLD, force }, "1", "3")]);
-      const answer = measureInfluence(timed, pieces, [0, 1], LIFE);
+      const answer = measureInfluence(timed, { pieces }, [0, 1], LIFE);
       assert.ok(answer.success);
       const weight: number = 20 * 9.80665;
       const most: number = weight * distance;
@@ -165,18 +233,24 @@ describe("Influences on bodies whose movement is known", (): void => {
         }
     });
 
-  test("an impulse between two bodies is divided too, and one body alone gets its own part", (): void => {
+  test("an impulse between two bodies is one law on both, and one body alone gets its own part", (): void => {
     const between = { type: "between", members: [{ frame: onBody("table"), weight: 1 }, { frame: onBody("box"), weight: 3 }] } as const;
-    const read = laws([act("hit", { type: "impulse", at: between, in: TRIAL_WORLD, impulse: { x: 0, y: 8, z: 0 } }, "2", "3")], (body) => body === 1);
-    assert.deepEqual(read.findings, []);
-    const [law] = read.laws;
-    assert.ok(read.laws.length === 1 && law?.type === "impulse" && law.at.type === "link" && law.at.body === 1);
-    near(law.impulse.y, 6, 1e-9, "push on the box");
+    const { timed, pieces } = stage([act("hit", { type: "impulse", at: between, in: TRIAL_WORLD, impulse: { x: 0, y: 8, z: 0 } }, "2", "3")]);
+    const pushOn = (bodies: readonly number[]): readonly (readonly [number, number])[] => {
+      const answer = measureInfluence(timed, { pieces }, bodies, LIFE);
+      assert.ok(answer.success);
+      return answer.value.pushes.map(({ push: { on, impulse } }) => [on.body, impulse.y]);
+    };
+    for (const [bodies, wanted] of [[[0, 1], [[0, 2], [1, 6]]], [[1], [[1, 6]]]] as const) {
+      const pushes = pushOn(bodies);
+      assert.deepEqual(pushes.map(([body]) => body), wanted.map(([body]) => body));
+      pushes.forEach(([body, push], index) => near(push, wanted[index]![1], 1e-9, `push on ${body}`));
+    }
   });
 
   test("bodies that nothing reaches are not looked at", (): void => {
     const { timed } = stage([]);
-    const answer = measureInfluence(timed, [], [0, 1], LIFE);
+    const answer = measureInfluence(timed, { pieces: [] }, [0, 1], LIFE);
     assert.deepEqual(answer, { success: true, value: { applied: [], pushes: [], parted: [], entered: [], assumed: [], borne: [] } });
   });
 });

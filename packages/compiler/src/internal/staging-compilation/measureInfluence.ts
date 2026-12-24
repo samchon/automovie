@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedPieces,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
@@ -8,6 +7,7 @@ import {
   type AutoMoviePhysicsInfluencePreparing,
 } from "@automovie/physics";
 
+import type { IMovement } from "./IMovement";
 import type { IPasses } from "./IPasses";
 import type { IRootCurves } from "./IRootCurves";
 import type { ITimed } from "./ITimed";
@@ -31,13 +31,13 @@ import { trackFrames } from "./trackFrames";
  *
  * What nobody can follow is left out and told, and everything else is measured.
  *
- * @param pieces The finished movement.
+ * @param movement The finished movement, with what ran in it as far as that is known.
  * @param bodies The bodies for which it is asked.
  * @param interval Seconds. A body counts as long as it exists in them.
  */
 export function measureInfluence(
   timed: ITimed,
-  pieces: readonly IAutoMovieResolvedPieces[],
+  { pieces, runs = [] }: Pick<IMovement, "pieces"> & Partial<Pick<IMovement, "runs">>,
   bodies: readonly number[],
   interval: IAutoMovieMotionInterval,
 ): IAutoMovieStagingResult<IMeasured, IMeasured> {
@@ -54,9 +54,11 @@ export function measureInfluence(
   const laws: readonly ILaw[] = readLaws({
     timed: heard,
     pieces,
+    runs,
     bodies: living,
     owns: () => true,
     interval,
+    tells: true,
     tell,
   });
 
@@ -130,7 +132,10 @@ type ILaw = AutoMoviePhysicsInfluencePreparing.ILaw;
 /** Metres that count as the size of a body without any, for the error of a force on it. */
 const SMALLEST: number = 1;
 
-/** Whether an influence acts on a body, by one of its frames or as a whole. */
+/**
+ * Whether an influence acts on a body, by one of its frames or as a whole. A frame that only gives axes comes
+ * with its curves, so no link of a body stands in one.
+ */
 function isReached(law: ILaw, body: number): boolean {
   if (law.type === "field" || law.type === "fluid")
     return law.on.includes(body);

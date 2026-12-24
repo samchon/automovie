@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -21,7 +18,6 @@ import { WORLD } from "./WORLD";
 import { lifeOfFrames } from "./lifeOfFrames";
 import { movesFrame } from "./movesFrame";
 import { placeFinding } from "./placeFinding";
-import { rigidFrame } from "./rigidFrame";
 import { stagingFinding } from "./stagingFinding";
 import { standCurve } from "./standCurve";
 import { trackFrames } from "./trackFrames";
@@ -93,20 +89,13 @@ export function endsOfLoose(props: {
     { of, rule }: IAutoMovieResolvedFrameDerived,
     inside: IAutoMovieRigidTransform,
   ): IEnd | null {
-    if (rule.type === "offset" && rule.scatter === undefined) {
-      const { by, shift } = rule;
-      const position = AutoMovieGeometryVector3.add(by.position, {
-        x: shift?.x ?? 0,
-        y: shift?.y ?? 0,
-        z: shift?.z ?? 0,
-      });
+    if (rule.type === "offset")
       return write(
         statement,
         segments,
         of[0]!,
-        prepareCompose({ position, rotation: by.rotation })(inside),
+        prepareCompose(rule.by)(inside),
       );
-    }
     if (rule.type === "between") {
       const members: { readonly end: IEnd; readonly weight: number }[] = [];
       for (const [index, { weight }] of rule.members.entries()) {
@@ -183,8 +172,6 @@ export function endsOfLoose(props: {
     inside: IAutoMovieRigidTransform,
   ): IEnd | null {
     if (frame.type === "loose") return gather(frame, inside);
-    const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(frame);
-    if (rigid !== null) return fasten(rigid, inside);
     if (frame.type === "fixed") return fasten(frame, inside);
     return movesFrame(staging, frame, moves)
       ? join(statement, segments, frame, inside)

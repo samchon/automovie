@@ -44,7 +44,7 @@ export function strandsOfLoose(props: {
     const { law } = influence;
     const whole: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
     const during: IAutoMovieMotionInterval | null = whole.start <= whole.end ? lifeOfFrames(staging, seconds, frames, whole) : null;
-    // `readLaws` tells of a tie whose bodies do not exist together.
+    // `measureStruts` tells of a tie whose bodies do not exist together.
     if (
       during === null || during.end < interval.start || interval.end < during.start
     )

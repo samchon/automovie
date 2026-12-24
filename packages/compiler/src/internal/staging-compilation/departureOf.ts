@@ -183,7 +183,6 @@ export function departureOf(
         root,
         centre: before.centre,
         carried: [],
-        repeats: false,
         tell,
       }),
       solids: [],

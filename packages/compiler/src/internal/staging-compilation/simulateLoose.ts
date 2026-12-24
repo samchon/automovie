@@ -73,7 +73,7 @@ const FRAME_LENGTH: number = 1 / 60;
  */
 export function simulateLoose(
   timed: ITimed,
-  { pieces }: Pick<IMovement, "pieces">,
+  { pieces, runs = [] }: Pick<IMovement, "pieces"> & Partial<Pick<IMovement, "runs">>,
   request: ILooseRequest,
   until: number,
   before: ILooseRun | null,
@@ -267,11 +267,12 @@ export function simulateLoose(
     const laws: IProps["laws"] = readLaws({
       timed: heard,
       pieces,
+      runs,
       bodies: own,
       interval: stage,
       tell,
       owns: (body, link) => moves({ body, link, loose: null }),
-      finds: (body) => free.includes(body) || members.some(({ part }) => part.body === body && part.loose !== null && looseLinks(staging.bodies[body]!.rig, part.loose).length > 0),
+      finds: moves,
     });
     // In a staging without a length everything that holds at its second holds as long as it is run.
     const last = (during: IAutoMovieMotionInterval): IAutoMovieMotionInterval => (isStill
