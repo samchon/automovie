@@ -96,12 +96,29 @@ describe("SavedMotionNames", () => {
     for (const [name, params] of [["closeStrike", { technique: "risingElbow", at }], ["jab", { at: { kind: "none" } }]] as const)
       assert.ok(MotionInventory.templates.get(name)!.bind(action(name, params)).success, name);
 
-    // A blow in its present form stays, and one with a turn is refused by what it owes.
+    // A blow in its present form stays.
     const present = { name: "jab", params: { target, outcome: { type: "land" } } };
     assert.deepEqual(SavedMotionNames.action(present), present);
-    const turned = { name: "footStrike", params: { technique: "hook", at, spin: true } };
-    assert.deepEqual(SavedMotionNames.action(turned), turned);
-    assert.ok(!MotionInventory.templates.get("footStrike")!.bind(turned.params).success);
+  });
+
+  test("a saved blow strikes without what the present one cannot state, and keeps it by name", () => {
+    const at = { kind: "person", subject: "b", region: "face" };
+    const target = { type: "site", entity: "b", site: "face" };
+    const turned = SavedMotionNames.action({
+      name: "closeStrike", params: { technique: "risingElbow", at, spin: true, jump: false, manner: "sharp" },
+    });
+    assert.deepEqual(turned, {
+      name: "closeStrike",
+      params: { technique: "risingElbow", arm: "rear", target, outcome: { type: "land" } },
+      unstated: { spin: true, manner: "sharp" },
+    });
+    assert.ok(MotionInventory.templates.get("closeStrike")!.bind(turned.params).success);
+
+    // A miss by the width of the limb brushes past. A blow at nobody has nothing to miss.
+    const missed = SavedMotionNames.action({ name: "jab", params: { at, accuracy: "miss" } });
+    assert.deepEqual([missed.params.outcome, missed.unstated], [{ type: "graze" }, { accuracy: "miss" }]);
+    const shadow = SavedMotionNames.action({ name: "jab", params: { at: { kind: "none" }, accuracy: "miss" } });
+    assert.deepEqual([shadow.params.outcome, shadow.unstated], [{ type: "extend" }, undefined]);
   });
 
   test("an earlier instant is named anew in the action's own cut and in every cue on it", () => {

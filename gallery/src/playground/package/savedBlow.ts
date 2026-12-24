@@ -1,30 +1,44 @@
 import type { IAutoMovieMotionHumanWeapon, IAutoMovieMotionTarget } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame } from "@automovie/motions";
 
+import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+
 /**
  * State a blow that was saved with the place it strikes under `at` in its present form.
  *
  * It landed there, brushed past, showed a stated share of its way, or went out at nobody
  * where the place was of kind `none`. A limb that was left out was the technique's own.
  *
+ * A present blow has no input for a turn, a jump or a manner, so it strikes without them.
+ * It has none for a miss by the width of the limb or an offset in the world either, so it
+ * brushes past, the nearest it can state.
+ *
  * @param name The name of the saved action.
  * @param saved Its inputs, as the address carries them.
- * @returns The present inputs. The inputs as they were saved when the action is no such
- *   blow, or when it asks for something a present blow has no input for: a turn, a jump, a
- *   miss by the width of the limb, an offset in the world or a manner. The inventory then
- *   names what they owe.
+ * @returns The present inputs, with what they leave unstated. The inputs as they were
+ *   saved when the action is no such blow.
  */
-export function savedBlow(name: string, saved: Record<string, unknown>): Record<string, unknown> {
+export function savedBlow(
+  name: string, saved: Record<string, unknown>,
+): Pick<IPlaygroundComposition.IAction, "params" | "unstated"> {
   const limb: Limb | undefined = BLOWS.get(name);
-  const { at, feint, accuracy = "hit", ...rest } = saved as ISavedBlow;
-  if (limb === undefined || at === undefined || rest.target !== undefined) return saved;
-  if (rest.spin || rest.jump || rest.manner !== undefined || (accuracy !== "hit" && accuracy !== "graze")) return saved;
+  const { at, feint, accuracy = "hit", spin, jump, manner, ...rest } = saved as ISavedBlow;
+  if (limb === undefined || at === undefined || rest.target !== undefined) return { params: saved };
+  const aimed: boolean = feint === undefined && at.kind !== "none";
   const outcome: IAutoMovieMotionHumanWeapon.IOutcome =
     feint !== undefined ? { type: "feint", share: feint }
       : at.kind === "none" ? { type: "extend" }
-        : accuracy === "graze" ? { type: "graze" } : { type: "land" };
-  const { spin: _spin, jump: _jump, ...present } = rest;
-  return { ...limb(present.technique), ...present, target: AutoMovieMotionHumanFrame.of({ target: at }), outcome };
+        : accuracy === "hit" ? { type: "land" } : { type: "graze" };
+  const unstated: Readonly<Record<string, unknown>> = {
+    ...(spin ? { spin } : {}),
+    ...(jump ? { jump } : {}),
+    ...(manner === undefined ? {} : { manner }),
+    ...(aimed && accuracy !== "hit" && accuracy !== "graze" ? { accuracy } : {}),
+  };
+  return {
+    params: { ...limb(rest.technique), ...rest, target: AutoMovieMotionHumanFrame.of({ target: at }), outcome },
+    ...(Object.keys(unstated).length === 0 ? {} : { unstated }),
+  };
 }
 
 /** What a saved blow carries beside the inputs that kept their names. */
@@ -33,6 +47,9 @@ interface ISavedBlow {
   readonly at?: IAutoMovieMotionTarget;
   readonly feint?: number;
   readonly accuracy?: unknown;
+  readonly spin?: unknown;
+  readonly jump?: unknown;
+  readonly manner?: unknown;
 }
 
 /** The limb a technique strikes with where the record names none. */

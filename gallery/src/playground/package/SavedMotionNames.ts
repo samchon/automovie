@@ -60,7 +60,7 @@ export namespace SavedMotionNames {
   export function action(saved: IPlaygroundComposition.IAction): IPlaygroundComposition.IAction {
     const over = saved.over === undefined ? {} : { over: saved.over.map(action) };
     const resolved = present(saved.name, saved.params);
-    if (resolved === null) return { ...saved, ...over, params: savedBlow(saved.name, owed(OWED_ACTIONS, saved)) };
+    if (resolved === null) return { ...saved, ...over, ...savedBlow(saved.name, owed(OWED_ACTIONS, saved)) };
     const { action: { name, params }, instants: own = {} } = resolved;
     const { until, sync } = saved;
     return {

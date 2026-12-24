@@ -252,7 +252,7 @@ export namespace IPlaygroundComposition {
    * placed; every read of it before the instant therefore sees it stationary,
    * so the action it waits on is placed as it will play. An object waiting on
    * an action that waits, by its `sync` or its `until`, on that object's own
-   * cue tracks is refused, naming both.
+   * cue tracks keeps to its start, and a finding names both.
    */
   export type Seconds = number | readonly IInstant[];
 
@@ -318,8 +318,8 @@ export namespace IPlaygroundComposition {
    * another body in a take gets its own fit. Pieces on one bone are layers from
    * the body outward in the order the objects are listed, such as mail under a
    * cuirass, each built to the outside of the one before it. A piece split over
-   * several bones (a gauntlet's fingers) is refused, since one object places one
-   * model.
+   * several bones (a gauntlet's fingers) stays out of the take with a finding,
+   * since one object places one model.
    */
   export interface IWornFitted {
     /** The wearer's subject id. */
@@ -416,6 +416,13 @@ export namespace IPlaygroundComposition {
 
     /** Its parameters, as the action's own parameter type spells them. */
     params: Record<string, unknown>;
+
+    /**
+     * What an earlier address asked of the action that its present form has no
+     * input for, by the earlier input. The action plays without them, and the
+     * take names each. None when absent.
+     */
+    unstated?: Readonly<Record<string, unknown>>;
 
     /** A stable id other actions sync to or cut on; none when absent. */
     anchor?: string;
