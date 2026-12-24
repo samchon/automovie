@@ -167,7 +167,18 @@ export function createRenderDeliveryHost(root: string): IRenderDeliveryHost {
     > => renderVideoImplementation(input, run),
     readReport: async (): Promise<any> =>
       JSON.parse(await fs.readFile(report, "utf8")),
-    /** Render once and return the refusal's message; publishing fails the caller. */
+    /** Render once and return what the published film's audits found. */
+    found: async (): Promise<string> => {
+      const result: IAutoMovieResult<
+        AutoMovieHostRender.IRenderVideoResult,
+        IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
+        AutoMovieHostRender.IRenderFailureOutput | null
+      > = await renderVideoImplementation(input, run);
+      if (!result.success)
+        throw new Error(result.errors.map(({ reason }) => reason).join("\n"));
+      return (result.warnings ?? []).map(({ reason }) => reason).join("\n");
+    },
+    /** Render once and return the failure's message; publishing fails the caller. */
     rejected: async (): Promise<string> => {
       try {
         const result: IAutoMovieResult<

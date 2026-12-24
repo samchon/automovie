@@ -101,6 +101,8 @@ const FIELDS: readonly (readonly [
       record(value.streams) &&
       isStream(value.streams.video))],
   ["cut", (value) => value === undefined || Array.isArray(value)],
+  ["findings", (value) =>
+    value === undefined || (Array.isArray(value) && value.every(isText))],
   ["failure", (value) =>
     value === undefined || (record(value) && typeof value.message === "string")],
 ];

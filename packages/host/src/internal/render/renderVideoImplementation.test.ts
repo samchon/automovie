@@ -311,19 +311,20 @@ describe("published cut", () => {
     });
   });
 
-  test("installs a blocked report with its own digest beside the kept earlier film", async () => {
+  test("replaces the earlier film by one that its audits find fault with, and says so in its report", async () => {
     await withHost(async (host: Host): Promise<void> => {
       host.state.schedule = schedule();
       await host.render();
-      const kept: Buffer = await fs.readFile(host.video);
-      // A limited-range colour box is refused.
+      assert.deepEqual((await host.readReport()).findings, []);
+      // A limited-range colour box differs from the profile of the delivery.
       host.state.encoded = host.silent(false);
-      await host.rejected();
-      const blocked = await host.readReport();
-      assert.equal(blocked.status, "blocked");
-      assert.deepEqual(await fs.readFile(host.video), kept);
-      assert.equal(blocked.source.sha256, host.sha256(host.silent(false)));
-      assert.notEqual(blocked.source.sha256, host.sha256(kept));
+      const found: string = await host.found();
+      const report = await host.readReport();
+      assert.equal(report.status, "published");
+      assert.deepEqual(await fs.readFile(host.video), host.silent(false));
+      assert.equal(report.source.sha256, host.sha256(host.silent(false)));
+      assert.equal(report.findings.join("\n"), found);
+      assert.match(found, /unsupported-video-profile\.color/u);
     });
   });
 });
@@ -421,7 +422,7 @@ describe("render checkpoint resume", () => {
   });
 });
 
-describe("lip-sync release gate", () => {
+describe("lip-sync findings", () => {
   /** A line that its measurement failed at one 250 ms frame of lag. */
   const late: IAutoMovieDialogueLipSync = {
     line: "late",
@@ -434,14 +435,20 @@ describe("lip-sync release gate", () => {
     verdict: "fail",
   };
 
-  test("blocks a film whose measured line fails, naming the line and its lag", async () => {
+  test("publishes a film whose measured line fails, naming the line and its lag", async () => {
     await withHost(async (host: Host): Promise<void> => {
-      const message: string = await rejectedWith(host, [late]);
+      const message: string = await foundWith(host, [late]);
       assert.match(
         message,
         /lip-sync late: the sound is 250\.0 ms after the picture; at most 45 ms before and 125 ms after are accepted/u,
       );
-      assert.equal((await host.readReport()).status, "blocked");
+      const report = await host.readReport();
+      assert.equal(report.status, "published");
+      assert.equal(report.findings.join("\n"), message);
+      assert.equal(
+        report.source.sha256,
+        host.sha256(await fs.readFile(host.video)),
+      );
     });
   });
 
@@ -470,6 +477,7 @@ describe("lip-sync release gate", () => {
       );
       const listed = await host.readReport();
       assert.equal(listed.status, "published");
+      assert.deepEqual(listed.findings, []);
       assert.deepEqual(
         listed.sound.lipSync.map((entry: IAutoMovieDialogueLipSync): string =>
           entry.status === "measured" ? entry.verdict : entry.reason,
@@ -479,7 +487,7 @@ describe("lip-sync release gate", () => {
     });
   });
 
-  async function rejectedWith(
+  async function foundWith(
     host: Host,
     lipSync: IAutoMovieDialogueLipSync[],
   ): Promise<string> {
@@ -488,9 +496,9 @@ describe("lip-sync release gate", () => {
       IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
       AutoMovieHostRender.IRenderFailureOutput | null
     > = await renderVideoImplementation(withLipSync(host, lipSync), host.run);
-    assert.equal(result.success, false, "the late line published");
-    assert.equal(result.value?.report, host.report);
-    return result.errors.map(({ reason }) => reason).join("\n");
+    assert.ok(result.success, "the late line kept the film back");
+    assert.equal(result.value.report, host.report);
+    return (result.warnings ?? []).map(({ reason }) => reason).join("\n");
   }
 
   /** The host's own drawing, handing the encoder the mixed sound record a sound list would produce. */
@@ -594,7 +602,7 @@ describe("render delivery", () => {
     });
   });
 
-  test("blocks a limited-range file with every field it fails and keeps the conforming film", async () => {
+  test("publishes a limited-range file with every field in which it differs, after the warnings of its drawing", async () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
       host.state.encoded = host.silent(false);
@@ -627,18 +635,30 @@ describe("render delivery", () => {
           },
         },
       };
-      const blocked = await renderVideoImplementation(input, host.run);
-      assert(!blocked.success);
-      assert.match(
-        blocked.errors.map(({ reason }) => reason).join("\n"),
-        /unsupported-video-profile\.color/u,
-      );
-      assert.deepEqual(blocked.warnings, [warning]);
-      const refused = await host.readReport();
+      const written = await renderVideoImplementation(input, host.run);
+      assert(written.success);
+      const [drawn, ...found] = written.warnings ?? [];
+      assert.deepEqual(drawn, warning);
       assert.deepEqual(
-        [refused.status, refused.source.sha256, refused.profile],
+        found.map(({ severity, path: at, reason }) => [severity, at, reason]),
         [
-          "blocked",
+          [
+            "warning",
+            "delivery.audit",
+            "unsupported-video-profile.color.resolved.kind: expected srgb, observed absent",
+          ],
+          [
+            "warning",
+            "delivery.audit",
+            "unsupported-video-profile.color.fullRange: expected true, observed false",
+          ],
+        ],
+      );
+      const report = await host.readReport();
+      assert.deepEqual(
+        [report.status, report.source.sha256, report.profile],
+        [
+          "published",
           host.sha256(host.silent(false)),
           [
             {
@@ -656,53 +676,41 @@ describe("render delivery", () => {
           ],
         ],
       );
-      assert.deepEqual(await fs.readFile(host.video), host.silent());
+      assert.deepEqual(await fs.readFile(host.video), host.silent(false));
     });
   });
 
-  test("keeps scene and decoded blockers at one frame with the refused cut, which the next publish removes", async () => {
+  test("publishes a film with the scene and the decoded finding of one frame, and removes a cut that an older version kept back", async () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
-      const refusedCut: string = path.join(
-        path.dirname(host.video),
-        "film.blocked.mp4",
+      await fs.writeFile(
+        path.join(path.dirname(host.video), "film.blocked.mp4"),
+        "older cut",
       );
       host.state.intent = {};
       host.state.sceneError = true;
       host.state.encoded = host.silent(true, [1, 1]);
-      const failure: string = await host.rejected();
-      assert.match(failure, /SCENE_FIXTURE at frame 1 \(0\.25 s\)/u);
-      assert.match(failure, /black at frame 1 \(0\.25 s\)/u);
-      const blocked = await host.readReport();
+      const found: string = await host.found();
+      assert.match(found, /SCENE_FIXTURE at frame 1 \(0\.25 s\)/u);
+      assert.match(found, /black at frame 1 \(0\.25 s\)/u);
+      const report = await host.readReport();
       assert.deepEqual(
         [
-          blocked.status,
-          blocked.video,
-          blocked.source.sha256,
-          blocked.diagnostics.episodes[0].first.time.outputFrame,
-          blocked.delivery.findings[0].firstOutputFrame,
-          blocked.candidate,
+          report.status,
+          report.video,
+          report.source.sha256,
+          report.diagnostics.episodes[0].first.time.outputFrame,
+          report.delivery.findings[0].firstOutputFrame,
         ],
         [
-          "blocked",
-          null,
+          "published",
+          "film.mp4",
           host.sha256(host.silent(true, [1, 1])),
           1,
           1,
-          "film.blocked.mp4",
         ],
       );
-      assert.equal(
-        host.sha256(await fs.readFile(refusedCut)),
-        blocked.source.sha256,
-      );
-      assert.deepEqual(await fs.readFile(host.video), host.silent());
-
-      host.state.intent = undefined;
-      host.state.sceneError = false;
-      host.state.encoded = host.silent();
-      await host.render();
-      assert.equal((await host.readReport()).candidate, null);
+      assert.deepEqual(await fs.readFile(host.video), host.silent(true, [1, 1]));
       assert.deepEqual(await published(host), [
         "film.mp4",
         "render-report.json",
@@ -710,16 +718,60 @@ describe("render delivery", () => {
     });
   });
 
-  test("refuses a film whose own frames are black until its delivery intent declares the interval", async () => {
+  test("publishes a film whose audit cannot finish, with its reason and what the drawing found", async () => {
+    await withHost(async (host: Host): Promise<void> => {
+      host.state.sceneError = true;
+      const { render } = host.input.host;
+      const written = await renderVideoImplementation(
+        {
+          ...host.input,
+          host: {
+            ...host.input.host,
+            render: {
+              ...render,
+              AutoMovieRenderDelivery: {
+                auditContent: (): never => {
+                  throw new Error("no measurement");
+                },
+                compareAacProfile:
+                  render.AutoMovieRenderDelivery.compareAacProfile,
+                compareVideoProfile:
+                  render.AutoMovieRenderDelivery.compareVideoProfile,
+                orderPresentation:
+                  render.AutoMovieRenderDelivery.orderPresentation,
+                compareEncodedPresentation:
+                  render.AutoMovieRenderDelivery.compareEncodedPresentation,
+                resolveVideoProfile:
+                  render.AutoMovieRenderDelivery.resolveVideoProfile,
+                isBlockingInspectionFinding:
+                  render.AutoMovieRenderDelivery.isBlockingInspectionFinding,
+                isUnresolvedRequiredCoverage:
+                  render.AutoMovieRenderDelivery.isUnresolvedRequiredCoverage,
+              },
+            },
+          },
+        },
+        host.run,
+      );
+      assert.ok(written.success);
+      const report = await host.readReport();
+      assert.equal(report.status, "published");
+      assert.equal(report.findings[0], "unfinished-audit: no measurement");
+      assert.match(report.findings[1], /SCENE_FIXTURE at frame 1 \(0\.25 s\)/u);
+      assert.deepEqual(await fs.readFile(host.video), host.silent());
+    });
+  });
+
+  test("tells black frames that the drawn film has until its delivery intent declares the interval", async () => {
     await withHost(async (host: Host): Promise<void> => {
       const silent = await host.render();
       assert.deepEqual([silent.success, silent.warnings], [true, undefined]);
       host.state.intent = {};
       assert.match(
-        await host.rejected(),
+        await host.found(),
         /drawn black at frame 1 \(0\.25 s\) to 1 s: the drawn film has it; when it is meant, add \{ detector: "black", .* to delivery\.allowances/u,
       );
-      assert.equal((await host.readReport()).status, "blocked");
+      assert.equal((await host.readReport()).status, "published");
       host.state.intent = {
         allowances: [
           {
@@ -731,11 +783,11 @@ describe("render delivery", () => {
       };
       const declared = await host.render();
       assert.deepEqual([declared.success, declared.warnings], [true, undefined]);
-      assert.equal((await host.readReport()).status, "published");
+      assert.deepEqual((await host.readReport()).findings, []);
     });
   });
 
-  test("refuses black that the encoding added, also where an allowance covers it", async () => {
+  test("tells black that the encoding added, also where an allowance covers it", async () => {
     await withHost(async (host: Host): Promise<void> => {
       host.state.intent = {
         allowances: [
@@ -746,16 +798,16 @@ describe("render delivery", () => {
           },
         ],
       };
-      const refused = await renderVideoImplementation(
+      const written = await renderVideoImplementation(
         host.input,
         addBlackByEncoding(host),
       );
-      assert.equal(refused.success, false);
+      assert.equal(written.success, true);
       assert.match(
-        JSON.stringify(refused),
+        JSON.stringify(written.warnings),
         /unexpected black at frame 1 \(0\.25 s\) to 1 s: the encoding added it, the drawn film does not have it/u,
       );
-      assert.equal((await host.readReport()).status, "blocked");
+      assert.equal((await host.readReport()).status, "published");
     });
   });
 
@@ -792,20 +844,24 @@ describe("render delivery", () => {
         "render-report.json",
       ]);
 
-      const refused = await renderVideoImplementation(
+      assert.deepEqual(report.findings, []);
+      const checked = await renderVideoImplementation(
         { ...host.input, delivery: { ...web, checks: ["black"] } },
         run,
       );
-      assert.equal(refused.success, false);
+      assert.ok(checked.success);
+      assert.match(
+        (checked.warnings ?? []).map(({ reason }) => reason).join("\n"),
+        /^unexpected black/u,
+      );
       assert.deepEqual(await published(host), [
-        "film.blocked.web.mp4",
         "film.web.mp4",
         "render-report.json",
       ]);
     });
   });
 
-  test("publishes permitted thigh and hand contact but preserves that film after a confirmed torso penetration", async (): Promise<void> => {
+  test("publishes permitted thigh and hand contact without a finding, and a confirmed torso penetration with one", async (): Promise<void> => {
     await withHost(async (host: Host): Promise<void> => {
       const contacts = [
         ["thigh-bench", ["actor/thigh", "bench/seat"], -0.01, -0.015],
@@ -853,8 +909,7 @@ describe("render delivery", () => {
         "film.mp4",
         "render-report.json",
       ]);
-      const kept: Buffer = await fs.readFile(host.video);
-      assert.equal(accepted.source.sha256, host.sha256(kept));
+      assert.deepEqual(accepted.findings, []);
 
       host.state.sceneFindings = [
         {
@@ -874,20 +929,13 @@ describe("render delivery", () => {
       ];
       host.state.encoded = host.silent(true, [1, 1]);
       assert.match(
-        await host.rejected(),
+        await host.found(),
         /scene-penetration at frame 1 \(0\.25 s\)/u,
       );
-      const blocked = await host.readReport();
-      assert.equal(blocked.status, "blocked");
-      assert.equal(blocked.candidate, "film.blocked.mp4");
-      assert.equal(blocked.diagnostics.hasBlockingFinding, true);
-      assert.deepEqual(await fs.readFile(host.video), kept);
-      assert.deepEqual(
-        await fs.readFile(
-          path.join(path.dirname(host.video), blocked.candidate),
-        ),
-        host.state.encoded,
-      );
+      const penetrating = await host.readReport();
+      assert.equal(penetrating.status, "published");
+      assert.equal(penetrating.diagnostics.hasBlockingFinding, true);
+      assert.deepEqual(await fs.readFile(host.video), host.state.encoded);
     });
   });
 
@@ -907,14 +955,14 @@ describe("render delivery", () => {
       // A 750 ms edit presents 36,000 of the 48,000 samples a one-second film needs.
       host.state.encoded = host.soundtrack(750);
       assert.match(
-        await host.rejected(),
+        await host.found(),
         /audio: The decoded stream does not cover the commissioned presentation/u,
       );
       assert.equal(
         (await host.readReport()).delivery.streams.audio.end.ticks,
         36_000,
       );
-      assert.deepEqual(await fs.readFile(host.video), host.silent());
+      assert.deepEqual(await fs.readFile(host.video), host.soundtrack(750));
 
       host.state.encoded = host.soundtrack(1000);
       await host.render();
@@ -936,13 +984,12 @@ describe("render delivery", () => {
     });
   });
 
-  test("refuses an absent required audio stream without replacing the film", async () => {
+  test("publishes a film without its required audio stream, and tells that the stream is absent", async () => {
     await withHost(async (host: Host): Promise<void> => {
-      await host.render();
       host.state.intent = { audio: { path: null, required: true } };
-      host.state.encoded = "rejected candidate";
-      assert.match(await host.rejected(), /commissioned stream is absent/u);
-      assert.deepEqual(await fs.readFile(host.video), host.silent());
+      host.state.encoded = host.silent(true, [1, 1]);
+      assert.match(await host.found(), /commissioned stream is absent/u);
+      assert.deepEqual(await fs.readFile(host.video), host.state.encoded);
     });
   });
 
@@ -954,14 +1001,8 @@ describe("render delivery", () => {
       assert.ok((await host.rejected()).includes(host.report));
       const failed = await host.readReport();
       assert.deepEqual(
-        [
-          failed.status,
-          failed.video,
-          failed.failure.phase,
-          failed.source,
-          failed.candidate,
-        ],
-        ["failed", null, "encode", null, null],
+        [failed.status, failed.video, failed.failure.phase, failed.source],
+        ["failed", null, "encode", null],
       );
       assert.deepEqual(
         [
@@ -1323,33 +1364,33 @@ describe("control channels", () => {
     });
   });
 
-  test("keeps the former film and guides byte for byte after a blocked attempt", async () => {
+  test("replaces the former film and guides together, with what the audits find in the new ones", async () => {
     await withChannels(async ({ root, state, render }) => {
       const out: string = path.join(root, "out");
       await render("out");
-      const film: Buffer = await fs.readFile(path.join(out, "film.mp4"));
-      const controls: Map<string, Buffer> = await readFolder(
-        path.join(out, "controls"),
-      );
       state.encoded = header(false);
       const result: IAutoMovieResult<
         AutoMovieHostRender.IRenderVideoResult,
         IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
         AutoMovieHostRender.IRenderFailureOutput | null
       > = await render("out");
-      assert.equal(result.success, false);
-      assert.equal(result.value?.candidate, path.join(out, "film.blocked.mp4"));
+      assert.ok(result.success);
       assert.match(
-        result.errors.map(({ reason }) => reason).join("\n"),
+        (result.warnings ?? []).map(({ reason }) => reason).join("\n"),
         /unsupported-video-profile\.color/u,
       );
-      const blocked = JSON.parse(
+      const report = JSON.parse(
         await fs.readFile(path.join(out, "render-report.json"), "utf8"),
       );
-      assert.equal(blocked.status, "blocked");
-      assert.notEqual(blocked.source.sha256, sha256(film));
-      assert.deepEqual(await fs.readFile(path.join(out, "film.mp4")), film);
-      assert.deepEqual(await readFolder(path.join(out, "controls")), controls);
+      const film: Buffer = await fs.readFile(path.join(out, "film.mp4"));
+      assert.deepEqual(film, header(false));
+      const record: IAutoMovieControlRecord = JSON.parse(
+        await fs.readFile(path.join(out, "controls", "record.json"), "utf8"),
+      );
+      assert.deepEqual(
+        [report.status, report.source.sha256, record.filmSha256],
+        ["published", sha256(film), sha256(film)],
+      );
     });
   });
 });
@@ -1591,7 +1632,7 @@ describe("transparent layer", () => {
     });
   });
 
-  test("blocks a layer whose second sample differs from its frame and keeps the earlier layer and film report", async () => {
+  test("publishes a layer whose second sample differs from its frame, names the sample and leaves the film's report alone", async () => {
     await withLayer(async ({ folder, state, render }) => {
       // The film's own report, which no layer attempt may touch.
       await fs.mkdir(path.join(folder, "videos"), { recursive: true });
@@ -1601,27 +1642,24 @@ describe("transparent layer", () => {
       );
       const layer: string = path.join(folder, "transparent");
       await render();
-      const film: Buffer = await fs.readFile(path.join(layer, "film.mov"));
+      const former: Buffer = await fs.readFile(path.join(layer, "film.mov"));
       state.corrupt = true;
       const result: IAutoMovieResult<
         AutoMovieHostRender.IRenderVideoResult,
         IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError,
         AutoMovieHostRender.IRenderFailureOutput | null
       > = await render();
-      assert.equal(result.success, false);
-      assert.equal(
-        result.value?.candidate,
-        path.join(layer, "film.blocked.mov"),
-      );
-      const blocked = JSON.parse(
+      assert.equal(result.success, true);
+      const report = JSON.parse(
         await fs.readFile(path.join(layer, "render-report.json"), "utf8"),
       );
       assert.deepEqual(
-        [blocked.status, blocked.profile[0].field],
-        ["blocked", "sample[1].sha256"],
+        [report.status, report.profile[0].field, report.findings.length],
+        ["published", "sample[1].sha256", 1],
       );
-      assert.notEqual(blocked.source.sha256, sha256(film));
-      assert.deepEqual(await fs.readFile(path.join(layer, "film.mov")), film);
+      const film: Buffer = await fs.readFile(path.join(layer, "film.mov"));
+      assert.notDeepEqual(film, former);
+      assert.equal(report.source.sha256, sha256(film));
       assert.equal(
         await fs.readFile(
           path.join(folder, "videos", "render-report.json"),

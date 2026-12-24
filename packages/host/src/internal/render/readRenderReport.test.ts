@@ -57,6 +57,7 @@ describe("readRenderReport", () => {
       { ...report, video: null },
       { ...report, source: { file: "film.mp4", sha256: "" } },
       { ...report, delivery: { expected: { frameCount: 1 } } },
+      { ...report, findings: [""] },
     );
     assert.deepEqual(
       readings.map((reading) =>
@@ -71,6 +72,7 @@ describe("readRenderReport", () => {
         ["damaged", "report.json is damaged at video"],
         ["damaged", "report.json is damaged at source"],
         ["damaged", "report.json is damaged at delivery"],
+        ["damaged", "report.json is damaged at findings"],
       ],
     );
   });

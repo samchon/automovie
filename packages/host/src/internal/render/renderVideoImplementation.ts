@@ -39,7 +39,6 @@ import { findFfmpegLog } from "../ffmpeg/findFfmpegLog";
 import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashBytes } from "../file/hashBytes";
-import { readErrorCode } from "../file/readErrorCode";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
@@ -57,42 +56,41 @@ import { reserveRenderOutput } from "./reserveRenderOutput";
 import { writeRenderReportJson } from "./writeRenderReportJson";
 
 /**
- * Renders one subject and publishes an approved film beside its shared report.
+ * Renders one subject and publishes its film beside the report. Whatever its
+ * audits find, the encoded film is published: each finding is a warning of the
+ * result and an entry of the report's `findings`.
+ *
  * Every measurable audit runs on the drawn frames or the exact staged encoded
  * bytes. The decoded audio's integrated loudness and true peak, measured by the
- * production render's BS.1770-5 meter, must meet the targets the sound-list mix
- * applied or, for a supplied soundtrack, the declared loudness intent, and a
- * phoneme-driven line whose lip-sync lag, measured against the mouth the
- * subject read on each drawn frame, fails the report's verdict blocks. The
- * encoded file must also carry its declared picture profile and, with a
- * soundtrack, the AAC profile, or no audio track without one
- * (`auditDeliveryProfile`), or what its stated delivery format orders
- * (`auditDeliveryFormat`); a mismatch blocks like a blocking audit
- * finding and the report's `profile` records each field with its expected and
- * observed values. A blocked attempt replaces the report and preserves the
- * former film; its own encoded file is kept beside them with `.blocked` before
- * its suffix, named by the report's `candidate`, so the refused cut can be
- * watched, and a later published or failed attempt removes
- * it. A failed encode still reports the frames and scene inspection already
- * drawn. If the approved film or its report cannot be installed, the
- * former film is put back, so the film and report on disk always come from the
- * same attempt.
+ * production render's BS.1770-5 meter, are compared with the targets the
+ * sound-list mix applied or, for a supplied soundtrack, the declared loudness
+ * intent, and the lip-sync lag of a phoneme-driven line with the mouth the
+ * subject read on each drawn frame. The encoded file is compared with its
+ * declared picture profile and, with a soundtrack, the AAC profile, or no audio
+ * track without one (`auditDeliveryProfile`), or with what its stated delivery
+ * format orders (`auditDeliveryFormat`). The report's `profile` records each
+ * field that differs. An audit that cannot finish is a finding too.
+ *
+ * An attempt that encodes no film keeps the former one, and its report has the
+ * frames and scene inspection already drawn. If the film or its report cannot
+ * be installed, the former film is put back, so the film and report on disk
+ * always come from the same attempt.
  *
  * With `passes`, every frame is also drawn in those guide passes and written
  * under `<out>/controls/` with `record.json`, with the forward optical flow
  * to the next frame when `flow` is set, whose `filmSha256` is the
  * report's `source.sha256`; the folder is staged and installed in the same
- * publish step as the film, so a blocked or failed attempt keeps the former
- * `controls/` with the former film.
+ * publish step as the film, so a failed attempt keeps the former `controls/`
+ * with the former film.
  *
  * The delivery names the file, its folder, its encoding and the content checks
- * that block it. Each delivery has its own folder by default, so its attempts
+ * that it reports. Each delivery has its own folder by default, so its attempts
  * never replace the report of another. A transparent delivery draws the beauty
  * pass over a transparent background and wraps its straight-alpha PNG frames
  * unencoded. It carries no audio: the film's required soundtrack is not
  * expected, none is passed to the wrap and the report's `layer` says so. Its
  * profile check is replaced by
- * `auditAlphaSamples`, which requires one sample per drawn frame matching each
+ * `auditAlphaSamples`, which looks for one sample per drawn frame matching each
  * frame's PNG bytes.
  */
 export async function renderVideoImplementation(
@@ -216,8 +214,6 @@ export async function renderVideoImplementation(
   const silent: boolean =
     transparent || delivery.audio === "none" || format?.audio === null;
   const file: string = PRODUCTION_FILES.film + delivery.suffix;
-  const refused: string =
-    PRODUCTION_FILES.film + ".blocked" + delivery.suffix;
   let folder: string;
   try {
     folder =
@@ -244,7 +240,11 @@ export async function renderVideoImplementation(
   }
   const out: string = path.resolve(props.root, folder);
   const video: string = path.join(out, file);
-  const blockedVideo: string = path.join(out, refused);
+  // Left by a version whose audits kept a film from being published.
+  const blockedVideo: string = path.join(
+    out,
+    PRODUCTION_FILES.film + ".blocked" + delivery.suffix,
+  );
   const report: string = path.join(out, PRODUCTION_FILES.report);
   const reservation: string = path.join(out, ".render-publish");
   let reservationTicket: string | undefined;
@@ -280,13 +280,13 @@ export async function renderVideoImplementation(
       ...(checkpoint === undefined ? {} : { checkpoint: checkpoint.receipt }),
       output: file,
       video: null,
-      candidate: null,
       args: [],
       frames: [],
       diagnostics: null,
       sound: null,
       delivery: null,
       profile: null,
+      findings: [],
       source: null,
       ...(transparent
         ? {
@@ -301,7 +301,7 @@ export async function renderVideoImplementation(
       progress.elapsedMilliseconds = performance.now() - started;
       await writeRenderReportJson(pendingReport, attempt);
     }
-    /** Publish a failed attempt while retaining the prior approved film. */
+    /** Report an attempt that encoded no film, and keep the former one. */
     async function recordFailure(
       failure: IRenderReport.IFailure,
       cause: unknown,
@@ -310,7 +310,7 @@ export async function renderVideoImplementation(
       phase = "report";
       accepting = false;
       attempt.video = null;
-      if (attempt.status !== "blocked") attempt.status = "failed";
+      attempt.status = "failed";
       const log: string | undefined = findFfmpegLog(cause);
       attempt.failure = {
         ...failure,
@@ -334,22 +334,11 @@ export async function renderVideoImplementation(
               ),
             }),
       };
-      const formerRefused: string = path.join(
-        path.dirname(pendingReport),
-        "previous-" + refused,
-      );
-      const keptFormer: boolean = await move(blockedVideo, formerRefused);
-      let installedRefused: boolean = false;
       try {
-        if (attempt.status === "blocked" && attempt.source !== null)
-          installedRefused = await move(candidate, blockedVideo);
-        if (installedRefused) attempt.candidate = refused;
         await writeReport();
         await fs.rename(pendingReport, report);
-        return { report, candidate: installedRefused ? blockedVideo : null };
+        return { report };
       } catch (reportFailure) {
-        if (installedRefused) await fs.rm(blockedVideo, { force: true });
-        if (keptFormer) await fs.rename(formerRefused, blockedVideo);
         throw new AggregateError(
           [cause, reportFailure],
           "Render failed and could not publish " +
@@ -625,135 +614,140 @@ export async function renderVideoImplementation(
         file: path.relative(out, candidate).split(path.sep).join("/"),
         sha256: hash.digest("hex"),
       };
-      // The decoded audio meets the targets the mix applied (the production's
-      // own or EBU R 128), or the production's own for a supplied soundtrack.
-      const loudness:
-        | IAutoMovieDeliveryContentAudit.IPropsExpected["loudness"]
-        | undefined =
-        attempt.sound?.loudness.intent ?? intent?.loudness ?? undefined;
-      const expected: IAutoMovieDeliveryContentAudit.IPropsExpected = {
-        frameCount: result.frames.length,
-        frameRate: auditRate,
-        audioRequired: silent ? false : (intent?.audio?.required ?? false),
-        contentRequired: intent !== undefined,
-        ...(intent?.allowances === undefined
-          ? {}
-          : { allowances: intent.allowances }),
-        ...(loudness === undefined ? {} : { loudness }),
-      };
-      const createLoudnessMeter: DeliveryLoudnessMeter =
-        props.host.render.createAutoMovieLoudnessMeter ??
-        AutoMovieFilmSound.createLoudnessMeter;
+      // The film is encoded and is delivered. What its audits find goes with it.
+      let unfinished: string | null = null;
+      let reference: IAutoMovieDeliveryContentAudit.IProps["reference"];
+      try {
+        // The decoded audio meets the targets the mix applied (the production's
+        // own or EBU R 128), or the production's own for a supplied soundtrack.
+        const loudness:
+          | IAutoMovieDeliveryContentAudit.IPropsExpected["loudness"]
+          | undefined =
+          attempt.sound?.loudness.intent ?? intent?.loudness ?? undefined;
+        const expected: IAutoMovieDeliveryContentAudit.IPropsExpected = {
+          frameCount: result.frames.length,
+          frameRate: auditRate,
+          audioRequired: silent ? false : (intent?.audio?.required ?? false),
+          contentRequired: intent !== undefined,
+          ...(intent?.allowances === undefined
+            ? {}
+            : { allowances: intent.allowances }),
+          ...(loudness === undefined ? {} : { loudness }),
+        };
+        const createLoudnessMeter: DeliveryLoudnessMeter =
+          props.host.render.createAutoMovieLoudnessMeter ??
+          AutoMovieFilmSound.createLoudnessMeter;
 
-      async function decodeReference(): Promise<{
-        video: IAutoMovieDeliveryContentAudit.IStream;
-        audio: IAutoMovieDeliveryContentAudit.IStream;
-      }> {
-        const videoStream: IAutoMovieDeliveryContentAudit.IStream =
-          referenceVideo.success
-            ? (await referenceVideo.value.finish(expected)).video
-            : {
-                success: false,
-                type: "uncovered",
-                reason: referenceVideo.errors
-                  .map(({ reason }) => reason)
-                  .join("\n"),
-              };
-        const audioStream: IAutoMovieDeliveryContentAudit.IStream =
-          encodedSound === null
-            ? { success: false, type: "missing" }
-            : await runDeliverySourceAudioDecode(
-                props.ffmpeg,
-                encodedSound,
-                (result.frames.length * result.frameRate.denominator) /
-                  result.frameRate.numerator,
-                format?.audio ??
-                  (await readDeliverySoundFormat(
-                    candidate,
-                    props.host.render.AutoMovieRenderMp4SrgbColour,
-                  )),
-                thresholds.silence,
-                run,
-              );
-        return { video: videoStream, audio: audioStream };
-      }
-
-      // Decode the staged delivery and its drawn/soundtrack reference in
-      // parallel: both read immutable inputs before the frame scratch is
-      // released.
-      const [streams, reference]: [
-        IAutoMovieDeliveryContentAudit.IProps["streams"],
-        {
+        async function decodeReference(): Promise<{
           video: IAutoMovieDeliveryContentAudit.IStream;
           audio: IAutoMovieDeliveryContentAudit.IStream;
-        },
-      ] = await Promise.all([
-        decodeDelivery(
-          props.ffmpeg,
-          candidate,
-          expected,
-          thresholds,
-          run,
-          createLoudnessMeter,
-        ),
-        decodeReference(),
-      ]);
-      attempt.delivery = props.host.render.AutoMovieRenderDelivery.auditContent(
-        {
-          source: attempt.source,
-          expected,
-          thresholds,
-          streams,
-          reference,
-        },
-      );
+        }> {
+          const videoStream: IAutoMovieDeliveryContentAudit.IStream =
+            referenceVideo.success
+              ? (await referenceVideo.value.finish(expected)).video
+              : {
+                  success: false,
+                  type: "uncovered",
+                  reason: referenceVideo.errors
+                    .map(({ reason }) => reason)
+                    .join("\n"),
+                };
+          const audioStream: IAutoMovieDeliveryContentAudit.IStream =
+            encodedSound === null
+              ? { success: false, type: "missing" }
+              : await runDeliverySourceAudioDecode(
+                  props.ffmpeg,
+                  encodedSound,
+                  (result.frames.length * result.frameRate.denominator) /
+                    result.frameRate.numerator,
+                  format?.audio ??
+                    (await readDeliverySoundFormat(
+                      candidate,
+                      props.host.render.AutoMovieRenderMp4SrgbColour,
+                    )),
+                  thresholds.silence,
+                  run,
+                );
+          return { video: videoStream, audio: audioStream };
+        }
 
-      // The file must carry the picture and sound profiles its types declare.
-      // A stated format is compared with its own order. A transparent layer
-      // instead holds each drawn PNG frame as one sample.
-      attempt.profile = transparent
-        ? await auditAlphaSamples({ path: candidate, digests: alphaDigests })
-        : format !== undefined
-          ? await auditDeliveryFormat({
-              render: props.host.render.AutoMovieRenderDelivery,
-              ffmpeg: props.ffmpeg,
-              path: candidate,
-              spec: {
-                ...delivery.encoding,
-                frameFormat: {
-                  width: session.subject.width,
-                  height: session.subject.height,
-                  fps: session.subject.fps,
+        // Decode the staged delivery and its drawn/soundtrack reference in
+        // parallel: both read immutable inputs before the frame scratch is
+        // released.
+        const [streams, input]: [
+          IAutoMovieDeliveryContentAudit.IProps["streams"],
+          NonNullable<IAutoMovieDeliveryContentAudit.IProps["reference"]>,
+        ] = await Promise.all([
+          decodeDelivery(
+            props.ffmpeg,
+            candidate,
+            expected,
+            thresholds,
+            run,
+            createLoudnessMeter,
+          ),
+          decodeReference(),
+        ]);
+        reference = input;
+        attempt.delivery = props.host.render.AutoMovieRenderDelivery.auditContent(
+          {
+            source: attempt.source,
+            expected,
+            thresholds,
+            streams,
+            reference,
+          },
+        );
+
+        // The file is compared with the picture and sound profiles of its types.
+        // A stated format is compared with its own order. A transparent layer
+        // instead holds each drawn PNG frame as one sample.
+        attempt.profile = transparent
+          ? await auditAlphaSamples({ path: candidate, digests: alphaDigests })
+          : format !== undefined
+            ? await auditDeliveryFormat({
+                render: props.host.render.AutoMovieRenderDelivery,
+                ffmpeg: props.ffmpeg,
+                path: candidate,
+                spec: {
+                  ...delivery.encoding,
+                  frameFormat: {
+                    width: session.subject.width,
+                    height: session.subject.height,
+                    fps: session.subject.fps,
+                  },
                 },
-              },
-              frameCount: result.frames.length,
-              frameRate: result.frameRate,
-              audio: encodedSound !== null,
-              run,
-            })
-          : await auditDeliveryProfile({
-              render: props.host.render,
-              path: candidate,
-              width: session.subject.width,
-              height: session.subject.height,
-              frameRate: auditRate,
-              audio: encodedSound !== null,
-            });
-
-      const failures: string[] = [
+                frameCount: result.frames.length,
+                frameRate: result.frameRate,
+                audio: encodedSound !== null,
+                run,
+              })
+            : await auditDeliveryProfile({
+                render: props.host.render,
+                path: candidate,
+                width: session.subject.width,
+                height: session.subject.height,
+                frameRate: auditRate,
+                audio: encodedSound !== null,
+              });
+      } catch (cause) {
+        unfinished = `unfinished-audit: ${cause instanceof Error ? cause.message : String(cause)}`;
+      }
+      const found: readonly string[] = [
+        ...(unfinished === null ? [] : [unfinished]),
         ...listReleaseFindings(
           props.host.render.AutoMovieRenderDelivery,
           attempt.diagnostics,
-          attempt.delivery.findings,
+          attempt.delivery?.findings ?? [],
           delivery.checks,
           reference,
         ),
-        ...attempt.profile.map(
+        ...(attempt.profile ?? []).map(
           (finding: IDeliveryProfileFinding): string =>
             `unsupported-${finding.media}-profile.${finding.field}: expected ${finding.expected}, observed ${finding.observed}`,
         ),
-        // A line that its measurement fails blocks; unmeasured and inconclusive
-        // lines are only reported. `film` judged the entry by these limits.
+        // Unmeasured and inconclusive lines stand in the sound record alone.
+        // `film` judged the entry by these limits.
         ...(attempt.sound?.lipSync ?? []).flatMap(
           (entry: IAutoMovieDialogueLipSync): string[] =>
             entry.status === "measured" && entry.verdict === "fail"
@@ -764,26 +758,19 @@ export async function renderVideoImplementation(
         ),
       ];
       acknowledge("audit");
-      if (failures.length > 0) {
-        attempt.status = "blocked";
-        const errors: (
-          | IAutoMovieVideoEncodingError
-          | IAutoMovieDeliveryDecodeError
-        )[] = [
-          ...(referenceVideo.success ? [] : referenceVideo.errors),
-          ...failures.map(
-            (reason: string): IAutoMovieVideoEncodingError =>
-              renderDeliveryFailure("audit", reason),
-          ),
-        ];
-        recordingRefusal = true;
-        const value: AutoMovieHostRender.IRenderFailureOutput =
-          await recordFailure(
-            { phase, message: failures.join(" | "), findings: errors },
-            errors,
-          );
-        return { success: false, value, errors, warnings: drawWarnings };
-      }
+      attempt.findings = found;
+      const findings: (
+        | IAutoMovieVideoEncodingError
+        | IAutoMovieDeliveryDecodeError
+      )[] = [
+        ...(referenceVideo.success ? [] : referenceVideo.errors).map(
+          (error: IAutoMovieDeliveryDecodeError): IAutoMovieDeliveryDecodeError => ({
+            ...error,
+            severity: "warning",
+          }),
+        ),
+        ...found.map(describeAuditFinding),
+      ];
 
       phase = "publish";
       request("publish");
@@ -828,6 +815,9 @@ export async function renderVideoImplementation(
       });
       return {
         ...drawnResult,
+        ...(findings.length === 0
+          ? {}
+          : { warnings: [...(drawWarnings ?? []), ...findings] }),
         value: {
           video,
           report,
@@ -871,7 +861,7 @@ export async function renderVideoImplementation(
     };
   }
 
-  // Cleanup cannot replace an already published film or its original refusal.
+  // Cleanup cannot replace an already published film or its original failure.
   async function clean(
     resource: string,
     release: () => Promise<void> | undefined,
@@ -923,7 +913,17 @@ export async function renderVideoImplementation(
     : { ...rendered, errors: [...rendered.errors, ...cleanupFindings] };
 }
 
-/** Keep the rejected delivery phase and its original host failure. */
+/** What an audit found in a published film. */
+function describeAuditFinding(reason: string): IAutoMovieVideoEncodingError {
+  return {
+    ...renderDeliveryFailure("audit", reason),
+    severity: "warning",
+    expected: "A film whose audits find nothing.",
+    fix: "Watch the film at the named place, then correct its cause or declare it in the delivery.",
+  };
+}
+
+/** Keep the phase that failed and its original host failure. */
 function renderDeliveryFailure(
   phase: string,
   cause: unknown,
@@ -976,19 +976,6 @@ interface IStreamedDelivery {
 interface IStagedControls {
   readonly staged: string;
   readonly installed: string;
-}
-
-/**
- * Move a file when it exists: true when moved, false when there was none.
- */
-async function move(from: string, to: string): Promise<boolean> {
-  try {
-    await fs.rename(from, to);
-    return true;
-  } catch (error) {
-    if (readErrorCode(error) !== "ENOENT") throw error;
-    return false;
-  }
 }
 
 /**

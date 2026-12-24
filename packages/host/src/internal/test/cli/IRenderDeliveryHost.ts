@@ -25,6 +25,7 @@ export interface IRenderDeliveryHost {
     >
   >;
   readReport(): Promise<any>;
+  found(): Promise<string>;
   rejected(): Promise<string>;
   silent(fullRange?: boolean, aspect?: readonly [number, number]): Buffer;
   soundtrack(segment: number): Buffer;
