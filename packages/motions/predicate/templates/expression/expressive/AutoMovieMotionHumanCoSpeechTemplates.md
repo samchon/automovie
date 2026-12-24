@@ -82,19 +82,19 @@ Six cases, one per image and a second list of steps, check an upturned palm ahea
 
 ## @evidence .agents/skills/contracts/templates.md#primitive-composition
 
-Every point is a beat of `CoSpeech.phrase`. In the extending form the counted hand stays at one place and changes its digit shape. In the tapping form it stays open while the other index tip touches the site of each finger in turn. The body's part follows the first and the last point.
+Every point is a beat of `CoSpeech.phrase`. In the extending form the counted hand stays at one place and changes its digit shape. In the tapping form it stays open while the other index tip touches the site of each finger in turn. After five points the hands change their parts. The body's part follows the first and the last point.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-A table lists the shape and the finger of each point in both counting orders, and the template takes the first ones up to the authored count. The touched finger is named as a body site of the counted hand, so the compiler finds it wherever that hand is. The author's `at` replaces any part of that hand's place.
+A table lists the shape and the finger of the five points of a hand in both counting orders. Any count is played: every five points begin the table again on the other hand, which the description says. The touched finger is named as a body site of the counted hand, so the compiler finds it wherever that hand is. The author's `at` replaces any part of that hand's place.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-The cases `co-speech-enumerate-extend-index-first` and `-thumb-first` read each finger's middle joint at every point and require exactly the counted ones to be straight. `co-speech-enumerate-tap` and `-tap-thumb-first` require the free index to meet the right fingertip through each point's rest, for either hand. The order of points and rests is checked in the first three. Unproven: they are written, not run. Repair: run them when the engine is finished.
+The cases `co-speech-enumerate-extend-index-first` and `-thumb-first` read each finger's middle joint at every point and require exactly the counted ones to be straight. `co-speech-enumerate-tap` and `-tap-thumb-first` require the free index to meet the right fingertip through each point's rest, for either hand. The order of points and rests is checked in the first three. `-extend-seven` requires two fingers of the other hand beside the five of the first, and `-tap-six` requires the hands to change at the sixth point. Unproven: they are written, not run. Repair: run them when the engine is finished.
 
 - satisfied: false
 

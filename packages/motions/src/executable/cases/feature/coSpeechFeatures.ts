@@ -279,6 +279,24 @@ function counting(): readonly IMotionFeatureCase[] {
       folded("left", "Ring", ["item1", "item2", "item3"]),
       rests("left", "item1"),
     ]),
+    // The sixth and the seventh finger are the other hand's, beside the five of the first.
+    actingCase("co-speech-enumerate-extend-seven", Templates.enumerate({
+      ...run, count: 7, form: "extend", order: "thumbFirst", side: "right",
+    }), [
+      actingOrder("item5", "item6", "item7", "item7Leave"),
+      opened("right", "Little", ["item5", "item6", "item7"]),
+      folded("left", "Index", ["item6"]), opened("left", "Index", ["item7"]),
+      folded("left", "Little", ["item6", "item7"]),
+      rests("left", "item4"),
+      actingPast("palmLeft", "above", "elbowLeft", actingAt("item6", "item7"), 0.05),
+    ]),
+    // The tapped hand taps the other one after its own five.
+    actingCase("co-speech-enumerate-tap-six", Templates.enumerate({
+      ...run, count: 6, form: "tap", order: "indexFirst", side: "left",
+    }), [
+      actingMeets("indexTipRight", "thumbTipLeft", actingDuring("item5", "item5Leave")),
+      actingMeets("indexTipLeft", "indexTipRight", actingDuring("item6", "item6Leave")),
+    ]),
     actingCase("co-speech-enumerate-tap", Templates.enumerate({
       ...run, form: "tap", order: "indexFirst", side: "left",
     }), [

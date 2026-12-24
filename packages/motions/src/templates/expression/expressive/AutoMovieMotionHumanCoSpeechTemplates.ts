@@ -499,26 +499,36 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
   /**
    * Count points off on the fingers, one instant each: `item1`, `item2` and so on.
    *
+   * After the last finger of one hand the other hand goes on. An open hand of five stays up
+   * beside it, and closes when the first hand begins its next five.
+   *
    * @param props How it is counted, how far, and the times.
    * @returns The play.
    */
   export function enumerate(props: IEnumerate): IAutoMovieMotionHumanPlay {
     const { side, count, form, order, move, rest, body } = props;
-    const shown = COUNTS[order].slice(0, count);
-    const free: AutoMovieHumanSide = other(side);
-    const beats = shown.map(({ fingers, digit }, i): IHandPhrase.IBeat => {
+    const row: readonly ICounted[] = COUNTS[order];
+    const beats = Array.from({ length: count }, (_, i): IHandPhrase.IBeat => {
+      const { fingers, digit } = row[i % row.length]!;
+      const begins: boolean = i % row.length === 0;
+      const turn: number = Math.floor(i / row.length);
+      const counted: AutoMovieHumanSide = turn % 2 === 0 ? side : other(side);
       const approach = i === 0 ? props.approach : move;
       return {
         name: `item${i + 1}`,
         hold: i + 1 === count && props.hold !== undefined ? props.hold : rest,
         ...(approach === undefined ? {} : { approach }),
         hands: form === "extend"
-          ? [{ side, at: { ...COUNTING, ...props.at }, fingers }]
+          ? [
+              { side: counted, at: { ...COUNTING, ...props.at }, fingers },
+              ...(begins && turn > 0 && turn % 2 === 0
+                ? [{ side: other(counted), at: { ...COUNTING, ...props.at }, fingers: "fist" as const }] : []),
+            ]
           : [
-              ...(i === 0 ? [{ side, at: { ...COUNTED, ...props.at }, fingers: "count5" as const }] : []),
+              ...(begins ? [{ side: counted, at: { ...COUNTED, ...props.at }, fingers: "count5" as const }] : []),
               {
-                side: free, surface: "indexTip", touch: true, fingers: "count1",
-                at: { type: "site", site: side === "left" ? `${digit}TipLeft` : `${digit}TipRight` },
+                side: other(counted), surface: "indexTip", touch: true, fingers: "count1",
+                at: { type: "site", site: counted === "left" ? `${digit}TipLeft` : `${digit}TipRight` },
               },
             ],
       };
@@ -529,7 +539,7 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
 
   /** The parameters of {@link enumerate}. */
   export interface IEnumerate extends Gesture {
-    /** The hand whose fingers are counted. */
+    /** The hand whose fingers are counted first. */
     readonly side: AutoMovieHumanSide;
 
     /** `extend` opens one more finger each, `tap` touches each with the other index. */
@@ -545,7 +555,6 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
      * The number of points.
      *
      * @minimum 1
-     * @maximum 5
      * @multipleOf 1
      */
     readonly count: number;
@@ -563,6 +572,12 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
      * @exclusiveMinimum 0
      */
     readonly rest: number;
+  }
+
+  /** What the counting hand shows at one point, and the finger that is tapped for it. */
+  interface ICounted {
+    readonly fingers: handDigits.Fingers;
+    readonly digit: "thumb" | "index" | "middle" | "ring" | "little";
   }
 
   /** The hand and the finger of each point, from the first. */
@@ -596,7 +611,7 @@ export namespace AutoMovieMotionHumanCoSpeechTemplates {
       },
       { fingers: "count5", digit: "little" },
     ],
-  } as const satisfies Record<string, readonly { fingers: handDigits.Fingers; digit: string }[]>;
+  } as const satisfies Record<string, readonly ICounted[]>;
 
   const COUNTING: IHandPlace = {
     out: 0.9, up: 0.35, ahead: 0.95, fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -0.6, y: 0, z: -1 },
