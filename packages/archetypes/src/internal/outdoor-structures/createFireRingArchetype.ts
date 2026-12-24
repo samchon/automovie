@@ -7,7 +7,6 @@ import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieAr
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FIRE_RING_BANDS } from "./FIRE_RING_BANDS";
 import { FIRE_RING_COLORS } from "./FIRE_RING_COLORS";
-import { FIRE_RING_SEGMENTS } from "./FIRE_RING_SEGMENTS";
 import { FIRE_RING_UNITS } from "./FIRE_RING_UNITS";
 import { declareFireRing } from "./declareFireRing";
 
@@ -49,7 +48,7 @@ export function createFireRingArchetype(
       },
     ],
   };
-  return declareFireRing(draw, location, id, plates ?? FIRE_RING_SEGMENTS, {
+  return declareFireRing(draw, location, id, plates, {
     ...FIRE_RING_COLORS,
     ...colors,
   });

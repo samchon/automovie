@@ -9,7 +9,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { CYCLING_HELMET_COLORS } from "./CYCLING_HELMET_COLORS";
-import { CYCLING_HELMET_SECTORS } from "./CYCLING_HELMET_SECTORS";
 import { drawWearable } from "./drawWearable";
 
 /**
@@ -63,7 +62,6 @@ export function createCyclingHelmetArchetype(
     return {
       y,
       radius: { x: radius(width), z: radius(depth) },
-      segments: CYCLING_HELMET_SECTORS,
     };
   };
   return {

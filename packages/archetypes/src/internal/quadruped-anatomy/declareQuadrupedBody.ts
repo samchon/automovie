@@ -11,8 +11,6 @@ import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import type { IQuadrupedProportionsBodyMass } from "./IQuadrupedProportionsBodyMass";
 import type { IQuadrupedProportionsRay } from "./IQuadrupedProportionsRay";
-import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
-import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
 import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
 import { declareQuadrupedContacts } from "./declareQuadrupedContacts";
 import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
@@ -69,8 +67,6 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
   const torso = {
     type: "oval",
     ...section,
-    sides: QUADRUPED_BARREL_SIDES,
-    latitudes: QUADRUPED_BARREL_LATITUDES,
   } as const;
   /** A barrel's half-depth under the back. */
   const loin: Anchor = {

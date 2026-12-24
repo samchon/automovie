@@ -7,10 +7,7 @@ import type {
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { difference } from "../authored-measures/difference";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
-import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
-import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
 import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
-import { QUADRUPED_SKIN_SIDES } from "./QUADRUPED_SKIN_SIDES";
 import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 import { measureQuadruped } from "./measureQuadruped";
 
@@ -48,8 +45,6 @@ export function declareQuadrupedSkin({
       tubes: [
         {
           type: "chain",
-          sides: QUADRUPED_BARREL_SIDES,
-          latitudes: QUADRUPED_BARREL_LATITUDES,
           start: body.croup === undefined ? torso.along : rump,
           end: torso.along,
           bars: [
@@ -66,8 +61,6 @@ export function declareQuadrupedSkin({
         },
         {
           type: "chain",
-          sides: QUADRUPED_SKIN_SIDES,
-          latitudes: QUADRUPED_BARREL_LATITUDES,
           start: neck,
           bars: [{ part: "neck", across: neck, along: neck }],
           before: { part: "trunk", reach: nape, steps: STEPS },
@@ -80,7 +73,6 @@ export function declareQuadrupedSkin({
             const { body: carrier, blade } = QUADRUPED_LIMB_PLACES[limb];
             return {
               type: "chain",
-              sides: QUADRUPED_SKIN_SIDES,
               bars: AutoMovieArchetypeQuadrupedBody.BONES[limb].map(
                 (
                   part: AutoMovieArchetypeQuadrupedBody.LimbBone,

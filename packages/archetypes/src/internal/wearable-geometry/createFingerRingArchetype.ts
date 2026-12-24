@@ -13,7 +13,6 @@ import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { FINGER_RING_BANDS } from "./FINGER_RING_BANDS";
 import { FINGER_RING_COLORS } from "./FINGER_RING_COLORS";
-import { FINGER_RING_PIECES } from "./FINGER_RING_PIECES";
 import { FINGER_RING_UNITS } from "./FINGER_RING_UNITS";
 
 type Dimension = AutoMovieArchetypeFingerRing.Dimension;
@@ -67,7 +66,6 @@ export function createFingerRingArchetype(
           tube,
           radii: "face",
           round: true,
-          segments: FINGER_RING_PIECES,
         },
         color: colors?.band ?? FINGER_RING_COLORS.band,
         surface: "steel",
