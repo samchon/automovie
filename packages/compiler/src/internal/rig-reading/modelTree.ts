@@ -24,8 +24,10 @@ import { rigidFrame } from "./rigidFrame";
  * @reference MuJoCo da8449a12f, src/engine/engine_core_smooth.c, mj_kinematics1: a
  *   body hangs in the frame of the body that encloses it. A joint equality with
  *   the coefficient -1 cancels a turn.
+ * @param coupled Joints that a coupling names. They keep their coordinate where they are
+ *   held at 0. Nobody who reads the frames alone needs them.
  */
-export function modelTree(source: Pick<IModelSource, "joints" | "entity">): IModelTree {
+export function modelTree(source: Pick<IModelSource, "joints" | "entity">, coupled: ReadonlySet<string> = new Set()): IModelTree {
   const ids: ReadonlySet<string> = new Set(source.joints.map((joint) => joint.id));
   const base = source.entity?.rig.bones.find((bone) => bone.parent === null && !ids.has(bone.bone));
   const root: string = base?.bone ?? "root";
@@ -75,7 +77,7 @@ export function modelTree(source: Pick<IModelSource, "joints" | "entity">): IMod
     frame: IAutoMovieRigidTransform,
     axes: readonly IAutoMovieModelProducts.IAxis[],
   ): void {
-    joints.push({ id, parent, child: id, frame, motion: jointMotion(axes) });
+    joints.push({ id, parent, child: id, frame, motion: jointMotion(axes, coupled.has(id)) });
     frames.set(id, AutoMovieGeometryRigidTransform.prepareCompose(frames.get(parent)!)(frame));
   }
 }

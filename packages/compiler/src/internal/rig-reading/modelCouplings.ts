@@ -15,6 +15,9 @@ import { rigFinding } from "./rigFinding";
  * follower cannot drive the leader is a statement about forces, which no coupling
  * carries.
  *
+ * A joint that is held at 0 counts like any other, so its law keeps the other one at a
+ * single value. A coupling is never left out without a finding.
+ *
  * @reference MuJoCo da8449a12f, joint equality with a linear polynomial.
  */
 export function modelCouplings(
@@ -36,7 +39,7 @@ export function modelCouplings(
   for (const { bone, joint } of source.entity?.rig.bones ?? []) {
     if (joint.type === "fixed" || joint.type === "spherical") continue;
     if (joint.coupling !== undefined) join(bone, joint.coupling);
-    if (joint.interlock !== undefined && moving.has(bone) && moving.has(joint.interlock.by))
+    if (joint.interlock !== undefined && single(bone, joint.interlock.by))
       couplings.push({
         type: "latch",
         id: `${bone}#latch`,
@@ -48,8 +51,7 @@ export function modelCouplings(
   return couplings;
 
   function join(follower: string, law: IAutoMovieJointCoupling): void {
-    // A coordinate that is held at 0 is no coordinate of the rig.
-    if (!moving.has(follower) || !moving.has(law.leader)) return;
+    if (!single(follower, law.leader)) return;
     const id: string = `${follower}#follows`;
     if (law.type === "table")
       couplings.push({ type: "table", id, leader: { of: law.leader }, follower: { of: follower }, rows: law.points });
@@ -77,5 +79,20 @@ export function modelCouplings(
           ? "Give the follower the range from 0 to 0."
           : "State the places of both as a table, or the rod as a link that closes a loop.",
       }));
+  }
+
+  /** Whether both joints of a coupling have one coordinate. One that has not is named. */
+  function single(bound: string, other: string): boolean {
+    const wrong: readonly string[] = [bound, other].filter((id) => !moving.has(id));
+    if (wrong.length > 0)
+      report.push(rigFinding({
+        kind: "unsupported",
+        segments: [],
+        value: bound,
+        expected: "Two joints that each turn or slide about one axis",
+        reason: `"${bound}" is coupled with "${other}", and ${wrong.map((id) => `"${id}"`).join(" and ")} has no single coordinate.`,
+        fix: "Couple joints of one axis, or leave the coupling out.",
+      }));
+    return wrong.length === 0;
   }
 }

@@ -10,6 +10,7 @@ import type { IMadeRig } from "./IMadeRig";
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
+import { coupledJoints } from "./coupledJoints";
 import { layStated } from "./layStated";
 import { modelCords } from "./modelCords";
 import { modelCouplings } from "./modelCouplings";
@@ -35,7 +36,7 @@ import { withoutParts } from "./withoutParts";
  */
 export function modelRig(products: IModelSource): IAutoMovieStagingResult<IMadeRig> {
   const whole: IModelSource = ownSurface(products);
-  const tree: IModelTree = modelTree(whole);
+  const tree: IModelTree = modelTree(whole, coupledJoints(whole));
   const report: IRigFinding[] = [];
   const contacts: readonly IAutoMovieRigSite[] = modelSites(whole, tree);
   const taken: ReadonlySet<string> = new Set([

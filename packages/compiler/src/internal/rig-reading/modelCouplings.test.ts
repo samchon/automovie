@@ -4,13 +4,14 @@ import { describe, test } from "vitest";
 
 import type { IModelSource } from "./IModelSource";
 import type { IRigFinding } from "./IRigFinding";
+import { coupledJoints } from "./coupledJoints";
 import { modelCouplings } from "./modelCouplings";
 import { modelTree } from "./modelTree";
 
 const place = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
 
-function read(coupling?: IAutoMovieJointCoupling, interlock?: IAutoMovieJointInterlock): {
-  couplings: ReturnType<typeof modelCouplings>; report: readonly IRigFinding[];
+function read(coupling?: IAutoMovieJointCoupling, interlock?: IAutoMovieJointInterlock, held?: "key" | "bolt"): {
+  couplings: ReturnType<typeof modelCouplings>; coordinates: readonly (readonly [string, object | null])[]; report: readonly IRigFinding[];
 } {
   const slide = (bone: string, own: object): IAutoMovieArticulatedRig.IBone => ({
     bone, parent: "case", rest: place,
@@ -19,7 +20,7 @@ function read(coupling?: IAutoMovieJointCoupling, interlock?: IAutoMovieJointInt
   const source: Pick<IModelSource, "affordances" | "entity" | "joints"> = {
     affordances: [],
     joints: ["key", "bolt"].map((id) => ({ id, kind: "slider", parent: null, rest: place, parts: [], axes: [
-      { channel: "travel", direction: { x: 1, y: 0, z: 0 }, unit: "m", range: [0, 1] },
+      { channel: "travel", direction: { x: 1, y: 0, z: 0 }, unit: "m", range: [0, id === held ? 0 : 1] },
     ] })),
     entity: {
       id: "lock", profile: null, bodies: [], sites: [], slots: [], effectors: [],
@@ -31,7 +32,12 @@ function read(coupling?: IAutoMovieJointCoupling, interlock?: IAutoMovieJointInt
     },
   };
   const report: IRigFinding[] = [];
-  return { couplings: modelCouplings(source, modelTree(source), report), report };
+  const tree = modelTree(source, coupledJoints(source));
+  return {
+    couplings: modelCouplings(source, tree, report),
+    coordinates: tree.joints.flatMap(({ id, motion }) => motion.type === "axes" ? motion.axes.map(({ range }) => [id, range] as const) : []),
+    report,
+  };
 }
 
 describe("The couplings of a model", (): void => {
@@ -54,6 +60,27 @@ describe("The couplings of a model", (): void => {
       { type: "table", id: "bolt#follows", leader: { of: "key" }, follower: { of: "bolt" }, rows: points },
       { type: "latch", id: "bolt#latch", locked: { of: "bolt" }, by: { of: "key" }, free: { least: 0.9, most: 1 } },
     ]);
+  });
+
+  test("a joint that is held at 0 still binds the one that it is coupled with", (): void => {
+    const law: IAutoMovieJointCoupling = { type: "ratio", leader: "key", ratio: -0.4, offset: 0.7 };
+    for (const held of ["key", "bolt"] as const) {
+      const { couplings, coordinates, report } = read(law, { by: "key", free: { type: "range", min: 0.9, max: 1 } }, held);
+      assert.deepEqual(couplings, read(law, { by: "key", free: { type: "range", min: 0.9, max: 1 } }).couplings);
+      // Every coordinate that a coupling names is one of the rig, and the held one stands at 0.
+      assert.deepEqual(new Map(coordinates).get(held), { least: 0, most: 0 });
+      assert.deepEqual(coordinates.map(([id]) => id), ["key", "bolt"]);
+      assert.deepEqual(report, []);
+    }
+    // Without a coupling it is no coordinate.
+    assert.deepEqual(read(undefined, undefined, "key").coordinates.map(([id]) => id), ["bolt"]);
+  });
+
+  test("a coupling with a joint that has no single coordinate is refused by name", (): void => {
+    const { couplings, report } = read({ type: "ratio", leader: "case", ratio: 2 });
+    assert.deepEqual(couplings, []);
+    assert.deepEqual(report.map(({ kind, severity, value }) => [kind, severity, value]), [["unsupported", "error", "bolt"]]);
+    assert.match(report[0]!.reason, /"case" has no single coordinate/);
   });
 
   test("a rod and a ratio of 0 are refused by name", (): void => {
