@@ -14,7 +14,7 @@ In a convex problem, start from the violated rows and add each row the solution 
 
 Restart each enlarged solve from the unprojected input. Projecting an already corrected point gives the closest point to the correction instead of to the input.
 
-Check a row with no free coordinate directly and refuse it if violated.
+Check a row with no free coordinate directly and report by how much it is violated.
 
 Reuse an earlier solution only while its rows, bounds and metric are all unchanged.
 

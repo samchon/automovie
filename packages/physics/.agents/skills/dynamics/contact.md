@@ -8,7 +8,7 @@ Identify the two material regions, the frame of the measurement and the interval
 
 ## What the interval establishes
 
-Check continuous clearance under [Keep the accuracy](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval). Count a surface's deformation as part of its motion.
+Check continuous clearance under [Keep the accuracy](../../../../../.agents/skills/optimization/accuracy.md#check-an-interval). Count a surface's deformation as part of its motion. Report a proven collision with its pair, time and witnesses beside the motion, which is still drawn.
 
 ## Check cloth contact
 

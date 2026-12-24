@@ -14,11 +14,11 @@ Check that the solver preserves the draft. Using a stretched pose as rest erases
 
 ## Measure strain
 
-Measure each face through its deformation gradient $F=D_sD_m^{-1}$, with the same two directed triangle edges as the columns of the flat matrix $D_m$ in material coordinates and the placed matrix $D_s$ in space. Reject a singular $D_m$.
+Measure each face through its deformation gradient $F=D_sD_m^{-1}$, with the same two directed triangle edges as the columns of the flat matrix $D_m$ in material coordinates and the placed matrix $D_s$ in space. Leave out a face whose $D_m$ is singular and name it.
 
 Measure engineering strain along warp, weft and both diagonal biases. Measure shear from the change in angle between warp and weft. Measure bending from the change in curvature in material coordinates. Rotate the mesh relative to a fixed physical bend and refine it to check energy convergence. Check the interior and free edges separately.
 
-Check the full face, including when every edge passes: its area ratio, signed angular shear between the placed yarn directions and principal stretches. Reject a collapsed face before division. Compute the area ratio from the cross product of the placed yarn directions, since subtracting nearly equal squared lengths loses precision on highly sheared cloth. Record the worst face for each limit and its distance from the nearest pin or seam.
+Check the full face, including when every edge passes: its area ratio, signed angular shear between the placed yarn directions and principal stretches. Name a collapsed face before division. Compute the area ratio from the cross product of the placed yarn directions, since subtracting nearly equal squared lengths loses precision on highly sheared cloth. Record the worst face for each limit and its distance from the nearest pin or seam.
 
 ## Calibrate the response
 
