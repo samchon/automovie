@@ -165,6 +165,42 @@ function ownClipboard(change: Partial<AutoMovieArchetypeClipboard.IParams>) {
   });
 }
 
+/** A small school medal of an author's sizes. */
+function ownMedal(change: Partial<AutoMovieArchetypeMedal.IParams>) {
+  return AutoMovieArchetypeMedal.create({
+    location: { file: "src/executable/cases/personalCases.ts", line: 170, column: 10 },
+    diameter: 0.05,
+    ribbon: 0.38,
+    mass: 0.09,
+    ribbonWidth: 0.022,
+    ribbonThickness: 0.0008,
+    slack: 0.004,
+    thickness: 0.003,
+    holdHeight: 0.05,
+    ...change,
+  });
+}
+
+/** A pair of small cuffs on a long chain, of an author's sizes. */
+function ownHandcuffs(change: Partial<AutoMovieArchetypeHandcuffs.IOwnParams>) {
+  return AutoMovieArchetypeHandcuffs.create({
+    location: { file: "src/executable/cases/personalCases.ts", line: 186, column: 10 },
+    perimeter: 0.14,
+    chain: 0.38,
+    mass: 0.33,
+    strand: 0.003,
+    link: 0.002,
+    boxLength: 0.018,
+    boxHeight: 0.013,
+    boxWidth: 0.03,
+    slotDepth: 0.012,
+    play: 0.0005,
+    opening: 90,
+    tightening: 8,
+    ...change,
+  });
+}
+
 /** The facts that make each worn or carried personal thing right. */
 export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   "personal-watch": {
@@ -246,6 +282,39 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "personal-medal-of-an-own-size": {
+    create: () => ownMedal({}),
+    promises: [
+      spans("y", "ribbon", ["ribbon"]),
+      spans("x", "ribbonWidth", ["ribbon"]),
+      spans("x", "diameter", ["disc"]),
+      spans("z", "thickness", ["disc"]),
+      meets("disc", "ribbon"),
+      {
+        name: "nothing but the opening lies between the two strands",
+        read: {
+          type: "crossings",
+          from: { at: { y: -0.19, z: -0.0019 } },
+          to: { at: { y: -0.19, z: 0.0019 } },
+          parts: ["ribbon"],
+        },
+        equals: 0,
+      },
+      ...placedAt("hold", { y: -0.33, z: 0 }),
+      ...placedAt("nape", { y: -0.0008 }),
+      ...placedAt("wear", { y: -0.405, z: -0.0015 }),
+    ],
+  },
+  ...refusalCases(ownMedal, {
+    "personal-medal-without-a-disc-refused": [
+      { thickness: 0 },
+      "The object has a thickness.",
+    ],
+    "personal-medal-pinched-at-its-nape-refused": [
+      { holdHeight: 0.2 },
+      "Value outside The pinch lies on the lower half of the loop.",
+    ],
+  }),
   "personal-clipboard": {
     create: () => AutoMovieArchetypeClipboard.create({ location: { file: "src/executable/cases/personalCases.ts", line: 142, column: 19 }, }, 1),
     promises: [
@@ -821,4 +890,84 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
+  "personal-handcuffs-opened": {
+    create: () => AutoMovieArchetypeHandcuffs.create({ location: { file: "src/executable/cases/personalCases.ts", line: 900, column: 19 }, ...WRIST_INPUTS["700C"] }),
+    state: travelEndState({ swing: "travel", linkedSwing: "travel" }),
+    promises: [
+      travelPromise("swing"),
+      travelPromise("linkedSwing"),
+      ...(["worn", "linked"] as const).map(
+        (cuff): IArchetypePromise => ({
+          name: `the ${cuff} strand has left its lock box for a wrist to go in`,
+          read: { type: "gap", from: [`${cuff}Single`], to: [`${cuff}Box`] },
+          least: 0.05,
+        }),
+      ),
+    ],
+  },
+  "personal-handcuffs-tightened": {
+    create: () => AutoMovieArchetypeHandcuffs.create({ location: { file: "src/executable/cases/personalCases.ts", line: 915, column: 19 }, ...WRIST_INPUTS["700C"] }),
+    state: travelEndState({ swing: "reverse", linkedSwing: "reverse" }),
+    promises: [
+      travelPromise("swing", "reverse"),
+      travelPromise("linkedSwing", "reverse"),
+      ...(["worn", "linked"] as const).map(
+        (cuff): IArchetypePromise => ({
+          name: `the ${cuff} strand slides between the fixed two without touching them`,
+          read: {
+            type: "gap",
+            from: [`${cuff}Single`],
+            to: [`${cuff}Double`, `${cuff}DoubleUnder`],
+          },
+          least: { read: { type: "dimension", id: "play" } },
+          within: 1e-6,
+        }),
+      ),
+    ],
+  },
+  "personal-handcuffs-of-an-own-size": {
+    create: () => ownHandcuffs({}),
+    state: travelEndState("swing"),
+    promises: [
+      travelPromise("swing"),
+      spans("y", "boxHeight", ["wornBox"]),
+      spans("x", "boxLength", ["linkedBox"]),
+      spans("z", "boxWidth", ["linkedBox"]),
+      {
+        name: "the chain keeps the lock boxes its length apart",
+        read: {
+          type: "distance",
+          from: { parts: ["wornBox"], align: { x: "max" } },
+          to: { parts: ["linkedBox"], align: { x: "min" } },
+          along: "x",
+        },
+        equals: { read: { type: "dimension", id: "chain" } },
+        within: 1e-9,
+      },
+      {
+        name: "a key goes in from above",
+        read: { type: "angle", from: { site: "linkedKeyhole", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  ...refusalCases(ownHandcuffs, {
+    "personal-handcuffs-with-strands-thicker-than-their-lock-refused": [
+      { strand: 0.007 },
+      "Value outside The fixed strands lie above and below the swinging one.",
+    ],
+    "personal-handcuffs-with-a-slot-through-the-lock-refused": [
+      { slotDepth: 0.02 },
+      "Value outside The slot ends inside the lock box.",
+    ],
+    "personal-handcuffs-with-a-shallow-slot-refused": [
+      { slotDepth: 0.004 },
+      "wornSingle",
+    ],
+    "personal-handcuffs-without-a-mass-refused": [
+      { mass: 0 },
+      "The pair has a mass.",
+    ],
+  }),
 };
