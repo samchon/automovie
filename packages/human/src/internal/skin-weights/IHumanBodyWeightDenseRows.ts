@@ -1,9 +1,8 @@
 /**
- * Flat CSR storage for un-truncated transferred and inpainted body weight rows.
+ * Every weight of each vertex, before the smallest are dropped.
  *
- * Keeps every vertex's palette slots and normalized weights in contiguous typed
- * arrays so body transfer, inpainting and packing avoid per-vertex
- * `Map` allocations.
+ * The slots and the normalized weights of all vertices stand one after the other in typed
+ * arrays, so no vertex needs a `Map` of its own.
  */
 export interface IHumanBodyWeightDenseRows {
   /** Start offset in `slots` and `weights` per vertex, or `-1` when absent. */
@@ -17,8 +16,8 @@ export interface IHumanBodyWeightDenseRows {
   /** Active element count in `slots` and `weights`. */
   length: number;
   /**
-   * Vertices that no weight reached along the surface, ascending. Each has the
-   * row of the nearest vertex with one.
+   * One vertex of each piece of skin that sees no bone from inside the body. Such a piece
+   * takes its heat from its nearest bones.
    */
   borrowed: readonly number[];
 }

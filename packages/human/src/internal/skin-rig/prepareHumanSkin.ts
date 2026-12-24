@@ -24,9 +24,9 @@ import type {
 
 import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
-import type { IHumanBodySkin } from "../body-weights/IHumanBodySkin";
-import type { IHumanBodySkinInput } from "../body-weights/IHumanBodySkinInput";
-import { bindHumanBodySkin } from "../body-weights/bindHumanBodySkin";
+import type { IHumanBodySkin } from "../skin-weights/IHumanBodySkin";
+import type { IHumanBodySkinInput } from "../skin-weights/IHumanBodySkinInput";
+import { bindHumanBodySkin } from "../skin-weights/bindHumanBodySkin";
 import { humanGazeJoints } from "../eye-rig/humanGazeJoints";
 import { prepareHumanCalfTargets } from "../muscle-bellies/prepareHumanCalfTargets";
 import type { IHumanImplicitContact } from "../self-contact/IHumanImplicitContact";

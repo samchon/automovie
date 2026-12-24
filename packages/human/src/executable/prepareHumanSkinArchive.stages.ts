@@ -5,6 +5,6 @@
  * stage where it runs it.
  */
 export { prepareHumanSkinSurface as surface } from "../internal/model/prepareHumanSkinSurface";
-export { bindHumanBodySkin as body } from "../internal/body-weights/bindHumanBodySkin";
+export { bindHumanBodySkin as body } from "../internal/skin-weights/bindHumanBodySkin";
 export { prepareHumanFaceSkin as face } from "../internal/skin-rig/prepareHumanFaceSkin";
 export { prepareHumanImplicitContact as contact } from "../internal/self-contact/prepareHumanImplicitContact";

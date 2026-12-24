@@ -11,14 +11,14 @@ const still = { x: 0, y: 0, z: 0, w: 1 };
 const RINGS: number = 21;
 const AROUND: number = 8;
 
-/** A closed tube of radius 0.1 m about +X from 0 to 2 m, facing outward. */
-function tube(): { positions: number[]; indices: number[] } {
+/** A closed tube about +X from 0 to 2 m, facing outward, 0.1 m thick to each side unless stated. */
+function tube(radius: number = 0.1): { positions: number[]; indices: number[] } {
   const positions: number[] = [];
   const indices: number[] = [];
   for (let r: number = 0; r < RINGS; ++r)
     for (let k: number = 0; k < AROUND; ++k) {
       const angle: number = (2 * Math.PI * k) / AROUND;
-      positions.push((2 * r) / (RINGS - 1), 0.1 * Math.cos(angle), 0.1 * Math.sin(angle));
+      positions.push((2 * r) / (RINGS - 1), radius * Math.cos(angle), radius * Math.sin(angle));
       if (r === 0) continue;
       const [a, b] = [AROUND * r + k, AROUND * r + ((k + 1) % AROUND)];
       indices.push(a - AROUND, a, b - AROUND, a, b, b - AROUND);
@@ -117,6 +117,95 @@ describe("weighSkinRows", (): void => {
     assert.equal(middle.has("boom"), false);
     assert.ok(Math.abs(middle.get("near")! - middle.get("far")!) < 1e-9);
     assert.equal(row(AROUND * 19).has("near"), false);
+  });
+});
+
+/** The weights of the vertices of a skin over a chain of bones that starts with the root. */
+function chain(
+  { positions, indices }: { readonly positions: readonly number[]; readonly indices: readonly number[] },
+  places: readonly (readonly [bone: string, parent: string | null, x: number, y: number])[],
+  ends: readonly (readonly [bone: string, x: number, y: number])[],
+): (vertex: number) => Map<string, number> {
+  return weigh({
+    positions, indices,
+    coincident: Int32Array.from({ length: positions.length / 3 }, (_, v) => v),
+    palette: places.map(([bone]) => bone),
+    rest: places.map(([bone, , x, y]): IAutoMovieResolvedBone => ({
+      bone, localRotation: still, worldPosition: { x, y, z: 0 }, worldRotation: still,
+    })),
+    parents: new Map(places.map(([bone, parent]) => [bone, parent])),
+    ends: new Map(ends.map(([bone, x, y]) => [bone, { x, y, z: 0 }])),
+    plates: new Int32Array(positions.length / 3).fill(-1),
+  });
+}
+
+describe("weighSkinRows on other bodies", (): void => {
+  test("the ends of a thin tube follow their own bone alone", (): void => {
+    const row = weigh(tube(0.04));
+    for (let k: number = 0; k < AROUND; ++k) {
+      assert.ok((row(k).get("boom") ?? 0) < 1 / 255);
+      assert.ok((row(AROUND * (RINGS - 1) + k).get("post") ?? 0) < 1 / 255);
+    }
+    for (let v: number = 0; v < AROUND * RINGS + 2; ++v)
+      assert.ok(Math.abs([...row(v).values()].reduce((a, b) => a + b, 0) - 1) < 1e-6);
+  });
+
+  test("a trunk takes nothing from an arm that hangs five millimetres beside it", (): void => {
+    const trunk = tube();
+    const count: number = trunk.positions.length / 3;
+    const beside: number[] = trunk.positions.map((p, k) => (k % 3 === 1 ? p + 0.205 : p));
+    const row = chain(
+      { positions: [...trunk.positions, ...beside], indices: [...trunk.indices, ...trunk.indices.map((v) => v + count)] },
+      [["trunk", null, 0.05, 0], ["arm", "trunk", 0.05, 0.205]],
+      [["trunk", 1.95, 0], ["arm", 1.95, 0.205]],
+    );
+    for (let v: number = 0; v < count; ++v) {
+      assert.deepEqual([...row(v).keys()], ["trunk"]);
+      // The root of the arm sees the piece that leads to it from the trunk.
+      if (v >= AROUND * 6 && v < AROUND * RINGS) assert.ok(row(count + v).get("arm")! > 0.95);
+    }
+  });
+
+  test("a tail of six joints is bound by the same function", (): void => {
+    const names: string[] = Array.from({ length: 6 }, (_, k): string => `tail${k}`);
+    const row = chain(
+      tube(0.05),
+      names.map((name, k) => [name, names[k - 1] ?? null, 0.05 + 0.32 * k, 0] as const),
+      [["tail5", 1.95, 0]],
+    );
+    const followed: Set<string> = new Set();
+    for (let v: number = 0; v < AROUND * RINGS; ++v) {
+      const weights = [...row(v)];
+      assert.ok(weights.length > 0);
+      followed.add(weights.reduce((best, one) => (one[1] > best[1] ? one : best))[0]);
+    }
+    assert.deepEqual([...followed].sort(), names);
+  });
+
+  test("a limb keeps its weights away from the joint, whatever angle it rests at", (): void => {
+    // The half beyond the joint turns about it, and the ring at the joint by half of the angle.
+    const { positions, indices } = tube(0.05);
+    const rows = [20, 45, 90].map((degrees) => {
+      const angle: number = (degrees * Math.PI) / 180;
+      const bent: number[] = [];
+      for (let v: number = 0; v < positions.length; v += 3) {
+        const [x, y, z] = [positions[v]! - 1, positions[v + 1]!, positions[v + 2]!];
+        const turn: number = x > 1e-9 ? angle : x < -1e-9 ? 0 : angle / 2;
+        bent.push(1 + x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn), z);
+      }
+      return chain(
+        { positions: bent, indices },
+        [["trunk", null, 0.05, 0], ["arm", "trunk", 1, 0]],
+        [["arm", 1 + 0.95 * Math.cos(angle), 0.95 * Math.sin(angle)]],
+      );
+    });
+    for (let ring: number = 0; ring < RINGS; ++ring) {
+      if (Math.abs(ring - 10) < 4) continue;
+      for (let k: number = 0; k < AROUND; ++k) {
+        const [low, ...others] = rows.map((row) => row(AROUND * ring + k).get("arm") ?? 0);
+        for (const other of others) assert.ok(Math.abs(other - low!) < 1e-3, `ring ${ring}: ${low} and ${other}`);
+      }
+    }
   });
 });
 
