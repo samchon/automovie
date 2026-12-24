@@ -9,8 +9,9 @@ export namespace AutoMovieIngestGltf {
    * Reads and checks what a file holds, whatever it shows.
    *
    * Nodes, skins, declared joint maps and animations are read whenever they are
-   * present. No name of a file, node or joint decides anything. Material links and
-   * image pixels are left to the program that draws.
+   * present. No name of a file, node or joint decides anything. A VRM 0.x model,
+   * which faces -Z, is turned to +Z with its clips. Material links and image pixels
+   * are left to the program that draws.
    *
    * @param bytes Complete container, borrowed for the read.
    * @param options Access to external buffers and images.

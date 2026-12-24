@@ -124,7 +124,7 @@ describe("inspectGltfBytes", (): void => {
   });
 
   // VRM 0.0 README: "Model faces towards -Z direction"; tpose.md of VRM 1.0: toward +Z, as in glTF.
-  test("reports the facing of a VRM 0.x model and none for VRM 1.0", (): void => {
+  test("turns a VRM 0.x model to +Z and leaves VRM 1.0 as it stands", (): void => {
     const parents: Readonly<Record<string, string | null>> = {
       hips: null, spine: "hips", head: "spine",
       leftUpperArm: "spine", leftLowerArm: "leftUpperArm", leftHand: "leftLowerArm",
@@ -136,21 +136,32 @@ describe("inspectGltfBytes", (): void => {
     function humanoid(extensions: Document): IAutoMovieGltfInspection {
       return inspect({ asset: { version: "2.0" }, extensions, nodes: bones.map((bone: string): Document => {
         const children: number[] = bones.flatMap((child: string, index: number): number[] => parents[child] === bone ? [index] : []);
-        return children.length === 0 ? {} : { children };
+        return { translation: [1, 2, 3], ...(children.length === 0 ? {} : { children }) };
       }) });
     }
-    const VRM: Document = { humanoid: { humanBones: bones.map((bone: string, node: number): Document => ({ bone, node })) } };
+    /** Places of the hips, which are the root, and of the spine below them. */
+    function places({ nodes }: IAutoMovieGltfInspection): number[][] {
+      return nodes.slice(0, 2).map(({ transform: { translation: { x, y, z } } }): number[] => [x, y, z]);
+    }
+    const VRM: Document = { specVersion: "0.0", humanoid: { humanBones: bones.map((bone: string, node: number): Document => ({ bone, node })) } };
     const VRMC_vrm: Document = { specVersion: "1.0", humanoid: {
       humanBones: Object.fromEntries(bones.map((bone: string, node: number): [string, Document] => [bone, { node }])),
     } };
-    const [finding, ...others]: IAutoMovieGltfInspection.IFinding[] = humanoid({ VRM }).findings;
-    assert.ok(finding);
-    assert.equal(finding.path, "extensions.VRM");
-    assert.match(finding.reason, /faces -Z/u);
-    assert.deepEqual(others, []);
-    assert.deepEqual(humanoid({ VRMC_vrm }).findings, []);
+    const older: IAutoMovieGltfInspection = humanoid({ VRM });
+    assert.deepEqual(places(older), [[-1, 2, -3], [1, 2, 3]]);
+    assert.deepEqual(older.findings.map(({ path }) => path), ["extensions.VRM"]);
     // A file with both forms is read as VRM 1.0.
-    assert.deepEqual(humanoid({ VRM, VRMC_vrm }).findings, []);
+    for (const extensions of [{ VRMC_vrm }, { VRM, VRMC_vrm }]) {
+      assert.deepEqual(places(humanoid(extensions)), [[1, 2, 3], [1, 2, 3]]);
+      assert.deepEqual(humanoid(extensions).findings, []);
+    }
+    // The name of the extension states the facing, and a missing or unknown version is named.
+    const silent: IAutoMovieGltfInspection = humanoid({ VRM: { humanoid: VRM.humanoid } });
+    assert.deepEqual(places(silent)[0], [-1, 2, -3]);
+    assert.deepEqual(silent.findings.map(({ path }) => path), ["extensions.VRM.specVersion", "extensions.VRM"]);
+    const later: IAutoMovieGltfInspection = humanoid({ VRMC_vrm: { ...VRMC_vrm, specVersion: "2.0" } });
+    assert.deepEqual(places(later)[0], [1, 2, 3]);
+    assert.match(later.findings[0]!.reason, /unknown version "2\.0"/u);
   });
 
   test("lists a resolved sidecar buffer as a resource", (): void => {

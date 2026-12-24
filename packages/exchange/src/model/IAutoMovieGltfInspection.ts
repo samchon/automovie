@@ -23,7 +23,10 @@ export interface IAutoMovieGltfInspection {
   /** Sidecar buffers and images, one for each URI, in code-unit order. */
   resources: IAutoMovieExternalModelResource[];
 
-  /** Every node in source order with its local rest. */
+  /**
+   * Every node in source order with its local rest. The roots of a VRM 0.x model
+   * are turned to face +Z, as a finding says.
+   */
   nodes: IAutoMovieGltfInspection.INode[];
 
   /** Every skin in source order. */

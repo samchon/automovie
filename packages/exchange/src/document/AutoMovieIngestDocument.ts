@@ -9,7 +9,13 @@ import { readGltfHumanoidSkeleton } from "../internal/gltf-document/readGltfHuma
 import { readGltfSkeletons } from "../internal/gltf-document/readGltfSkeletons";
 import type { IAutoMovieDocumentSkeleton } from "./IAutoMovieDocumentSkeleton";
 
-/** Maps parsed glTF documents to AutoMovie nodes, clips and skeletons. */
+/**
+ * Maps parsed glTF documents to AutoMovie nodes, clips and skeletons.
+ *
+ * A parsed document keeps no extension that its parser does not know, so a VRM 0.x
+ * model cannot be told from others and still faces -Z. `AutoMovieIngestGltf.inspect`
+ * reads the bytes and turns it.
+ */
 export namespace AutoMovieIngestDocument {
   /**
    * Maps a parsed glTF document to new node and animation records.

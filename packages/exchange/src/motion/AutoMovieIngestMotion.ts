@@ -27,7 +27,8 @@ export namespace AutoMovieIngestMotion {
   /**
    * Reads every animation of a glTF or GLB file, told apart by content.
    *
-   * No mesh or skin is required.
+   * No mesh or skin is required. A VRM 0.x model, which faces -Z, is turned to +Z
+   * with its clips, and the findings say so.
    *
    * @param bytes Complete container, borrowed for the read.
    * @param options Access to external buffers.
