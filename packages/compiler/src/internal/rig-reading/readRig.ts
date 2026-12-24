@@ -41,12 +41,13 @@ export function readRig(
 
   function make(): IAutoMovieStagingResult<IMadeRig> {
     if (isKeyOf(key, "rig")) return { success: true, value: readDeclaredRig(context.member("rig", key.id, key.scope)!) };
-    if (!isKeyOf(key, "model") && !isKeyOf(key, "supplied-model") && !isKeyOf(key, "environment"))
+    if (!isKeyOf(key, "model") && !isKeyOf(key, "supplied-model") && !isKeyOf(key, "environment") &&
+        !isKeyOf(key, "human") && !isKeyOf(key, "skin"))
       return refuse(rigFinding({
         kind: "unsupported",
         segments: [],
         value: key.target,
-        expected: "A model, a supplied model, an environment or a rig",
+        expected: "A model, a supplied model, a figure, its skin, an environment or a rig",
         reason: `The ${key.target} "${key.id}" gives no rig.`,
         fix: "Name a declaration that has a rig, or state the rig itself.",
       }));
@@ -60,10 +61,22 @@ export function readRig(
         reason: `A ${key.target} is read through the queries of its own family, and this request has none.`,
         fix: "Ask within a session.",
       }));
+    if (isKeyOf(key, "human") || isKeyOf(key, "skin")) return readFigure(request, key);
     if (isKeyOf(key, "environment")) return readEnvironment(request, key);
     const source = readModelSource(context, request, key);
     return source.success ? modelRig(source.value) : source;
   }
+}
+
+/** Hand on the rig that the package of the figure makes. A skin has the rig of its wearer. */
+function readFigure(
+  request: IAutoMovieCompilerRequest,
+  key: IDeclarationKey<"human"> | IDeclarationKey<"skin">,
+): IAutoMovieStagingResult<IMadeRig> {
+  const rig = request.model.product(key, { type: "rig" });
+  return rig.success
+    ? { success: true, value: { ...rig.value, id: key.id } }
+    : { success: false, value: null, errors: rig.errors.map(relativeFinding) };
 }
 
 function readEnvironment(

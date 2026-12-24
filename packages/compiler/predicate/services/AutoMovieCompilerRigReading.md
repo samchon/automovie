@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#no-subject-knowledge
 
-`install` records `readRig` and `readDrawn` in `src/internal/rig-reading/`, which tell declarations apart by their tag. All numbers come from the declaration, through products of the model query or the collision world and the anchors of an environment. The joints decide links, axes and ranges. The parts decide masses, solids and materials. The contacts decide sites, and the effectors decide ends. What the entity states for its rig is laid over them. An id is compared with other ids and has no other meaning: the test "other names of the parts change only the names" replaces the ids of a joint, a part and a site.
+`install` records `readRig` and `readDrawn` in `src/internal/rig-reading/`, which tell declarations apart by their tag. All numbers come from the declaration, through products of the model query or the collision world and the anchors of an environment. A figure and its skin come with the whole rig that the package of the figure makes, and `readRig.ts` hands it on under the id of the declaration without reading a part of it. The joints decide links, axes and ranges. The parts decide masses, solids and materials. The contacts decide sites, and the effectors decide ends. What the entity states for its rig is laid over them. An id is compared with other ids and has no other meaning: the test "other names of the parts change only the names" replaces the ids of a joint, a part and a site.
 
 Three rules read a kind of the model instead of its data:
 
@@ -41,7 +41,7 @@ No step repeats, so no limit ends the work. What is missing comes back as a find
 
 ## @evidence .agents/skills/engine-contracts/clauses.md#promise-on-unrelated-rigs
 
-`AutoMovieCompilerRigReading.test.ts` asks a session for a declared lever, a box, a box on a turned hinge, two gears, a part with its own friction, a supplied rig and an environment. It compares masses with the law of a box, frames with the declared places and the ratio with the numbers of teeth. The box on the hinge with other ids for its joint, part and site gives the same rig under those ids. An edit of a colour makes no new rig, and an edit of a mass makes one.
+`AutoMovieCompilerRigReading.test.ts` asks a session for a declared lever, a box, a box on a turned hinge, two gears, a part with its own friction, a supplied rig, a figure with its skin and an environment. It compares masses with the law of a box, frames with the declared places and the ratio with the numbers of teeth. The box on the hinge with other ids for its joint, part and site gives the same rig under those ids. An edit of a colour makes no new rig, and an edit of a mass makes one.
 
 The tests beside each file vary the division of a bar, a crane below a turned root, a plate on a crank, a strut, a lock with a table, a rod and a latch, wheels on a belt, a slope, a ground with a hole, a beam that bends, drawn surfaces around their solids and outlines of sheets. Their expected values come from laws.
 
@@ -52,7 +52,7 @@ A name that is not declared, a declaration that is no body, a range beyond the m
 Missing:
 
 - The last run of these tests, on the tree of `c0cb6ea48c`, failed in one: `sheetMesh.test.ts` counted a side of whole cells as longer by the rounding of its turn. `sheetMesh.ts` now takes that rounding off. The repair has not been run.
-- A figure is refused with `unsupported`, although the promise gives it the rig that its own package makes. Repair: read that product in `readRig.ts` when the model products have a member for it.
+- The tests of a figure and of its skin have never been run.
 - A sheet, a cushion and a line with matter become rigid or massless, with a warning. Repair: give the loose sheet a stretch of `null`, the material its measured depths and the line its matter in `@automovie/interface`, then write them from the yields and lines of the model. The mesh for a sheet is written and has no caller.
 
 - satisfied: false

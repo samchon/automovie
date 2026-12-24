@@ -15,6 +15,7 @@ import { describe, test } from "vitest";
 
 import { createSession } from "../internal/session/createSession";
 import { productionServices } from "../internal/session/productionServices";
+import { createAdult } from "../internal/test/createAdult";
 import { filmSequence } from "../internal/test/filmSequence";
 import { AutoMovieCompilerRecording } from "./AutoMovieCompilerRecording";
 import { AutoMovieCompilerRigReading } from "./AutoMovieCompilerRigReading";
@@ -261,6 +262,23 @@ describe("The rig of a declaration", (): void => {
     near(solids[0]!.transform.position, { x: 0.5, y: 0, z: 0 });
     // Its panel names a common material, whose dry friction on itself is known.
     assert.deepEqual(rig.materials, [{ id: "wood", friction: 0.5 }]);
+  });
+
+  test("a figure and its skin have the one rig that the figure makes", (): void => {
+    const adult = createAdult("adult", location);
+    const rig = rigOf(adult);
+    assert.equal(rig.id, "adult");
+    assert.ok(nclose(rig.links.reduce((sum, { mass }) => sum + mass!.mass, 0), 75, 1e-9));
+    const skin = rigOf({ type: "skin", id: "suit", location, human: adult, detail: "draw", piecesChord: 0.001 });
+    assert.deepEqual(skin, { ...rig, id: "suit" });
+  });
+
+  test("a figure that its own family refuses has no rig", (): void => {
+    const reading = open({ ...createAdult("sketch", location), massKg: -1 });
+    const result = reading.read("human", "sketch");
+    reading.close();
+    assert.ok(!result.success);
+    assert.match(result.errors[0]!.producer, /^human\./u);
   });
 
   test("an environment is one link that never moves", (): void => {
