@@ -12,7 +12,7 @@ It owns the description of story layers and source kinds as data, the claims tha
 
 Keep `AutoMovieEvidenceConfig.create` and its option types backward compatible.
 
-A production's files are external data in another repository, which this package cannot migrate. Decode every layout a supported production can hold by its grammar under [inputs](../../.agents/skills/development/convention.md#inputs), as [reading existing productions](.agents/skills/claims/SKILL.md#read-existing-productions) directs.
+A production's files are external data in another repository, which this package cannot migrate. Decode every layout a supported production can hold by its grammar under [inputs](../../.agents/skills/development/implementation.md#inputs), as [reading existing productions](.agents/skills/claims/SKILL.md#read-existing-productions) directs.
 
 Import only types from `@wrtnlabs/evidence`, so that creating a configuration never loads the checker or runs its parsers.
 

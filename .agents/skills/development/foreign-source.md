@@ -1,7 +1,5 @@
 # Foreign source
 
-The [license](#licenses) rules apply to the whole repository. The [citation](#citations) rules apply to `packages/` and every public SDK.
-
 ## Licenses
 
 Before copying or porting a file, check the license of that exact file. A code license does not cover the models, checkpoints, datasets or captures its project uses.

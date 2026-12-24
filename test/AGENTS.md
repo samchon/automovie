@@ -19,7 +19,7 @@ Put a check that Node runs directly in `src/executable/`. Git ignores the folder
 
 Keep benchmarks in `src/benchmarks/` for local runs, outside E2E scenario discovery.
 
-Follow the [native probe limits](../.agents/skills/development/convention.md#tooling).
+Follow the [native probe limits](../.agents/skills/development/tooling.md#tooling).
 
 ## CI selection
 

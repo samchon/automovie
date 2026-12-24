@@ -34,7 +34,7 @@ Run these checks every 10 minutes while subagents run, on a schedule you start i
 
 ## Warnings
 
-Warn the responsible agent immediately of every violation. Examples include skipped reading, scope violations, [hardcoding](../development/convention.md#design-and-implementation), [monkey patches](../development/convention.md#design-and-implementation), [patches around defective logic](../development/repair.md#the-fix) and missed warnings.
+Warn the responsible agent immediately of every violation. Examples include skipped reading, scope violations, [hardcoding](../development/implementation.md#design-and-implementation), [monkey patches](../development/implementation.md#design-and-implementation), [patches around defective logic](../development/repair.md#the-fix) and missed warnings.
 
 - Send one warning per cause with the rule, evidence, location and correction.
 - Contact agents other than the coordinator only to warn them. Message the supervisor only about its own violation.

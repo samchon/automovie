@@ -23,7 +23,7 @@ Apply [3D modeling](../../../../../.agents/skills/3d-modeling/SKILL.md) to the r
 
 Resolve every body dimension from body parameters. A body parameter is a trait in which people differ, or a measurement [defined](measurements.md#define-the-observation) by its protocol. Infer a parameter the author omits under [missing observations](../research/SKILL.md#missing-observations). Every other dimension follows from the parameters by a relation whose coefficients are the same for every person.
 
-Trace each number that shapes the body to one of these. A number that holds only for the body it was taken from is [hardcoded](../../../../../.agents/skills/development/convention.md#design-and-implementation), such as the points of a section or an offset between two landmarks. Multiplying a stored section by a parameter only resizes that body.
+Trace each number that shapes the body to one of these. A number that holds only for the body it was taken from is [hardcoded](../../../../../.agents/skills/development/implementation.md#design-and-implementation), such as the points of a section or an offset between two landmarks. Multiplying a stored section by a parameter only resizes that body.
 
 Ground each equation and coefficient in the relation it models. Record its basis and derivation under [provenance](../research/SKILL.md#principled-formulas-and-provenance).
 

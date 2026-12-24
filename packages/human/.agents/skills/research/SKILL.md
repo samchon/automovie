@@ -32,7 +32,7 @@ Classify every rule and parameter preset by its basis:
 
 Record the classification and calculation beside each formula and preset. An `Own` measurement of one body gives that body's parameters, never a relation between bodies.
 
-Establish the relation an `ESTIMATE` coefficient belongs to before any [trial of its value](../../../../../.agents/skills/development/convention.md#design-and-implementation). If no value within its bounds holds over the parameter ranges, replace the relation. Otherwise the coefficient stays in use with its recorded basis until a measurement replaces it. Firsthand visual verification judges each coefficient.
+Establish the relation an `ESTIMATE` coefficient belongs to before any [trial of its value](../../../../../.agents/skills/development/implementation.md#design-and-implementation). If no value within its bounds holds over the parameter ranges, replace the relation. Otherwise the coefficient stays in use with its recorded basis until a measurement replaces it. Firsthand visual verification judges each coefficient.
 
 ## Formula maturity
 
