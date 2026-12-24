@@ -1,4 +1,5 @@
 import type { IAutoMovieRigJoint, IAutoMovieRigLink, IAutoMovieStagingBody } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { STAGE_LOCATION as location } from "../../../internal/test/staging/STAGE_LOCATION";
@@ -8,15 +9,14 @@ import { onPart } from "../../../internal/test/staging/onPart";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { AutoMovieMotionAquatic } from "./AutoMovieMotionAquatic";
 
-const LEG = ["hipFlexion", "hipAbduction", "hipTwist", "kneeFlexion", "ankleFlexion", "ankleAbduction"] as const;
-const ARM = ["shoulderAbduction", "shoulderTwist", "elbowFlexion", "forearmTwist"] as const;
-const LIMBS = [["left", LEG], ["right", LEG], ["leftArm", ARM], ["rightArm", ARM]] as const;
+const { KICK, SCULL } = AutoMovieMotionAquatic;
+const LIMBS = [["left", KICK], ["right", KICK], ["leftArm", SCULL], ["rightArm", SCULL]] as const;
 const LEVEL = { x: 0, y: 0, z: 0, w: 1 };
 const ORIGIN = { x: 0, y: 0, z: 0 };
 
 /** A held trunk of a stature on which every coordinate of the limbs is a hinge of its own. */
 function placeSwimmer(stature: number): IAutoMovieStagingBody {
-  const names: readonly string[] = LIMBS.flatMap(([limb, joints]) => joints.map((joint) => `${limb}-${joint}`));
+  const names: readonly string[] = LIMBS.flatMap(([limb, joints]) => Object.keys(joints).map((joint) => `${limb}-${joint}`));
   return {
     id: "swimmer", location, fixed: true,
     start: { in: { type: "world" }, place: { position: ORIGIN, rotation: LEVEL }, values: names.map((of) => ({ of, value: 0 })) },
@@ -38,15 +38,17 @@ function placeSwimmer(stature: number): IAutoMovieStagingBody {
 }
 
 function tread(stature: number, sign: 1 | -1 = 1) {
-  const joints = <Name extends string>(limb: string, names: readonly Name[]) =>
-    Object.fromEntries(names.map((name) => [name, { of: `${limb}-${name}`, sign }])) as Record<Name, AutoMovieMotionAquatic.ITreadWater.IJoint>;
+  const limb = (id: string, phase: number, curves: AutoMovieMotionAquatic.IKick | AutoMovieMotionAquatic.IScull): AutoMovieMotionAquatic.ITreadWater.ILimb => {
+    const [first, ...others] = Object.entries(curves).map(([name, curve]: [string, AutoMovieMotionAquatic.ICurve]) => ({ of: `${id}-${name}`, sign, curve }));
+    assert.ok(first);
+    return { id, phase, joints: [first, ...others] };
+  };
   return playActs({
     seconds: 4, bodies: [placeSwimmer(stature)],
     statements: [AutoMovieMotionAquatic.treadWater({
       id: "treads", location, from: STAGE_START, body: "swimmer", cycles: 5, ramp: 0.3, water: null, stays: null,
-      stature: { type: "length", from: onPart("swimmer", "soles"), to: onPart("swimmer", "crown"), share: 1 },
-      legs: [{ id: "left", phase: 0, ...joints("left", LEG) }, { id: "right", phase: 0.5, ...joints("right", LEG) }],
-      arms: [{ id: "leftArm", phase: 0, ...joints("leftArm", ARM) }, { id: "rightArm", phase: 0, ...joints("rightArm", ARM) }],
+      period: { type: "pendulum", as: "time", length: { type: "length", from: onPart("swimmer", "soles"), to: onPart("swimmer", "crown"), share: 1 }, share: AutoMovieMotionAquatic.CYCLE },
+      limbs: [limb("left", 0, KICK), limb("right", 0.5, KICK), limb("leftArm", 0, SCULL), limb("rightArm", 0, SCULL)],
     })],
   });
 }

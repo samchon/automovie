@@ -8,13 +8,11 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The cycle is a time that belongs to the stature under the weight of the staging, so the compiler computes it for each body. Its factor comes from ten swimmers of 1.52 m who sculled at 0.52 s. The growth with the square root of the stature is derived from the lift that carries the weight, and no measurement of two statures confirms it.
+The period, the limbs, their shares of the cycle and the curve of each joint are parameters, and none has a default. The template adds the share by which a limb is ahead to the phase of each sine and applies the sign of a coordinate.
 
-The joints are the ids that the author gives. Their curves are sines about a mean, fitted to the published ones of twelve water polo players and of ten sculling swimmers. The template adds the share of the cycle by which a limb is ahead to the phase of each sine, and it applies the sign of a coordinate.
+The measured cycle, kick and scull stand beside it as published data with their sources. A caller hands them over or states other curves for another body.
 
-Broken: the curves are a table of angles of the human leg and arm. A body with other limbs needs other curves, and the arms' turn, the angle from the side and the palms are derived or estimated, as the comments say. Repair: state the paths of the feet and hands relative to the trunk once the forces of the water have been seen to carry a swimmer.
-
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
