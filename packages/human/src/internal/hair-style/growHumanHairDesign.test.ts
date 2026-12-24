@@ -127,6 +127,32 @@ function missTie({ points, positions }: IHumanHairStrands, hair: number): number
   return least;
 }
 
+test("hair on the line between opposite locks lies to one side of it and not on end", (): void => {
+  const lock: IAutoMovieHumanHairDesign["locks"][number] = {
+    ...AutoMovieHumanHairstyles.frenchCrop.style.locks[0]!, side: "one", length: 1, rise: 40, hold: 0,
+  };
+  const at = (bearing: number, elevation: number, off: number) => ({ bearing, elevation, off });
+  const style: IAutoMovieHumanHairDesign = {
+    parts: [], ties: [], hem: null, loose: 0,
+    locks: [
+      { ...lock, name: "front", root: { bearing: 0, elevation: 70 }, path: [at(0, 20, 6)] },
+      { ...lock, name: "back", root: { bearing: 180, elevation: 70 }, path: [at(180, 20, 6)] },
+    ],
+  };
+  const { count, points, positions }: IHumanHairStrands = grow({ style, length: 50, curl: "I", hairline: "round" }, 2_000);
+  const ways: number[] = [];
+  for (let hair: number = 0; hair < count; ++hair) {
+    const start: number = 3 * points * hair;
+    const root: number = positions[start]! - CENTRE[0];
+    if (Math.abs(root) > 0.01 || positions[start + 1]! < CENTRE[1] + 0.08) continue;
+    ways.push(positions[start + 3 * (points - 1)]! - positions[start]!);
+  }
+  assert.ok(ways.length > 20);
+  // Most of the hair's 5 cm goes forward or back, and both are taken.
+  assert.ok(ways.every((way: number): boolean => Math.abs(way) > 0.02), ways.join());
+  assert.ok(ways.some((way: number): boolean => way > 0) && ways.some((way: number): boolean => way < 0));
+});
+
 test("a tail gathers at its tie", (): void => {
   const strands: IHumanHairStrands = grow(AutoMovieHumanHairstyles.highPonytail, 200, 0.05);
   // The radius of the tie and half of a 14 mm step.
@@ -235,10 +261,10 @@ test("a level cut ends no hair under it", (): void => {
   for (let i: number = 1; i < positions.length; i += 3) assert.ok(positions[i]! > level - 0.001);
 });
 
-test("the skin under a level cut is bare", (): void => {
+test("the hair under a level cut is clipped to a few millimetres", (): void => {
   const { style, length, curl }: IHumanHairLook = AutoMovieHumanHairstyles.bowlCut;
   const cut: IAutoMovieHumanHairDesign = { ...style, hem: { front: 0.5, back: 0.5 } };
-  const { count, points, radii }: IHumanHairStrands = grow({ style: cut, length, curl, hairline: "round" }, 600);
+  const { count, points, positions, radii }: IHumanHairStrands = grow({ style: cut, length, curl, hairline: "round" }, 600);
   const roots: IHumanPickedHairRoots = plant(600);
   const level: number = 1 - 0.5 * length / 1000 / RADIUS;
   let under: number = 0;
@@ -246,7 +272,9 @@ test("the skin under a level cut is bare", (): void => {
     const height: number = roots.normals[3 * hair + 1]!;
     if (height < level) {
       ++under;
-      assert.equal(radii[points * hair], 0);
+      assert.ok(radii[points * hair]! > 0);
+      for (let k: number = points * hair; k < points * (hair + 1); ++k)
+        assert.ok(Math.hypot(...CENTRE.map((middle: number, axis: number): number => positions[3 * k + axis]! - middle)) < RADIUS + 0.004);
     } else if (height > level + 0.1) assert.ok(radii[points * hair]! > 0);
   }
   assert.ok(under > 100);

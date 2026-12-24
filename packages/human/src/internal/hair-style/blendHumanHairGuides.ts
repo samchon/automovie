@@ -2,6 +2,7 @@ import { HUMAN_HAIR_WAYS as WAYS } from "./HUMAN_HAIR_WAYS";
 import type { IHumanHairGuide } from "./IHumanHairGuide";
 import type { IHumanHairLead } from "./IHumanHairLead";
 import { measureHumanHairWay } from "./measureHumanHairWay";
+import { opposeHumanHairWays } from "./opposeHumanHairWays";
 
 /**
  * Lead the hair at a place of the scalp by the authored locks around it.
@@ -12,6 +13,11 @@ import { measureHumanHairWay } from "./measureHumanHairWay";
  * take no part. A hair keeps its place beside its locks along the way and comes
  * to the tie with them.
  *
+ * Locks that set off in opposite directions are not blended, because their mean
+ * leads nowhere and would leave a bald line between them. Free hair there follows
+ * one of them, by a chance that is its weight, so the hair of both sides crosses
+ * over the line as it does at a whorl.
+ *
  * @reference GroomLab engine/core/src/operators/interpolate.cpp at 2a830cf3
  *   (Apache-2.0): the weight `((R - d) / (R d)) ^ 2` and the reach at the next
  *   guide. The method alone is taken. Distances are angles round the head, not
@@ -20,12 +26,14 @@ import { measureHumanHairWay } from "./measureHumanHairWay";
  * @param guides Authored locks.
  * @param at Unit direction of the place.
  * @param sides Its side of each part.
+ * @param chance Which of opposed locks leads, zero to one.
  * @returns The lead there, a row itself where a row is nearest.
  */
 export function blendHumanHairGuides(
   guides: readonly IHumanHairGuide[],
   at: Float64Array,
   sides: readonly number[],
+  chance: number,
 ): IHumanHairLead {
   const beside = (guide: IHumanHairGuide): boolean =>
     guide.sides.every((side: number, i: number): boolean => side * sides[i]! >= 0);
@@ -43,6 +51,14 @@ export function blendHumanHairGuides(
     const d: number = Math.max(1e-3, distance);
     return Math.max(1e-9, (Math.max(reach, 1.001 * d) - d) / d) ** 2;
   });
+  if (first.tie === -1 && used.some(({ guide }): boolean => opposeHumanHairWays(guide, first))) {
+    let left: number = chance * weights.reduce((sum: number, weight: number): number => sum + weight, 0);
+    let led: number = 0;
+    while (led < used.length - 1 && left >= weights[led]!) left -= weights[led++]!;
+    used.forEach(({ guide }, i: number): void => {
+      if (opposeHumanHairWays(guide, used[led]!.guide)) weights[i] = 0;
+    });
+  }
   const total: number = weights.reduce((sum: number, weight: number): number => sum + weight, 0);
   const mix = (read: (guide: IHumanHairGuide) => number): number =>
     used.reduce((sum: number, { guide }, i: number): number => sum + weights[i]! / total * read(guide), 0);

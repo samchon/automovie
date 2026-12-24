@@ -28,6 +28,8 @@ export const HUMAN_THIN_HAIR = {
       locks: [
         ["bald front", [0, 40], [[0, 20, 5]], { side: "one", weight: 0 }],
         ["bald side front", [45, 45], [[50, 25, 5]], { weight: 0 }],
+        ["bald corner", [26, 33], [[28, 18, 5]], { weight: 0 }],
+        ["bald temple", [52, 28], [[56, 12, 5]], { weight: 0 }],
         ["bald top", [0, 80], [[0, 50, 5]], { side: "one", weight: 0 }],
         ["bald top side", [95, 58], [[95, 30, 5]], { weight: 0 }],
         ["bald crown", [180, 52], [[180, 25, 5]], { side: "one", weight: 0 }],
@@ -41,7 +43,7 @@ export const HUMAN_THIN_HAIR = {
   combOver: {
     length: 130, curl: "I", hairline: "round",
     style: designHumanHair({
-      loose: 0.05,
+      loose: 0.01,
       locks: [
         ["over front", [-62, 34], [[-20, 58, 4], [40, 54, 4], [80, 26, 4]], { side: "one", rise: 16, width: 7, gather: 0.8, weight: 0.09 }],
         ["over top", [-80, 52], [[-60, 86, 4], [80, 66, 4], [92, 34, 4]], { side: "one", rise: 16, width: 7, gather: 0.8, weight: 0.09 }],

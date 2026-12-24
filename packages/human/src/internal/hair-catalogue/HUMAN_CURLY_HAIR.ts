@@ -20,7 +20,7 @@ export const HUMAN_CURLY_HAIR = {
     }),
   },
   curlyBob: {
-    length: 340, curl: "III", hairline: "round",
+    length: 290, curl: "III", hairline: "round",
     style: designHumanHair({
       parts: {
         middle: [[0, 30], [0, 60], [180, 80]],
