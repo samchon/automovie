@@ -1,9 +1,6 @@
 import type {
-  AutoMovieStagingFindingKind,
-  IAutoMovieCompilerRegistry,
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedReads,
-  IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
@@ -21,8 +18,10 @@ import type { ITimed } from "./ITimed";
 import type { IWay } from "./IWay";
 import { boundKeys } from "./boundKeys";
 import { boundWays } from "./boundWays";
-import { locateStatement } from "./locateStatement";
+import { cutSchedule } from "./cutSchedule";
+import { placeFinding } from "./placeFinding";
 import { playWay } from "./playWay";
+import { settleMoments } from "./settleMoments";
 
 /**
  * Give every moment its second, and every way its time.
@@ -33,6 +32,10 @@ import { playWay } from "./playWay";
  * A stated speed at the end of a way gives way before a stated second does. Only a way whose
  * latest end contradicts the rest loses it, and every other one keeps its speed.
  *
+ * No event and no choice is judged yet, so their moments never come. What waits for one does
+ * not happen, and the answer holds the staging as it is played without it.
+ *
+ * @param props.keys Numbers of the rows of keys whose limits do not count.
  * @param props.state What earlier rounds have found.
  */
 export function setTimes(props: {
@@ -40,15 +43,24 @@ export function setTimes(props: {
   readonly staging: IAutoMovieResolvedStaging;
   readonly reads: IAutoMovieResolvedReads;
   readonly ways: readonly IWay[];
+  readonly keys?: ReadonlySet<number>;
   readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
 }): IAutoMovieStagingResult<ITimed> {
-  const { passes, staging, reads, ways, state } = props;
-  const keyed: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundKeys(passes, staging);
-  if (!keyed.success) return keyed;
+  const { staging, ways, state } = props;
+  const told: IPasses.IFinding[] = [];
+  const passes: IPasses = { ...props.passes, tell: (finding) => told.push(finding) };
+  const keyed: readonly IAskedDuration[] = boundKeys(passes, staging, props.keys ?? new Set());
+  const events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = [
+    ...staging.statements.flatMap(({ statement, from }) => (statement.type === "instant" && statement.at?.type === "event" ? [from] : [])),
+    ...staging.choices.map(({ moment }) => moment),
+  ].map((moment) => ({ moment, second: null }));
+  const cuts: readonly AutoMovieKinematicsMomentTimes.ICut[] = staging.statements.flatMap(({ cuts: moments, from, to }) =>
+    from === -1 ? [] : Array.from(moments, (moment) => ({ moment, from, to })),
+  );
   // The bounds that no author wrote. Their order is the same whether the speeds count or not.
   const asked = (keeps: (way: IWay) => boolean): readonly IAskedDuration[] => [
     ...boundWays(staging, ways, keeps),
-    ...keyed.value,
+    ...keyed,
     ...state.durations,
     ...[...state.limits.values()].flat(),
   ];
@@ -57,9 +69,9 @@ export function setTimes(props: {
       moments: staging.moments,
       durations: [...staging.durations, ...asked(keeps).map(({ bound }): IAutoMovieResolvedDuration => bound)],
       tolerance: staging.staging.tolerance.time,
-      events: [],
+      events,
       wanted: state.wanted,
-      cuts: [],
+      cuts,
     });
   const askers: readonly number[] = asked(() => true).map(({ statement }) => statement);
   let times: IAutoMovieStagingResult<AutoMovieKinematicsMomentTimes.ITimes> = solve(() => true);
@@ -82,37 +94,39 @@ export function setTimes(props: {
   }
   if (!times.success) return times;
 
-  const schedule: IAutoMovieStagingResult<IAutoMovieResolvedSchedule> = passes.cutPhases({
-    staging,
-    seconds: times.value.seconds,
-    missed: times.value.missed,
-  });
-  if (!schedule.success) return schedule;
+  const cut: ReturnType<typeof cutSchedule> = cutSchedule(passes, settleMoments(staging, times.value.seconds), times.value);
+  if (!cut.success) return cut;
+  const { staging: settled, schedule } = cut.value;
+  const isWhole: boolean = settled.statements.every(({ statement }, number) => statement === staging.statements[number]!.statement);
+  const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = isWhole
+    ? { success: true, value: props.reads }
+    : passes.findReads(`${staging.staging.id}/settled`, { staging: settled });
+  if (!reads.success) return reads;
 
-  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+  const errors: IPasses.IFinding[] = [];
   const played: IPlayedWay[] = [];
   for (const way of ways) {
-    const one: IAutoMovieStagingResult<IPlayedWay> = playWay({ passes, staging, way, seconds: schedule.value.seconds });
+    if (settled.statements[way.statement]!.statement.type !== "path") continue;
+    const one: IAutoMovieStagingResult<IPlayedWay> = playWay({
+      passes: { ...passes, tell: (finding) => passes.tell(placeFinding(settled, way.statement, finding)) },
+      staging: settled,
+      way,
+      seconds: schedule.seconds,
+    });
     if (one.success) played.push(one.value);
-    else {
-      const here: readonly (string | number)[] = locateStatement(
-        staging.staging.statements,
-        staging.statements[way.statement]!.address,
-      );
-      errors.push(...one.errors.map((error) => ({ ...error, segments: [...here, ...error.segments] })));
-    }
+    else errors.push(...one.errors.map((error) => placeFinding(settled, way.statement, error)));
   }
   if (errors.length > 0) return { success: false, value: null, errors };
 
   const holders: IAutoMovieStagingResult<readonly AutoMovieKinematicsHolderReading.IHeld[]> = passes.readHolders({
-    staging,
-    schedule: schedule.value,
+    staging: settled,
+    schedule,
   });
   if (!holders.success) return holders;
   const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
-    staging,
-    schedule: schedule.value,
-    reads,
+    staging: settled,
+    schedule,
+    reads: reads.value,
     open: [],
   });
   if (!steps.success) return steps;
@@ -120,9 +134,9 @@ export function setTimes(props: {
     success: true,
     value: {
       passes,
-      staging,
-      reads,
-      schedule: schedule.value,
+      staging: settled,
+      reads: reads.value,
+      schedule,
       ways: played,
       holders: holders.value,
       steps: steps.value,
@@ -133,6 +147,7 @@ export function setTimes(props: {
           ),
         ),
       ),
+      told,
     },
   };
 }

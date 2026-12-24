@@ -20,12 +20,16 @@ type IShape = AutoMoviePhysicsFlight.IShape;
 /** Halvings of one piece after which no shape is found. */
 const HALVINGS: number = 16;
 
+/** Pieces whose shape is not near enough, after which every other one is taken as it is. */
+const UNMET: number = 16;
+
 /**
  * Tell how the mass of some bodies lies about the root of one of them over a time.
  *
  * Between two entries every number is taken as straight, so a piece is halved until its middle
  * is met. The centre counts with the tolerance of a place. The inertia and the momentum of the
- * parts count by the angle that their errors would turn the bodies over the whole time.
+ * parts count by the angle that their errors would turn the bodies over the whole time. Where no
+ * halving meets it, the nearest shape counts and is told once.
  *
  * @param props.seconds Begin, bends and end of the time.
  */
@@ -97,6 +101,7 @@ export function shapeOver(props: {
   // What keeps its shape is one entry, and its flight is then a formula.
   if (isFirm(pieces, body, bodies, seconds[0]!, seconds.at(-1)!))
     return { success: true, value: [{ ...first.value, inner: { x: 0, y: 0, z: 0 } }] };
+  let unmet: number = 0;
   const lay = (from: IShape, to: IShape, depth: number): IAutoMovieStagingResult<null> => {
     const middle: IAutoMovieStagingResult<IShape> = read((from.second + to.second) / 2, "right");
     if (!middle.success) return middle;
@@ -109,25 +114,22 @@ export function shapeOver(props: {
     const greatest: number = Math.max(inertia[0]!, inertia[1]!, inertia[2]!);
     const away: number = Math.max(...inertia.map((one, k) => Math.abs((from.inertia[k]! + to.inertia[k]!) / 2 - one)));
     const near: number = AutoMovieGeometryMath.radians(angle);
-    if (between("centre") <= distance && away <= near * greatest && between("inner") * whole <= near * greatest) {
-      shapes.push(to);
-      return { success: true, value: null };
-    }
-    if (depth === HALVINGS)
-      return {
-        success: false,
-        value: null,
-        errors: [
+    const isMet: boolean = between("centre") <= distance && away <= near * greatest && between("inner") * whole <= near * greatest;
+    if (isMet || depth === HALVINGS || unmet === UNMET) {
+      if (!isMet && unmet < UNMET && ++unmet === 1)
+        passes.tell(
           stagingFinding({
             kind: "undecided",
             segments: ["bodies", body],
             value: middle.value.second,
             expected: "A change of shape without a jump",
-            reason: `The shape of ${staging.bodies[body]!.id} in the air could not be followed near ${middle.value.second} s.`,
+            reason: `The shape of ${staging.bodies[body]!.id} in the air could not be followed near ${middle.value.second} s. The nearest one counts.`,
             fix: "Give the movement of its joints there more time.",
           }),
-        ],
-      };
+        );
+      shapes.push(to);
+      return { success: true, value: null };
+    }
     const before: IAutoMovieStagingResult<null> = lay(from, middle.value, depth + 1);
     return before.success ? lay(middle.value, to, depth + 1) : before;
   };

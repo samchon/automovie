@@ -30,7 +30,7 @@ import { secondsWithin } from "./secondsWithin";
  * of the phase, so they forbid no height that is right at one of its seconds.
  *
  * The bounds always leave a height, since the pose from which they are read has one. Contacts
- * that no pose serves together are refused where that pose is solved.
+ * that no pose serves together are told where that pose is solved.
  *
  * @param up Unit direction against the weight.
  */
@@ -67,6 +67,7 @@ export function reachHeights(
       read: (second, side) => readHeight(frame, second, side),
       tolerance: staging.staging.tolerance.distance,
       name: "The height of a mass over its contact",
+      tell: passes.tell,
     });
     if (!height.success) return height;
     const { times, coefficients } = height.value;

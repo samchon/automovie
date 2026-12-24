@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieKinematicsMassMovement } from "@automovie/kinematics";
 
 import type { IMassState } from "./IMassState";
+import type { IPasses } from "./IPasses";
 import { fitCurve } from "./fitCurve";
 import { fitTurning } from "./fitTurning";
 
@@ -20,6 +21,7 @@ import { fitTurning } from "./fitTurning";
  * @param props.relation The relation by which it hangs on the bearer.
  * @param props.seconds Begin, bends and end of the time that is asked.
  * @param props.read Reads the mass of the thing with all that lies on it.
+ * @param props.tell Takes a finding without a place.
  */
 export function forceOfBurden(props: {
   readonly relation: number;
@@ -28,8 +30,9 @@ export function forceOfBurden(props: {
   readonly gravity: IAutoMovieVector3;
   readonly fall: number;
   readonly tolerance: number;
+  readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IApplied> {
-  const { relation, seconds, read, gravity, fall, tolerance } = props;
+  const { relation, seconds, read, gravity, fall, tolerance, tell } = props;
   const first: IAutoMovieStagingResult<IMassState> = read(seconds[0]!, "right");
   if (!first.success) return first;
   const { mass } = first.value;
@@ -50,9 +53,10 @@ export function forceOfBurden(props: {
     },
     tolerance,
     name: "The mass of a thing that is borne",
+    tell,
   });
   if (!at.success) return at;
-  const turning: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitTurning(seconds, read, fall, tolerance);
+  const turning: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitTurning(seconds, read, fall, tolerance, tell);
   if (!turning.success) return turning;
   const pull: readonly number[] = [gravity.x, gravity.y, gravity.z];
   return {

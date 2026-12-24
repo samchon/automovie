@@ -1,40 +1,33 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
-
 import type { IPosedTarget } from "./IPosedTarget";
 import type { ITimed } from "./ITimed";
 import { rootSections } from "./rootSections";
 import { stagingFinding } from "./stagingFinding";
 
 /**
- * Refuse every body of one step whose root has no place at its first second.
+ * Name every body of one step whose root has no place at its first second.
  *
  * A start gives one, and so does a base, a way, a relation that holds the root whole, or a
  * pose that was solved at that second. The movement of its mass gives none, because it sets
- * off from the place that the body has then.
+ * off from the place that the body has then. Such a body begins at the origin of the world.
  */
-export function refuseUnplaced(
-  timed: ITimed,
-  step: number,
-  targets: readonly IPosedTarget[],
-): IAutoMovieStagingResult<null> {
-  const { staging, schedule, steps } = timed;
-  const errors: ReturnType<typeof stagingFinding>[] = [];
+export function tellUnplaced(timed: ITimed, step: number, targets: readonly IPosedTarget[]): void {
+  const { passes, staging, schedule, steps } = timed;
   for (const { body, interval, by } of rootSections(timed, true)) {
     const { id, start, from } = staging.bodies[body]!;
     const first: number = schedule.seconds[from]!;
     if (start !== null || by !== "rest" || interval.start !== first) continue;
     if (!steps[step]!.stretches.some((one) => one.body === body && schedule.seconds[one.from] === first)) continue;
     if (targets.some(({ second, laid }) => second === first && laid.some((one) => one.body === body && one.root))) continue;
-    errors.push(
+    passes.tell(
       stagingFinding({
         kind: "missing",
+        severity: "warning",
         segments: ["bodies", body, "start"],
         value: null,
         expected: "A place of the root at the first second of the body",
-        reason: `Nothing says where ${id} is at ${first} s. It has no start, and no statement of that second places its root.`,
+        reason: `Nothing says where ${id} is at ${first} s. It has no start, and no statement of that second places its root. It is taken to stand at the origin of the world.`,
         fix: "Give it a start, or a goal for its root at that second.",
       }),
     );
   }
-  return errors.length === 0 ? { success: true, value: null } : { success: false, value: null, errors };
 }

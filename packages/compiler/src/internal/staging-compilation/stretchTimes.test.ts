@@ -24,7 +24,7 @@ import { stretchTimes } from "./stretchTimes";
 
 const EMPTY: IPassState = { durations: [], limits: new Map(), wanted: [], counts: new Map() };
 
-const valueOf = <Value>(result: IAutoMovieStagingResult<Value>): Value => {
+const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value => {
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
   return result.value;
 };

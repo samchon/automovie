@@ -36,7 +36,7 @@ import { registerPasses } from "./registerPasses";
 import { setTimes } from "./setTimes";
 import { settleSeconds } from "./settleSeconds";
 
-const valueOf = <Value>(result: IAutoMovieStagingResult<Value>): Value => {
+const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value => {
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
   return result.value;
 };

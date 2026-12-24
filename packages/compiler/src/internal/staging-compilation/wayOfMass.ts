@@ -36,6 +36,7 @@ export function wayOfMass(
       },
       tolerance: staging.staging.tolerance.distance,
       name: `The mass of ${staging.bodies[body]!.id}`,
+      tell: timed.passes.tell,
     });
     if (!curve.success) return curve;
     curves.push(curve.value);

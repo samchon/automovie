@@ -26,9 +26,14 @@ import { unitOf } from "./unitOf";
 /** What a way turns by beside its own direction, over its seconds. */
 type Turns = Pick<AutoMovieKinematicsPathPlaying.IProps, "heading" | "bank">;
 
-/** Give a way its seconds and write it as curves of time. */
+/**
+ * Give a way its seconds and write it as curves of time.
+ *
+ * A bank that turns faster than the rig allows is played and told, and so is a way without the
+ * heading or the bank that nothing states.
+ */
 export function playWay(props: {
-  readonly passes: Pick<IPasses, "layWay" | "timeWay" | "playWay">;
+  readonly passes: Pick<IPasses, "layWay" | "timeWay" | "playWay" | "tell">;
   readonly staging: IAutoMovieResolvedStaging;
   readonly way: IWay;
   readonly seconds: Float64Array;
@@ -61,12 +66,10 @@ export function playWay(props: {
     slower = timing.value.slower;
   }
 
-  const turns: IAutoMovieStagingResult<Turns> = turnsOf(props, resolved, interval);
-  if (!turns.success) return turns;
   const played: IAutoMovieStagingResult<AutoMovieKinematicsPathPlaying.IPlayed> = passes.playWay(unitOf(staging, way.statement), {
     place: laid.place,
     attitude: laid.attitude,
-    ...turns.value,
+    ...turnsOf(props, resolved, interval),
     progress,
     begin: interval.start,
     tolerance: staging.staging.tolerance,
@@ -75,20 +78,16 @@ export function playWay(props: {
   const roll: number | null = rollLimit(staging, way);
   if (roll !== null && played.value.roll !== null && played.value.roll > roll) {
     const needed: number = (duration * played.value.roll) / roll;
-    return {
-      success: false,
-      value: null,
-      errors: [
-        stagingFinding({
-          kind: "missed",
-          segments: ["during"],
-          value: duration,
-          expected: `About ${Number(needed.toPrecision(6))} s`,
-          reason: `The bank of this way changes by ${Number(played.value.roll.toPrecision(6))} degrees per second, and its rig allows ${roll}.`,
-          fix: "Give the way more time, or a wider turn.",
-        }),
-      ],
-    };
+    passes.tell(
+      stagingFinding({
+        kind: "missed",
+        segments: ["during"],
+        value: duration,
+        expected: `About ${Number(needed.toPrecision(6))} s`,
+        reason: `The bank of this way changes by ${Number(played.value.roll.toPrecision(6))} degrees per second, and its rig allows ${roll}. It is played as fast as that.`,
+        fix: "Give the way more time, or a wider turn.",
+      }),
+    );
   }
   return {
     success: true,
@@ -149,12 +148,12 @@ function timeIn(props: {
 
 /** The heading and the bank of a way as curves over its seconds. */
 function turnsOf(
-  { staging, way, seconds }: Pick<Parameters<typeof playWay>[0], "staging" | "way" | "seconds">,
+  { passes, staging, way, seconds }: Parameters<typeof playWay>[0],
   { moments }: IAutoMovieResolvedStatement,
   { start, end }: IAutoMovieMotionInterval,
-): IAutoMovieStagingResult<Turns> {
+): Turns {
   const { course } = way.path;
-  if (course.type === "rate" || course.attitude.type !== "along") return { success: true, value: { heading: null, bank: null } };
+  if (course.type === "rate" || course.attitude.type !== "along") return { heading: null, bank: null };
   // The moments of the interval and of the points stand before those of the turns.
   const stops: readonly { readonly at?: unknown }[] =
     course.type === "points" ? course.points : course.type === "surface" ? course.places : [];
@@ -173,24 +172,23 @@ function turnsOf(
       seconds: Array.from(keys, (moment) => seconds[moment]! - start),
       interval: { start: 0, end: end - start },
     });
-    if (curve === null)
-      return {
-        success: false,
+    if (curve !== null) {
+      turns[name] = curve;
+      continue;
+    }
+    passes.tell(
+      stagingFinding({
+        kind: "missing",
+        severity: "warning",
+        segments: ["course", "attitude", name],
         value: null,
-        errors: [
-          stagingFinding({
-            kind: "missing",
-            segments: ["course", "attitude", name],
-            value: null,
-            expected: "A key at a moment that comes",
-            reason: `No key of the ${name} of this way has a second, so nothing states it.`,
-            fix: "State a key at a moment that happens, or a plain number.",
-          }),
-        ],
-      };
-    turns[name] = curve;
+        expected: "A key at a moment that comes",
+        reason: `No key of the ${name} of this way has a second, so nothing states it. The way is played without it.`,
+        fix: "State a key at a moment that happens, or a plain number.",
+      }),
+    );
   }
-  return { success: true, value: turns };
+  return turns;
 }
 
 /** The greatest speed of a bank that the rig of the way's link allows, or `null`. */

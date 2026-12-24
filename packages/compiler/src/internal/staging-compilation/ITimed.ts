@@ -29,4 +29,7 @@ export interface ITimed {
 
   /** Numbers of the statements whose movement lasts as short as a limit alone allows. */
   readonly hurried: readonly number[];
+
+  /** What is played otherwise than declared at these times. Another plan of them begins without. */
+  readonly told: readonly IPasses.IFinding[];
 }

@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieStagingResult } from "@automovie/interface";
 import type {
   AutoMovieKinematicsApproachLaying,
   AutoMovieKinematicsBaseChecking,
@@ -67,10 +67,19 @@ export interface IPasses {
   readonly foldMotion: typeof AutoMovieKinematicsMotionFolding.fold;
   readonly sweepTree: typeof AutoMovieKinematicsTreeSweep.sweep;
   readonly placeFrames: typeof AutoMovieKinematicsFrameReading.place;
+
+  /**
+   * Names something that is played otherwise than it was declared, at its place in the
+   * staging. The work goes on after it.
+   */
+  readonly tell: (finding: IPasses.IFinding) => void;
 }
 export namespace IPasses {
+  /** What is not as it was declared, at a place of the staging. */
+  export type IFinding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
+
   /** A service whose answers are kept, each under the name of what it belongs to. */
-  export type IRecorded<Service> = Service extends (props: infer Props) => IAutoMovieStagingResult<infer Value>
-    ? (unit: string, props: Props) => IAutoMovieStagingResult<Value>
+  export type IRecorded<Service> = Service extends (props: infer Props) => IAutoMovieStagingResult<infer Value, infer Fallback>
+    ? (unit: string, props: Props) => IAutoMovieStagingResult<Value, Fallback>
     : never;
 }

@@ -15,9 +15,12 @@ import type { AutoMovieKinematicsPathLaying, AutoMovieKinematicsPathTiming } fro
 
 import type { IPasses } from "./IPasses";
 import type { IWay } from "./IWay";
+import { findingsOf } from "./findingsOf";
+import { freeWay } from "./freeWay";
+import { limitTrack } from "./limitTrack";
 import { limitWay } from "./limitWay";
-import { locateStatement } from "./locateStatement";
 import { placeAtStart } from "./placeAtStart";
+import { placeFinding } from "./placeFinding";
 import { timeWay } from "./timeWay";
 import { unitOf } from "./unitOf";
 
@@ -30,6 +33,9 @@ type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
  * place, or a route, begins where the body's start puts its frame. A way whose points
  * alone decide its pace is laid over time, once their moments have seconds, so its thing
  * does not halt at them.
+ *
+ * Where the limits of the rig cannot be followed along a way, or leave it no time, that is told
+ * and the way takes the time that it is given.
  */
 export function layWays(props: {
   readonly passes: IPasses;
@@ -40,13 +46,13 @@ export function layWays(props: {
   const ways: IWay[] = [];
   props.staging.statements.forEach((resolved: IAutoMovieResolvedStatement, statement: number): void => {
     if (resolved.statement.type !== "path" || resolved.statement.course.type === "rate") return;
-    const way: IAutoMovieStagingResult<IWay> = layWay(props, statement, resolved, resolved.statement, resolved.statement.course);
+    const passes: IPasses = { ...props.passes, tell: (finding) => props.passes.tell(placeFinding(props.staging, statement, finding)) };
+    const way: IAutoMovieStagingResult<IWay> = layWay({ ...props, passes }, statement, resolved, resolved.statement, resolved.statement.course);
     if (way.success) {
       ways.push(way.value);
       return;
     }
-    const here: readonly (string | number)[] = locateStatement(props.staging.staging.statements, resolved.address);
-    errors.push(...way.errors.map((error) => ({ ...error, segments: [...here, ...error.segments] })));
+    errors.push(...way.errors.map((error) => placeFinding(props.staging, statement, error)));
   });
   return errors.length > 0 ? { success: false, value: null, errors } : { success: true, value: ways };
 }
@@ -102,10 +108,10 @@ function layWay(
     way: open,
     laid: laid.value,
   });
-  if (!along.success) return along;
-  const way: IWay = { ...open, laid: laid.value, along: along.value };
+  findingsOf(along).forEach(passes.tell);
+  const way: IWay = { ...open, laid: laid.value, along: along.value ?? [limitTrack(laid.value.place, {}, null)] };
   // Without any limit there is no least duration, and the way takes the time it is given.
-  if (path.pace.type !== "fastest" && !along.value.some(isLimited)) return { success: true, value: way };
+  if (path.pace.type !== "fastest" && !way.along.some(isLimited)) return { success: true, value: way };
   const shortest: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = timeWay({
     passes,
     staging,
@@ -114,7 +120,8 @@ function layWay(
     duration: null,
     marks: [],
   });
-  return shortest.success ? { success: true, value: { ...way, shortest: shortest.value } } : shortest;
+  findingsOf(shortest).forEach(passes.tell);
+  return { success: true, value: shortest.success ? { ...way, shortest: shortest.value } : freeWay(way) };
 }
 
 /** Where a course begins, in the frame in which it is stated. */

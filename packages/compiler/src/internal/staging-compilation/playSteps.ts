@@ -18,9 +18,9 @@ import { layBase } from "./layBase";
 import { leadTargets } from "./leadTargets";
 import { placeRests } from "./placeRests";
 import { playMovement } from "./playMovement";
-import { refuseUnplaced } from "./refuseUnplaced";
 import { settleSeconds } from "./settleSeconds";
 import { stretchTimes } from "./stretchTimes";
+import { tellUnplaced } from "./tellUnplaced";
 
 /**
  * Work out the movement of all bodies at the seconds that are known.
@@ -69,8 +69,7 @@ export function playSteps(
     if (!led.success) return led;
     const { targets, plans } = led.value;
     const { pieces } = led.value.movement;
-    const placed: IAutoMovieStagingResult<null> = refuseUnplaced(timed, step, targets);
-    if (!placed.success) return placed;
+    tellUnplaced(timed, step, targets);
     const bounds: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundApproaches(timed, pieces, targets, plans);
     if (!bounds.success) return bounds;
     const settled: IAutoMovieStagingResult<IRetiming> = settleSeconds(timed, state, step, pieces, bounds.value, solve);

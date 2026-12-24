@@ -44,7 +44,7 @@ export function failMissed(props: {
 }
 
 function kindOf(outcome: IAutoMovieStagingOutcome): AutoMovieStagingFindingKind {
-  if (outcome.type === "untested") return "unsupported";
+  if (outcome.type === "untested") return "uncalculated";
   return outcome.type === "undecided" ? "undecided" : "missed";
 }
 

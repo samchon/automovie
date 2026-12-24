@@ -15,14 +15,14 @@ import { stagingFinding } from "./stagingFinding";
  * Let a base go on from where the way between two targets has led a freedom.
  *
  * What is left between both runs out over the ramp of the base, in value and in rate.
- * Without a ramp a difference below the tolerance runs out until the next bend of the base,
- * and a greater one is refused, because a played motion has no jump.
+ * Without a ramp it runs out until the next bend of the base, because a played motion has no
+ * jump. A difference above the tolerance is told then.
  *
  * @param pieces The curves of the body, with a break of the freedom at `second`.
  * @param ramp Seconds that the base states for it, or 0.
  */
 export function takeOver(props: {
-  readonly passes: Pick<IPasses, "foldMotion">;
+  readonly passes: Pick<IPasses, "foldMotion" | "tell">;
   readonly staging: IAutoMovieResolvedStaging;
   readonly pieces: IAutoMovieResolvedPieces;
   readonly freedom: "root" | number;
@@ -44,6 +44,7 @@ export function takeOver(props: {
   ).flatMap(([curve, most]) => (curve === null ? [] : [[curve, most] as const]));
 
   const faded: IAutoMovieStagedCurve[] = [];
+  let isTold: boolean = ramp > 0;
   const until: number =
     ramp > 0
       ? Math.min(end, second + ramp)
@@ -58,21 +59,19 @@ export function takeOver(props: {
     // Both signs of all four numbers are one attitude.
     const sign: number = curve.kind === "attitude" && left.reduce((sum, one, c) => sum + one * right[c]!, 0) < 0 ? -1 : 1;
     const apart: number = Math.max(...left.map((one, c) => Math.abs(sign * one - right[c]!)));
-    if (ramp === 0 && apart > most)
-      return {
-        success: false,
-        value: null,
-        errors: [
-          stagingFinding({
-            kind: "conflict",
-            segments: ["bodies", pieces.body],
-            value: Array.from(right),
-            expected: `A base that begins at ${Array.from(left, (one) => sign * one).join(", ")}, or one with a ramp`,
-            reason: `${nameOf(id, rig, freedom)} has come to ${Array.from(left, (one) => sign * one).join(", ")} at ${second} s, and the base that begins there states ${Array.from(right).join(", ")}.`,
-            fix: "Begin the base at the value that is there, or state the seconds of its ramp.",
-          }),
-        ],
-      };
+    if (!isTold && apart > most) {
+      isTold = true;
+      props.passes.tell(
+        stagingFinding({
+          kind: "conflict",
+          segments: ["bodies", pieces.body],
+          value: Array.from(right),
+          expected: `A base that begins at ${Array.from(left, (one) => sign * one).join(", ")}, or one with a ramp`,
+          reason: `${nameOf(id, rig, freedom)} has come to ${Array.from(left, (one) => sign * one).join(", ")} at ${second} s, and what is stated from there on begins at ${Array.from(right).join(", ")}. The difference runs out until ${until} s.`,
+          fix: "Begin the base at the value that is there, or state the seconds of its ramp.",
+        }),
+      );
+    }
     const coefficients: Float64Array = new Float64Array(4 * width);
     for (let c: number = 0; c < width; ++c)
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(

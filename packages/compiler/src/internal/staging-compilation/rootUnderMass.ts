@@ -101,5 +101,6 @@ export function rootUnderMass(
     read,
     tolerance: staging.staging.tolerance,
     name: `The root of ${staging.bodies[body]!.id}`,
+    tell: passes.tell,
   });
 }

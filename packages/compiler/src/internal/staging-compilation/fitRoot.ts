@@ -15,6 +15,7 @@ import { fitMotion } from "./fitMotion";
 import { frameMotion } from "./frameMotion";
 import { relativeMotion } from "./relativeMotion";
 import { stagingFinding } from "./stagingFinding";
+import { tellAt } from "./tellAt";
 
 /**
  * Write a root in the axes of what bears it, where its movement there is no cubic.
@@ -60,7 +61,7 @@ export function fitRoot(props: {
       value: null,
       errors: [
         stagingFinding({
-          kind: "unsupported",
+          kind: "uncalculated",
           segments: ["bodies", body],
           value: id,
           expected: "Bodies whose places follow from each other in one direction",
@@ -75,5 +76,6 @@ export function fitRoot(props: {
     read,
     tolerance: staging.staging.tolerance,
     name: `The root of ${id}`,
+    tell: tellAt(timed.passes, ["bodies", body]),
   });
 }

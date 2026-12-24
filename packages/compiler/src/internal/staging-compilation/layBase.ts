@@ -5,6 +5,8 @@ import type {
 
 import type { ITimed } from "./ITimed";
 import { carryRoots } from "./carryRoots";
+import { locateFindings } from "./locateFindings";
+import { locateStatement } from "./locateStatement";
 import { stagingFinding } from "./stagingFinding";
 
 /** The movement before anything is solved. */
@@ -51,23 +53,25 @@ export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
         return {
           success: false,
           value: null,
-          errors: [
-            stagingFinding({
-              kind: "unsupported",
-              segments: ["bodies", body],
-              value: staging.bodies[body]!.id,
-              expected: "A base over a way that nothing interrupts",
-              reason: `${staging.bodies[body]!.id} passes from one holder to another while its base lies on a way.`,
-              fix: "End the base where the holder changes.",
-            }),
-          ],
+          errors: staging.statements
+            .filter(({ statement, bodies }) => statement.type === "base" && statement.root !== undefined && bodies[0] === body)
+            .map(({ address }) =>
+              stagingFinding({
+                kind: "uncalculated",
+                segments: locateStatement(staging.staging.statements, address),
+                value: staging.bodies[body]!.id,
+                expected: "A base over a way that nothing interrupts",
+                reason: `${staging.bodies[body]!.id} passes from one holder to another while its base lies on a way, and the engine does not calculate that yet. The motion is played without this base.`,
+                fix: "End the base where the holder changes.",
+              }),
+            ),
         };
   }
-  const stated: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = passes.layBase(staging.staging.id, {
+  const stated: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = locateFindings(
     staging,
-    schedule,
-    carried,
-  });
+    staging.statements,
+    passes.layBase(staging.staging.id, { staging, schedule, carried }),
+  );
   if (!stated.success) return stated;
   const pieces: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, stated.value, []);
   if (!pieces.success) return pieces;

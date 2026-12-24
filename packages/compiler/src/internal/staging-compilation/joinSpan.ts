@@ -9,7 +9,6 @@ import type { AutoMovieKinematicsPoseJoining } from "@automovie/kinematics";
 
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ITimed } from "./ITimed";
-import { stagingFinding } from "./stagingFinding";
 
 /**
  * Join the solved seconds of a span to the difference from the movement below it.
@@ -18,7 +17,8 @@ import { stagingFinding } from "./stagingFinding";
  * where a body begins or ceases to exist nothing has to be joined, and the difference is
  * whole there.
  *
- * A root is joined for each holder by itself, because its axes change with the holder.
+ * A root is joined for each holder by itself, because its axes change with the holder. Where
+ * nothing is solved at the second of that change, the difference is nothing there.
  *
  * @param below The movement of all bodies without this span.
  */
@@ -46,28 +46,13 @@ export function joinSpan(
     for (const [unknown, time, holder] of parts) {
       const first: boolean = time.start === within.start;
       const last: boolean = time.end === within.end;
-      // A border between two holders is a solved second and keeps its whole difference.
+      // A border between two holders keeps its whole difference when it is a solved second.
       const grows: boolean = first && time.start !== life.start;
       const fades: boolean = last && time.end !== life.end;
       const own: readonly ISolvedKnot[] = knots.filter(
         ({ second }) => (grows ? second > time.start : second >= time.start) && (fades ? second < time.end : second <= time.end),
       );
       if (own.length === 0) continue;
-      if ((!first && own[0]!.second !== time.start) || (!last && own.at(-1)!.second !== time.end))
-        return {
-          success: false,
-          value: null,
-          errors: [
-            stagingFinding({
-              kind: "unsupported",
-              segments: ["bodies", body],
-              value: staging.bodies[body]!.id,
-              expected: "A correction of a root whose holder changes only where something is solved",
-              reason: `The holder of ${staging.bodies[body]!.id} changes between ${time.start} and ${time.end} s, and nothing is solved at that second.`,
-              fix: "Let the statement that needs the correction begin or end where the holder changes.",
-            }),
-          ],
-        };
       const holders: Int32Array = new Int32Array(staging.bodies.length).fill(-1);
       holders[body] = holder;
       const ends: AutoMovieKinematicsPoseJoining.IProps["ends"] = [

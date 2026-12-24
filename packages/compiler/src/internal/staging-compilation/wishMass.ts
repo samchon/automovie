@@ -33,8 +33,8 @@ type IWish = AutoMovieKinematicsMassMovement.IWish;
  * says where the mass has to be then. When both ask at one second, the one for the mass
  * counts alone.
  *
- * A wish that leaves a direction open which no axes of the world tell is refused, because the
- * mass would be held in that direction without anyone asking for it.
+ * A wish that leaves a direction open which no axes of the world tell holds the mass in that
+ * direction too, and that is told.
  *
  * @param targets The poses through which the movement was led.
  */
@@ -119,20 +119,17 @@ export function wishMass(
     if (!target.success) return target;
     const value: readonly boolean[] | null = openAxes(target.value[0]!.at.rotation, isOpen);
     if (value !== null) return { success: true, value };
-    return {
-      success: false,
-      value: null,
-      errors: [
-        stagingFinding({
-          kind: "unsupported",
-          segments: [...locateStatement(staging.staging.statements, address), "aim", "hold"],
-          value: statement.id,
-          expected: "Open directions that are lines or planes along the axes of the world",
-          reason: `At ${second} s the wish leaves a common mass free in a direction aslant to the world, and the engine cannot move a mass freely along such a direction yet.`,
-          fix: "State the wish in a frame whose open directions lie along the axes of the world, or state that direction too.",
-        }),
-      ],
-    };
+    passes.tell(
+      stagingFinding({
+        kind: "uncalculated",
+        segments: [...locateStatement(staging.staging.statements, address), "aim", "hold"],
+        value: statement.id,
+        expected: "Open directions that are lines or planes along the axes of the world",
+        reason: `At ${second} s the wish leaves a common mass free in a direction aslant to the world, and the engine does not calculate that yet. The mass is held in that direction too.`,
+        fix: "State the wish in a frame whose open directions lie along the axes of the world, or state that direction too.",
+      }),
+    );
+    return { success: true, value: [false, false, false] };
   }
 
   function sideAt(second: number): AutoMovieCompilerSide {

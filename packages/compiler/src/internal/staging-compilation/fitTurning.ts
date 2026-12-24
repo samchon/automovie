@@ -2,10 +2,14 @@ import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { AutoMovieCompilerSide, IAutoMovieStagedCurve, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMassState } from "./IMassState";
+import type { IPasses } from "./IPasses";
 import { stagingFinding } from "./stagingFinding";
 
 /** Halvings of one piece after which no curve is found. */
 const HALVINGS: number = 16;
+
+/** Pieces without a curve that is near enough, after which every other one is taken as it is. */
+const UNMET: number = 16;
 
 /** Where the error of a cubic through four equal steps is greatest, as shares of the piece. */
 const LOOKS: readonly number[] = [(3 - Math.sqrt(5)) / 6, (3 + Math.sqrt(5)) / 6];
@@ -19,21 +23,25 @@ const ROUNDING: number = 64 * Number.EPSILON;
  * Its rate is what enters a balance, and nobody knows that rate at one second. So each piece
  * is the cubic through four equal steps, whose rate errs by at most 18 times its own error
  * over the length of the piece. It is halved until this error would shift the load on the
- * contacts by less than the tolerance.
+ * contacts by less than the tolerance. Where no halving brings it there, the nearest curve counts
+ * and is told once.
  *
  * @param seconds Seconds at which the movement may bend, rising, with its begin and end.
  * @param read Reads the mass. At a second at which it bends both sides are asked.
  * @param fall Size of the free fall, metres per second squared.
  * @param tolerance Greatest shift of the load, metres.
+ * @param tell Takes a finding without a place.
  */
 export function fitTurning(
   seconds: readonly number[],
   read: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagingResult<IMassState>,
   fall: number,
   tolerance: number,
+  tell: IPasses["tell"],
 ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
   const times: number[] = [seconds[0]!];
   const coefficients: number[] = [];
+  let unmet: number = 0;
 
   const lay = (start: number, end: number, depth: number): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
@@ -60,26 +68,22 @@ export function fitTurning(
         AutoMovieGeometryVector3.length(missed) <= ROUNDING * Math.max(...states.map((one) => AutoMovieGeometryVector3.length(one.turning)))
       );
     });
-    if (isMet) {
-      times.push(end);
-      coefficients.push(...piece);
-      return { success: true, value: null };
-    }
-    if (depth === HALVINGS)
-      return {
-        success: false,
-        value: null,
-        errors: [
+    if (isMet || depth === HALVINGS || unmet === UNMET) {
+      if (!isMet && unmet < UNMET && ++unmet === 1)
+        tell(
           stagingFinding({
             kind: "undecided",
             segments: [],
             value: (start + end) / 2,
             expected: "A turning of the bodies without a jump",
-            reason: `The angular momentum of the bodies could not be followed near ${(start + end) / 2} s.`,
+            reason: `The angular momentum of the bodies could not be followed near ${(start + end) / 2} s. The nearest curve counts.`,
             fix: "Give the movement of the joints there more time.",
           }),
-        ],
-      };
+        );
+      times.push(end);
+      coefficients.push(...piece);
+      return { success: true, value: null };
+    }
     const middle: number = (start + end) / 2;
     const first: IAutoMovieStagingResult<null> = lay(start, middle, depth + 1);
     return first.success ? lay(middle, end, depth + 1) : first;

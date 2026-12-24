@@ -15,6 +15,7 @@ import type { IMoving } from "./IMoving";
 import type { IRootCurves } from "./IRootCurves";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
+import { basesAt } from "./basesAt";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { chainCurves } from "./chainCurves";
 import { cutCurve } from "./cutCurve";
@@ -26,6 +27,7 @@ import { holderLink } from "./holderLink";
 import { invertMotion } from "./invertMotion";
 import { isStanding } from "./isStanding";
 import { keptDirections } from "./keptDirections";
+import { locateStatement } from "./locateStatement";
 import { moveCurve } from "./moveCurve";
 import { placeLink } from "./placeLink";
 import { placeStarts } from "./placeStarts";
@@ -39,6 +41,7 @@ import { rootOnWay } from "./rootOnWay";
 import { rootSections } from "./rootSections";
 import { stagingFinding } from "./stagingFinding";
 import { standCurve } from "./standCurve";
+import { tellAt } from "./tellAt";
 
 /** The axes of the world as a frame. */
 const WORLD: IAutoMovieResolvedFrameFixed = {
@@ -58,6 +61,8 @@ const WORLD: IAutoMovieResolvedFrameFixed = {
  *
  * It is asked again when joints have got other curves, because a held thing hangs on
  * them.
+ *
+ * A failure names the statement that should give the root its place, where there is one.
  *
  * @param laid One entry for each body over its whole time, whose root curves are those of
  *   its bases in the world or `null`.
@@ -102,7 +107,7 @@ export function carryRoots(
     const entry: IAutoMovieResolvedPieces | undefined = laid.find((one) => one.body === section.body);
     if (entry === undefined) continue;
     const root: IAutoMovieStagingResult<IRootCurves> = layRoot(timed, givers, section, entry, done, before);
-    if (!root.success) return root;
+    if (!root.success) return blame(timed, section, root);
     done.push({
       ...cutPieces(entry, section.interval),
       holder: section.holder,
@@ -127,7 +132,7 @@ function layRoot(
     place: standCurve("place", [position.x, position.y, position.z], interval),
     attitude: standCurve("attitude", [rotation.x, rotation.y, rotation.z, rotation.w], interval),
   });
-  const refuse = (kind: "unsupported" | "missing", reason: string, fix: string): IAutoMovieStagingResult<never> => ({
+  const refuse = (kind: "uncalculated" | "missing", reason: string, fix: string): IAutoMovieStagingResult<never> => ({
     success: false,
     value: null,
     errors: [
@@ -198,13 +203,14 @@ function layRoot(
       },
       tolerance: staging.staging.tolerance,
       name: `The root of ${id}`,
+      tell: tellAt(passes, ["bodies", body]),
     });
   }
 
   // Everything else is known in the world and is written in the axes of the holder.
   const link: { readonly body: number; readonly link: number } | null =
     holder === -1 ? { body: -1, link: -1 } : holderLink(staging, body, holder);
-  if (link === null) return refuse("unsupported", `${id} is led by a place that belongs to no link.`, "Name a link or a site of what leads it.");
+  if (link === null) return refuse("uncalculated", `${id} is led by a place that belongs to no link.`, "Name a link or a site of what leads it.");
   const around: IAutoMovieStagingResult<IAutoMovieResolvedPose> = before(interval.start, [body, ...(link.body === -1 ? [] : [link.body])]);
   if (!around.success) return around;
   const bearer: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeLink({ passes, staging, pose: around.value, ...link });
@@ -241,10 +247,20 @@ function layRoot(
   }
 
   if (by.way.frame.type !== "fixed")
-    return refuse("unsupported", `The way of ${id} leads no part of it.`, "Name a link or a site of it.");
+    return refuse("uncalculated", `The way of ${id} leads no part of it.`, "Name a link or a site of it.");
   const own: IAutoMovieResolvedPose.IBody | undefined = around.value.bodies.find((one) => one.body === body);
   if (own === undefined && by.attitude === null)
-    return refuse("missing", `Nothing says how ${id} is turned on its way.`, "Give it a start, or state the attitude of the way.");
+    passes.tell(
+      stagingFinding({
+        kind: "missing",
+        severity: "warning",
+        segments: locateStatement(staging.staging.statements, staging.statements[by.way.statement]!.address),
+        value: id,
+        expected: "A way with an attitude, or a body with a start",
+        reason: `Nothing says how ${id} is turned on its way. It is taken to be turned like what bears it.`,
+        fix: "Give it a start, or state the attitude of the way.",
+      }),
+    );
   return rootOnWay({
     timed,
     sections: givers,
@@ -256,6 +272,27 @@ function layRoot(
     turned: relativeTo(bearer.value, own?.root ?? bearer.value).rotation,
     done,
   });
+}
+
+/** Lead what is wrong with a section to the statement that should give its root a place. */
+function blame(
+  { staging, schedule }: ITimed,
+  { body, holder, by, interval: { start, end } }: IRootSection,
+  failed: Extract<IAutoMovieStagingResult<IRootCurves>, { readonly success: false }>,
+): Extract<IAutoMovieStagingResult<IRootCurves>, { readonly success: false }> {
+  const base: number | undefined = basesAt(staging, schedule.seconds, (start + end) / 2).find((number) => {
+    const { statement, bodies } = staging.statements[number]!;
+    return statement.type === "base" && statement.root !== undefined && bodies[0] === body;
+  });
+  const statement: number = typeof by === "number" ? by : typeof by === "object" ? by.way.statement : ((by === "base" ? base : undefined) ?? holder);
+  const here: readonly (string | number)[] =
+    statement === -1 ? ["bodies", body] : locateStatement(staging.staging.statements, staging.statements[statement]!.address);
+  return {
+    ...failed,
+    errors: failed.errors.map((error) =>
+      error.segments.length === 0 || error.segments[0] === "bodies" ? { ...error, segments: here } : error,
+    ),
+  };
 }
 
 /**

@@ -76,7 +76,7 @@ const lift = (rise: number): IAutoMovieStaging => {
   };
 };
 
-const valueOf = <Value>(result: IAutoMovieStagingResult<Value>): Value => {
+const valueOf = <Value>(result: IAutoMovieStagingResult<Value, unknown>): Value => {
   assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors.map(({ segments, reason }) => ({ segments, reason }))));
   return result.value;
 };

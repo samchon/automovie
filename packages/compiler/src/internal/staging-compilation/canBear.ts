@@ -43,6 +43,7 @@ export function canBear(
     gravity,
     fall: AutoMovieGeometryVector3.length(gravity),
     tolerance: tolerance.distance,
+    tell: timed.passes.tell,
   });
   if (!burden.success) return burden;
   const { start, end } = interval;

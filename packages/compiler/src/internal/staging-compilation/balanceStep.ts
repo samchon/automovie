@@ -15,6 +15,7 @@ import type { ITimed } from "./ITimed";
 import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
 import { correctSpans } from "./correctSpans";
 import { findTipped } from "./findTipped";
+import { holdFindings } from "./holdFindings";
 import { moveMasses } from "./moveMasses";
 
 /** How often the masses of one step are moved again after its joints were corrected. */
@@ -36,13 +37,14 @@ interface IBalanced extends ICorrected {
  * often spans may grow is counted over all rounds together.
  *
  * A limit of speed or acceleration comes before the balance. More time moves all later seconds,
- * so what the masses would find at the old ones would be thrown away.
+ * so what the masses would find at the old ones would be thrown away. Of what the rounds tell,
+ * only that of the last one is kept, because no other movement is played.
  *
  * @param start The movement through the targets of the step.
  * @param stretch Asks for the time that the step still lacks.
  */
 export function balanceStep(
-  timed: ITimed,
+  declared: ITimed,
   start: IMovement,
   step: number,
   targets: readonly IPosedTarget[],
@@ -52,6 +54,7 @@ export function balanceStep(
   let read: IMovement = start;
   let grown: number = 0;
   for (let round: number = 0; ; ++round) {
+    const { timed, release } = holdFindings(declared);
     const moved: ReturnType<typeof moveMasses> = moveMasses(timed, start, read.pieces, step, targets, asked);
     if (!moved.success) return moved;
     const corrected: IAutoMovieStagingResult<ICorrected> = correctSpans(
@@ -75,9 +78,11 @@ export function balanceStep(
     const isMoved: boolean = tipped.violations.some(({ bodies }) =>
       answer.movement.masses.some((mass) => mass.bodies.some((body) => bodies.includes(body))),
     );
-    if (tipped.violations.length === 0 || (!isMoved && tipped.asked.length === 0)) return { success: true, value: answer };
-    if (round === ROUNDS)
-      return { success: true, value: { ...answer, rounds: [...answer.rounds, stopped(timed, tipped)] } };
+    const isSettled: boolean = tipped.violations.length === 0 || (!isMoved && tipped.asked.length === 0);
+    if (isSettled || round === ROUNDS) {
+      release();
+      return { success: true, value: isSettled ? answer : { ...answer, rounds: [...answer.rounds, stopped(timed, tipped)] } };
+    }
     asked = tipped.asked;
     read = answer.movement;
   }

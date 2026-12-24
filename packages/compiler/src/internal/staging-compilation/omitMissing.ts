@@ -1,73 +1,79 @@
 import type {
-  AutoMovieStagingFindingKind,
-  IAutoMovieCompilerRegistry,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import type { IPasses } from "./IPasses";
 import { locateStatement } from "./locateStatement";
+import { muteStatement } from "./muteStatement";
 import { stagingFinding } from "./stagingFinding";
 
+/** A staging that can be played, with what of the declared one is not in it. */
+interface IOmitted {
+  /** The same object when nothing had to be left out of it. */
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly findings: readonly IPasses.IFinding[];
+}
+
 /**
- * Find what a staging states and no written part of the engine could play.
+ * Leave out of a staging what no written part of the engine calculates, and name each piece.
  *
- * What only judges is not among it, because the report says of it that it was not tested.
- * Each of these would change the motion, so a compilation without it would be another film
- * than the declared one.
+ * Each of these would change the motion. So it is played without them, and an author reads
+ * what is missing from it. What only judges is not among them, because the report says of it
+ * that it was not tested.
+ *
+ * Most of them need no change, because nothing that solves reads them. A statement about a
+ * place that nobody can read goes as a whole. A surface that rolls lets go in the two
+ * directions in which it would else slide along.
  */
-export function refuseMissing(
-  staging: IAutoMovieResolvedStaging,
-): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
+export function omitMissing(staging: IAutoMovieResolvedStaging): IOmitted {
   // @todo Every row leaves this list when its part is called: loose parts, influences,
   // additions, changes, manners, events, choices that times decide, the search of a way
   // around, rolling, and the way that keeps clear of a surface.
-  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-  const refuse = (segments: readonly (string | number)[], value: string, what: string): void => {
-    errors.push(
+  const findings: IPasses.IFinding[] = [];
+  const tell = (segments: readonly (string | number)[], value: string, what: string): void => {
+    findings.push(
       stagingFinding({
-        kind: "unsupported",
+        kind: "uncalculated",
         segments,
         value,
-        expected: "A staging whose every part can be computed",
-        reason: `${what} would change the motion, and the engine cannot compute it yet.`,
-        fix: "Take it out of this staging until its computation is written.",
+        expected: "A staging whose every part is calculated",
+        reason: `${what} would change the motion, and the engine does not calculate it yet. The motion is played without it.`,
+        fix: "Nothing is wrong with the statement. State the movement that it should give, if the motion needs it now.",
       }),
     );
   };
 
   staging.bodies.forEach((body, index): void => {
-    if ((body.rig.rig.loose ?? []).length > 0)
-      refuse(["bodies", index, "rig"], body.id, "A part that moves by itself");
+    if ((body.rig.rig.loose ?? []).length > 0) tell(["bodies", index, "rig"], body.id, "A part that moves by itself");
   });
   if (staging.staging.clearance !== null && countSolidLinks(staging) > 1)
-    refuse(["clearance"], staging.staging.id, "A way around what comes too near");
-  for (const statement of staging.statements) {
-    const segments: readonly (string | number)[] = locateStatement(staging.staging.statements, statement.address);
-    const what: string | null = missingOf(statement);
-    if (what !== null) refuse(segments, statement.statement.type, what);
-    if (statement.cuts.length > 0) refuse(segments, statement.statement.type, "A group that is called off");
-    if (statement.frames.some(leavesOut)) refuse(segments, statement.statement.type, "A place without some statements");
-    if (statement.statement.type !== "condition" && statement.frames.some(readsBase))
-      refuse(segments, statement.statement.type, "A place that a body would have by its base alone");
+    tell(["clearance"], staging.staging.id, "A way around what comes too near");
+  const statements: readonly IAutoMovieResolvedStatement[] = staging.statements.map((resolved) => {
+    const { statement, address, frames, cuts } = resolved;
+    const segments: readonly (string | number)[] = locateStatement(staging.staging.statements, address);
+    const what: string | null = missingOf(resolved);
+    if (what !== null) tell(segments, statement.type, what);
+    if (statement.type === "path" && cuts.length > 0) tell(segments, statement.type, "The place on a way at which a group is called off");
     for (const edge of ["begin", "end"] as const)
-      if (keepsClear(staging, statement, edge)) refuse([...segments, edge, "clear"], statement.statement.type, "A way that keeps clear of a surface");
-    if (statement.statement.type === "relation" && statement.frames.slice(0, 2).some((frame) => isRolling(staging, frame)))
-      refuse(segments, statement.statement.type, "A surface that rolls over another one");
-  }
+      if (keepsClear(staging, resolved, edge)) tell([...segments, edge, "clear"], statement.type, "A way that keeps clear of a surface");
+    if (statement.type !== "condition" && frames.some((frame) => leavesOut(frame) || readsBase(frame))) {
+      tell(segments, statement.type, frames.some(leavesOut) ? "A place without some statements" : "A place that a body would have by its base alone");
+      return muteStatement(resolved);
+    }
+    if (statement.type !== "relation" || !frames.slice(0, 2).some((frame) => isRolling(staging, frame))) return resolved;
+    tell(segments, statement.type, "A surface that rolls over another one");
+    return { ...resolved, statement: { ...statement, hold: { ...statement.hold, x: { type: "open" as const }, z: { type: "open" as const } } } };
+  });
   for (const choice of staging.choices)
-    refuse(
-      locateStatement(staging.staging.statements, choice.address),
-      "choice",
-      "A choice that is made while the staging runs",
-    );
+    tell(locateStatement(staging.staging.statements, choice.address), "choice", "A choice that is made while the staging runs");
   for (const cycle of staging.cycles)
-    refuse(
-      locateStatement(staging.staging.statements, cycle.address),
-      "cycle",
-      "A cycle whose number of passes follows from its times",
-    );
-  return errors;
+    tell(locateStatement(staging.staging.statements, cycle.address), "cycle", "A cycle whose number of passes follows from its times");
+  return {
+    staging: statements.every((one, number) => one === staging.statements[number]) ? staging : { ...staging, statements },
+    findings,
+  };
 }
 
 /** What of a statement has no computation yet, or `null`. */
@@ -97,7 +103,7 @@ function missingOf(resolved: IAutoMovieResolvedStatement): string | null {
       return (statement.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
     case "relation":
       return (statement.begin?.approach?.straight ?? 0) === 0 ? null : "A way that is straight in space";
-    // The report judges a condition, and one that is required fails the compilation there.
+    // The report judges a condition, and one that is required is named there when it is missed.
     case "condition":
     case "base":
     case "keys":

@@ -10,6 +10,7 @@ import type { ITimed } from "./ITimed";
 import { assumeApproaches } from "./assumeApproaches";
 import { findTargets } from "./findTargets";
 import { fitRates } from "./fitRates";
+import { holdFindings } from "./holdFindings";
 import { layApproaches } from "./layApproaches";
 import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
@@ -48,11 +49,15 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
   let targets: readonly IPosedTarget[] = [];
   let plans: readonly IApproachPlan[] = [];
   let beyond: ILed["assumed"] = [];
+  // Only the last ways are played, so what an earlier laying tells goes with it.
+  let release: () => void = () => undefined;
 
   const lay = (): IAutoMovieStagingResult<null> => {
-    const laid: ReturnType<typeof layApproaches> = layApproaches(timed, start, targets, plans);
+    const held: ReturnType<typeof holdFindings> = holdFindings(timed);
+    const laid: ReturnType<typeof layApproaches> = layApproaches(held.timed, start, targets, plans);
     if (!laid.success) return laid;
     ({ movement, beyond } = laid.value);
+    ({ release } = held);
     return { success: true, value: null };
   };
   for (let pass: number = 0; pass <= Math.max(...ranks); ++pass) {
@@ -86,5 +91,6 @@ export function leadTargets(timed: ITimed, start: IMovement, step: number): IAut
   }
   const assumed: ReturnType<typeof assumeApproaches> = assumeApproaches(timed, movement.pieces, targets, plans);
   if (!assumed.success) return assumed;
+  release();
   return { success: true, value: { movement, targets, plans, assumed: [...assumed.value, ...beyond] } };
 }

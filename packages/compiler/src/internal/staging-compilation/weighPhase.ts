@@ -45,7 +45,9 @@ export function weighPhase(
 
   const first: IAutoMovieStagingResult<IMassState> = read(interval.start, "right");
   if (!first.success) return first;
-  const inner: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitTurning(secondsOf(bodies), read, fall, tolerance.distance);
+  const inner: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitTurning(
+    secondsOf(bodies), read, fall, tolerance.distance, timed.passes.tell,
+  );
   if (!inner.success) return inner;
   const applied: AutoMovieKinematicsMassMovement.IApplied[] = [];
   for (const burden of burdens) {
@@ -59,6 +61,7 @@ export function weighPhase(
       gravity,
       fall,
       tolerance: tolerance.distance,
+      tell: timed.passes.tell,
     });
     if (!force.success) return force;
     applied.push(force.value);

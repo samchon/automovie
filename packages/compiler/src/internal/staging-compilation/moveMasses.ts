@@ -23,11 +23,26 @@ import { overlapInTime } from "./overlapInTime";
 import { overwriteCurve } from "./overwriteCurve";
 import { playMovement } from "./playMovement";
 import { rootUnderMass } from "./rootUnderMass";
+import { tellAt } from "./tellAt";
 import { wayOfMass } from "./wayOfMass";
 import { weighPhase } from "./weighPhase";
 import { wishMass } from "./wishMass";
 
 type IGroup = AutoMovieKinematicsMassMovement.IGroup;
+
+/** What one call has found for one group. */
+interface IMovedGroup {
+  readonly group: IMassGroup;
+
+  /** The records of its mass, each with the bodies that are in the group then. */
+  readonly own: readonly IAutoMovieResolvedMass[];
+
+  /** The way of its root, or `null` when something else leads that. */
+  readonly root: IRootCurves | null;
+
+  /** What stood against the places that were wanted of it. */
+  readonly held: readonly IAutoMovieStagingHeld[];
+}
 
 /** The movement with its masses moved. */
 interface IMassed {
@@ -43,7 +58,8 @@ interface IMassed {
  *
  * Masses that hold each other are moved by one call, and any other one by its own. The joints
  * stay as they are in `pieces`. So the call can be repeated with the joints as they were
- * corrected, until both fit.
+ * corrected, until both fit. Masses for which a call finds nothing stay on their first way, and
+ * what is wrong with them is told.
  *
  * @param movement The movement on which the roots are laid, with the masses of earlier steps.
  * @param pieces The movement from which contacts, joints and turning are read.
@@ -75,20 +91,41 @@ export function moveMasses(
   const held: IAutoMovieStagingHeld[] = [];
   for (const members of joinGroups(groups.length, holds)) {
     if (groups[members[0]!]!.phases.length === 0) continue;
+    const moved: ReturnType<typeof moveTogether> = moveTogether(members);
+    if (!moved.success) {
+      moved.errors.forEach(passes.tell);
+      continue;
+    }
+    for (const { group, own, root, held: against } of moved.value) {
+      // A thing that an earlier step shared too is told as this step has it, where all its bearers count.
+      if (!group.isLed)
+        masses = masses.filter(({ bodies, interval }) => !bodies.includes(group.body) || !own.some((one) => overlapInTime(one.interval, interval)));
+      masses.push(...own);
+      held.push(...against);
+      if (root !== null) lay(group, root);
+    }
+  }
+  masses.sort((a, b) => a.interval.start - b.interval.start || a.bodies[0]! - b.bodies[0]!);
+  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...movement, stated, led, masses });
+  return played.success ? { success: true, value: { movement: played.value, held } } : played;
+
+  /** Move the masses that hold each other, and leave everything that is stated as it is. */
+  function moveTogether(members: readonly number[]): IAutoMovieStagingResult<readonly IMovedGroup[]> {
+    const first: IMassGroup = groups[members[0]!]!;
+    const told: ITimed = { ...timed, passes: { ...passes, tell: tellAt(passes, ["bodies", first.body]) } };
     const inputs: IGroup[] = [];
     for (const index of members) {
-      const input: IAutoMovieStagingResult<IGroup> = prepare(groups[index]!, (second) => isHeld(index, second));
+      const input: IAutoMovieStagingResult<IGroup> = prepare(told, groups[index]!, (second) => isHeld(index, second));
       if (!input.success) return blame(input, groups[index]!.body);
       inputs.push(input.value);
     }
     const joined: AutoMovieKinematicsMassMovement.IHold[] = [];
     for (const one of holds) {
       if (!members.includes(one.a)) continue;
-      const hold: ReturnType<typeof joinHold> = joinHold(timed, pieces, one);
+      const hold: ReturnType<typeof joinHold> = joinHold(told, pieces, one);
       if (!hold.success) return blame(hold, groups[one.a]!.body);
       joined.push({ ...hold.value, a: members.indexOf(one.a), b: members.indexOf(one.b) });
     }
-    const first: IMassGroup = groups[members[0]!]!;
     const names: string = members.map((index) => staging.bodies[groups[index]!.body]!.id).join("+");
     const moved: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IAnswer> = passes.moveMass(
       `${staging.staging.id}/${names}/${first.phases[0]!.phase}`,
@@ -96,6 +133,7 @@ export function moveMasses(
     );
     if (!moved.success) return blame(moved, first.body);
 
+    const answer: IMovedGroup[] = [];
     for (const [at, index] of members.entries()) {
       const group: IMassGroup = groups[index]!;
       // The step that moves it writes its record.
@@ -103,50 +141,53 @@ export function moveMasses(
       const { masses: records, missed, held: against } = moved.value.groups[at]!;
       // The call speaks of all bodies of a group, and each record of those that are in it then.
       const own: readonly IAutoMovieResolvedMass[] = records.map((record) => ({ ...record, bodies: bodiesDuring(group, record.interval) }));
-      // A thing that an earlier step shared too is told as this step has it, where all its bearers count.
-      if (!group.isLed)
-        masses = masses.filter(({ bodies, interval }) => !bodies.includes(group.body) || !own.some((one) => overlapInTime(one.interval, interval)));
-      masses.push(...own);
-      for (const [number, { statement, second }] of inputs[at]!.wishes.entries())
-        if (statement !== -1 && missed[number]! > tolerance.distance)
-          held.push({
-            statement,
-            second,
-            type: "nearest",
-            reason: null,
-            against: Array.from(against[number]!, (relation) => ({ type: "statement", statement: staging.statements[relation]!.address })),
-          });
-      if (!group.isLed) continue;
-      const root: IAutoMovieStagingResult<IRootCurves> = rootUnderMass(timed, pieces, group, own, (second) => isHeld(index, second));
+      const root: IAutoMovieStagingResult<IRootCurves | null> = group.isLed
+        ? rootUnderMass(told, pieces, group, own, (second) => isHeld(index, second))
+        : { success: true, value: null };
       if (!root.success) return blame(root, group.body);
-      lay(group, root.value);
+      answer.push({
+        group,
+        own,
+        root: root.value,
+        held: inputs[at]!.wishes.flatMap(({ statement, second }, number): readonly IAutoMovieStagingHeld[] =>
+          statement === -1 || missed[number]! <= tolerance.distance
+            ? []
+            : [
+                {
+                  statement,
+                  second,
+                  type: "nearest",
+                  reason: null,
+                  against: Array.from(against[number]!, (relation) => ({ type: "statement", statement: staging.statements[relation]!.address })),
+                },
+              ],
+        ),
+      });
     }
+    return { success: true, value: answer };
   }
-  masses.sort((a, b) => a.interval.start - b.interval.start || a.bodies[0]! - b.bodies[0]!);
-  const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...movement, stated, led, masses });
-  return played.success ? { success: true, value: { movement: played.value, held } } : played;
 
   /** Whether a hold with another group acts on a group at a second. */
   function isHeld(index: number, second: number): boolean {
     return holds.some(({ a, b, interval: { start, end } }) => (a === index || b === index) && start <= second && second <= end);
   }
 
-  function prepare(group: IMassGroup, isHeldAt: (second: number) => boolean): IAutoMovieStagingResult<IGroup> {
+  function prepare(told: ITimed, group: IMassGroup, isHeldAt: (second: number) => boolean): IAutoMovieStagingResult<IGroup> {
     const phases: AutoMovieKinematicsMassMovement.IPhase[] = [];
     for (const index of group.phases.keys()) {
-      const phase: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> = weighPhase(timed, pieces, group, index);
+      const phase: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> = weighPhase(told, pieces, group, index);
       if (!phase.success) return phase;
       phases.push(phase.value);
     }
-    const start: ReturnType<typeof beginMass> = beginMass(timed, pieces, movement.masses, group);
+    const start: ReturnType<typeof beginMass> = beginMass(told, pieces, movement.masses, group);
     if (!start.success) return start;
-    const end: ReturnType<typeof endMass> = endMass(timed, pieces, group, isHeldAt(group.phases.at(-1)!.interval.end));
+    const end: ReturnType<typeof endMass> = endMass(told, pieces, group, isHeldAt(group.phases.at(-1)!.interval.end));
     if (!end.success) return end;
-    const wishes: ReturnType<typeof wishMass> = group.isLed ? wishMass(timed, pieces, group, targets) : { success: true, value: [] };
+    const wishes: ReturnType<typeof wishMass> = group.isLed ? wishMass(told, pieces, group, targets) : { success: true, value: [] };
     if (!wishes.success) return wishes;
     let base: IAutoMovieStagedCurve | null = null;
     if (!group.isLed) {
-      const way: IAutoMovieStagingResult<IAutoMovieStagedCurve> = wayOfMass(timed, pieces, group);
+      const way: IAutoMovieStagingResult<IAutoMovieStagedCurve> = wayOfMass(told, pieces, group);
       if (!way.success) return way;
       base = way.value;
     }

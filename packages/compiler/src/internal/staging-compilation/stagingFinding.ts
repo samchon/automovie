@@ -5,7 +5,8 @@ export function stagingFinding(
   finding: Pick<
     IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>,
     "kind" | "segments" | "value" | "expected" | "reason" | "fix"
-  >,
+  > &
+    Partial<Pick<IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>, "severity">>,
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> {
   return {
     domain: "compiler",

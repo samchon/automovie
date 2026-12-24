@@ -54,7 +54,8 @@ interface ITurned {
  * air nothing can: the momentum with which it leaves stays, whatever its parts do. So it
  * leaves in the way that brings it to where it is turned when the next contact begins, with as
  * many whole turns as the movement so far makes on the way there. When it is let go, its
- * momentum is given, and it goes on from the attitude at which it arrives.
+ * momentum is given, and it goes on from the attitude at which it arrives. Where no flight is
+ * found it turns as in the movement so far, and that is told.
  *
  * @param isHeld Whether another group holds this one at a second.
  */
@@ -144,8 +145,12 @@ export function turnRoot(
         solids: [],
       },
     );
-    if (!flown.success)
-      return { ...flown, errors: flown.errors.map((error) => ({ ...error, segments: ["bodies", body, ...error.segments] })) };
+    if (!flown.success) {
+      flown.errors.forEach((error) => passes.tell({ ...error, segments: ["bodies", body, ...error.segments] }));
+      parts.push({ interval, by });
+      flying = null;
+      continue;
+    }
     const attitude: IAutoMovieStagedCurve = flown.value.pieces.attitude!;
     parts.push({ interval, by: attitude });
     const arrived: ITurn = readTurn(attitude, interval.end, "left");

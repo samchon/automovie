@@ -27,11 +27,14 @@ export namespace AutoMovieCompilerStagingCompilation {
     readonly rig: IReadRig;
   }
 
-  /** Give the rig of a declaration that a body names. */
+  /**
+   * Give the rig of a declaration that a body names, and what is wrong with it beside the best
+   * one that could be made. Without any rig the body is left out of the motion.
+   */
   export type IReadRig = (
     context: IAutoMovieCompilerQueryContext,
     reference: IAutoMovieCompilerReference<IAutoMovieDeclaration["type"]>,
-  ) => IAutoMovieStagingResult<IAutoMovieRig>;
+  ) => IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null>;
 
   /** One request. */
   export interface IRequest {
@@ -46,11 +49,11 @@ export namespace AutoMovieCompilerStagingCompilation {
     readonly continues?: IAutoMovieStagingContinuation;
   }
 
-  /** The installed compilation. */
+  /** The installed compilation. A failure brings the motion too, unless there is nothing to draw. */
   export type ICompile = (
     context: IAutoMovieCompilerQueryContext,
     request: IRequest,
-  ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation>;
+  ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>;
 
   /**
    * Register every part and return the function that compiles a staging.
@@ -70,9 +73,14 @@ export namespace AutoMovieCompilerStagingCompilation {
    * and a solve with the statement that it serves.
    *
    * It succeeds with a motion and a report. A wish that was missed is in the
-   * report and is no failure. It fails when a name, a time or a value is
-   * missing, when conditions contradict each other, and when a goal or a
-   * condition is missed that the author made a demand.
+   * report and is no failure.
+   *
+   * What cannot be played as declared stops nothing. It is left out or played the
+   * nearest way, and a finding names it at its place: a name or a value that is
+   * missing, conditions that contradict each other, a goal or a condition that is
+   * missed although the author made it a demand, and a part that is not calculated
+   * yet. An error among them makes the answer a failure, with the motion and its
+   * report as value. The value is `null` only when no body is left to draw.
    *
    * Each part is a record of its own, so an edit computes what it reaches. The
    * same staging gives the same motion to the last bit, whatever was compiled
@@ -82,7 +90,7 @@ export namespace AutoMovieCompilerStagingCompilation {
    */
   export function install(props: IProps): ICompile {
     // @todo Loose parts, influences, additions, events, late choices, ways around obstacles
-    // and the state of an earlier motion are refused by name until their parts are called.
+    // and the state of an earlier motion are left out and told until their parts are called.
     const passes: ReturnType<typeof registerPasses> = registerPasses(props.records);
     return (context, { staging, continues }) =>
       compileStaging({

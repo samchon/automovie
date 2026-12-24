@@ -46,6 +46,7 @@ export function joinHold(
     },
     tolerance: staging.staging.tolerance.distance,
     name: "The place of a hold",
+    tell: timed.passes.tell,
   });
   if (!at.success) return at;
   const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);

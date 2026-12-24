@@ -1,7 +1,5 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  AutoMovieStagingFindingKind,
-  IAutoMovieCompilerRegistry,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedSet,
@@ -9,6 +7,7 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import type { IPasses } from "./IPasses";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
 import { isFrameStanding } from "./isFrameStanding";
@@ -23,19 +22,17 @@ import { stagingFinding } from "./stagingFinding";
 type Side = readonly IAutoMovieResolvedFrame[];
 
 /**
- * Find the contacts with something that moves whose second nobody states.
+ * Name the contacts with something that moves whose second nobody states.
  *
- * The plan of the times gives them the earliest second that the bounds allow. Where the
- * target moves, the true one hangs on where it is then, so the plan would play another
- * meeting than the declared one. A target that stands is met wherever its second falls.
+ * The plan of the times gives them the earliest second that the bounds allow, and they are
+ * played then. Where the target moves, the true second hangs on where it is then, so another
+ * meeting is played than the declared one. A target that stands is met wherever its second falls.
  *
- * It is asked for each plan of the times, because a later second can fall into a time in
+ * It is asked for the times that are played, because a later second can fall into a time in
  * which the target moves.
  */
-export function refuseFree(
-  timed: ITimed,
-): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
-  // @todo Find the second from the movement of the target, and refuse nothing here.
+export function tellFree(timed: ITimed): readonly IPasses.IFinding[] {
+  // @todo Find the second from the movement of the target, and tell nothing here.
   const { staging, schedule } = timed;
   const free: ReadonlySet<number> = listFree(staging);
   if (free.size === 0) return [];
@@ -56,11 +53,11 @@ export function refuseFree(
     if (!moves(a, b) || (!isAimed && !moves(b, a))) return [];
     return [
       stagingFinding({
-        kind: "unsupported",
+        kind: "uncalculated",
         segments: locateStatement(staging.staging.statements, address),
         value: statement.type,
         expected: "A stated second for a contact with something that moves",
-        reason: "When a moving target is met follows from its movement, and the engine cannot compute it yet.",
+        reason: `When a moving target is met follows from its movement, and the engine does not calculate it yet. It is played at ${met} s, the earliest second that the bounds allow.`,
         fix: "State the second of this contact, or a wanted duration that leads to it.",
       }),
     ];

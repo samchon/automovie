@@ -45,8 +45,8 @@ const stage = (drives: boolean, met: IAutoMovieStagingInstant): IAutoMovieStagin
   };
 };
 
-/** The places at which a staging is refused for something that is not computed. */
-const refusals = (staging: IAutoMovieStaging): readonly string[] => {
+/** The places of what is drawn without its calculation. The motion is there in every case. */
+const uncalculated = (staging: IAutoMovieStaging): readonly string[] => {
   const db = createDatabase();
   const run = AutoMovieCompilerStagingCompilation.install({
     records: AutoMovieCompilerRecording.create({ registry: db }),
@@ -54,16 +54,17 @@ const refusals = (staging: IAutoMovieStaging): readonly string[] => {
   });
   const compiled = read(db, (context) => run(context, { staging }));
   db.close();
-  return compiled.success ? [] : compiled.errors.flatMap(({ kind, segments }) => (kind === "unsupported" ? [segments.join(".")] : []));
+  assert.ok(compiled.value !== null, compiled.success ? "" : JSON.stringify(compiled.errors.map(({ segments, reason }) => ({ segments, reason }))));
+  return compiled.success ? [] : compiled.errors.flatMap(({ kind, segments }) => (kind === "uncalculated" ? [segments.join(".")] : []));
 };
 
 describe("A contact whose second nobody states", (): void => {
   const bounded = (bounds: NonNullable<IAutoMovieStagingInstant["bounds"]>): IAutoMovieStagingInstant => ({ type: "instant", id: "met", location: TRIAL_LOCATION, bounds });
   const early = bounded([{ after: atMoment("begin"), least: 1 }]);
 
-  test("it is refused with a target that drives and not with one that stands", (): void => {
-    assert.deepEqual(refusals(stage(true, early)), [`statements.${GOAL}`]);
-    assert.ok(!refusals(stage(false, early)).includes(`statements.${GOAL}`));
+  test("it is told with a target that drives and not with one that stands", (): void => {
+    assert.deepEqual(uncalculated(stage(true, early)), [`statements.${GOAL}`]);
+    assert.ok(!uncalculated(stage(false, early)).includes(`statements.${GOAL}`));
   });
 
   test("a given, a fixed and a wanted time all state the second", (): void => {
@@ -72,7 +73,7 @@ describe("A contact whose second nobody states", (): void => {
       bounded([{ after: atMoment("begin"), least: 1, most: 1 }]),
       bounded([{ after: atMoment("begin"), least: 0, prefers: 1 }]),
     ];
-    for (const met of stated) assert.ok(!refusals(stage(true, met)).includes(`statements.${GOAL}`), JSON.stringify(met));
+    for (const met of stated) assert.ok(!uncalculated(stage(true, met)).includes(`statements.${GOAL}`), JSON.stringify(met));
   });
 
   test("a target that a goal moves is no target that stands", (): void => {
@@ -81,10 +82,10 @@ describe("A contact whose second nobody states", (): void => {
       type: "goal", id: "shoved", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("end") },
       aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("cart"), hold: { z: { type: "held", value: 2 } } },
     };
-    assert.deepEqual(refusals({ ...still, statements: [...still.statements, shoved] }), [`statements.${GOAL}`]);
+    assert.deepEqual(uncalculated({ ...still, statements: [...still.statements, shoved] }), [`statements.${GOAL}`]);
   });
 
-  test("a distance between two things that move is refused, and one to a thing that stands is not", (): void => {
+  test("a distance between two things that move is told, and one to a thing that stands is not", (): void => {
     const apart = (stands: boolean): IAutoMovieStaging => {
       const own: IAutoMovieStaging = stage(true, early);
       return {
@@ -97,11 +98,11 @@ describe("A contact whose second nobody states", (): void => {
         ),
       };
     };
-    assert.deepEqual(refusals(apart(false)), [`statements.${GOAL}`]);
-    assert.ok(!refusals(apart(true)).includes(`statements.${GOAL}`));
+    assert.deepEqual(uncalculated(apart(false)), [`statements.${GOAL}`]);
+    assert.ok(!uncalculated(apart(true)).includes(`statements.${GOAL}`));
   });
 
-  test("a target on the same body is refused when a joint moves it and not on its root", (): void => {
+  test("a target on the same body is told when a joint moves it and not on its root", (): void => {
     const own = (target: string, frame: string): IAutoMovieStaging => ({
       ...TRIAL_SETTING, id: "own", end: atMoment("end"),
       bodies: [placeBody("machine", createExcavatorRig(1), {}, true)],
@@ -116,7 +117,7 @@ describe("A contact whose second nobody states", (): void => {
         },
       ],
     });
-    assert.deepEqual(refusals(own("hook", "tracks")), [`statements.${GOAL}`]);
-    assert.ok(!refusals(own("tracks", "hook")).includes(`statements.${GOAL}`));
+    assert.deepEqual(uncalculated(own("hook", "tracks")), [`statements.${GOAL}`]);
+    assert.ok(!uncalculated(own("tracks", "hook")).includes(`statements.${GOAL}`));
   });
 });

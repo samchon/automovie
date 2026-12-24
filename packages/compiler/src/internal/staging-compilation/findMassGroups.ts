@@ -16,6 +16,7 @@ import { canBear } from "./canBear";
 import { findLed } from "./findLed";
 import { ownersOfFrame } from "./ownersOfFrame";
 import { stagingFinding } from "./stagingFinding";
+import { tellAt } from "./tellAt";
 
 type IContact = AutoMovieKinematicsMassMovement.IContact;
 
@@ -66,6 +67,9 @@ interface ILink {
  * later step moves it. So has all that lies on it in turn. When it hangs on one group alone it
  * is a force on that group. Otherwise it becomes a group whose way is given, so that all share
  * its weight.
+ *
+ * One whose weight nobody states bears like the ground does, and one that no contact can push up
+ * counts as borne. Both are told.
  *
  * @param asked The bodies whose mass is moved, or whose balance is asked on a known way.
  * @param pieces The movement with the first ways of this step. Contacts are read from it.
@@ -124,7 +128,11 @@ export function findMassGroups(
         const beside: INode | undefined = other === undefined ? undefined : nodes.find(({ bodies }) => bodies.includes(other));
         if (other === undefined || (beside === undefined && isLed(other) && stepOf(other, middle) < step)) node.bearing.push(bond);
         else if (beside === undefined) {
-          if (staging.bodies[other]!.rig.mass === null) return refuseWeight(other);
+          if (staging.bodies[other]!.rig.mass === null) {
+            tellWeight(other);
+            node.bearing.push(bond);
+            continue;
+          }
           const next: INode = {
             body: other, asked: null, isAhead: isLed(other), bodies: withLoad(timed, bodiesOf(other), phase), bearing: [], burdens: [],
           };
@@ -147,9 +155,11 @@ export function findMassGroups(
           known.push(...contact.value);
         }
         const isBorne: IAutoMovieStagingResult<boolean> =
-          known.length < own.length ? { success: true, value: true } : canBear(timed, pieces, bodies, known, interval);
+          known.length < own.length
+            ? { success: true, value: true }
+            : canBear({ ...timed, passes: { ...passes, tell: tellAt(passes, ["bodies", node.body]) } }, pieces, bodies, known, interval);
         if (!isBorne.success) return isBorne;
-        if (!isBorne.value) return refuseBurden(node.body, bearers.map(({ body }) => body), interval);
+        if (!isBorne.value) tellBurden(node.body, bearers.map(({ body }) => body), interval);
       }
       if (bearers.length > 1) continue;
       bearers[0]!.burdens.push({ relation: own[0]!.relation, bodies });
@@ -195,41 +205,34 @@ export function findMassGroups(
     else holds[before] = { relation, a, b, interval: { start: holds[before]!.interval.start, end } };
   }
 
-  function refuseWeight(body: number): IAutoMovieStagingResult<never> {
+  function tellWeight(body: number): void {
     const { id } = staging.bodies[body]!;
-    return {
-      success: false,
-      value: null,
-      errors: [
-        stagingFinding({
-          kind: "missing",
-          segments: ["bodies", body],
-          value: id,
-          expected: "A body whose links all state a mass, or one that is fixed",
-          reason: `Other bodies bear ${id}, and nobody says how heavy it is.`,
-          fix: "State the masses of its links, or state `fixed: true` when it is held from outside.",
-        }),
-      ],
-    };
+    passes.tell(
+      stagingFinding({
+        kind: "missing",
+        severity: "warning",
+        segments: ["bodies", body],
+        value: id,
+        expected: "A body whose links all state a mass, or one that is fixed",
+        reason: `Other bodies bear ${id}, and nobody says how heavy it is. It is taken to be held from outside.`,
+        fix: "State the masses of its links, or state `fixed: true` when it is held from outside.",
+      }),
+    );
   }
 
-  function refuseBurden(body: number, bearers: readonly number[], { start, end }: IAutoMovieMotionInterval): IAutoMovieStagingResult<never> {
+  function tellBurden(body: number, bearers: readonly number[], { start, end }: IAutoMovieMotionInterval): void {
     const { id } = staging.bodies[body]!;
     const names: string = [...new Set(bearers.map((one) => staging.bodies[one]!.id))].join(" and ");
-    return {
-      success: false,
-      value: null,
-      errors: [
-        stagingFinding({
-          kind: "conflict",
-          segments: ["bodies", body],
-          value: id,
-          expected: "A body that its bearers can push up, or one that is fixed",
-          reason: `From ${start} s to ${end} s nothing bears ${id} but ${names}, and no contact between them can push it up.`,
-          fix: "State `fixed: true` when it is held from outside, or let something bear it.",
-        }),
-      ],
-    };
+    passes.tell(
+      stagingFinding({
+        kind: "conflict",
+        segments: ["bodies", body],
+        value: id,
+        expected: "A body that its bearers can push up, or one that is fixed",
+        reason: `From ${start} s to ${end} s nothing bears ${id} but ${names}, and no contact between them can push it up. It goes its way as if they did.`,
+        fix: "State `fixed: true` when it is held from outside, or let something bear it.",
+      }),
+    );
   }
 }
 

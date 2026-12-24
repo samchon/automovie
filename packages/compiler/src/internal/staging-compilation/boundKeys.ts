@@ -13,6 +13,7 @@ import type { IPasses } from "./IPasses";
 import { coordinateLimits } from "./coordinateLimits";
 import { limitTrack } from "./limitTrack";
 import { listKeys } from "./listKeys";
+import { placeFinding } from "./placeFinding";
 import { sharePace } from "./sharePace";
 import { unitOf } from "./unitOf";
 
@@ -22,16 +23,20 @@ import { unitOf } from "./unitOf";
  * The way of a coordinate from key to key is a straight one, so its least time is known
  * before any moment has a second. Of all coordinates between two keys the slowest one counts.
  * One whose part of a shared value the solve decides, and one without a greatest
- * acceleration, gives no bound.
+ * acceleration, gives no bound. Neither does one whose least time cannot be found, and that is told.
+ *
+ * @param freed Numbers of the rows whose limits do not count, because a stated second leaves
+ *   too little time for them.
  */
 export function boundKeys(
-  passes: Pick<IPasses, "timeWay">,
+  passes: Pick<IPasses, "timeWay" | "tell">,
   staging: IAutoMovieResolvedStaging,
-): IAutoMovieStagingResult<readonly IAskedDuration[]> {
+  freed: ReadonlySet<number>,
+): readonly IAskedDuration[] {
   const bounds: IAskedDuration[] = [];
   for (const [number, resolved] of staging.statements.entries()) {
     const { statement, address }: IAutoMovieResolvedStatement = resolved;
-    if (statement.type !== "keys" || statement.pace.type !== "fastest") continue;
+    if (statement.type !== "keys" || statement.pace.type !== "fastest" || freed.has(number)) continue;
     const slowest: Map<string, IAskedDuration> = new Map();
     const rows: Map<string, ReturnType<typeof listKeys>[number][]> = new Map();
     for (const key of listKeys(resolved)) rows.set(key.use.coordinates.join(), [...(rows.get(key.use.coordinates.join()) ?? []), key]);
@@ -49,13 +54,16 @@ export function boundKeys(
           const isBounded: boolean =
             (pace.type === "fastest" && pace.acceleration !== undefined) || along.some(({ acceleration }) => acceleration !== null);
           const [start, end] = [before, key].map(({ rate }) => (way === 0 ? 0 : (share * (rate ?? 0)) / way)) as [number, number];
-          // A key that leads back is refused where the way is laid.
+          // A key that leads back is told where the way is laid.
           if (way === 0 || !isBounded || end < 0) continue;
           const timed: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming> = passes.timeWay(
             `${unitOf(staging, number)}/${key.moment}/${coordinate}`,
             { along, pace, start: Math.max(0, start), end, duration: null, marks: [], rests: [], tolerance: staging.staging.tolerance.time },
           );
-          if (!timed.success) return timed;
+          if (!timed.success) {
+            timed.errors.forEach((error) => passes.tell(placeFinding(staging, number, error)));
+            continue;
+          }
           const { least, limited } = timed.value;
           const name: string = `${before.moment}/${key.moment}`;
           if (least <= (slowest.get(name)?.bound.least ?? 0)) continue;
@@ -71,7 +79,7 @@ export function boundKeys(
       }
     bounds.push(...slowest.values());
   }
-  return { success: true, value: bounds };
+  return bounds;
 }
 
 /** A coordinate that goes straight over its way, once without a limit and once for each limit. */

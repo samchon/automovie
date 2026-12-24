@@ -47,8 +47,8 @@ const stage = (props: {
   ],
 });
 
-/** The places at which a staging is refused for something that is not computed. */
-const refusals = (staging: IAutoMovieStaging): readonly string[] => {
+/** The places of what is drawn without its calculation. The motion is there in every case. */
+const uncalculated = (staging: IAutoMovieStaging): readonly string[] => {
   const db = createDatabase();
   const run = AutoMovieCompilerStagingCompilation.install({
     records: AutoMovieCompilerRecording.create({ registry: db }),
@@ -56,48 +56,49 @@ const refusals = (staging: IAutoMovieStaging): readonly string[] => {
   });
   const compiled = read(db, (context) => run(context, { staging }));
   db.close();
-  return compiled.success ? [] : compiled.errors.flatMap(({ kind, segments }) => (kind === "unsupported" ? [segments.join(".")] : []));
+  assert.ok(compiled.value !== null, compiled.success ? "" : JSON.stringify(compiled.errors.map(({ segments, reason }) => ({ segments, reason }))));
+  return compiled.success ? [] : compiled.errors.flatMap(({ kind, segments }) => (kind === "uncalculated" ? [segments.join(".")] : []));
 };
 
-describe("What no written part of the engine could play", (): void => {
+describe("What no written part of the engine calculates", (): void => {
   const alone: IAutoMovieFrameReference = { type: "base", frame: onBody("block") };
   const whole = spanOf(atMoment("begin"));
 
-  test("a staging that states none of it is not refused", (): void => {
-    assert.deepEqual(refusals(stage({})), []);
+  test("a staging that states none of it tells nothing", (): void => {
+    assert.deepEqual(uncalculated(stage({})), []);
   });
 
   test("a distance that pairs shall keep asks for a way around", (): void => {
-    assert.deepEqual(refusals(stage({ clearance: { margin: 0.01 } })), ["clearance"]);
+    assert.deepEqual(uncalculated(stage({ clearance: { margin: 0.01 } })), ["clearance"]);
     const meeting = (law: "clear" | "pass"): IAutoMovieStagingStatement => ({
       type: "meeting", id: "pair", location: TRIAL_LOCATION, during: whole, a: { bodies: ["stand"] }, b: { bodies: ["block"] }, law: { type: law },
     });
-    assert.deepEqual(refusals(stage({ more: [meeting("clear")] })), [`statements.${NEXT}`]);
-    assert.deepEqual(refusals(stage({ more: [meeting("pass")] })), []);
+    assert.deepEqual(uncalculated(stage({ more: [meeting("clear")] })), [`statements.${NEXT}`]);
+    assert.deepEqual(uncalculated(stage({ more: [meeting("pass")] })), []);
   });
 
-  test("a way that keeps clear of a surface is refused where there is time for it", (): void => {
+  test("a way that keeps clear of a surface is told where there is time for it", (): void => {
     const edges = { begin: { over: 0, clear: 0.05 }, end: { over: 0, clear: 0.05 } };
-    assert.deepEqual(refusals(stage({ edges, from: "half" })), [`statements.${NEXT - 1}.begin.clear`]);
+    assert.deepEqual(uncalculated(stage({ edges, from: "half" })), [`statements.${NEXT - 1}.begin.clear`]);
     // From the first second to the last one nothing comes to it and nothing leaves.
-    assert.deepEqual(refusals(stage({ edges })), []);
+    assert.deepEqual(uncalculated(stage({ edges })), []);
   });
 
-  test("a surface that rolls is refused at its relation", (): void => {
-    assert.deepEqual(refusals(stage({ rig: ROLLER })), [`statements.${NEXT - 1}`]);
+  test("a surface that rolls is told at its relation", (): void => {
+    assert.deepEqual(uncalculated(stage({ rig: ROLLER })), [`statements.${NEXT - 1}`]);
   });
 
-  test("a time that follows from a distance is computed and not refused", (): void => {
+  test("a time that follows from a distance is computed and not told", (): void => {
     const later: IAutoMovieStagingStatement = {
       type: "instant", id: "later", location: TRIAL_LOCATION, bounds: [{
         after: atMoment("begin"), least: 0,
         prefers: { type: "reach", frame: onBody("block"), to: onBody("stand", "top"), distance: 1, seconds: 1, power: 0.5 },
       }],
     };
-    assert.deepEqual(refusals(stage({ more: [later] })), []);
+    assert.deepEqual(uncalculated(stage({ more: [later] })), []);
   });
 
-  test("a place that the base alone gives is refused for a movement and not for a judgement", (): void => {
+  test("a place that the base alone gives is told for a movement and not for a judgement", (): void => {
     const goal: IAutoMovieStagingStatement = {
       type: "goal", id: "stays", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("half") },
       aim: { type: "frame", in: alone, frame: onBody("block") },
@@ -106,7 +107,22 @@ describe("What no written part of the engine could play", (): void => {
       type: "condition", id: "near", location: TRIAL_LOCATION, when: whole,
       that: { type: "within", measure: { type: "distance", from: alone, to: onBody("block") }, within: { most: 1 } },
     };
-    assert.deepEqual(refusals(stage({ more: [goal] })), [`statements.${NEXT}`]);
-    assert.deepEqual(refusals(stage({ more: [condition] })), []);
+    assert.deepEqual(uncalculated(stage({ more: [goal] })), [`statements.${NEXT}`]);
+    assert.deepEqual(uncalculated(stage({ more: [condition] })), []);
+  });
+
+  test("what waits for an event does not happen, and the rest is played", (): void => {
+    const event: IAutoMovieStagingStatement = {
+      type: "instant", id: "falls", location: TRIAL_LOCATION,
+      at: {
+        type: "event", after: atMoment("begin"),
+        that: { type: "within", measure: { type: "distance", from: onBody("stand", "top"), to: onBody("block", "under") }, within: { least: 1 } },
+      },
+    };
+    const goal: IAutoMovieStagingStatement = {
+      type: "goal", id: "behind", location: TRIAL_LOCATION, when: { type: "moment", at: atMoment("falls") },
+      aim: { type: "frame", in: onBody("stand", "top"), frame: onBody("block"), hold: { y: { type: "held", value: 5 } } },
+    };
+    assert.deepEqual(uncalculated(stage({ more: [event, goal] })), [`statements.${NEXT}`]);
   });
 });

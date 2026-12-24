@@ -111,7 +111,8 @@ function prepareStops({ passes, staging, reads, way, laid }: IWayRequest): (
     });
     if (!order.success) return order;
     const solved: IAutoMovieStagingResult<Omit<ISolvedKnot, "second">> = solveMoment({
-      passes,
+      // None of these poses is played, so nobody has to know what is wrong with one.
+      passes: { ...passes, tell: () => undefined },
       staging: opened.staging,
       reads,
       unit: `${unitOf(staging, way.statement)}/${at}`,

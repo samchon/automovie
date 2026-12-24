@@ -39,30 +39,33 @@ import { AutoMoviePhysicsFlight } from "@automovie/physics";
 import type { IPasses } from "./IPasses";
 
 /** A service with its answers in the session. */
-type Kept<Props, Value> = (
+type Kept<Props, Value, Fallback> = (
   context: IAutoMovieCompilerQueryContext,
-) => (unit: string, props: Props) => IAutoMovieStagingResult<Value>;
+) => (unit: string, props: Props) => IAutoMovieStagingResult<Value, Fallback>;
 
 /**
  * Give each costly service a record in the session, once for all stagings.
  *
- * A record is found by the whole input and never by its unit alone, so a unit that two
- * calls share costs time and changes no answer.
+ * The unit is the identity of an answer, so an edit replaces the old one. An answer is used
+ * again only for an equal input, so a unit that two calls share costs time and changes none.
+ *
+ * What the passes tell goes nowhere until a compilation says where it wants it.
  */
 export function registerPasses(
   records: IAutoMovieCompilerRecords,
 ): (context: IAutoMovieCompilerQueryContext) => IPasses {
-  const keep = <Props, Value>(
+  const keep = <Props, Value, Fallback>(
     name: string,
-    service: (props: Props) => IAutoMovieStagingResult<Value>,
-  ): Kept<Props, Value> => {
+    service: (props: Props) => IAutoMovieStagingResult<Value, Fallback>,
+  ): Kept<Props, Value, Fallback> => {
     const run: (
       context: IAutoMovieCompilerQueryContext,
       input: { readonly unit: string; readonly props: Props },
-    ) => IAutoMovieStagingResult<Value> = records.record<
+    ) => IAutoMovieStagingResult<Value, Fallback> = records.record<
       { readonly unit: string; readonly props: Props },
       Value,
-      AutoMovieStagingFindingKind
+      AutoMovieStagingFindingKind,
+      Fallback
     >({
       name: `stagingCompilation.${name}`,
       identity: (input) => input.unit,
@@ -119,5 +122,6 @@ export function registerPasses(
     foldMotion: AutoMovieKinematicsMotionFolding.fold,
     sweepTree: AutoMovieKinematicsTreeSweep.sweep,
     placeFrames: AutoMovieKinematicsFrameReading.place,
+    tell: () => undefined,
   });
 }

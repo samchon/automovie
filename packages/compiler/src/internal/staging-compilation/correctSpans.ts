@@ -15,6 +15,7 @@ import { cutSpans } from "./cutSpans";
 import { planSpans } from "./planSpans";
 import { playMovement } from "./playMovement";
 import { solveSpan } from "./solveSpan";
+import { tellAt } from "./tellAt";
 
 /**
  * Correct what one step may move until no further solve would mend anything.
@@ -25,7 +26,8 @@ import { solveSpan } from "./solveSpan";
  * the step.
  *
  * It ends by itself, because each time between two solved seconds is halved a counted number
- * of times, and spans grow a counted number of times. What is then left is told.
+ * of times, and spans grow a counted number of times. What is then left is told. When a solve
+ * finds nothing at all, the movement stays as the round before has left it.
  *
  * @param step Number of the step. What earlier ones have finished is read and not moved.
  * @param targets The poses through which the movement was led.
@@ -49,6 +51,10 @@ export function correctSpans(
     if (plan.works === null)
       return { success: true, value: { movement, works, checked: checked.value, grown, rounds: plan.ended } };
     if (plan.grown) ++grown;
+    const stop = (failed: Extract<IAutoMovieStagingResult<unknown>, { readonly success: false }>, { span }: ISpanWork): IAutoMovieStagingResult<ICorrected> => {
+      failed.errors.forEach(tellAt(timed.passes, ["bodies", span.unknowns[0]!.body]));
+      return { success: true, value: { movement, works, checked: checked.value, grown, rounds: plan.ended } };
+    };
 
     const next: ISpanWork[] = [...plan.works];
     for (const [index, work] of plan.works.entries()) {
@@ -57,17 +63,17 @@ export function correctSpans(
         ...start,
         corrections: [...start.corrections, ...correctionsOf(next.filter((one) => one !== work))],
       });
-      if (!below.success) return below;
+      if (!below.success) return stop(below, work);
       const solved: IAutoMovieStagingResult<ISpanWork> = solveSpan(timed, below.value, work, targets);
-      if (!solved.success) return solved;
+      if (!solved.success) return stop(solved, work);
       next[index] = solved.value;
     }
-    works = next;
     const played: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
       ...start,
-      corrections: [...start.corrections, ...correctionsOf(works)],
+      corrections: [...start.corrections, ...correctionsOf(next)],
     });
-    if (!played.success) return played;
+    if (!played.success) return stop(played, next[0]!);
+    works = next;
     movement = played.value;
   }
 }

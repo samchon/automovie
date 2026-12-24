@@ -19,6 +19,9 @@ import { unitOf } from "./unitOf";
  * pace runs between wanted values as it runs between stated ones. Behind the last key a
  * coordinate that still moves runs on as its pace leads it.
  *
+ * Keys that cannot follow each other as fast as possible in the time between them are told,
+ * and are played with an eased pace in that time.
+ *
  * @param props.now The body at the first key, with the rates that are there.
  * @param props.until The second to which the answer reaches.
  * @param props.targets The targets behind the first key, in order of time.
@@ -47,7 +50,7 @@ export function layKeys(
   const body = staging.bodies[now.body]!;
   const { start: _start, ...declared } = staging.staging.bodies[now.body]!;
   const at = { type: "instant", id: "" } as const;
-  const bases: readonly IAutoMovieResolvedStatement[] = props.coordinates.map((coordinate) => {
+  const basesWith = (paced: typeof pace): readonly IAutoMovieResolvedStatement[] => props.coordinates.map((coordinate) => {
     const { of, axis } = body.rig.coordinates[coordinate]!;
     const states: readonly (readonly [value: number, rate: number | null])[] = [
       [now.values[coordinate]!, rateAt(start, coordinate)],
@@ -65,7 +68,7 @@ export function layKeys(
         location,
         body: body.id,
         during: { type: "interval", from: at, to: at },
-        pace: sharePace(pace, keys.find(({ use }) => use.coordinates.includes(coordinate))!.use, coordinate),
+        pace: sharePace(paced, keys.find(({ use }) => use.coordinates.includes(coordinate))!.use, coordinate),
         keys: states.map(([value, rate]) => ({
           at,
           values: [{ of, ...(axis === null ? {} : { axis }), value, ...(rate === null ? {} : { rate }) }],
@@ -93,8 +96,8 @@ export function layKeys(
       const rate: number | null = rateAt(start, coordinate);
       if (rate !== null) rates[coordinate] = rate;
     }
-  const laid: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = passes.layBase(
-    `${unitOf(staging, props.statement)}/${start}/${props.coordinates.join()}`,
+  const lay = (paced: typeof pace, part: string): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> => passes.layBase(
+    `${unitOf(staging, props.statement)}/${start}/${props.coordinates.join()}${part}`,
     {
       staging: {
         ...staging,
@@ -117,7 +120,7 @@ export function layKeys(
         ],
         moments: [],
         durations: [],
-        statements: bases,
+        statements: basesWith(paced),
         choices: [],
         cycles: [],
       },
@@ -125,7 +128,14 @@ export function layKeys(
       carried: [],
     },
   );
+  const laid: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = lay(pace, "");
   if (laid.success) return { success: true, value: laid.value[0]! };
+  // The base was made here, so no place in it is one of the author.
   const here: readonly (string | number)[] = locateStatement(staging.staging.statements, address);
-  return { ...laid, errors: laid.errors.map((error) => ({ ...error, segments: [...here, ...error.segments] })) };
+  const errors: typeof laid.errors = laid.errors.map((error) => ({ ...error, segments: here }));
+  const eased: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =
+    pace.type === "fastest" ? lay({ type: "eased" }, "/eased") : laid;
+  if (!eased.success) return { ...laid, errors };
+  errors.forEach(passes.tell);
+  return { success: true, value: eased.value[0]! };
 }
