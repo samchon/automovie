@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { DOUBLE_SCULL_BANDS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
+import { DOUBLE_SCULL_REFERENCE } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_REFERENCE";
 import { DOUBLE_SCULL_UNITS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../../../internal/watercraft-geometry/createDoubleScullArchetype";
 
@@ -17,15 +18,17 @@ export namespace AutoMovieArchetypeDoubleScull {
    * The bow points along local `+Z` and the reference waterline is `Y = 0`. The
    * rowers face aft. Each seat slides towards the bow from its catch position.
    * Separate sweep and dip joints carry the corresponding oar's handle and
-   * blade tip. The locks stand at a sculling shell's height of work above the
-   * seat, the left 15 mm above the right, so the left handle crosses over the
-   * right.
+   * blade tip. The locks stand at the height of work above the seat, the left a
+   * step above the right. At rest the left scull lies raised until its handle
+   * crosses over the right one.
    *
-   * Hull and oar dimensions use catalogue figures. The cockpit, rail, blade
-   * thickness and intervening hull sections are authored.
+   * The hull's length and beam and a scull's length and weight are one read
+   * shell's and scull's until stated. Every other size is authored and may be
+   * stated too. A blade is a flat plate, and each rigger is two stays.
    *
-   * @param params Optional scene ID and fixed values in metres or kilograms.
-   * @param seed Optional seed for the factory. The dimension bands are fixed.
+   * @param params Source location, optional scene ID and any size in metres,
+   *   kilograms or degrees.
+   * @param seed Optional seed for the factory; the published figures are single.
    * @returns The model declaration with its authored contacts.
    */
   export function create(
@@ -38,7 +41,7 @@ export namespace AutoMovieArchetypeDoubleScull {
     return createDoubleScullArchetype(params, seed);
   }
 
-  /* Fixed reference hull measurements and station contact ids. */
+  /* The hull's measures and the station contact ids. */
   /** Station prefix. `bow` is forward and `stroke` is aft. */
   export type Station = "bow" | "stroke";
   /** Side suffix from the aft-facing rower's point of view. */
@@ -70,19 +73,84 @@ export namespace AutoMovieArchetypeDoubleScull {
   export type Affordance =
     | `${Station}${"Seat" | "Slide"}`
     | `${Station}${Side}${"Foot" | "Handle" | "Sweep" | "Dip" | "Feather" | "BladeTip"}`;
-  /** Overall length, beam, and oar length in metres, complete mass in kilograms. */
-  export type Dimension = "length" | "beam" | "oarLength" | "mass";
-  /** Optional scene ID and values equal to the figures in {@link BANDS}. */
+  /**
+   * The dimensions, metres unless stated:
+   *
+   * - `length`, `beam`: the hull's, the beam at the water; `rim`, `draft`: its
+   *   gunwale over the water and its bottom under it; `wall`: its thickness;
+   *   `finDepth`, `finLength`: the fin's.
+   * - `mass`: the rigged shell with its four sculls, kilograms; `hullMass`,
+   *   `oarMass`: the shell and one scull. State the whole or the shell, not both.
+   * - `bowAhead`, `strokeAstern`: the two seats at the catch from the middle.
+   * - `seatHeight`: the seats' tops over the water; `seatDepth`, `seatWidth`:
+   *   theirs; `slideTravel`: their way along the rails.
+   * - `plateWidth`, `plateDepth`, `plateSpacing`: a footplate and the distance
+   *   between the two middles; `plateTilt`: its slope, degrees; `heelAstern`,
+   *   `heelDrop`: its heel from the seat at the catch, astern and down.
+   * - `span`: between a sculler's two locks; `workHeight`: the right lock over the
+   *   seat; `workStep`: the left lock over the right one; `lockAstern`: both from
+   *   the seat at the catch.
+   * - `handleStep`: the left handle's middle over the right one's where they cross
+   *   at rest.
+   * - `oarLength`, `oarInboard`: a scull and its part inboard of the lock; `loom`:
+   *   its shaft's diameter; `gripLength`, `gripDiameter`: its handle.
+   * - `bladeLength`, `bladeWidth`, `bladeThickness`: a blade.
+   * - `oarSweep`: a scull's turn to either side; `oarRaise`, `oarLower`: how far
+   *   its blade goes up and down from rest, degrees.
+   */
+  export type Dimension =
+    | "length"
+    | "beam"
+    | "oarLength"
+    | "mass"
+    | "hullMass"
+    | "oarMass"
+    | "rim"
+    | "draft"
+    | "wall"
+    | "finDepth"
+    | "finLength"
+    | "bowAhead"
+    | "strokeAstern"
+    | "seatHeight"
+    | "seatDepth"
+    | "seatWidth"
+    | "slideTravel"
+    | "plateWidth"
+    | "plateDepth"
+    | "plateTilt"
+    | "plateSpacing"
+    | "heelAstern"
+    | "heelDrop"
+    | "span"
+    | "workHeight"
+    | "workStep"
+    | "lockAstern"
+    | "handleStep"
+    | "oarInboard"
+    | "loom"
+    | "gripLength"
+    | "gripDiameter"
+    | "bladeLength"
+    | "bladeWidth"
+    | "bladeThickness"
+    | "oarSweep"
+    | "oarRaise"
+    | "oarLower";
+  /** Source location, optional scene ID and any of the sizes. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     readonly location: IAutoMovieCompilerLocation;
     /** Scene subject ID. Defaults to `doubleScull`. */
     id?: string;
   }
 
-  /** Units of the fixed reference dimensions. */
+  /** The authored size of each part that neither read sheet publishes. */
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> =
+    DOUBLE_SCULL_REFERENCE;
+  /** Units of the dimensions. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
     DOUBLE_SCULL_UNITS;
-  /** Fixed hull and oar dimensions and the mass including four sculls. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  /** The read shell's length and beam and the read scull's length and mass. */
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     DOUBLE_SCULL_BANDS;
 }

@@ -2,18 +2,18 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-Two scullers each have a sliding seat, fixed footrests and a pair of sculls that sweep, dip and feather. Each rigger is one strut and each blade a flat plate, and the fin is not drawn.
+Two scullers each have a seat sliding on rails, two footplates on a bar and a pair of sculls. A scull sweeps with the closed lock it lies in, dips inside it and feathers its blade. The flat blades and the two stays of each rigger are stated. The hull gear hands both rowers' oars to the rowing motion.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-Shell and sculls are fixed at one maker's double. Mass is the shell's published weight and four oars' added together, and one sculler's station is declared once and placed twice.
+The read shell and scull fill four sizes and authored references the others, each of which an author may state. The mass is a declared sum of the shell and four sculls, solved for the shell when the whole is stated. The compiler turns the left scull until its handle crosses over the right one and casts the boards and foot bars to the hull's sides. One sculler's station is declared once and placed twice.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/models.md#feature-promise-test
 
-Unit tests sample the waterline, and read two rowers with two oars each and their footrests from the running gear. A named case builds the fixed shell.
+Cases measure the gap of the crossing sculls, the footplates' gap to the hull and the heels under the seat, turn a scull in its lock in a shell of stated sizes, and refuse handles that cross too close. Unit tests sample the waterline and read two rowers with two oars each from the running gear.
 
 - satisfied: true

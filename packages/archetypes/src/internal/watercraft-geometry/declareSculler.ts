@@ -7,142 +7,240 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import { difference } from "../authored-measures/difference";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { DOUBLE_SCULL_BLADE_LENGTH } from "./DOUBLE_SCULL_BLADE_LENGTH";
 import { DOUBLE_SCULL_CARBON } from "./DOUBLE_SCULL_CARBON";
 import { DOUBLE_SCULL_DECK } from "./DOUBLE_SCULL_DECK";
-import { DOUBLE_SCULL_PLATE } from "./DOUBLE_SCULL_PLATE";
-import { DOUBLE_SCULL_RIM } from "./DOUBLE_SCULL_RIM";
-import { DOUBLE_SCULL_SEAT } from "./DOUBLE_SCULL_SEAT";
-import { DOUBLE_SCULL_WORK } from "./DOUBLE_SCULL_WORK";
+import { declareOarlock } from "./declareOarlock";
 
 type Affordance = AutoMovieArchetypeDoubleScull.Affordance;
+type Dimension = AutoMovieArchetypeDoubleScull.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+
+/** The seat's thickness, a rail's section and a footplate's thickness, metres. */
+const SEAT: number = 0.03;
+const RAIL = { width: 0.023, height: 0.035, apart: 0.21 } as const;
+const PLATE: number = 0.024;
+
+/** The colour of the boards inside the shell. */
+const BOARD_PAINT: string = "#d8d5cc";
+
+/** How far under the pivot the riggers meet at the lock's shank, metres. */
+const RIGGER: number = 0.055;
 
 /**
- * One sculler's place: a seat sliding on two rails, the angled footplates and a
- * pair of sculls, each turning in the sweep, the dip and the feather at its
- * lock.
+ * One sculler's place: a seat sliding on two rails over a board across the hull,
+ * two sloping footplates on a bar, and a pair of sculls in locks at the riggers'
+ * ends, each turning in the sweep, the dip and the feather.
  *
  * @param station Which of the two places.
  * @param at The seat's place along the shell at the catch, metres.
- * @param oarLength Each scull's overall length, metres.
  */
 export function declareSculler(
   station: AutoMovieArchetypeDoubleScull.Station,
-  at: number,
-  oarLength: number,
+  at: Expr,
 ): Pick<
-  IAutoMovieModelDeclaration<Affordance, AutoMovieArchetypeDoubleScull.Dimension>,
-  "parts" | "connections" | "joints" | "sites"
+  IAutoMovieModelDeclaration<Affordance, Dimension>,
+  "parts" | "connections" | "joints" | "relations" | "sites"
 > {
-  const { y: top, depth, width, travel } = DOUBLE_SCULL_SEAT;
+  const own = (name: Dimension): Expr => quantity<Dimension>(name);
   const carbon = { color: DOUBLE_SCULL_CARBON };
-  const rail: number = top - 0.045;
-  const inboard: number = 0.88;
-  const outboard: number = (oarLength - inboard);
-  const grip = { length: 0.115, radius: 0.017 };
-  const blade = { width: 0.22, thickness: 0.012 };
+  const top: Expr = own("seatHeight");
+  const travel: Expr = own("slideTravel");
+  const railTop: Expr = difference(top, SEAT);
+  const railUnder: Expr = difference(railTop, RAIL.height);
+  const run: Expr = sum(travel, own("seatDepth"));
+  const inboard: Expr = own("oarInboard");
+  const outboard: Expr = difference(own("oarLength"), inboard);
+  const grip: Expr = own("gripDiameter");
+  const low: Expr = sum(top, own("workHeight"));
   // The rower faces aft, so the left scull stands toward -X; its lock is the
   // higher one.
   const sculls = (
     [
-      ["Left", -1, DOUBLE_SCULL_WORK.high],
-      ["Right", 1, DOUBLE_SCULL_WORK.low],
+      ["Left", -1],
+      ["Right", 1],
     ] as const
-  ).map(([side, sign, work]) => {
-    const name = `${station}${side}` as const;
-    const lock: IAutoMovieModelAnchor = {
-      part: null,
-      offset: { x: sign * 0.795, y: top + work, z: at - 0.035 },
+  ).map(([side, sign]) => {
+    const height: Expr = sign < 0 ? sum(low, own("workStep")) : low;
+    return {
+      name: `${station}${side}` as const,
+      sign,
+      about: (up: Expr, fore: Expr): Anchor => ({
+        part: null,
+        axes: "model",
+        offset: {
+          x: scaled(0.5 * sign, own("span")),
+          y: sum(height, up),
+          z: difference(sum(at, fore), own("lockAstern")),
+        },
+      }),
     };
-    return { name, sign, lock };
   });
-  // A place along the loom, metres outboard of the lock.
-  const along = (
-    { lock, sign }: (typeof sculls)[number],
-    distance: number,
-  ): IAutoMovieModelAnchor => ({
-    ...lock,
-    reach: { x: sign * distance },
+  type Scull = (typeof sculls)[number];
+  // A place along the loom, metres outboard of the lock. The right scull rests
+  // level, and the left one turns until its handle crosses over the right.
+  const along = ({ about, sign }: Scull, distance: Expr): Anchor => ({
+    ...about(0, 0),
+    ...(sign < 0
+      ? {
+          until: {
+            about: { x: 0, y: 0, z: 1 },
+            point: { x: scaled(0.5, own("span")), y: 0, z: 0 },
+            plane: { part: null, offset: { y: sum(low, own("handleStep")) } },
+          },
+        }
+      : {}),
+    reach: { x: scaled(sign, distance) },
   });
-  const boxes = declareBoxes([
+  const gripEnd: Expr = difference(own("gripLength"), inboard);
+  // Where the hull's inner side stands at a height and a place along it.
+  const side = (sign: 1 | -1, y: Expr, z: Expr): Anchor => ({
+    part: "shell",
+    cast: {
+      from: { part: null, offset: { y, z } },
+      toward: { x: sign, y: 0, z: 0 },
+    },
+  });
+  const boardAft: Expr = difference(at, scaled(0.5, own("seatDepth")));
+  const boxes = declareBoxes<Dimension>([
     ...[-1, 1].map(
-      (side): IBoxRow => ({
-        id: `${station}-rail-${side}`,
-        size: [0.023, 0.035, travel + depth],
-        on: { part: null, offset: { x: side * 0.105, y: rail, z: at + travel / 2 } },
+      (sign): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension> => ({
+        id: `${station}-rail-${sign}`,
+        size: [RAIL.width, RAIL.height, run],
+        on: {
+          part: null,
+          offset: { x: 0.5 * sign * RAIL.apart, y: railUnder, z: boardAft },
+        },
+        by: { y: "min", z: "min" },
         ...carbon,
       }),
     ),
     {
       id: `${station}-seat`,
-      size: [width, 0.03, depth],
+      size: [own("seatWidth"), SEAT, own("seatDepth")],
       on: { part: null, offset: { y: top, z: at } },
       by: { y: "max" },
       ...carbon,
     },
-    ...sculls.flatMap((scull): IBoxRow[] => [
-      {
-        id: `${scull.name}-footplate`,
-        size: [DOUBLE_SCULL_PLATE.width, 0.024, DOUBLE_SCULL_PLATE.depth],
-        on: {
-          part: null,
-          offset: { x: scull.sign * 0.067, y: -0.015, z: at - 0.47 },
-          turn: { x: DOUBLE_SCULL_PLATE.tilt },
+    ...sculls.flatMap(
+      (scull): IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>[] => [
+        {
+          // From the heel up toward the stern.
+          id: `${scull.name}-footplate`,
+          size: [own("plateWidth"), PLATE, own("plateDepth")],
+          on: {
+            part: null,
+            offset: {
+              x: scaled(0.5 * scull.sign, own("plateSpacing")),
+              y: difference(top, own("heelDrop")),
+              z: difference(at, own("heelAstern")),
+            },
+            turn: { x: own("plateTilt") },
+          },
+          by: { y: "max", z: "max" },
+          ...carbon,
         },
-        ...carbon,
-      },
-      {
-        id: `${scull.name}-blade`,
-        size: [DOUBLE_SCULL_BLADE_LENGTH, blade.width, blade.thickness],
-        on: along(scull, outboard),
-        by: { x: scull.sign > 0 ? "max" : "min" },
-        color: DOUBLE_SCULL_DECK,
-      },
-    ]),
+        {
+          id: `${scull.name}-blade`,
+          size: [own("bladeLength"), own("bladeWidth"), own("bladeThickness")],
+          on: along(scull, outboard),
+          by: { x: scull.sign > 0 ? "max" : "min" },
+          color: DOUBLE_SCULL_DECK,
+        },
+      ],
+    ),
   ]);
   return {
     parts: [
       ...boxes.parts,
-      ...sculls.flatMap(
-        (scull): IAutoMovieModelElement[] => [
-          {
-            id: `${scull.name}-rigger`,
+      {
+        // Across the hull under the rails, from side to side.
+        id: `${station}-board`,
+        shape: {
+          type: "loft",
+          outer: [boardAft, sum(boardAft, run)].map((z) => [
+            side(-1, railUnder, z),
+            side(1, railUnder, z),
+            side(1, difference(railUnder, own("wall")), z),
+            side(-1, difference(railUnder, own("wall")), z),
+          ]),
+        },
+        color: BOARD_PAINT,
+      },
+      {
+        // The bar behind the footplates, from side to side.
+        id: `${station}-foot-bar`,
+        shape: {
+          type: "strut",
+          radius: 0.01,
+          from: footBarEnd(station, "Left"),
+          to: footBarEnd(station, "Right"),
+        },
+        ...carbon,
+      },
+      ...sculls.flatMap((scull): Part[] => [
+        // Two stays from the gunwale meet at the lock's shank.
+        ...([0.205, -0.25] as const).map(
+          (fore, stay): Part => ({
+            id: `${scull.name}-rigger-${stay}`,
             shape: {
               type: "strut",
-              radius: 0.016,
+              radius: 0.012,
               from: {
                 part: null,
-                offset: { x: scull.sign * 0.17, y: DOUBLE_SCULL_RIM, z: at + 0.205 },
+                offset: {
+                  // The middle of the gunwale's thickness.
+                  x: scaled(0.528 * scull.sign, own("beam")),
+                  y: own("rim"),
+                  z: sum(at, fore),
+                },
               },
-              to: scull.lock,
+              to: scull.about(-RIGGER, 0),
             },
             ...carbon,
+          }),
+        ),
+        ...declareOarlock<Dimension>({
+          name: scull.name,
+          about: scull.about,
+          rise: RIGGER,
+          loom: own("loom"),
+          closed: true,
+          color: DOUBLE_SCULL_CARBON,
+        }),
+        {
+          id: `${scull.name}-grip`,
+          shape: {
+            type: "strut",
+            radius: scaled(0.5, grip),
+            // Toward the handle's end.
+            from: along(scull, gripEnd),
+            to: along(scull, scaled(-1, inboard)),
           },
-          {
-            id: `${scull.name}-grip`,
-            shape: {
-              type: "strut",
-              radius: grip.radius,
-              from: along(scull, -inboard),
-              to: along(scull, grip.length - inboard),
+          ...carbon,
+        },
+        {
+          id: `${scull.name}-shaft`,
+          shape: {
+            type: "strut",
+            radius: scaled(0.5, own("loom")),
+            from: along(scull, gripEnd),
+            // To the blade's inner face.
+            to: {
+              part: `${scull.name}-blade`,
+              align: { x: scull.sign > 0 ? "min" : "max" },
             },
-            ...carbon,
           },
-          {
-            id: `${scull.name}-shaft`,
-            shape: {
-              type: "strut",
-              radius: 0.019,
-              from: along(scull, grip.length - inboard),
-              // To the blade's inner face.
-              to: { part: `${scull.name}-blade`, align: { x: scull.sign > 0 ? "min" : "max" } },
-            },
-            ...carbon,
-          },
-        ],
-      ),
+          ...carbon,
+        },
+      ]),
     ],
     connections: boxes.connections,
     joints: [
@@ -151,58 +249,70 @@ export function declareSculler(
         kind: "slider",
         at: {
           part: null,
-          offset: { y: rail, z: at },
+          offset: { y: railTop, z: at },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel,
         carries: [`${station}-seat`],
       },
       ...sculls.flatMap(
-        ({ name, sign, lock }): IAutoMovieModelJoint<Affordance>[] => [
+        ({ name, sign, about }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelJoint<Affordance>,
+          Dimension
+        >[] => [
           {
             id: `${name}Sweep`,
             kind: "wheel",
             at: {
-              ...lock,
+              ...about(0, 0),
               facing: {
                 out: { x: 0, y: -sign, z: 0 },
                 along: { x: 0, y: 0, z: 1 },
               },
             },
-            travel: 60,
-            carries: [],
+            travel: own("oarSweep"),
+            carries: ["shank", "saddle", "horn-0", "horn-1", "keeper"].map(
+              (part) => `lock-${name}-${part}`,
+            ),
           },
           {
             id: `${name}Dip`,
             kind: "hinge",
             at: {
-              ...lock,
+              ...about(0, 0),
               facing: {
                 out: { x: 0, y: 0, z: sign },
                 along: { x: sign, y: 0, z: 0 },
               },
             },
-            travel: 15,
-            reverse: 20,
+            travel: own("oarRaise"),
+            reverse: own("oarLower"),
             carries: [`${name}-grip`, `${name}-shaft`],
             rides: `${name}Sweep`,
           },
           {
+            // About the scull's own line, which runs outboard.
             id: `${name}Feather`,
             kind: "hinge",
-            at: {
-              ...lock,
-              facing: {
-                out: { x: sign, y: 0, z: 0 },
-                along: { x: 0, y: 1, z: 0 },
-              },
-            },
+            at: { part: `${name}-shaft` },
             travel: 90,
             carries: [`${name}-blade`],
             rides: `${name}Dip`,
           },
         ],
       ),
+    ],
+    relations: [
+      {
+        type: "apart",
+        things: sculls.map(({ name }) => `${name}-footplate`),
+        from: ["shell", `${station}-board`],
+      },
+      {
+        type: "apart",
+        things: [`${station}-seat`],
+        from: ["shell", ...sculls.map(({ name }) => `${name}-footplate`)],
+      },
     ],
     sites: [
       {
@@ -213,54 +323,70 @@ export function declareSculler(
           align: { y: "max", z: "min" },
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: -1, y: 0, z: 0 } },
         },
-        depth,
-        width,
+        depth: own("seatDepth"),
+        width: own("seatWidth"),
         workingSeat: true,
         footrests: { left: `${station}LeftFoot`, right: `${station}RightFoot` },
       },
-      ...sculls.flatMap(({ name, sign }): IAutoMovieModelSite<Affordance>[] => [
-        {
-          id: `${name}Foot`,
-          kind: "surface",
-          at: {
-            part: `${name}-footplate`,
-            align: { y: "max" },
-            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
-          },
-          width: DOUBLE_SCULL_PLATE.width,
-          depth: DOUBLE_SCULL_PLATE.depth,
-        },
-        {
-          id: `${name}Handle`,
-          kind: "handle",
-          symmetry: "round",
-          at: {
-            part: `${name}-grip`,
-            axes: "model",
-            facing: {
-              out: { x: 0, y: 1, z: 0 },
-              along: { x: -sign, y: 0, z: 0 },
+      ...sculls.flatMap(
+        ({ name, sign }): IAutoMovieModelDeclaration.INode<
+          IAutoMovieModelSite<Affordance>,
+          Dimension
+        >[] => [
+          {
+            id: `${name}Foot`,
+            kind: "surface",
+            at: {
+              part: `${name}-footplate`,
+              align: { y: "max" },
+              facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
             },
+            width: own("plateWidth"),
+            depth: own("plateDepth"),
           },
-          grip: "power",
-          aperture: 2 * grip.radius,
-          length: grip.length,
-        },
-        {
-          id: `${name}BladeTip`,
-          kind: "surface",
-          at: {
-            part: `${name}-blade`,
-            align: { x: sign > 0 ? "max" : "min" },
-            facing: {
-              out: { x: sign, y: 0, z: 0 },
-              along: { x: 0, y: 0, z: 1 },
+          {
+            id: `${name}Handle`,
+            kind: "handle",
+            symmetry: "round",
+            at: {
+              part: `${name}-grip`,
+              axes: "model",
+              facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
             },
+            grip: "power",
+            aperture: grip,
+            length: own("gripLength"),
           },
-          width: blade.thickness,
-          depth: blade.width,
-        },
-      ]),
+          {
+            id: `${name}BladeTip`,
+            kind: "surface",
+            at: {
+              part: `${name}-blade`,
+              align: { x: sign > 0 ? "max" : "min" },
+              facing: {
+                out: { x: sign, y: 0, z: 0 },
+                along: { x: 0, y: 0, z: 1 },
+              },
+            },
+            width: own("bladeThickness"),
+            depth: own("bladeWidth"),
+          },
+        ],
+      ),
     ],
+  };
+}
+
+/** The hull's inner side abreast of the middle of one footplate's back. */
+function footBarEnd(
+  station: AutoMovieArchetypeDoubleScull.Station,
+  side: AutoMovieArchetypeDoubleScull.Side,
+): Anchor {
+  return {
+    part: "shell",
+    cast: {
+      from: { part: `${station}${side}-footplate`, align: { y: "min" } },
+      toward: { x: side === "Left" ? -1 : 1, y: 0, z: 0 },
+    },
   };
 }
