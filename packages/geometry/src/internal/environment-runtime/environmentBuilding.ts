@@ -246,9 +246,10 @@ export function environmentBuilding(
         spaceId, width: clear.x, height: clear.y,
         frame: local(environmentFrame({ x: clear.z, y: 0, z: side === "from" ? -half : half })) });
       const a = portal("from", spaceId);
-      if (fill.passable) {
+      const passage = fill.passage;
+      if (passage) {
         const floor = body.floor ?? body.finish;
-        const ring = rect(clear.z - clear.x / 2, clear.z + clear.x / 2, -half, half)
+        const ring = rect(passage.z - passage.x / 2, passage.z + passage.x / 2, -half, half)
           .map((p) => ({ x: p.x, y: 0, z: p.y }));
         patches.get(opening.wall.from)!.push({ ...environmentPatch(owner, spaceId, { id: name + "/threshold",
           kind: "floor", polygon: ring, height: { kind: "constant", value: 0 }, material: floor.material }, base, true), headroom: clear.y });
@@ -260,10 +261,15 @@ export function environmentBuilding(
       }
       const b = portal("to", qualify([id, level.id, other]));
       const route = [a.frame.position, b.frame.position] as const;
-      if (fill.passable) record.connectors.push({ id: name, kind: "passage", from, to: level.id + "/" + other,
-        width: clear.x, clearHeight: clear.y, bidirectional: true, route: [...route], elements: model ? [name] : [] });
-      emit.push(() => routeLink(state, key, a, b, [{ kind: "level", points: route, width: clear.x, height: clear.y,
-        spaceId, surfaceId: fill.passable ? key + "/threshold" : null, availableStart: null }], "both", operation ? key : null));
+      if (passage) record.connectors.push({ id: name, kind: "passage", from, to: level.id + "/" + other,
+        width: passage.x, clearHeight: passage.y, bidirectional: true, elements: model ? [name] : [],
+        route: passage === clear ? [...route] :
+          [-half, half].map((z) => local(environmentFrame({ x: passage.z, y: 0, z })).position) });
+      // The link runs through the middle of the whole opening, so a leaf beside it takes from both sides.
+      const beside: number = passage ? passage.x - 2 * Math.abs(passage.z - clear.z) : 0;
+      emit.push(() => routeLink(state, key, a, b, [{ kind: "level", points: route, width: beside > 0 ? beside : clear.x,
+        height: clear.y, spaceId, surfaceId: beside > 0 ? key + "/threshold" : null, availableStart: null }],
+        "both", operation ? key : null));
     }
     for (const [room, rings] of plan.rooms) {
       const faces: IRoomFace[] = enclose(room, rings);

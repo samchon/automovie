@@ -1,0 +1,113 @@
+import type { IAutoMovieModelPart, IAutoMovieModelProducts } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { pathNode } from "../path-tree/pathNode";
+import { digestTestContent } from "../test/model/digestTestContent";
+import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
+import type { IEnvironmentInput } from "./IEnvironmentInput";
+import { environmentLayout } from "./environmentLayout";
+import { openingFill } from "./openingFill";
+import { placedModelPath } from "./placedModelPath";
+
+const DOOR = { type: "reference", target: "model", id: "door",
+  location: { file: "openingFill.test.ts", line: 1, column: 1 } } as const;
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
+
+function box(id: string, size: readonly [number, number, number], at: readonly [number, number, number]): IAutoMovieModelPart {
+  return { id, name: null, material: null, attachedBone: null,
+    geometry: { type: "primitive", shape: { type: "box", width: size[0], height: size[1], depth: size[2] } },
+    transform: { translation: { x: at[0], y: at[1], z: at[2] }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } } };
+}
+
+/**
+ * A door of 0.9 m by 2 m and 40 mm in a frame of 0.1 m. It is hinged at the right on
+ * the edge of its front face, and a bar stands 0.1 m off that face.
+ */
+function door(clear: { width: number; at: number }, kind: "hinge" | "slider" = "hinge"): IEnvironmentInput.IModel {
+  const parts: IAutoMovieModelPart[] = [
+    box("left", [0.1, 2, 0.2], [-0.5, 1, 0]), box("right", [0.1, 2, 0.2], [0.5, 1, 0]), box("head", [1.1, 0.1, 0.2], [0, 2.05, 0]),
+    box("panel", [0.9, 2, 0.04], [0, 1, 0]), box("bar", [0.03, 0.4, 0.1], [-0.35, 1, 0.07]),
+  ];
+  const joint: IAutoMovieModelProducts.IJoint = { id: "leaf", parent: null, kind, parts: ["panel", "bar"],
+    rest: { translation: { x: 0.45, y: 1, z: 0.02 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+    axes: [{ channel: "travel", range: kind === "hinge" ? [0, 180] : [0, 0.9], unit: kind === "hinge" ? "deg" : "m",
+      direction: kind === "hinge" ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 } }] };
+  const affordances = [{ id: "way", kind: "aperture", extent: null, width: clear.width, height: 2,
+    frame: { translation: { x: clear.at, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } } }];
+  // The layout reads no more of a publication and its scene than this.
+  return { publication: { key: "door", model: { id: "door", surfaces: {}, material: "wood" } },
+    scene: { id: "door", name: null, parts, materials: [], affordances }, fixed: [], joints: [joint], solids: {} } as unknown as IEnvironmentInput.IModel;
+}
+
+function fill(model: IEnvironmentInput.IModel, leaf: number): ReturnType<typeof openingFill> {
+  const builder = { lookup: () => model } as unknown as IEnvironmentBuilder;
+  return openingFill(builder, "house", "door", { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } });
+}
+
+function near(actual: number, expected: number): void {
+  assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} against ${expected}`);
+}
+
+describe("openingFill", () => {
+  const whole = { width: 0.9, at: 0 };
+
+  it("takes the thickness of an open leaf from the width, and not the bar on its face", () => {
+    // Opened by 90 degrees the leaf stands along the wall's depth, from 0.41 to 0.45 m.
+    const { clear, passage } = fill(door(whole), 90);
+    near(clear!.x, 0.9);
+    near(passage!.x, 0.86);
+    near(passage!.z, -0.02);
+    // Half the thickness stands in this one, so the middle plane of the leaf alone would not show it.
+    near(fill(door({ width: 0.87, at: -0.015 }), 90).passage!.x, 0.86);
+  });
+
+  it("passes whole a width that the model states to the face of its leaf", () => {
+    const { clear, passage } = fill(door({ width: 0.86, at: -0.02 }), 90);
+    assert.equal(passage, clear);
+    // Turned back against the wall, the leaf covers nothing at all.
+    const back = fill(door(whole), 180);
+    assert.equal(back.passage, back.clear);
+  });
+
+  it("leaves beside a leaf half open what its corners do not reach", () => {
+    const turn: number = Math.PI / 3;
+    near(fill(door(whole), 60).passage!.x, 0.9 - (0.9 * Math.cos(turn) + 0.04 * Math.sin(turn)));
+    near(fill(door(whole, "slider"), 0.3).passage!.x, 0.3);
+  });
+
+  it("has no way through a shut door, nor through the gap beside its leaf", () => {
+    assert.equal(fill(door(whole), 0).passage, null);
+    assert.equal(fill(door({ width: 0.94, at: 0 }), 0).passage, null);
+    // By 2 degrees the back corner still covers the edge of the leaf at rest.
+    assert.equal(fill(door(whole), 2).passage, null);
+  });
+
+  it("gives the building the width that the leaf leaves, and the opening its own", () => {
+    const build = (leaf: number) => {
+      const models: IEnvironmentInput["models"] = { next: new Map() };
+      pathNode(models, placedModelPath("house", DOOR)).value = door(whole);
+      return environmentLayout({ scope: [], models, source: { type: "environment", id: "yard", entries: [{ type: "place", id: "house",
+        content: { type: "building", wallThickness: 0.2, slabThickness: 0.1, finish: { color: "#ffffff" }, levels: [{ id: "low", height: 2.8,
+          rooms: [{ id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 4 } },
+            { id: "den", outline: { type: "rectangle", x: 4, z: 0, width: 4, depth: 4 } }],
+          openings: [{ id: "door", kind: "door", wall: { from: "hall", to: "den" },
+            fill: { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf } } }] }] } }] } }, digestTestContent);
+    };
+    const open = build(90);
+    const [connector] = open.buildings[0]!.connectors;
+    near(connector!.width!, 0.86);
+    const section = open.links[0]!.sections[0]!;
+    // Through the middle of the opening, 0.41 m are free on the side of the leaf.
+    near(section.width, 0.82);
+    assert.equal(section.surfaceId, "yard/house/low/door/threshold");
+    near(open.portals[0]!.width, 0.9);
+    const threshold = open.patches.find(({ support }) => support.surfaceId === section.surfaceId)!.support.boundary;
+    near(Math.max(...threshold.map(({ z }) => z)) - Math.min(...threshold.map(({ z }) => z)), 0.86);
+    // A third open, the leaf stands across the middle: a way beside it, and none along the link.
+    const ajar = build(60);
+    assert.equal(ajar.buildings[0]!.connectors.length, 1);
+    assert.equal(ajar.links[0]!.sections[0]!.surfaceId, null);
+    assert.equal(build(0).buildings[0]!.connectors.length, 0);
+  });
+});
