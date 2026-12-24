@@ -6,30 +6,46 @@ import type { IFilmOcclusionReport } from "./IFilmOcclusionReport";
 /** Raster edge, pixels. */
 const SIZE: number = 256;
 
-/** The film's occlusion radius, metres. */
+/** The occlusion radius that the drawn film asks for, metres. */
 const RADIUS: number = 0.4;
 
-/** The falloff, thin-surface, slice and step settings of the search. */
+/**
+ * The falloff, thin-surface, slice and step settings of a film that states
+ * only its radius.
+ *
+ * @todo Read them from `render` when it publishes the defaults of its film.
+ */
 const FALLOFF: number = 0.615;
 const THIN: number = 0;
 const DIRECTIONS: number = 4;
 const STEPS: number = 8;
 
-/** Radius of the cylinder, a fingertip's, metres. */
-const CYLINDER: number = 0.008;
+/**
+ * Radii of the cylinders lying on the floor, metres: from a wire and a
+ * fingertip over a chair leg and a post to a wheel.
+ */
+const CYLINDERS: readonly number[] = [0.002, 0.008, 0.03, 0.12, 0.5];
+
+/** Step counts of the search, each twice the one before. */
+const REFINEMENT: readonly number[] = [4, 8, 16, 32, 64];
+
+/** Half the side of the block over which the blur mixes pixels. */
+const BLUR: number = 2;
 
 /**
  * Draw the film's occlusion shaders over real depth and normals and read the
  * visibility back.
  *
- * A bare plane must stay lit from every angle. Beside an infinite cylinder of
- * radius `r` lying on a plane, the cylinder subtends the angle `2 atan(r / x)`
- * from the plane at a distance `x` from the contact line, so the
- * cosine-weighted visibility is `x² / (x² + r²)`.
+ * A bare plane must stay lit from every angle.
  *
- * A corner of two walls is compared with traced rays at three sizes, whose
- * hits count by the same falloff. The camera, the walls and the radius grow
- * together, so the three must agree.
+ * Cylinders of every size lie on the floor and are drawn at the same size in
+ * the picture. Each pixel of the floor beside them is compared with traced
+ * rays whose hits count by the same falloff. Closer to the contact than the
+ * cylinder's radius the cylinder hangs over the floor, where a search for the
+ * highest horizon has no answer, so the comparison starts beside it.
+ *
+ * A corner of two walls is compared with traced rays at three sizes. The
+ * camera, the walls and the radius grow together, so the three must agree.
  */
 export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
   const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({ antialias: false });
@@ -102,8 +118,7 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
 
   const normals: THREE.MeshNormalMaterial = new THREE.MeshNormalMaterial();
   const floor: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(40, 40));
-  const cylinder: THREE.Mesh = new THREE.Mesh(new THREE.CylinderGeometry(CYLINDER, CYLINDER, 4, 64));
-  cylinder.position.z = CYLINDER;
+  const cylinder: THREE.Mesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 40, 256));
   const bare: THREE.Scene = new THREE.Scene();
   const laid: THREE.Scene = new THREE.Scene();
   try {
@@ -122,26 +137,50 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
         planes.push({ tilt, distance, least });
       }
 
-    // Straight above the contact line, so each column of pixels lies at one
-    // distance from it.
     laid.add(floor, cylinder);
-    camera.position.set(0, 0, 1);
-    camera.lookAt(0, 0, 0);
-    const drawn: Float32Array = draw(laid, camera);
-    const metres: number = (2 * Math.tan((15 * Math.PI) / 180)) / SIZE;
     const contact: IFilmOcclusionReport.IContact[] = [];
-    for (let column: number = SIZE / 2; column < SIZE; ++column) {
-      const distance: number = (column + 0.5 - SIZE / 2) * metres;
-      // The cylinder hides the plane below it and the blur's block beside it.
-      if (distance < CYLINDER + 2 * metres) continue;
-      let sum: number = 0;
-      for (let row: number = 0; row < SIZE; ++row) sum += drawn[4 * (row * SIZE + column)]!;
-      contact.push({
-        distance,
-        drawn: sum / SIZE,
-        law: distance ** 2 / (distance ** 2 + CYLINDER ** 2),
-      });
+    for (const radius of CYLINDERS) {
+      cylinder.scale.set(radius, 1, radius);
+      cylinder.position.z = radius;
+      // From the side at 45 degrees, so that the cylinder's side is seen. The
+      // columns run along the cylinder, each at one distance from it.
+      const away: number = 40 * radius;
+      const eye: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(30, 1, away / 10, away * 10);
+      eye.position.set(1.5 * radius + away * Math.SQRT1_2, 0, away * Math.SQRT1_2);
+      eye.lookAt(1.5 * radius, 0, 0);
+      eye.updateMatrixWorld(true);
+      const ray: THREE.Vector3 = new THREE.Vector3();
+      const columns: { column: number; distance: number; law: number; mixed: number }[] = [];
+      function distanceOf(column: number): number {
+        ray.set((2 * column + 1) / SIZE - 1, 0, 0.5).unproject(eye).sub(eye.position);
+        return eye.position.x - (eye.position.z / ray.z) * ray.x;
+      }
+      for (let column: number = BLUR; column < SIZE - BLUR; ++column) {
+        const distance: number = distanceOf(column);
+        if (distance < radius) continue;
+        const law: number = traceCylinder(distance, radius);
+        // The blur mixes neighbours, over which the law itself changes.
+        const mixed: number = Math.max(...[-BLUR, BLUR].map((side: number): number =>
+          Math.abs(traceCylinder(Math.max(distanceOf(column + side), 0), radius) - law)));
+        columns.push({ column, distance, law, mixed });
+      }
+      for (const steps of REFINEMENT) {
+        occlusion.uniforms.uSteps!.value = steps;
+        const drawn: Float32Array = draw(laid, eye);
+        let excess: number = 0;
+        const crease: number[] = [];
+        const open: number[] = [];
+        for (const { column, distance, law, mixed } of columns)
+          for (let row: number = SIZE / 2 - BLUR; row < SIZE / 2 + BLUR; ++row) {
+            const error: number = drawn[4 * (row * SIZE + column)]! - law;
+            excess = Math.max(excess, Math.abs(error) - mixed);
+            if (distance < 4 * radius) crease.push(error);
+            else if (distance > 12 * radius) open.push(error);
+          }
+        contact.push({ radius, steps, film: steps === STEPS, excess, crease: mean(crease), open: mean(open) });
+      }
     }
+    occlusion.uniforms.uSteps!.value = STEPS;
     const corners: IFilmOcclusionReport.ICorner[] = [];
     for (const size of [0.01, 1, 100]) {
       const corner: THREE.Scene = new THREE.Scene();
@@ -180,6 +219,35 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
       floor.geometry, cylinder.geometry, quad.geometry]) resource.dispose();
     renderer.dispose();
   }
+}
+
+function mean(values: readonly number[]): number {
+  return values.reduce((sum: number, value: number): number => sum + value, 0) / values.length;
+}
+
+/**
+ * The cosine-weighted visibility on a floor, `distance` metres from the line
+ * where a cylinder touches it: 4,096 stratified rays whose hits count by the
+ * falloff.
+ */
+function traceCylinder(distance: number, radius: number): number {
+  const edge: number = 64;
+  let hidden: number = 0;
+  for (let i: number = 0; i < edge; ++i)
+    for (let j: number = 0; j < edge; ++j) {
+      const out: number = Math.sqrt((i + 0.5) / edge);
+      const across: number = out * Math.cos((2 * Math.PI * (j + 0.5)) / edge);
+      if (across >= 0) continue;
+      const up: number = Math.sqrt(1 - out * out);
+      // Meet the circle in the plane across the cylinder.
+      const a: number = across * across + up * up;
+      const b: number = distance * across - radius * up;
+      const root: number = b * b - a * distance * distance;
+      if (root < 0) continue;
+      const reach: number = (-b - Math.sqrt(root)) / a;
+      hidden += Math.min(1, Math.max(0, (RADIUS - reach) / (RADIUS * FALLOFF)));
+    }
+  return 1 - hidden / edge ** 2;
 }
 
 /**

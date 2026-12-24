@@ -6,7 +6,7 @@ export interface IFilmOcclusionReport {
   /** The least visibility anywhere on a bare plane, one per view. */
   readonly planes: readonly IFilmOcclusionReport.IPlane[];
 
-  /** Mean visibility on a plane beside a cylinder lying on it. */
+  /** Visibility on a floor beside a cylinder, one per size and step count. */
   readonly contact: readonly IFilmOcclusionReport.IContact[];
 
   /** Visibility along a corner of two walls, one per size. */
@@ -35,15 +35,27 @@ export namespace IFilmOcclusionReport {
     readonly error: number;
   }
 
-  /** Visibility at one distance from the contact line. */
+  /** One size of a cylinder on a floor, drawn with one number of steps. */
   export interface IContact {
-    /** Metres from the contact line. */
-    readonly distance: number;
+    /** The cylinder's radius, metres. */
+    readonly radius: number;
 
-    /** Mean drawn visibility along the line at that distance. */
-    readonly drawn: number;
+    /** Horizon steps on each side of a slice. */
+    readonly steps: number;
 
-    /** The cosine-weighted visibility beside an infinite cylinder. */
-    readonly law: number;
+    /** Whether a film that states only its radius draws with these steps. */
+    readonly film: boolean;
+
+    /**
+     * The largest difference of a pixel from traced rays, beyond what the rays
+     * themselves change over the pixels that the blur mixes.
+     */
+    readonly excess: number;
+
+    /** Mean difference beside the cylinder, within four of its radii. */
+    readonly crease: number;
+
+    /** Mean difference on the open floor, beyond twelve of its radii. */
+    readonly open: number;
   }
 }
