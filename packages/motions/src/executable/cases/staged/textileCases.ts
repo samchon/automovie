@@ -2,7 +2,6 @@ import type { AutoMovieHumanSide, IAutoMovieFrameReference, IAutoMovieInstantRef
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
-import { during } from "../../../internal/statement/during";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { shifted } from "../../../internal/statement/shifted";
@@ -168,7 +167,7 @@ function crossesLace(): IStagedCase {
       ...takesAlong("right lifts", "right", one, laid, [[-0.02, 0.14, 0.43, 0.4], [-0.02, 0.14, 0.43, 0.8], [-0.02, 0.14, 0.43, 0.9]], done, inward("right")),
       ...takesAlong("left threads", "left", other, laid, [[0.06, 0.03, 0.46, 0.4], [-0.06, 0.03, 0.46, 0.8], [-0.06, 0.03, 0.46, 0.9]], done, AXES.right),
       seen.past(one, other, seen.UP, ["left threads/arrival2", "left threads/arrival3"], { least: 0.09 }), seen.moved(other, "left threads/arrival2", "left threads/arrival3", { least: 0.11 }, AXES.right),
-      { type: "relation", id: "shuts", location: here(), during: during(at("left threads/arrival3", 0.1), null), meet: "frames", a: first, b: second, hold: propAct.ANYHOW, closes: 0.5 },
+      propAct.joins("shuts", at("left threads/arrival3", 0.1), { a: first, b: second, hold: propAct.ANYHOW, closes: 0.5 }, null),
       ...SIDES.map((side) => propAct.home(done, side, 0.7)), seen.apart(first, second, ["left hand goes home/begin", "left hand goes home/end"], { most: 0.005 }),
     ],
   });
