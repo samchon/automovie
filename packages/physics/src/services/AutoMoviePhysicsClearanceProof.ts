@@ -1,6 +1,6 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 
+import { proveClearance } from "../internal/clearance/proveClearance";
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
 
 /** Prove how near solids come to each other over a time or over a range of joints. */
@@ -30,7 +30,8 @@ export namespace AutoMoviePhysicsClearanceProof {
      * Bound the motion of all links against their parents between two points of the
      * domain, three numbers for each link: the metres of its slides, the radians of
      * its turns, and the greatest distance in metres from its origin to the point
-     * about which it turns. Infinity where no bound is known.
+     * about which it turns. Infinity where no bound is known. With several parameters
+     * the slides and turns of a link are sums of what each parameter does alone.
      */
     readonly vary: (from: Float64Array, to: Float64Array, out: Float64Array) => void;
 
@@ -213,15 +214,14 @@ export namespace AutoMoviePhysicsClearanceProof {
    * body that moves as a whole cost nothing. One rule serves a film, where the
    * parameter is time, and a mechanism, where the parameters are its joints.
    *
+   * Where the corners of a solid lie within a surface of triangles, no lower bound of
+   * their depth is known, so a gap that admits such a depth ends undecided.
+   *
    * It moves nothing. Answers stand in the order of the pairs. The cost grows with
    * the pairs that are near each other and with the logarithm of the slack, and
    * not with the length of time in which they are far apart.
    */
   export function prove(props: IProps): IAutoMovieStagingResult<readonly IAnswer[]> {
-    // @todo Walk the domain from known poses with the bound of the motion, halve
-    // what stays open and keep the deepest breach of each span. The search for a
-    // way, the check of a movement, the judgement and the questions about a rig
-    // all ask it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMoviePhysicsClearanceProof.prove", props);
+    return proveClearance(props);
   }
 }

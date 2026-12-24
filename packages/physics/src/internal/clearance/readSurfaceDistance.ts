@@ -46,10 +46,15 @@ export function readSurfaceDistance(
   const { corners } = a;
   const { radius } = corners;
   const spread: number = a.type === "convex" ? a.spread : 0;
+  const edge: number = TOUCH * (corners.reach + b.corners.reach);
+  const touch: number = edge - radius;
+  // Whether the hull cuts the surface has to be known however deep a pair may lie. So the
+  // search reaches past a touch, or two flat solids in each other would not be looked at.
+  const limit: number = Math.max(within, touch + edge);
   const least: number = a.type === "convex"
-    ? searchSurface(a.corners, atA, b.tree, atB, places, within, work)
-    : searchSurfaces(a.tree, atA, b.tree, atB, places, within, work);
-  const cut: boolean = least + radius <= TOUCH * (corners.reach + b.corners.reach);
+    ? searchSurface(a.corners, atA, b.tree, atB, places, limit, touch, work)
+    : searchSurfaces(a.tree, atA, b.tree, atB, places, limit, touch, work);
+  const cut: boolean = least <= touch;
   let wrong: boolean = cut;
   if (!cut && b.solid.closed) {
     carryPoint(places, atA, corners.vertices, 0, atB, point);
@@ -64,7 +69,7 @@ export function readSurfaceDistance(
   out.near = Math.max(least, -radius);
   out.far = out.near + spread;
   copyReadout(found, out);
-  if (!wrong || !b.solid.closed && !(a.type === "surface" && a.solid.closed)) return true;
+  if (!wrong || (!b.solid.closed && !(a.type === "surface" && a.solid.closed))) return out.near < within;
 
   // The corners of A in the volume of B.
   const sign: 1 | -1 = type === "inside" ? -1 : 1;

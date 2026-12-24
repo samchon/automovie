@@ -11,7 +11,8 @@ import { placePoint } from "./placePoint";
  * Boxes are compared by the balls around them, because the two frames are turned
  * against each other.
  *
- * @param within Give up beyond this distance.
+ * @param within Give up beyond this distance. It lies above `touch`.
+ * @param touch Search no further once they are as near as this.
  * @param work Its `found` receives the separation, from A to B.
  * @returns The distance, or `Infinity` when none is nearer than `within`.
  */
@@ -22,6 +23,7 @@ export function searchSurfaces(
   atB: number,
   places: Float64Array,
   within: number,
+  touch: number,
   { separation, found }: IClearanceWorkspace,
 ): number {
   const ballsA: Float64Array = placeBalls(a, atA), ballsB: Float64Array = placeBalls(b, atB);
@@ -31,6 +33,7 @@ export function searchSurfaces(
   return least;
 
   function descend(nodeA: number, nodeB: number): void {
+    if (least <= touch) return;
     const fromA: number = SURFACE_TREE_HEADER + 8 * nodeA, fromB: number = SURFACE_TREE_HEADER + 8 * nodeB;
     const countA: number = a[fromA + 7]!, countB: number = b[fromB + 7]!;
     if (countA > 0 && countB > 0) {

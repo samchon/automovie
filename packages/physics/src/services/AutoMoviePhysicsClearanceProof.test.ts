@@ -1,3 +1,4 @@
+import type { IAutoMovieQuaternion, IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -75,5 +76,311 @@ describe("The distance of solids over time", (): void => {
     });
     assert.ok(answer.success);
     assert.equal(answer.value[0]?.type, "untested");
+  });
+
+  // From here on the poses lie in one plane: a link stands at x, y and is turned about z.
+  type Place = readonly [x: number, y: number, angle: number];
+  const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+  const lay = (out: Float64Array, places: readonly Place[]): void =>
+    out.set(places.flatMap(([x, y, angle]) => [x, y, 0, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2)]));
+  const at = (x: number, y: number, rotation: IAutoMovieQuaternion = still): { position: IAutoMovieVector3; rotation: IAutoMovieQuaternion } =>
+    ({ position: { x, y, z: 0 }, rotation });
+  /** Turns the own axis of a rod from y to x. */
+  const LEVEL: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+  const rod = (radius: number, from: number, to: number): IAutoMovieRigSolid =>
+    ({ kind: "capsule", id: "rod", material: "stone", radius, halfLength: (to - from) / 2, transform: at((from + to) / 2, 0, LEVEL) });
+  const sphere = (radius: number, x: number = 0, y: number = 0): IAutoMovieRigSolid => ({ kind: "sphere", id: "ball", material: "stone", radius, transform: at(x, y) });
+  const block = (x: number, y: number, z: number): IAutoMovieRigSolid => ({ kind: "box", id: "block", material: "stone", halfExtents: { x, y, z }, transform: at(0, 0) });
+  const link = (solids: readonly IAutoMovieRigSolid[], parent: number = -1, line: IAutoMovieVector3 | null = null): AutoMoviePhysicsClearancePreparing.ILink => ({ parent, line, solids });
+  const ask = (props: AutoMoviePhysicsClearanceProof.IProps): readonly AutoMoviePhysicsClearanceProof.IAnswer[] => {
+    const answer = AutoMoviePhysicsClearanceProof.prove(props);
+    assert.ok(answer.success);
+    return answer.value;
+  };
+  const one = (props: AutoMoviePhysicsClearanceProof.IProps): AutoMoviePhysicsClearanceProof.IAnswer => {
+    const [first] = ask(props);
+    assert.ok(first);
+    return first;
+  };
+  /** One movement over a second or more, with how many poses it took. */
+  const film = (
+    links: readonly AutoMoviePhysicsClearancePreparing.ILink[], gap: number, to: number,
+    pose: (time: number) => readonly Place[], move: (time: number) => readonly number[],
+    more: Partial<AutoMoviePhysicsClearanceProof.IProps> = {},
+  ): { readonly answer: AutoMoviePhysicsClearanceProof.IAnswer; readonly poses: number } => {
+    let poses: number = 0;
+    const answer = one({
+      bodies: prepare(links), pairs: [{ type: "apart", a: links.length - 2, b: links.length - 1, gap }], domain: [{ from: 0, to }], slack: 0.001,
+      resolution: Float64Array.of(0.001), until: "whole", most: 100000,
+      place: (time, out) => {
+        poses += 1;
+        lay(out, pose(time[0] ?? 0));
+      },
+      vary: (from, until, out) => out.set(move((until[0] ?? 0) - (from[0] ?? 0))), ...more,
+    });
+    return { answer, poses };
+  };
+
+  /** A rod of 1 metre turns by half a round about its end. A ball stands 1.2 metres from the axis. */
+  const sweep = (gap: number, scale: number = 1, carrier: (time: number) => number = () => 0, ride: number = 0): ReturnType<typeof film> =>
+    film(
+      [link([]), link([rod(0.05 * scale, 0.05 * scale, scale)], 0, Z), link([sphere(0.1 * scale)], 0)], gap * scale, 1,
+      (time) => [[carrier(time), 0, 0], [carrier(time), 0, Math.PI * (time - 0.5)], [carrier(time) + 1.2 * scale, 0, 0]],
+      (time) => [ride * time, 0, 0, 0, Math.PI * time, 0, 0, 0, 0], { slack: 0.001 * scale },
+    );
+
+  test("a rod that turns past a ball comes as near as their sizes say", (): void => {
+    assert.equal(sweep(0.047).answer.type, "clear");
+    const { answer } = sweep(0.053);
+    assert.equal(answer.type, "below");
+    const [span] = answer.spans;
+    assert.ok(span?.worst && Math.abs(span.worst.distance - 0.05) < 1e-3 && Math.abs((span.worst.at[0] ?? 0) - 0.5) < 0.02);
+    assert.ok(Math.abs(span.worst.normal.x - 1) < 0.01);
+    assert.ok(answer.least <= 0.05 && answer.least >= 0.048);
+  });
+
+  test("a carrier of both changes neither the answer nor the number of poses", (): void => {
+    const [resting, moved] = [sweep(0.047), sweep(0.047, 1, (time) => 50 * time * time * time - 20 * time, 170)];
+    assert.equal(moved.answer.type, resting.answer.type);
+    assert.equal(moved.poses, resting.poses);
+  });
+
+  test("all lengths a hundred times as large or as small give the same answer in as many poses", (): void => {
+    for (const gap of [0.047, 0.053]) {
+      const first = sweep(gap);
+      for (const scale of [0.01, 100]) {
+        const other = sweep(gap, scale);
+        assert.equal(other.answer.type, first.answer.type);
+        assert.ok(Math.abs(other.poses - first.poses) <= 2);
+        assert.ok(Math.abs(other.answer.least / scale - first.answer.least) < 1e-9);
+      }
+    }
+  });
+
+  test("a grain that flies through a thin plate is found at its second", (): void => {
+    for (const crossing of [0.1234567, 0.5, 0.87654]) {
+      const { answer } = film(
+        [link([sphere(0.0005)]), link([block(0.0005, 1, 1)])], 0, 1,
+        (time) => [[10 * (time - crossing), 0.3, 0], [0, 0, 0]], (time) => [10 * time, 0, 0, 0, 0, 0], { slack: 0.0002, resolution: Float64Array.of(1e-5) },
+      );
+      assert.equal(answer.type, "below");
+      assert.ok(Math.abs((answer.spans[0]?.worst?.at[0] ?? 0) - crossing) < 1e-4);
+    }
+  });
+
+  test("the first touch of a fall comes at the second of the formula, and all before it is proven", (): void => {
+    for (const [height, radius] of [[1, 0.1], [5, 0.02], [0.3, 0.25]] as const) {
+      const { answer } = film(
+        [link([sphere(radius)]), link([block(3, 0.5, 3)])], 0, 1.5,
+        (time) => [[0, height - 4.905 * time * time, 0], [0, -0.5, 0]], () => [],
+        { until: "first", vary: (from, to, out) => out.set([4.905 * ((to[0] ?? 0) ** 2 - (from[0] ?? 0) ** 2), 0, 0, 0, 0, 0]) },
+      );
+      const touch: number = Math.sqrt((height - radius) / 4.905);
+      const [span] = answer.spans;
+      assert.equal(answer.spans.length, 1);
+      assert.ok(span?.worst && (span.from[0] ?? 0) >= touch - 0.001 && (span.worst.at[0] ?? 9) <= Math.sqrt((height - radius + 0.001) / 4.905) + 0.001);
+      assert.ok(Math.abs(span.worst.normal.y + 1) < 1e-9);
+      assert.equal(answer.least, -Infinity);
+    }
+  });
+
+  test("a box that tumbles lands on the corner that is lowest", (): void => {
+    const [spin, start, height] = [5, 0.4, 2];
+    const lowest = (time: number): number =>
+      height - 4.905 * time * time - 0.1 * Math.abs(Math.sin(start + spin * time)) - 0.2 * Math.abs(Math.cos(start + spin * time));
+    let landing: number = 0;
+    while (lowest(landing) > 0) landing += 1e-5;
+    const { answer } = film(
+      [link([block(0.2, 0.1, 0.1)]), link([block(3, 0.5, 3)])], 0, 1,
+      (time) => [[0, height - 4.905 * time * time, start + spin * time + Math.PI / 2], [0, -0.5, 0]], () => [],
+      { until: "first", vary: (from, to, out) => out.set([4.905 * ((to[0] ?? 0) ** 2 - (from[0] ?? 0) ** 2), spin * ((to[0] ?? 0) - (from[0] ?? 0)), 0, 0, 0, 0]) },
+    );
+    assert.ok(Math.abs((answer.spans[0]?.worst?.at[0] ?? 0) - landing) < 0.002);
+  });
+
+  test("an arm that slides after it has turned", (): void => {
+    // The tip is 1 + 2 t metres from the axis at the angle 1.2 - t. A wall stands at x = 3.4.
+    let least: number = Infinity;
+    for (let index: number = 0; index <= 20000; index += 1)
+      least = Math.min(least, 3.4 - 0.05 - (1 + index / 10000) * Math.cos(1.2 - index / 20000));
+    for (const [gap, type] of [[least - 0.002, "clear"], [least + 0.002, "below"]] as const) {
+      const { answer } = film(
+        [link([sphere(0.05)]), link([block(0.1, 5, 1)])], gap, 1,
+        (time) => [[(1 + 2 * time) * Math.cos(1.2 - time), (1 + 2 * time) * Math.sin(1.2 - time), 1.2 - time], [3.5, 0, 0]],
+        (time) => [2 * time, time, 3, 0, 0, 0],
+      );
+      assert.equal(answer.type, type);
+    }
+  });
+
+  /** Two rods of 0.3 and 0.25 metres with a joint between them, which goes past the edge of a block. */
+  const first = (time: number): number => -1.2 + 1.1 * time;
+  const second = (time: number): number => first(time) + 0.4 + 1.3 * time * time;
+  const joint = (time: number): readonly [number, number] => [0.3 * Math.cos(first(time)), 0.3 * Math.sin(first(time))];
+  const bent = (which: number, gap: number, rates: boolean): ReturnType<typeof film> => film(
+    [link([rod(0.04, 0, 0.3)], -1, Z), link([rod(0.03, 0, 0.25)], 0, Z), link([block(0.2, 0.3, 0.5)])], gap, 1,
+    (time) => [[0, 0, first(time)], [...joint(time), second(time)], [0.68, -0.35, 0]], () => [], {
+      pairs: [{ type: "apart", a: which, b: 2, gap }],
+      vary: (from, to, out) => out.set([0, 1.1 * ((to[0] ?? 0) - (from[0] ?? 0)), 0, 0, 1.3 * ((to[0] ?? 0) ** 2 - (from[0] ?? 0) ** 2), 0, 0, 0, 0]),
+      ...(rates ? { bend: (_from: number, to: number, out: Float64Array): void => out.set([0, 0, 1.1, 0, 0, 0, 2.6 * to, 2.6, 0, 0, 0, 0]) } : {}),
+    },
+  );
+
+  test("a bent chain past the edge of a block, with and without speeds", (): void => {
+    // The block fills x > 0.48 and y < -0.05, so its edge is one point of the plane.
+    const away = (x: number, y: number): number =>
+      x > 0.48 && y < -0.05 ? Math.max(0.48 - x, y + 0.05) : Math.hypot(Math.max(0.48 - x, 0), Math.max(y + 0.05, 0));
+    const least: [number, number] = [Infinity, Infinity];
+    for (let index: number = 0; index <= 1000; index += 1)
+      for (let step: number = 0; step <= 100; step += 1) {
+        const [time, share] = [index / 1000, step / 100];
+        const [x, y] = joint(time);
+        least[0] = Math.min(least[0], away(share * x, share * y) - 0.04);
+        least[1] = Math.min(least[1], away(x + 0.25 * share * Math.cos(second(time)), y + 0.25 * share * Math.sin(second(time))) - 0.03);
+      }
+    for (const [which, value] of least.entries())
+      for (const [gap, type] of [[value - 0.003, "clear"], [value + 0.003, "below"]] as const) {
+        const [plain, sharp] = [bent(which, gap, false), bent(which, gap, true)];
+        assert.equal(plain.answer.type, type);
+        assert.equal(sharp.answer.type, type);
+        assert.ok(sharp.poses <= plain.poses);
+        assert.ok(plain.answer.least <= value + 1e-4 && sharp.answer.least <= value + 1e-4);
+      }
+  });
+
+  test("two flat sides that slide along each other need few poses when speeds are known", (): void => {
+    const slide = (rates: boolean): ReturnType<typeof film> => film(
+      [link([block(0.1, 0.1, 0.1)]), link([block(2, 0.1, 1)])], 0, 1, (time) => [[time - 0.5, 0.2, 0], [0, 0, 0]], (time) => [time, 0, 0, 0, 0, 0],
+      rates ? { bend: (_from, _to, out) => out.set([1, 0, 0, 0, 0, 0, 0, 0]) } : {},
+    );
+    assert.equal(slide(false).answer.type, "clear");
+    assert.equal(slide(true).answer.type, "clear");
+    assert.equal(slide(true).poses, 2);
+    // At a slack of 1 millimetre the first bound looks after every 2 millimetres.
+    assert.ok(slide(false).poses > 200);
+  });
+
+  test("when the poses are used up it is undecided and says where", (): void => {
+    const { answer } = film(
+      [link([sphere(0.1)]), link([sphere(0.1)])], 0, 1, (time) => [[4 * time - 2, 0.25, 0], [0, 0, 0]], (time) => [4 * time, 0, 0, 0, 0, 0], { most: 3 },
+    );
+    assert.equal(answer.type, "undecided");
+    assert.ok(answer.spans.length > 0 && answer.reason !== null);
+    assert.equal(answer.least, -Infinity);
+  });
+
+  test("answers stand in the order of the pairs, and a bare link is named", (): void => {
+    const bodies = prepare([link([sphere(0.1)]), link([sphere(0.1)]), link([sphere(0.2)]), link([])]);
+    const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] = [
+      { type: "apart", a: 0, b: 1, gap: 0.05 }, { type: "apart", a: 0, b: 2, gap: 0 }, { type: "apart", a: 0, b: 3, gap: 0 }, { type: "apart", a: 1, b: 2, gap: 0 },
+    ];
+    const answers = (list: readonly AutoMoviePhysicsClearanceProof.IPair[]): readonly AutoMoviePhysicsClearanceProof.IAnswer[] => ask({
+      bodies, pairs: list, domain: [{ from: 0, to: 1 }], slack: 0.001, resolution: Float64Array.of(0.001), until: "whole", most: 10000,
+      place: (time, out) => lay(out, [[2 * (time[0] ?? 0) - 1, 0, 0], [0, 0.3, 0], [0, -0.2, 0], [0, 0, 0]]),
+      vary: (from, to, out) => out.set([2 * ((to[0] ?? 0) - (from[0] ?? 0)), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    });
+    const straight = answers(pairs);
+    assert.deepEqual(straight.map(({ type }) => type), ["clear", "below", "untested", "clear"]);
+    assert.match(straight[2]?.reason ?? "", /3/);
+    assert.deepEqual(answers([...pairs].reverse()).map(({ pair, ...rest }) => ({ ...rest, pair: 3 - pair })).reverse(), straight);
+  });
+
+  test("a ball on an arm stays inside a box until its angle takes it to the wall", (): void => {
+    // The ball reaches 0.5 sin(angle) + 0.1, and the wall is at 0.4.
+    for (const [until, type] of [[Math.asin(0.6) - 0.01, "clear"], [Math.asin(0.6) + 0.01, "below"]] as const) {
+      const { answer } = film(
+        [link([sphere(0.1, 0, -0.5)], -1, Z), link([block(0.4, 1, 1)])], 0, until, (time) => [[0, 0, time], [0, 0, 0]], (time) => [0, time, 0, 0, 0, 0],
+        { pairs: [{ type: "inside", a: 0, b: 1, gap: 0 }] },
+      );
+      assert.equal(answer.type, type);
+      if (type === "below") assert.ok(Math.abs((answer.spans[0]?.worst?.normal.x ?? 0) - 1) < 1e-9);
+    }
+  });
+
+  test("a surface of triangles is no less a wall than a solid", (): void => {
+    const corners: readonly number[] = [-0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, -0.5, -0.5, -0.5];
+    const shell = (closed: boolean): IAutoMovieRigSolid => ({
+      kind: "mesh", id: "shell", material: "stone", closed, transform: at(0, 0), positions: Float64Array.from(corners),
+      indices: Uint32Array.of(0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 2, 6, 7, 2, 7, 3, 1, 5, 6, 1, 6, 2, 3, 7, 4, 3, 4, 0),
+    });
+    const fall = (solid: IAutoMovieRigSolid, gap: number, stone: IAutoMovieRigSolid = sphere(0.1)): AutoMoviePhysicsClearanceProof.IAnswer =>
+      film([link([stone]), link([solid])], gap, 1, (time) => [[time - 0.5, 0.7 - 0.05 * time, 0], [0, 0, 0]], (time) => [Math.hypot(1, 0.05) * time, 0, 0, 0, 0, 0]).answer;
+    // At the end of the way the ball is 0.05 above the shell.
+    for (const [gap, type] of [[0.047, "clear"], [0.053, "below"]] as const)
+      for (const solid of [block(0.5, 0.5, 0.5), shell(true), shell(false)]) assert.equal(fall(solid, gap).type, type);
+    // Without a radius nothing tells a passage through an open surface from a touch.
+    const open = fall(shell(false), 0, block(0.1, 0.1, 0.1));
+    assert.equal(open.type, "untested");
+    assert.match(open.reason ?? "", /shell/);
+    // A flat block stands 0.03 deep in one side or in the opposite one. A gap that admits 0.01 of it is broken, and no answer may promise less depth.
+    const sink = (solid: IAutoMovieRigSolid, side: number, gap: number): AutoMoviePhysicsClearanceProof.IAnswer =>
+      film([link([block(0.1, 0.1, 0.1)]), link([solid])], gap, 1, (time) => [[0.002 * time, 0.57 * side, 0], [0, 0, 0]], (time) => [0.002 * time, 0, 0, 0, 0, 0]).answer;
+    for (const solid of [block(0.5, 0.5, 0.5), shell(true)])
+      for (const side of [1, -1]) {
+        assert.equal(sink(solid, side, -0.01).type, "below");
+        assert.ok(sink(solid, side, -0.05).least <= -0.03 + 1e-9);
+      }
+  });
+
+  /** An arm of two parts of 1 metre each. A ball of 0.05 is at its tip. */
+  const reach = (gap: number, bend: readonly [number, number], more: Partial<AutoMoviePhysicsClearanceProof.IProps> = {}): AutoMoviePhysicsClearanceProof.IAnswer => one({
+    bodies: prepare([link([], -1, Z), link([sphere(0.05, 1)], 0, Z), link([sphere(0.1)])]), pairs: [{ type: "apart", a: 1, b: 2, gap }],
+    domain: [{ from: -0.5, to: 0.7 }, { from: bend[0], to: bend[1] }], slack: 0.001, resolution: Float64Array.of(0.001, 0.001), until: "whole", most: 100000,
+    place: (q, out) => lay(out, [[0, 0, q[0] ?? 0], [Math.cos(q[0] ?? 0), Math.sin(q[0] ?? 0), (q[0] ?? 0) + (q[1] ?? 0)], [2.3, 0, 0]]),
+    vary: (from, to, out) => out.set([0, (to[0] ?? 0) - (from[0] ?? 0), 0, 0, (to[1] ?? 0) - (from[1] ?? 0), 0, 0, 0, 0]), ...more,
+  });
+
+  test("over the ranges of two joints the least distance is that of the stretched arm", (): void => {
+    assert.equal(reach(0.147, [-0.4, 0.6]).type, "clear");
+    const answer = reach(0.153, [-0.4, 0.6]);
+    assert.equal(answer.type, "below");
+    const worst = answer.spans.flatMap((span) => span.worst === null ? [] : [span.worst]).reduce((least, next) => next.distance < least.distance ? next : least);
+    assert.ok(Math.abs(worst.distance - 0.15) < 2e-3 && Math.abs(worst.at[0] ?? 1) < 0.1 && Math.abs(worst.at[1] ?? 1) < 0.1);
+    // Bent by 0.5 at least, the tip reaches the third side of a triangle.
+    const third: number = 2.3 - 2 * Math.cos(0.25) - 0.15;
+    assert.equal(reach(third - 0.003, [0.5, 1]).type, "clear");
+    assert.equal(reach(third + 0.003, [0.5, 1]).type, "below");
+  });
+
+  test("boxes without an admitted pose are left out", (): void => {
+    // The sum of both joints stays above 0.5, so the arm is never straight.
+    const sum = { empty: (_from: Float64Array, to: Float64Array): boolean => (to[0] ?? 0) + (to[1] ?? 0) < 0.5 };
+    assert.equal(reach(0.153, [-0.4, 0.6], sum).type, "clear");
+    const none = reach(0.153, [-0.4, 0.6], { empty: () => true });
+    assert.equal(none.type, "undecided");
+    assert.equal(none.spans.length, 0);
+  });
+
+  test("a closed loop leaves only the poses that it can have", (): void => {
+    // A slider follows the x of a pin on a crank of 1 metre whose angle runs from 0.5 to 1.5.
+    const away = (closed: boolean): AutoMoviePhysicsClearanceProof.IAnswer => one({
+      bodies: prepare([link([], -1, Z), link([sphere(0.05)]), link([sphere(0.05)])]), pairs: [{ type: "apart", a: 1, b: 2, gap: 0.3 }],
+      domain: [{ from: 0.5, to: 1.5 }, { from: 0, to: 1.2 }], slack: 0.001, resolution: Float64Array.of(0.0001, 0.0001), until: "whole", most: 200000,
+      place: (q, out) => lay(out, [[0, 0, q[0] ?? 0], [q[1] ?? 0, 0, 0], [1.4, 0, 0]]),
+      vary: (from, to, out) => out.set([0, (to[0] ?? 0) - (from[0] ?? 0), 0, (to[1] ?? 0) - (from[1] ?? 0), 0, 0, 0, 0, 0]),
+      ...(closed ? { closed: [{
+        type: "measured", a: 0, b: 1, gap: 0, ballA: { centre: { x: 1, y: 0, z: 0 }, radius: 0 }, ballB: { centre: { x: 0, y: 0, z: 0 }, radius: 0 },
+        read: (places) => Math.abs((places[7] ?? 0) - Math.cos(2 * Math.atan2(places[5] ?? 0, places[6] ?? 1))),
+      }] } : {}),
+    });
+    // The pin comes to cos 0.5 = 0.878 at most, and there 0.422 are left.
+    assert.equal(away(false).type, "below");
+    assert.equal(away(true).type, "clear");
+  });
+
+  test("what is no request is refused with its place", (): void => {
+    const refuse = (more: Partial<AutoMoviePhysicsClearanceProof.IProps>, segment: string): void => {
+      const answer = AutoMoviePhysicsClearanceProof.prove({
+        bodies: prepare([ball(0.1), ball(0.1)]), pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }], domain: [{ from: 0, to: 1 }], place: () => {}, vary: () => {},
+        slack: 0.001, resolution: Float64Array.of(0.001), until: "whole", most: 10, ...more,
+      });
+      assert.ok(!answer.success);
+      assert.equal(answer.errors[0]?.segments[0], segment);
+    };
+    refuse({ slack: 0 }, "slack");
+    refuse({ pairs: [{ type: "apart", a: 0, b: 7, gap: 0 }] }, "pairs");
+    refuse({ domain: [{ from: 1, to: 0 }] }, "domain");
+    refuse({ resolution: Float64Array.of(0) }, "resolution");
+    refuse({ domain: [{ from: 0, to: 1 }, { from: 0, to: 1 }], resolution: Float64Array.of(1, 1), until: "first" }, "until");
   });
 });

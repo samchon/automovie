@@ -8,7 +8,8 @@ import { packTriangle } from "./packTriangle";
 /**
  * Find the triangle of a surface that is nearest to a convex solid.
  *
- * @param within Give up beyond this distance.
+ * @param within Give up beyond this distance. It lies above `touch`.
+ * @param touch Search no further once they are as near as this.
  * @param work Its `found` receives the separation, from the solid to the surface.
  * @returns The distance, or `Infinity` when none is nearer than `within`.
  */
@@ -19,6 +20,7 @@ export function searchSurface(
   atB: number,
   places: Float64Array,
   within: number,
+  touch: number,
   { separation, found, point }: IClearanceWorkspace,
 ): number {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
@@ -36,6 +38,7 @@ export function searchSurface(
   return least;
 
   function descend(node: number): void {
+    if (least <= touch) return;
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     const count: number = tree[from + 7]!;
     if (count > 0) {

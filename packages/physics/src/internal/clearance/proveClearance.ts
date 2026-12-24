@@ -1,0 +1,121 @@
+import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieStagingResult } from "@automovie/interface";
+
+import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
+import type { IClearanceFinding } from "./IClearanceFinding";
+import type { IClearancePair } from "./IClearancePair";
+import type { IClearancePart } from "./IClearancePart";
+import type { IClearanceWalk } from "./IClearanceWalk";
+import { clearanceFault } from "./clearanceFault";
+import { clearanceFinding } from "./clearanceFinding";
+import { createClearanceWorkspace } from "./createClearanceWorkspace";
+import { joinUnproven } from "./joinUnproven";
+import { prepareClearancePart } from "./prepareClearancePart";
+import { proofFault } from "./proofFault";
+import { proveOverBox } from "./proveOverBox";
+import { proveOverTime } from "./proveOverTime";
+import { walkToCommonLink } from "./walkToCommonLink";
+
+/** Prove each pair over the domain, or name what makes the request no request. */
+export function proveClearance(
+  props: AutoMoviePhysicsClearanceProof.IProps,
+): IAutoMovieStagingResult<readonly AutoMoviePhysicsClearanceProof.IAnswer[]> {
+  const { bodies, pairs, domain, slack, resolution, until, bend } = props;
+  const { links } = bodies;
+  const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+  for (const [list, asked] of [["pairs", pairs], ["closed", props.closed === undefined ? [] : props.closed]] as const)
+    for (const [number, { a, b }] of asked.entries())
+      for (const [side, link] of [["a", a], ["b", b]] as const)
+        if (links[link] === undefined)
+          refuse("reference", [list, number, side], link, `The number of one of the ${links.length} links`, `Number ${number} of the ${list} names link ${link}, and there are ${links.length} links.`, "Name a link that was prepared.");
+  if (!(slack > 0)) refuse("range", ["slack"], slack, "A length above 0", `The slack is ${slack}, and without one a pair that touches is halved without an end.`, "Give a slack above 0.");
+  for (const [k, { from, to }] of domain.entries()) {
+    if (!(from <= to)) refuse("range", ["domain", k], [from, to], "A range whose first end is not the greater one", `Parameter ${k} runs from ${from} to ${to}.`, "Exchange the two ends.");
+    if (!(resolution[k]! > 0)) refuse("range", ["resolution", k], k < resolution.length ? resolution[k]! : null, "A width above 0 for each parameter", `Parameter ${k} has no width at which halving ends.`, "Give one resolution above 0 for each parameter.");
+  }
+  if (domain.length !== 1 && until === "first") refuse("unsupported", ["until"], domain.length, "One parameter", `The first breach is asked over ${domain.length} parameters, and only one of them has an order.`, "Ask for the whole domain.");
+  if (domain.length !== 1 && bend !== undefined) refuse("unsupported", ["bend"], domain.length, "One parameter that is time", `Speeds are given over ${domain.length} parameters.`, "Leave out the speeds.");
+  if (errors.length > 0) return { success: false, value: null, errors };
+
+  const parents: readonly number[] = links.map(({ parent }) => parent);
+  const parts: Map<number, IClearancePart> = new Map();
+  const faults: (string | null)[] = pairs.map((pair) => pair.type === "measured" ? null : faultOf(pair));
+  const tested: IClearancePair[] = [];
+  for (const [number, pair] of pairs.entries()) if (faults[number] === null) tested.push(prepare(pair, number));
+  const findings: IClearanceFinding[] = tested.map(() => ({ least: Infinity, admitted: false, done: false, unbound: false, deepest: 0, spans: [] }));
+  const walk: IClearanceWalk = {
+    props,
+    links,
+    pairs: tested,
+    closed: props.closed === undefined ? [] : props.closed.map(prepare),
+    findings,
+    work: createClearanceWorkspace([...parts.values()].flatMap(({ solids }) => solids)),
+  };
+  const enough: boolean = tested.length === 0 || (domain.length === 1 ? proveOverTime(walk) : proveOverBox(walk));
+  return {
+    success: true,
+    value: pairs.map((_, number): AutoMoviePhysicsClearanceProof.IAnswer => {
+      const fault: string | null = faults[number]!;
+      if (fault !== null) return { pair: number, type: "untested", least: -Infinity, spans: [], reason: fault };
+      return conclude(number, tested.findIndex((pair) => pair.number === number), enough);
+    }),
+  };
+
+  function refuse(
+    kind: AutoMovieStagingFindingKind,
+    segments: readonly (string | number)[],
+    value: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>["value"],
+    expected: string,
+    reason: string,
+    fix: string,
+  ): void {
+    errors.push(clearanceFinding("AutoMoviePhysicsClearanceProof.prove", { kind, segments, value, expected, reason, fix }));
+  }
+
+  function partOf(link: number): IClearancePart {
+    const known: IClearancePart | undefined = parts.get(link);
+    if (known !== undefined) return known;
+    const part: IClearancePart = prepareClearancePart(bodies, link, slack);
+    parts.set(link, part);
+    return part;
+  }
+
+  function faultOf(pair: AutoMoviePhysicsClearanceProof.IPair): string | null {
+    const [first, second] = [links[pair.a]!.solids, links[pair.b]!.solids];
+    if (first.length === 0 || second.length === 0) return `Link ${first.length === 0 ? pair.a : pair.b} has no solid.`;
+    const fault: string | null = clearanceFault(pair.type, first, second);
+    if (fault !== null || pair.type === "inside") return fault;
+    return proofFault(pair, partOf(pair.a), partOf(pair.b), slack);
+  }
+
+  function prepare(pair: AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured, number: number): IClearancePair {
+    const a: IClearancePart = pair.type === "measured" ? around(pair.a, pair.ballA) : partOf(pair.a);
+    const b: IClearancePart = pair.type === "measured" ? around(pair.b, pair.ballB) : partOf(pair.b);
+    return {
+      number, type: pair.type, a, b, gap: pair.gap,
+      balls: Float64Array.of(...a.ball, ...b.ball),
+      common: walkToCommonLink(parents, pair.a, pair.b),
+      read: pair.type === "measured" ? pair.read : null,
+    };
+  }
+
+  function around(link: number, { centre: { x, y, z }, radius }: AutoMoviePhysicsClearanceProof.IBall): IClearancePart {
+    return { link, solids: [], ball: Float64Array.of(x, y, z, radius), hull: null, span: 0 };
+  }
+
+  function conclude(number: number, index: number, whole: boolean): AutoMoviePhysicsClearanceProof.IAnswer {
+    const { least, admitted, unbound, spans } = findings[index]!;
+    const { gap }: IClearancePair = tested[index]!;
+    if (unbound) return { pair: number, type: "untested", least: -Infinity, spans: [], reason: "No bound of the motion of these two links exists." };
+    if (!admitted) return { pair: number, type: "undecided", least: -Infinity, spans: [], reason: "No pose of the domain is admitted." };
+    const type: "clear" | "below" | "undecided" = spans.length === 0 ? "clear" : spans.some(({ worst }) => worst !== null) ? "below" : "undecided";
+    return {
+      pair: number,
+      type,
+      least: least + gap,
+      spans: domain.length === 1 ? joinUnproven(spans) : spans,
+      reason: type !== "undecided" ? null : whole
+        ? "The distances of these solids, or the pose, are not known well enough to tell."
+        : `The ${props.most} poses were used up.`,
+    };
+  }
+}

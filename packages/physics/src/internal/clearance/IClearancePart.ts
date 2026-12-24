@@ -1,0 +1,19 @@
+import type { IClearanceSolid } from "./IClearanceSolid";
+
+/** What a proof needs of one side of a pair. */
+export interface IClearancePart {
+  /** Number of its link. */
+  readonly link: number;
+  /** Its solids, none when the distance is worked out by a function of the places. */
+  readonly solids: readonly IClearanceSolid[];
+  /** Centre and radius of a ball around everything that is read, in the frame of the link. */
+  readonly ball: Float64Array;
+  /**
+   * Points whose hull, each grown by its radius, holds the solids: four numbers each,
+   * in the frame of the link. `null` for a ground, whose face is a plane, and where no
+   * such points are known.
+   */
+  readonly hull: Float64Array | null;
+  /** Greatest distance of these points from the centre of the ball. */
+  readonly span: number;
+}

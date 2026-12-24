@@ -1,6 +1,5 @@
 import { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
 
-import type { IClearanceReadout } from "./IClearanceReadout";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
 import { copyReadout } from "./copyReadout";
@@ -49,7 +48,7 @@ export function readSolidDistance(
   return false;
 
   function turned(nearer: boolean): boolean {
-    turnReadout(trial satisfies IClearanceReadout);
+    turnReadout(trial);
     return nearer;
   }
 }
