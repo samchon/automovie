@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerStorage } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -5,11 +6,12 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import { runCacheCommand } from "../cache/runCacheCommand";
+import type { IStorageLimit } from "../production/IStorageLimit";
 import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
 import type { IPageArchiveHolds } from "./IPageArchiveHolds";
-import type { IPageArchiveLimit } from "./IPageArchiveLimit";
 import type { IPageArchiveTrim } from "./IPageArchiveTrim";
 import type { IStoredPageArchive } from "./IStoredPageArchive";
+import { createCompilerStorage } from "./createCompilerStorage";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
 import { readPageArchiveLimit } from "./readPageArchiveLimit";
 import { trimPageArchives } from "./trimPageArchives";
@@ -98,6 +100,68 @@ describe("trimPageArchives", () => {
     });
   });
 
+  test("counts the results of the compiler with the archives and drops both by their last use", async () => {
+    await withStore(async (store: IStore): Promise<void> => {
+      const folder: string = path.join(store.cache, "compiler");
+      fs.mkdirSync(folder, { recursive: true });
+      const old: string = path.join(folder, `${"1".repeat(64)}.bin`);
+      const late: string = path.join(folder, `${"2".repeat(64)}.bin`);
+      const foreign: string = path.join(folder, "notes.bin");
+      for (const [file, days] of [[old, 20], [late, 5], [foreign, 90]] as const) {
+        fs.writeFileSync(file, "x".repeat(100));
+        fs.utimesSync(file, new Date(NOW - days * DAY), new Date(NOW - days * DAY));
+      }
+      // The staging folders of a write that ended a day ago and of a young one.
+      const [ended, young] = ["AbCd12", "zzzzzz"].map((suffix: string): string =>
+        path.join(folder, `.render-${suffix}`),
+      ) as [string, string];
+      for (const [stage, days] of [[ended, 2], [young, 0.5]] as const) {
+        fs.mkdirSync(stage);
+        fs.writeFileSync(path.join(stage, "object"), "x".repeat(7));
+        fs.utimesSync(stage, new Date(NOW - days * DAY), new Date(NOW - days * DAY));
+      }
+      const skin: string = store.skin("a", 10);
+      const trim: IPageArchiveTrim = await trimPageArchives(
+        store.root,
+        { maximumBytes: 100 + fs.statSync(skin).size, maximumDays: null },
+        NOW,
+      );
+      assert.deepEqual(names(trim), [old]);
+      assert.equal(trim.leftovers, 1);
+      assert.equal(trim.freed, 107);
+      assert.deepEqual(
+        [old, late, skin, foreign, ended, young].map((file) => fs.existsSync(file)),
+        [false, true, true, true, false, true],
+      );
+    });
+  });
+
+  test("the compiler's storage trims after it stores, and a read renews the last use", async () => {
+    await withStore(async (store: IStore): Promise<void> => {
+      store.settings({ archives: { maximumBytes: 20 } });
+      const storage: IAutoMovieCompilerStorage = createCompilerStorage(store.root);
+      const folder: string = path.join(store.cache, "compiler");
+      const put = (address: string): Promise<boolean> =>
+        storage.store({ address, expected: null, bytes: new Uint8Array(10) });
+      assert.equal(await put("first"), true);
+      const [first] = fs.readdirSync(folder) as [string];
+      assert.equal(await put("second"), true);
+      const second: string = fs.readdirSync(folder).find((name) => name !== first)!;
+      const past = (name: string, days: number): void => {
+        const at: Date = new Date(Date.now() - days * DAY);
+        fs.utimesSync(path.join(folder, name), at, at);
+      };
+      past(first, 3);
+      past(second, 2);
+      assert.equal((await storage.read("first"))?.size, 10);
+      assert.equal(await put("third"), true);
+      // Three objects of 10 bytes pass the 20: the one not read for longest goes.
+      assert.notEqual(await storage.read("first"), null);
+      assert.equal(await storage.read("second"), null);
+      assert.notEqual(await storage.read("third"), null);
+    });
+  });
+
   test("reads the limit of a production and refuses another form", async () => {
     await withStore(async (store: IStore): Promise<void> => {
       const read = (archives: unknown): unknown => {
@@ -127,7 +191,7 @@ describe("trimPageArchives", () => {
   });
 });
 
-const EMPTY: IPageArchiveLimit = { maximumBytes: 0, maximumDays: 0 };
+const EMPTY: IStorageLimit = { maximumBytes: 0, maximumDays: 0 };
 
 interface IStore {
   readonly root: string;

@@ -10,6 +10,7 @@ import * as path from "node:path";
 
 import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import { formatCacheBytes } from "../cache/formatCacheBytes";
 import type { IOpenedCaptureHost } from "../capture/IOpenedCaptureHost";
 import { closeCaptureHost } from "../capture/closeCaptureHost";
 import { openCaptureHost } from "../capture/openCaptureHost";
@@ -19,12 +20,16 @@ import { hashText } from "../file/hashText";
 import { parseJsonFile } from "../file/parseJsonFile";
 import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
-import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import type { IStorageLimit } from "../production/IStorageLimit";
 import { createCaptureSdkReader } from "../production/imports/createCaptureSdkReader";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { readStorageLimit } from "../production/readStorageLimit";
+import type { IRenderCheckpointTrim } from "./IRenderCheckpointTrim";
 import { createRenderIdentityReader } from "./createRenderIdentityReader";
 import { readDeliveryProfile } from "./readDeliveryProfile";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 import { runRenderDraft } from "./runRenderDraft";
+import { trimRenderCheckpoints } from "./trimRenderCheckpoints";
 
 /** Run the requested production render with its configured host. */
 export async function renderProduction(
@@ -95,6 +100,11 @@ export async function renderProduction(
           ],
         });
   let checkpoint: AutoMovieHostRender.ICheckpoint | undefined;
+  // Read before the drawing, so that a wrong setting costs no frame.
+  const limit: IStorageLimit = readStorageLimit(root, "checkpoints", {
+    maximumBytes: null,
+    maximumDays: null,
+  });
   if (asked !== null) {
     const rendererIdentity: string = hashText(
       JSON.stringify([
@@ -207,7 +217,48 @@ export async function renderProduction(
         `A file of the production changed while its frames were drawn. The film may show both states, and the kept frames in ${kept} were removed.`,
       );
     }
+    if (checkpoint !== undefined && readIdentity !== undefined)
+      await tellCheckpointTrim(
+        path.resolve(root, asked!.directory),
+        path.resolve(root, checkpoint.directory),
+        limit,
+      );
   }
+}
+
+/**
+ * Bring the checkpoints of former inputs within the production's limit, and say
+ * what they hold. The film is finished, so a failure here is only told.
+ */
+async function tellCheckpointTrim(
+  directory: string,
+  current: string,
+  limit: IStorageLimit,
+): Promise<void> {
+  try {
+    const { dropped, former }: IRenderCheckpointTrim = await trimRenderCheckpoints(
+      directory,
+      current,
+      limit,
+    );
+    if (dropped.length > 0)
+      console.error(
+        `Removed the frames of ${dropped.length} former inputs from ${directory}, ${formatCacheBytes(sumBytes(dropped))}, as automovie.checkpoints asks.`,
+      );
+    if (former.length > 0)
+      console.error(
+        `The frames of ${former.length} former inputs hold ${formatCacheBytes(sumBytes(former))} in ${directory}. automovie.checkpoints in package.json limits them.`,
+      );
+  } catch (error) {
+    console.error(
+      `The checkpoints in ${directory} were not trimmed:`,
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
+function sumBytes(entries: readonly { readonly bytes: number }[]): number {
+  return entries.reduce((sum: number, { bytes }): number => sum + bytes, 0);
 }
 
 interface IProductionRender extends AutoMovieHostRender.IRenderVideoRenderer {

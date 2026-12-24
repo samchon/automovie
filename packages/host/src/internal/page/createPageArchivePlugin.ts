@@ -23,7 +23,7 @@ import { readProductionLayout } from "../production/layout/readProductionLayout"
 import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
 import type { IPageArchiveFailure } from "./IPageArchiveFailure";
 import type { IPageArchiveHolds } from "./IPageArchiveHolds";
-import type { IPageArchiveLimit } from "./IPageArchiveLimit";
+import type { IStorageLimit } from "../production/IStorageLimit";
 import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
@@ -118,7 +118,7 @@ export function createPageArchivePlugin(
   const preparing: Map<string, IInFlightPrepare> = new Map();
 
   const active: Map<IncomingMessage, Promise<void>> = new Map();
-  const limit: IPageArchiveLimit = readPageArchiveLimit(resolvedRoot);
+  const limit: IStorageLimit = readPageArchiveLimit(resolvedRoot);
   const holds: IPageArchiveHolds = createPageArchiveHolds(resolvedRoot);
   let trimming: Promise<void> = Promise.resolve();
 

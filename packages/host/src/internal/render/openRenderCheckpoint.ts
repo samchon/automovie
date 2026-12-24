@@ -11,6 +11,7 @@ import * as path from "node:path";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { hashBytes } from "../file/hashBytes";
 import { readErrorCode } from "../file/readErrorCode";
+import { touchFile } from "../file/touchFile";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 import { reserveRenderOutput } from "./reserveRenderOutput";
@@ -107,6 +108,8 @@ export async function openRenderCheckpoint(
       )
         throw new Error(`Render checkpoint raster is invalid in ${directory}`);
       manifest = stored;
+      // The time of the last use, by which old checkpoints are dropped.
+      await touchFile(manifestFile);
     }
     const { subject, backend }: IManifest = manifest;
     compiler = new AutoMovieCompiler();
