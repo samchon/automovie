@@ -173,9 +173,8 @@ export namespace AutoMovieArchetypeLight {
    *   lamp's shade within `mass`.
    * - Pendant `cord` and `wire` measure the cord's length from its hook to the
    *   shade and its diameter. `sway` is its farthest swing in degrees.
-   *   Of it follow `swayRest`, what is left to a right angle, `swayDrop`, the
-   *   depth of the shade's upper end under the hook, and `swayRise`, the height
-   *   the shade's width then spans.
+   *   Of it follow `swayDrop`, the depth of the shade's upper end under the
+   *   hook, and `swayRise`, the height the shade's width then spans.
    * - Standing lamp `overall`, `stem` and `base` measure overall height, socket
    *   height and base diameter, `plate` and `post` the base's thickness and the
    *   stem's diameter, and `spoke` the diameter of the wires under its shade.
@@ -208,7 +207,6 @@ export namespace AutoMovieArchetypeLight {
     | "tube"
     | "lift"
     | "sway"
-    | "swayRest"
     | "swayDrop"
     | "swayRise"
     | "shadeMass"
@@ -223,7 +221,7 @@ export namespace AutoMovieArchetypeLight {
     | ({ kind: "candle" } & AutoMovieArchetypeCandle.IParams)
     | ({ kind: "fireTorch" } & AutoMovieArchetypeFireTorch.IParams)
     | ({ kind: "pendant" } & AutoMovieArchetypePendantLamp.IParams)
-    | AutoMovieArchetypeStandingLamp.IParams
+    | AutoMovieArchetypeStandingLamp.IKindParams
     | ({ kind: "lantern" } & AutoMovieArchetypeLantern.IParams);
 
   /**

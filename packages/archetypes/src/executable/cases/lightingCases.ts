@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
 import { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
+import { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { LIGHT_INPUTS } from "./internal/LIGHT_INPUTS";
@@ -56,6 +57,20 @@ function standingLamp(
   ];
 }
 
+/** A lamp no kind names, in its author's sizes but for its shade's mass. */
+const BEDSIDE = {
+  form: { name: "bedside lamp" },
+  overall: 0.32,
+  stem: 0.24,
+  base: 0.12,
+  height: 0.13,
+  shade: 0.16,
+  wall: 0.001,
+  plate: 0.012,
+  post: 0.01,
+  mass: 0.7,
+} as const;
+
 /** The facts that make each light and torch right beyond what every model keeps. */
 export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
   "lighting-table-lamp": {
@@ -87,6 +102,44 @@ export const lightingCases: Readonly<Record<string, IArchetypeCase>> = {
         0,
       ),
     promises: standingLamp(1.53, 0.29, 0.42, 0.31, 3.06 + 0.49),
+  },
+  "lighting-lamp-of-its-own-form": {
+    create: () =>
+      AutoMovieArchetypeStandingLamp.create({
+        location: {
+          file: "src/executable/cases/lightingCases.ts",
+          line: 90,
+          column: 7,
+        },
+        ...BEDSIDE,
+        shadeMass: 0.12,
+      }),
+    promises: [
+      {
+        name: "the lamp stands as tall as its author says",
+        read: { type: "extent", along: "y" },
+        equals: BEDSIDE.overall,
+        within: 1e-9,
+      },
+      {
+        name: "the lamp weighs what its author says",
+        read: { type: "mass" },
+        equals: BEDSIDE.mass,
+        within: 1e-9,
+      },
+    ],
+  },
+  "lighting-lamp-of-its-own-form-without-a-size-faulty": {
+    create: () =>
+      AutoMovieArchetypeStandingLamp.create({
+        location: {
+          file: "src/executable/cases/lightingCases.ts",
+          line: 114,
+          column: 7,
+        },
+        ...BEDSIDE,
+      }),
+    faults: "The lamp has a shadeMass.",
   },
   "lighting-pendant": {
     create: () =>

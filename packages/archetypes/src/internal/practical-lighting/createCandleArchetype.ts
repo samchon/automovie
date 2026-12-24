@@ -1,12 +1,15 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCandle } from "../../models/props/household/AutoMovieArchetypeCandle";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
+import { limitWithin } from "../authored-measures/limitWithin";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
-import { drawLight } from "./drawLight";
+import { LIGHT_UNITS } from "./LIGHT_UNITS";
 
 type Dimension = AutoMovieArchetypeCandle.Dimension;
 type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
@@ -31,16 +34,28 @@ export function createCandleArchetype(
     location: params.location,
     id: params.id ?? "light",
     name: "candle",
-    draw: drawLight(
-      "candle",
-      {
-        // A size that only another kind has is reported by the draw, not dropped.
+    draw: {
+      family: "light",
+      units: LIGHT_UNITS,
+      seed,
+      fixed: {
         ...params,
         wick: params.wick ?? WICK.wick,
         wire: params.wire ?? WICK.wire,
       },
-      seed,
-    ),
+      limits: {
+        length: authoredLimit("m", "The candle has a length."),
+        diameter: authoredLimit("m", "The wax has a diameter."),
+        wick: limitWithin("m", "length", "The wick stands on wax."),
+        wire: limitWithin("m", "diameter", "The wick is thinner than the wax."),
+        mass: authoredLimit("kg", "The candle has a mass."),
+      },
+      choices: {
+        parts: foreignSizes(LIGHT_UNITS, [
+          "length", "diameter", "wick", "wire", "mass",
+        ]),
+      },
+    },
     parts: [
       {
         id: "shaft",

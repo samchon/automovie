@@ -4,15 +4,20 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
+import { limitWithin } from "../authored-measures/limitWithin";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
+import { LIGHT_BANDS } from "./LIGHT_BANDS";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
-import { drawLight } from "./drawLight";
+import { LIGHT_UNITS } from "./LIGHT_UNITS";
 import { shadeWall } from "./shadeWall";
 
 /**
@@ -120,15 +125,65 @@ export function createLanternArchetype(
     location: params.location,
     id: params.id ?? "light",
     name: "lantern",
-    draw: drawLight(
-      "lantern",
-      {
+    draw: {
+      family: "light",
+      units: LIGHT_UNITS,
+      seed,
+      fixed: {
         ...params,
         tube: params.tube ?? TUBE,
         lift: params.lift ?? LIFT,
       },
-      seed,
-    ),
+      limits: {
+        tube: authoredLimit("m", "The air tubes have a diameter."),
+        lift: authoredLimit("m", "The globe rises off the burner."),
+        fount: limitWithin(
+          "m",
+          "overall",
+          "Fount height fits beneath the lantern globe and cap.",
+        ),
+        wire: limitWithin(
+          "m",
+          "bail",
+          "Bail wire diameter fits within the raised bail height.",
+        ),
+      },
+      // The rows that divide one of its own lengths or a wall's width. What must
+      // keep clear of another part stands in the relations.
+      constraints: [
+        {
+          terms: { overall: 1, fount: -1, height: -1 },
+          minimum: 0,
+          reason: "The fount and globe fit within the overall lantern height.",
+        },
+        {
+          terms: { overall: 1, fount: -1, height: -1, tube: -1, lift: -2 },
+          minimum: 0,
+          reason: "The lifted cap stays in the ring of the air tubes.",
+        },
+        {
+          terms: { shade: 1, wall: -2 },
+          minimum: 0,
+          reason: "The globe is hollow at its foot.",
+        },
+        {
+          terms: { crown: 1, wall: -2 },
+          minimum: 0,
+          reason: "The globe is hollow at its top.",
+        },
+      ],
+      choices: {
+        size: specimenChoice<Dimension>(
+          params.size,
+          LIGHT_BANDS.lantern,
+          LIGHT_UNITS,
+        ),
+        parts: foreignSizes(LIGHT_UNITS, [
+          "overall", "bail", "base", "height", "shade", "crown", "wall",
+          "fount", "wire", "tube", "lift", "mass",
+        ]),
+      },
+    },
     parts: [
       {
         id: "fount",
@@ -220,8 +275,7 @@ export function createLanternArchetype(
       placeAt<Dimension>("collar", { y: ring }, { y: "center" }),
     ],
     relations: [
-      // The bail is read at rest and at the ends of its turn. The rows of the
-      // draw hold it clear of the cap's rim between them.
+      // Read through the whole turn of the bail and the whole lift of the globe.
       {
         type: "apart",
         things: ["bail", "bailLeft", "bailRight"],

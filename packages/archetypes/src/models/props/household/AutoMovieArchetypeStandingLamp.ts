@@ -5,10 +5,11 @@ import type {
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
+import { STANDING_LAMP_FORMS } from "../../../internal/practical-lighting/STANDING_LAMP_FORMS";
 import { createStandingLampArchetype } from "../../../internal/practical-lighting/createStandingLampArchetype";
 import type { AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
 
-/** Declares a freestanding table or floor lamp with a socket inside its shade. */
+/** Declares a freestanding lamp with a socket inside its shade. */
 export namespace AutoMovieArchetypeStandingLamp {
   /**
    * Declare a round base at Y zero, an upright stem and a hollow shade open
@@ -17,9 +18,10 @@ export namespace AutoMovieArchetypeStandingLamp {
    * The `light` socket points `+Y` from the top of the stem, inside the shade.
    * The `grip` lies on the stem halfway between base and shade and faces `-X`.
    *
-   * @param params Source location, required table or floor kind, optional
-   *   scene ID and applicable measurements. Table lamps require an explicit
-   *   mass, and a `specimen` every size. The ID defaults to `light`.
+   * @param params Source location, a table or floor kind or a form of the
+   *   author's own, optional scene ID and applicable measurements. Table lamps
+   *   require an explicit mass, and a `specimen` or an own form every size. The
+   *   ID defaults to `light`.
    * @param seed Compiler seed for unresolved measurements.
    * @returns A model declaration for the compiler.
    */
@@ -34,12 +36,22 @@ export namespace AutoMovieArchetypeStandingLamp {
   }
 
   /**
-   * The kinds, each with its own construction and bands:
+   * The named lamps, each with the figures of one maker's product:
    *
    * - `tableLamp`: a freestanding table lamp.
    * - `floorLamp`: a freestanding floor lamp.
    */
   export type Kind = "tableLamp" | "floorLamp";
+
+  /** What a lamp is beside its sizes. */
+  export interface IForm {
+    /** What it is called, which is the model's name. */
+    readonly name: string;
+  }
+
+  /** The form of each kind. */
+  export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> =
+    STANDING_LAMP_FORMS;
 
   /** Dimensions resolved in the shared practical-light draw. */
   export type Dimension = AutoMovieArchetypeLight.Dimension;
@@ -54,12 +66,6 @@ export namespace AutoMovieArchetypeStandingLamp {
 
     /** Scene object ID, defaulting to `light`. */
     id?: string;
-
-    /**
-     * `published`, the default, takes the maker's sizes; `specimen` the
-     * author's, who then states each of them.
-     */
-    size?: AutoMovieArchetypeLight.Size;
 
     /** Overall lamp height in metres. */
     overall?: number;
@@ -98,19 +104,49 @@ export namespace AutoMovieArchetypeStandingLamp {
     shadeMass?: number;
   }
 
+  /** A named lamp, or one of the author's own form. */
+  export type IParams = IKindParams | IFormedParams;
+
+  /** A lamp of the author's own form, who states each of its sizes. */
+  export interface IFormedParams extends IBaseParams {
+    /** What it is. */
+    form: IForm;
+
+    /** Total lamp mass in kilograms. */
+    mass: number;
+
+    /** A form stands in place of a kind. */
+    kind?: never;
+
+    /** No maker publishes the sizes of a form of the author's own. */
+    size?: never;
+  }
+
+  /** What a named lamp has beside the shared measurements. */
+  export interface INamedParams extends IBaseParams {
+    /**
+     * `published`, the default, takes the maker's sizes; `specimen` the
+     * author's, who then states each of them.
+     */
+    size?: AutoMovieArchetypeLight.Size;
+
+    /** A named lamp has the form of its kind. */
+    form?: never;
+  }
+
   /**
-   * Source location, standing form, optional scene ID and applicable
+   * Source location, named lamp, optional scene ID and applicable
    * measurements. Table lamps require an explicit total mass in kilograms.
    */
-  export type IParams =
-    | (IBaseParams & {
+  export type IKindParams =
+    | (INamedParams & {
         /** Freestanding table lamp form. */
         kind: "tableLamp";
 
         /** Total table lamp mass in kilograms. */
         mass: number;
       })
-    | (IBaseParams & {
+    | (INamedParams & {
         /** Freestanding floor lamp form. */
         kind: "floorLamp";
 

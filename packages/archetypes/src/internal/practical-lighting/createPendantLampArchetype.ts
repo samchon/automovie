@@ -1,13 +1,18 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePendantLamp } from "../../models/props/household/AutoMovieArchetypePendantLamp";
+import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
+import { foreignSizes } from "../authored-measures/foreignSizes";
+import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
+import { LIGHT_BANDS } from "./LIGHT_BANDS";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
-import { drawLight } from "./drawLight";
+import { LIGHT_UNITS } from "./LIGHT_UNITS";
 import { shadeWall } from "./shadeWall";
 
 /**
@@ -17,13 +22,12 @@ import { shadeWall } from "./shadeWall";
  * The shade's weight keeps the cord taut, so the two swing as one piece.
  */
 export function createPendantLampArchetype(
-  given: AutoMovieArchetypePendantLamp.IParams,
+  params: AutoMovieArchetypePendantLamp.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<
   AutoMovieArchetypePendantLamp.Affordance,
   Dimension
 > {
-  const params = { ...given, sway: given.sway ?? PENDANT_SWAY };
   const colors: Readonly<Record<AutoMovieArchetypePendantLamp.Colored, string>> =
     { ...LIGHT_COLORS.pendant, ...params.colors };
   const drop: Bind = scaled(-1, quantity("cord"));
@@ -35,7 +39,62 @@ export function createPendantLampArchetype(
     location: params.location,
     id: params.id ?? "light",
     name: "pendant",
-    draw: drawLight("pendant", params, seed),
+    draw: {
+      family: "light",
+      units: LIGHT_UNITS,
+      seed,
+      fixed: { ...params, sway: params.sway ?? PENDANT_SWAY },
+      limits: {
+        mass: authoredLimit("kg", "The pendant has a mass."),
+        sway: {
+          required: true,
+          unit: "degrees",
+          minimum: 0,
+          maximum: 90,
+          open: "both",
+          source: "The lamp swings below the ceiling it hangs from.",
+        },
+      },
+      laws: {
+        // How far below the hook a swing leaves the shade's upper end, and how far
+        // it lifts the shade's width across it.
+        swayDrop: projected("cord", "sway"),
+        swayRise: {
+          operator: "*",
+          left: quantity("shade"),
+          right: { function: "sin", of: sway },
+        },
+      },
+      constraints: [
+        {
+          terms: { shade: 1, wall: -2, wire: -1 },
+          minimum: 0,
+          reason: "The cord enters a hollow shade.",
+        },
+        {
+          terms: { height: 1, wall: -1 },
+          minimum: 0,
+          reason: "The shade is deeper than its closed top.",
+        },
+        {
+          // The rim stands half the shade's width out from the cord.
+          terms: { swayDrop: 2, swayRise: -1 },
+          minimum: 0,
+          reason: "The farthest swing leaves the shade under the ceiling.",
+        },
+      ],
+      choices: {
+        size: specimenChoice<Dimension>(
+          params.size,
+          LIGHT_BANDS.pendant,
+          LIGHT_UNITS,
+        ),
+        parts: foreignSizes(LIGHT_UNITS, [
+          "height", "shade", "cord", "wire", "wall", "sway", "swayDrop",
+          "swayRise", "mass",
+        ]),
+      },
+    },
     parts: [
       {
         id: "cord",
