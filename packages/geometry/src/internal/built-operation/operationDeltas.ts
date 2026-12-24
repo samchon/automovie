@@ -6,8 +6,7 @@ import type {
   IAutoMovieOperationState,
 } from "@automovie/interface";
 
-import { applyCarriageState } from "./applyCarriageState";
-import { applyPanelState } from "./applyPanelState";
+import { applyTravel } from "./applyTravel";
 
 /*
  * The element-local displacement every moving member carries in one state.
@@ -33,7 +32,12 @@ export function operationDeltas(
       (candidate: IAutoMovieOperationState): boolean => candidate.id === wanted,
     );
     if (state !== undefined)
-      applyPanelState(environment.elements, operation.panels, state, deltas);
+      applyTravel(
+        environment.elements,
+        operation.panels,
+        new Map(state.panels.map(({ panel, value }) => [panel, value])),
+        deltas,
+      );
   }
   for (const connector of environment.connectors) {
     const operation: IAutoMovieBuiltConnector["operation"] =
@@ -44,10 +48,10 @@ export function operationDeltas(
       (candidate: IAutoMovieConnectorState): boolean => candidate.id === wanted,
     );
     if (state !== undefined)
-      applyCarriageState(
+      applyTravel(
         environment.elements,
         operation.carriages,
-        state,
+        new Map(state.carriages.map(({ carriage, value }) => [carriage, value])),
         deltas,
       );
   }

@@ -18,7 +18,8 @@ import { SHEAR_ADVICE } from "./SHEAR_ADVICE";
 import { cannotRepresentWorldTrs } from "./cannotRepresentWorldTrs";
 
 /*
- * Operations affecting an element share exactly one combination search.
+ * Operations affecting an element share exactly one combination search. Only a scale that
+ * differs by axis lets a turn below it shear, so nothing else is searched.
  */
 export function appendCombinedStateDefects(
   environment: IAutoMovieBuiltEnvironment,
@@ -65,7 +66,15 @@ export function appendCombinedStateDefects(
     children: new Map(),
     group: undefined,
   };
+  const uneven: ReadonlySet<string> = new Set(elementSubtree(
+    environment.elements,
+    environment.elements
+      .filter(({ transform: { scale } }: IAutoMovieBuiltElement): boolean =>
+        scale.x !== scale.y || scale.y !== scale.z)
+      .map(({ id }: IAutoMovieBuiltElement): string => id),
+  ));
   for (const element of environment.elements) {
+    if (!uneven.has(element.id)) continue;
     const indexes: number[] = [];
     operations.forEach(
       (operation: (typeof operations)[number], index: number): void => {

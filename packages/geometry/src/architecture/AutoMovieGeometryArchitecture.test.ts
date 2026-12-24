@@ -127,8 +127,7 @@ describe("AutoMovieGeometryArchitecture.validateBuiltEnvironment population refu
    *    them.
    * 3. A prototype-local box may collapse onto an axis or a point, but an inverted
    *    or non-finite axis is refused.
-   * 4. `along-route` is refused by layout kind. A route is a production-world fact
-   *    and this record carries no field that reaches one.
+   * 4. `along-route` is admitted. The world that holds the route resolves it.
    * 5. The facts every layout needs are checked: a non-integer or non-positive slot
    *    count, a non-finite anchor, a non-finite heading, and a non-positive
    *    scatter radius.
@@ -173,7 +172,7 @@ describe("AutoMovieGeometryArchitecture.validateBuiltEnvironment population refu
             ],
             "populations[0].set.layout.kind",
             "type",
-          ), true, "a building population may not follow a production-world route");
+          ), false, "a building population may follow a route of its world");
         assert.deepEqual(namedFacts([
             [
               "pointAccepted",

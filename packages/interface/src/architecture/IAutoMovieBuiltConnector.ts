@@ -16,32 +16,18 @@ import type { IAutoMovieConnectorSteps } from "./IAutoMovieConnectorSteps";
  * climbs, what one step is, which further spaces it stops at, and where its car
  * stands, so later work reads exact values instead of re-deriving them from
  * modelled geometry.
- *
- * @todo Waits for the engine to read steps and slopes from any walkable
- *   surface. Then that surface replaces the kind of connector here.
  */
 export interface IAutoMovieBuiltConnector {
   /** Stable connector identity. */
   id: string;
 
   /**
-   * Computational traversal family.
+   * What people call it, such as a stair, a lift or a rope bridge; not blank.
    *
-   * `escalator` and `moving-walk` are named because a powered run has a
-   * direction of drive and a running state a stair does not have, and
-   * {@link operation} is where it states them. A family the set does not cover
-   * is `other` plus the visible elements, never a mislabelled neighbour.
+   * No check reads it. The route, its sections, its steps and its
+   * {@link operation} say how it is passed.
    */
-  kind:
-    | "passage"
-    | "stair"
-    | "ramp"
-    | "lift"
-    | "escalator"
-    | "moving-walk"
-    | "ladder"
-    | "bridge"
-    | "other";
+  kind: string;
 
   /** Logical space at the start of the route. */
   from: string;

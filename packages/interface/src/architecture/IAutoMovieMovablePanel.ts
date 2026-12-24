@@ -1,3 +1,4 @@
+import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieTravelMotion } from "./IAutoMovieTravelMotion";
 
 /**
@@ -12,8 +13,8 @@ import type { IAutoMovieTravelMotion } from "./IAutoMovieTravelMotion";
  * author a door, and the swept envelope is measured from exactly that
  * rectangle.
  *
- * When the opening states a profile on a host face, that rectangle at rest,
- * projected into the face's own plane, must lie inside the straight hull of the
+ * When the opening states a profile on a host face, the rectangle or the
+ * {@link outline} at rest, projected into the face's own plane, must lie inside the straight hull of the
  * opening's void. One element carries one displacement, so no other panel or
  * carriage in the work may drive it.
  *
@@ -46,6 +47,14 @@ export interface IAutoMovieMovablePanel {
    * @exclusiveMinimum 0
    */
   height: number;
+
+  /**
+   * Outline of a leaf that is no rectangle, such as one under an arch, in the
+   * element's local XY plane, metres. Absent, it is the rectangle.
+   *
+   * @minItems 3
+   */
+  outline?: readonly IAutoMovieVector2[];
 
   /** The one degree of freedom this panel travels on. */
   motion: IAutoMovieTravelMotion;

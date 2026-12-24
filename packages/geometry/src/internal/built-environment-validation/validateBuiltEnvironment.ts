@@ -33,18 +33,6 @@ import { validateBuiltPopulation } from "./validateBuiltPopulation";
 import { validateBuiltSpaces } from "./validateBuiltSpaces";
 import { validateBuiltStagedConfigurations } from "./validateBuiltStagedConfigurations";
 
-const CONNECTOR_KINDS: readonly IAutoMovieBuiltConnector["kind"][] = [
-  "passage",
-  "stair",
-  "ramp",
-  "lift",
-  "escalator",
-  "moving-walk",
-  "ladder",
-  "bridge",
-  "other",
-];
-
 export function validateBuiltEnvironment(
   props: IAutoMovieValidateBuiltEnvironment.IProps,
 ): IAutoMovieConstraintValidation {
@@ -215,13 +203,7 @@ export function validateBuiltEnvironment(
   environment.connectors.forEach(
     (connector: IAutoMovieBuiltConnector, index: number): void => {
       const path: string = `${root}.connectors[${index}]`;
-      if (!CONNECTOR_KINDS.includes(connector.kind))
-        collector.push(
-          "type",
-          `${path}.kind`,
-          `unknown connector kind "${String(connector.kind)}"`,
-          connector.kind,
-        );
+      collector.nonEmpty(`${path}.kind`, connector.kind, "connector kind");
       for (const endpoint of ["from", "to"] as const)
         if (!spaceIds.has(connector[endpoint]))
           collector.push(

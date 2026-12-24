@@ -48,10 +48,8 @@ export interface IAutoMovieBuiltPopulation {
    * The compact set that places every member of this population; its `id` is
    * the population's identity, unique within the environment.
    *
-   * Every layout except `along-route` may be used. A route is a
-   * production-world fact this record cannot reach. A population whose members
-   * follow a route belongs to the world, not a building space, and validation
-   * refuses it.
+   * Every layout may be used. The route or the terrain that one names belongs to
+   * the production world, which resolves it and tells a missing one.
    */
   set: IAutoMovieInstanceSetDesign;
 }

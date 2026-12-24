@@ -49,19 +49,19 @@ export function validateBuiltPanelFit(
                   element.id === panel.element,
               )
             ]!;
-          const corners: IAutoMovieVector3[] = [
-            { x: 0, y: 0, z: 0 },
-            { x: panel.width, y: 0, z: 0 },
-            { x: panel.width, y: panel.height, z: 0 },
-            { x: 0, y: panel.height, z: 0 },
+          const corners: readonly IAutoMovieVector2[] = panel.outline ?? [
+            { x: 0, y: 0 },
+            { x: panel.width, y: 0 },
+            { x: panel.width, y: panel.height },
+            { x: 0, y: panel.height },
           ];
           const planar: IAutoMovieVector2[] = corners.map(
-            (corner: IAutoMovieVector3): IAutoMovieVector2 => {
+            ({ x, y }: IAutoMovieVector2): IAutoMovieVector2 => {
               const local: IAutoMovieVector3 =
                 rotateVector(
                   inverse,
                   subtract(
-                    transformPoint(world, corner),
+                    transformPoint(world, { x, y, z: 0 }),
                     face.origin,
                   ),
                 );

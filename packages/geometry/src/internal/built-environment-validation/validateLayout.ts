@@ -15,15 +15,8 @@ export function validateLayout(
   collector: IAutoMovieViolationAppendSink,
 ): void {
   const layout: IAutoMovieInstanceSetDesign["layout"] = set.layout;
-  if (layout.kind === "along-route") {
-    collector.push(
-      "type",
-      `${path}.kind`,
-      `a building population may not use the "along-route" layout: it is placed along world route "${layout.route}", which belongs to the production world rather than to a building space`,
-      layout.kind,
-    );
-    return;
-  }
+  // The world that holds the route resolves it and tells a missing one.
+  if (layout.kind === "along-route") return;
   if (layout.kind === "scatter") {
     validateBuiltPopulationPositive(
       layout.radius,
@@ -31,13 +24,6 @@ export function validateLayout(
       "population scatter radius",
       collector,
     );
-    if (layout.ground !== undefined)
-      collector.push(
-        "type",
-        `${path}.ground`,
-        "a terrain-grounded scatter belongs to the production world; a building scatter uses its level anchor",
-        layout.ground.kind,
-      );
     return;
   }
   if (layout.kind === "explicit") {
