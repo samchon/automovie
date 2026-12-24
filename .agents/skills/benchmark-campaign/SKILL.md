@@ -19,7 +19,7 @@ Then run `pnpm install` in `examples/` and check in each member that `node -p "r
 
 Start one [director](../../../packages/cli/scaffold/instructions/.agents/skills/production/director.md) per production, from its directory, with the commission's run configuration. The run must allow workspace writes and subagent dispatch and must emit structured console events. Monitor it through handoff from those events.
 
-Record run facts, the session ID included, only in the production's [run record](../../../packages/cli/scaffold/instructions/.agents/skills/production/sustained-runs.md#actual-state). Relay the director's questions to the user, and return each answer by resuming the same session.
+Record run facts, the session ID included, only in the production's [run record](../../../packages/cli/scaffold/instructions/.agents/skills/production/director.md#actual-state). Relay the director's questions to the user, and return each answer by resuming the same session.
 
 ## Findings
 
