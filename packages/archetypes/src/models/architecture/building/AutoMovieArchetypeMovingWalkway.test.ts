@@ -11,83 +11,60 @@ const LOCATION = {
   column: 1,
 } as const;
 
-describe("AutoMovieArchetypeMovingWalkway belt", (): void => {
-  test("builds the moving pallet band at the walkway's width and the same band contact", (): void => {
-    const walkway = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeMovingWalkway.create(
-          {
-            location: LOCATION,
-            length: 40,
-            width: 1.2,
-            handrail: 1,
-            mass: 7500,
-            plate: 0.05,
-            landing: 1,
-            railOffset: 0.1,
-            railDiameter: 0.08,
-          },
-          3,
-        ),
-      ),
-    );
-    const belt = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeMovingWalkway.belt({
-          location: LOCATION,
-          width: walkway.model.dimensions.width!,
-          length: walkway.model.dimensions.length!,
-          mass: 1200,
-          plate: 0.05,
-        }),
-      ),
-    );
-    assert.equal(belt.model.dimensions.width, walkway.model.dimensions.width);
-    assert.equal(belt.model.dimensions.length, walkway.model.dimensions.length);
-    assert.ok(belt.model.dimensions.mass! > 0);
-    const band = belt.model.affordances.find(({ id }) => id === "band");
-    const fixed = walkway.model.affordances.find(({ id }) => id === "band");
-    assert.ok(band !== undefined && fixed !== undefined);
-    assert.deepEqual(band.frame, fixed.frame);
-    assert.equal(band.width, fixed.width);
-    assert.equal(band.depth, fixed.depth);
-    assert.equal(band.width, 1.2);
-    assert.equal(band.depth, 40);
-  });
+/** What rounding leaves of a placed part, metres. */
+const PLACED: number = 1e-6;
 
-  test("lies on the slab of a walkway whose band moves, at any size and thickness", (): void => {
-    for (const { width, length, plate } of [
-      { width: 1, length: 12, plate: 0.03 },
-      { width: 1.4, length: 90, plate: 0.08 },
+describe("AutoMovieArchetypeMovingWalkway band", (): void => {
+  test("lays its pallets level from comb to comb and back below, at any size", (): void => {
+    for (const { width, length, plate, pallets } of [
+      { width: 1.2, length: 8, plate: 0.05, pallets: { pitch: 0.4, turn: 0.25 } },
+      { width: 1, length: 6, plate: 0.03, pallets: { pitch: 0.5, turn: 0.3 } },
     ]) {
-      const extent = (declaration: Parameters<typeof compiler.model.compile>[0], part: string) => {
-        const publication = requireArchetypeFixture(compiler.model.compile(declaration));
-        const reader = requireArchetypeFixture(
-          compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+      const { pitch, turn } = pallets;
+      const publication = requireArchetypeFixture(
+        compiler.model.compile(
+          AutoMovieArchetypeMovingWalkway.create({
+            location: LOCATION, width, length, plate, pallets,
+            handrail: 1, mass: 7500, landing: 1, railOffset: 0.1, railDiameter: 0.08,
+          }),
+        ),
+      );
+      const reader = requireArchetypeFixture(
+        compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
+      );
+      const extent = (part: string, along: { x: number; y: number; z: number }) =>
+        requireArchetypeFixture(reader.read({ type: "extent", parts: [part], state: {}, along }));
+      const { affordances } = publication.model;
+      const level: number = Math.round(length / pitch);
+      for (let k: number = 0; k < level; ++k) {
+        const up = extent(`pallet-${k}`, { x: 0, y: 1, z: 0 });
+        assert.ok(Math.abs(up.max) < PLACED && Math.abs(up.min + plate) < PLACED, `${k}`);
+        const ahead = extent(`pallet-${k}`, { x: 0, y: 0, z: 1 });
+        assert.ok(Math.abs(ahead.min - k * pitch) < PLACED, `${k}`);
+        const top = affordances.find(({ id }) => id === `pallet${k}`)!;
+        assert.deepEqual([top.width, top.depth], [width, pitch]);
+        const { x, y, z } = top.frame.translation;
+        assert.ok(Math.hypot(x, y, z - (k + 0.5) * pitch) < PLACED, `${k}`);
+        const grip = affordances.find(({ id }) => id === `leftGrip${k}`)!.frame.translation;
+        assert.ok(
+          Math.hypot(grip.x - width / 2 - 0.1, grip.y - 1, grip.z - (k + 0.5) * pitch) < PLACED,
+          `${k}`,
         );
-        return {
-          band: publication.model.affordances.find(({ id }) => id === "band")!,
-          y: requireArchetypeFixture(
-            reader.read({ type: "extent", parts: [part], state: {}, along: { x: 0, y: 1, z: 0 } }),
-          ),
-        };
-      };
-      const belt = extent(
-        AutoMovieArchetypeMovingWalkway.belt({ location: LOCATION, width, length, mass: 900, plate }),
-        "band",
+      }
+      const numbers: number[] = affordances
+        .filter(({ id }) => /^pallet\d+$/.test(id))
+        .map(({ id }) => Number(id.slice(6)));
+      const lap: number = 2 * (length - pitch) + 2 * Math.PI * turn;
+      assert.equal(numbers.length, Math.ceil(lap / pitch));
+      const lowest: number = Math.min(
+        ...numbers.map((k) => extent(`pallet-${k}`, { x: 0, y: 1, z: 0 }).min),
       );
-      const fixed = extent(
-        AutoMovieArchetypeMovingWalkway.create({
-          location: LOCATION, width, length, plate, moving: true,
-          handrail: 1, mass: 7500, landing: 1, railOffset: 0.1, railDiameter: 0.08,
-        }),
-        "band",
+      // Below the level return only a corner of a pallet that turns may lie.
+      assert.ok(
+        lowest < -2 * turn + PLACED &&
+          lowest > -turn - Math.hypot(turn, pitch / 2) - PLACED,
+        `returns at ${lowest}`,
       );
-      assert.ok(Math.abs(belt.y.max) < 1e-9 && Math.abs(belt.y.min + plate) < 1e-9);
-      assert.ok(Math.abs(fixed.y.max - belt.y.min) < 1e-9, "the slab carries the band");
-      assert.ok(Math.abs(fixed.band.frame.translation.y) < 1e-9, "the contact stays at the floor");
-      assert.equal(belt.band.width, width);
-      assert.equal(belt.band.depth, length);
     }
   });
 });

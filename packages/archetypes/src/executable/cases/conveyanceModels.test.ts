@@ -99,15 +99,8 @@ describe("a moving walkway", (): void => {
     const walkway = requireArchetypeFixture(transport.model.compile(
       AutoMovieArchetypeMovingWalkway.create({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 98, column: 7 },  ...frame, ...shared, handrail: 1 }, 3),
     )).model;
-    const belt = requireArchetypeFixture(transport.model.compile(
-      AutoMovieArchetypeMovingWalkway.belt({ location: { file: "src/executable/cases/conveyanceModels.test.ts", line: 101, column: 7 },  ...shared, mass: 1400 }),
-    )).model;
     const entry = walkway.affordances.find(({ id }) => id === "entryLanding")!.frame.translation;
     const exit = walkway.affordances.find(({ id }) => id === "exitLanding")!.frame.translation;
-    const band = walkway.affordances.find(({ id }) => id === "band")!;
-    assert.deepEqual(belt.affordances[0]!.frame, band.frame);
-    assert.equal(belt.affordances[0]!.depth, band.depth);
-    assert.equal(belt.properties!.mass, 1400);
     assert.ok(entry.z < 0, `entry ${entry.z}`);
     near(exit.z, 40 - entry.z, "exit mirrors entry");
     near(entry.y, 0, "entry height");
