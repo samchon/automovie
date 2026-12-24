@@ -273,6 +273,33 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     near(radius - lowest(ball, radius), low, 0.03 * low, "depth of the ball");
   });
 
+  test("a body that sticks is caught at one second and shares its momentum", (): void => {
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const [mass, other, speed, gap]: [number, number, number, number] = [1, 3, 2, 0.05];
+    const glue: AutoMoviePhysicsLooseSimulation.IContact = {
+      statement: 7, during: always, resists: null, breaks: null, response: "sticks", a: [{ body: 0, link: null, loose: null }], b: [{ body: 1, link: null, loose: null }],
+    };
+    const { end } = simulate({
+      bodies: [crate(0, mass, half), crate(1, other, half)], contacts: [glue], gravity: zero,
+      start: [at(0, [0, 0, 0], 0, [speed, 0, 0, 0, 0, 0]), at(1, [0.2 + gap, 0, 0])], interval: { start: 0, end: 0.5 },
+    });
+    const both: number = (mass * speed) / (mass + other);
+    for (const [index, begin] of [gap, 0.2 + gap].entries()) {
+      near(end[index].speeds[0], both, 1e-4, `speed of body ${index}`);
+      near(end[index].places[0], begin + both * (0.5 - gap / speed), 0.001, `place of body ${index}`);
+      near(Math.abs(end[index].places[6]), 1, 1e-8, `attitude of body ${index}`);
+    }
+    // Beside the middle both turn about their common centre afterwards, and keep the moment of momentum.
+    const aside: number = 0.1;
+    const turned = simulate({
+      bodies: [crate(0, mass, half), crate(1, other, half)], contacts: [glue], gravity: zero,
+      start: [at(0, [0, aside, 0], 0, [speed, 0, 0, 0, 0, 0]), at(1, [0.2 + gap, 0, 0])], interval: { start: 0, end: 0.2 },
+    }).end;
+    const share: number = (mass * other) / (mass + other);
+    const spin: number = (-share * speed * aside) / (momentsOf(mass, half)[2] + momentsOf(other, half)[2] + share * (0.2 * 0.2 + aside * aside));
+    for (const { speeds } of turned) near(speeds[5], (spin * 180) / Math.PI, 0.05, "turning speed of both");
+  });
+
   test("a box that sinks past its middle through an open surface still rises on the side from which it came", (): void => {
     // The weight of 4 kilograms goes 0.15 metres into the layer, and the box is 0.2 high.
     const [mass, sinks]: [number, number] = [4, 0.15];

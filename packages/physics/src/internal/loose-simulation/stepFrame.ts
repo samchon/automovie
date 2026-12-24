@@ -10,6 +10,7 @@ import type { ILooseStep } from "./ILooseStep";
 import { LOOSE } from "./LOOSE";
 import { findStranger } from "./findStranger";
 import { findStrike } from "./findStrike";
+import { halveStep } from "./halveStep";
 import { prepareSpan } from "./prepareSpan";
 import { readEnergy } from "./readEnergy";
 import { sampleState } from "./sampleState";
@@ -31,6 +32,9 @@ const SPARE: number = 1 / 8;
 
 /**
  * Step a stretch of at most a sixtieth of a second, with steps as long as the laws allow.
+ *
+ * Soon after a jump of the speeds the steps do not tell their error by themselves. Each of them
+ * is made a second time in two halves, and the difference tells it.
  *
  * It is done anew with half the step when a step does not settle, when something may have
  * passed a surface, when a touch or a break is not known to within the tolerance of time,
@@ -88,7 +92,13 @@ export function stepFrame(
       if (step.way > 1) fault = { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in` };
       else if (step.changed && !strikes && stop - begin > time && level < FINEST && !settles) fault = { value: stop - begin, reason: "a touch was not known in time" };
       depth = Math.max(depth, step.depth);
-      error += step.error;
+      if (step.error !== null) error += step.error;
+      else if (!settles && !fault) {
+        const halved = halveStep(one, span, state, begin, step, strikes, budget);
+        if (!halved.success) return halved;
+        if (halved.value === null) fault = { value: step.length, reason: `two steps of half of ${step.length} seconds did not settle` };
+        else error += halved.value;
+      }
       if (strikes) {
         const struck = strikeRigids(one, span.system, step.state, step.hits, step.second);
         if (!struck.success) return struck;

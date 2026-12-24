@@ -34,8 +34,11 @@ export interface ILooseStep {
   /** Whether a touch began or ended or a hold let go. */
   readonly changed: boolean;
 
-  /** Metres by which the step may miss the laws. */
-  readonly error: number;
+  /**
+   * Metres by which the step may miss the laws, or `null` when the steps before do not tell it
+   * because the speeds jumped too short a time ago.
+   */
+  readonly error: number | null;
 
   /** Greatest way of something past a surface, over what it may go. Above 1 it may have passed. */
   readonly way: number;

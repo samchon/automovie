@@ -19,7 +19,6 @@ import { isSoft } from "./isSoft";
 import { measureInert } from "./measureInert";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
-import { pushStuck } from "./pushStuck";
 import { readRunOut } from "./readRunOut";
 import { readSlip } from "./readSlip";
 import { readSpeed } from "./readSpeed";
@@ -66,6 +65,9 @@ const EVEN: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
  * Both push each other where the pressure of both sides is the same, by as much below the
  * surface of the first as it gives way. The points of a measured layer share the force by their
  * areas, and the spring of the friction too.
+ *
+ * What sticks is held at each point as a hold is, and gives way as little. Where it comes in
+ * touch with a speed it is caught there at one second, which takes all of that speed.
  *
  * Firm things strike each other at one second. Matter that gives way takes up a blow over its
  * depth instead, and what it loses there acts against the speed of the compression.
@@ -157,11 +159,17 @@ export function writeMeets(
       for (const spot of spots) {
         const [place, other]: readonly (readonly [number, number, number])[] = [pointOf(link, spot.foot), pointOf(after, spot.slip)];
         const way: readonly [number, number, number] = [place[0] - other[0], place[1] - other[1], place[2] - other[2]];
-        const [near, far]: readonly (readonly number[])[] = [pointOf(frames[a][0], spot.foot), pointOf(frames[b][0], spot.slip)];
-        const spring = pushStuck(way, near.map((value, axis) => value - far[axis]), give, rigids[solids[a].rigid].mass, length);
+        const [u, v]: readonly (readonly number[])[] = [a, b].map((solid) => readSpeed(frames[solid][0], place));
+        const meets: number = Math.sqrt((u[0] - v[0]) ** 2 + (u[1] - v[1]) ** 2 + (u[2] - v[2]) ** 2) + weight * length;
+        const strikes: boolean = kept.length === 0 && meets * meets > 2 * weight * RISES * distance;
+        if (opens && strikes) {
+          hits.push({ meet, depth: 0, sinks: 0, first: 0, force: [0, 0, 0], place, normal: [0, 0, 0], strikes, spot });
+          continue;
+        }
+        const spring = pushSpring(way, give, Infinity);
         addGrips(system, gripsAt(meet, place), spring.force, spring.stiffness);
         const apart: number = Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
-        hits.push({ meet, depth: apart, sinks: apart, first: 0, force: spring.force, place, normal: [0, 0, 0], strikes: false, spot });
+        hits.push({ meet, depth: apart, sinks: apart, first: 0, force: spring.force, place, normal: [0, 0, 0], strikes, spot });
       }
       continue;
     }

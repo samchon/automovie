@@ -166,7 +166,7 @@ export function stepLoose(
     depth = Math.max(kept.depth, joined.depth);
     const read = readPairs(one, pairs, places, states, end);
     if (!read.success) return read;
-    touches = writeTouches(one, system, pairs, places, states, from, frames, read.value, length, old, reach, held, left);
+    touches = writeTouches(one, system, pairs, places, states, from, frames, read.value, old, reach, held, left);
     const met = readMeets(one, meets, places, states, end, from.spots);
     if (!met.success) return met;
     nears = met.value;
@@ -246,7 +246,8 @@ export function stepLoose(
     const [x, y, z]: [number, number, number] = sums.get(key) ?? [0, 0, 0];
     return Math.sqrt(x * x + y * y + z * z);
   }
-  for (const { pair: { cord, solid, rule }, load: { force } } of touches) if (rule.kind === "sticks" && rule.breaks !== null) gather(cord * solids.length + solid, force);
+  // What stops a point in the step that catches it is no lasting pull.
+  for (const { pair: { cord, solid, rule, slot }, load: { force } } of touches) if (rule.kind === "sticks" && rule.breaks !== null && from.marks[slot] === 3) gather(cord * solids.length + solid, force);
   const loosened = [...sums.keys()].flatMap((key) => {
     const [cord, solid]: [number, number] = [Math.floor(key / solids.length), key % solids.length];
     const { rule } = touches.find(({ pair }) => pair.cord === cord && pair.solid === solid)!.pair;
@@ -270,18 +271,19 @@ export function stepLoose(
     || marks.some((mark, slot) => (mark % 2 > 0) !== (from.marks[slot] % 2 > 0));
   // A step that looks back over one place has no jump behind it, only a lower order.
   const calm: number = changed ? 0 : ratio === 0 ? CALM - 2 : Math.min(CALM, from.calm + 1);
+  // A point that is caught gets the speed of what holds it at once, and nothing before that counts.
+  const caught: boolean = marks.some((mark, slot) => mark === 3 && from.marks[slot] !== 3);
   const rates: Float64Array = speeds.map((value, k) => (value - from.speeds[k]) / length);
   const gains: Float64Array = Float64Array.from({ length: 6 * rigids.length }, (_, k) => {
     const at: number = STATE * Math.floor(k / 6) + 7 + (k % 6);
     return (states[at] - from.rigids[at]) / length;
   });
-  let error: number = 0;
-  if (!changed && (ratio === 0 || calm === CALM)) {
-    const before: number = ratio === 0 ? 0 : from.step;
-    error = measureStep(rates, from.rates, length, before, 1);
+  let error: number | null = null;
+  if (calm === CALM) {
+    error = measureStep(rates, from.rates, length, from.step, 1);
     for (const number of rigids.keys())
       for (const [at, size] of [[6 * number, 1], [6 * number + 3, distance / angle]])
-        error = Math.max(error, measureStep(gains.subarray(at, at + 3), from.gains.subarray(at, at + 3), length, before, size));
+        error = Math.max(error, measureStep(gains.subarray(at, at + 3), from.gains.subarray(at, at + 3), length, from.step, size));
   }
 
   const loads: readonly ILooseLoad[] = [
@@ -310,7 +312,7 @@ export function stepLoose(
       way: measureWay(one, listed.value, from, { places, rigids: states }, frames),
       work: round * (elimination.work + 100 * masses.length + 2000 * rigids.length + 400 * pairs.length + 4000 * meets.length) + 100 * (span.pairs.length + span.meets.length),
       state: {
-        ...from, places, speeds, lengths: lasting, attitudes, attitudesBefore: from.attitudes, pulls, marks, anchors, sunk, rates, calm, step: length, parted: gone,
+        ...from, places, speeds, lengths: lasting, attitudes, attitudesBefore: from.attitudes, pulls, marks, anchors, sunk, rates, calm, step: caught ? 0 : length, parted: gone,
         before: from.places, past: from.speeds, rigids: states, rigidsBefore: from.rigids, gains, turns, turnsBefore: from.turns, grips, spots, loosed,
         momenta: readMomenta(rigids, states, stop), momentaBefore: from.momenta,
       },

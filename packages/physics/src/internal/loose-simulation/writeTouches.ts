@@ -16,7 +16,6 @@ import { easePress } from "./easePress";
 import { isSoft } from "./isSoft";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
-import { pushStuck } from "./pushStuck";
 import { readRunOut } from "./readRunOut";
 import { readSpeed } from "./readSpeed";
 
@@ -33,7 +32,6 @@ import { readSpeed } from "./readSpeed";
  * @param from The state at the begin of the step.
  * @param frames The link of each solid at the begin and at the end of the step.
  * @param readings Distance of each pair at the present places.
- * @param length Seconds of the step.
  * @param old Places that a point would have at the end if it came to rest at once.
  * @param reach Seconds that turn a way from `old` into a speed.
  * @param held Places where something that sticks came in touch in this step, by slot. They
@@ -49,7 +47,6 @@ export function writeTouches(
   from: ILooseState,
   frames: readonly (readonly [Float64Array, Float64Array])[],
   readings: readonly AutoMoviePhysicsClearanceReading.IReading[],
-  length: number,
   old: Float64Array,
   reach: number,
   held: Map<number, [number, number, number]>,
@@ -113,8 +110,7 @@ export function writeTouches(
       const kept: [number, number, number] = stuck ?? turnInto(after, 0, spot[0] - after[0], spot[1] - after[1], spot[2] - after[2]);
       held.set(slot, kept);
       const [x, y, z] = readPoint(after, 0, { x: kept[0], y: kept[1], z: kept[2] });
-      const begin: readonly number[] = readPoint(before, 0, { x: kept[0], y: kept[1], z: kept[2] });
-      const spring = pushStuck([spot[0] - x, spot[1] - y, spot[2] - z], [0, 1, 2].map((axis) => from.places[3 * item + axis] - begin[axis]), give, masses[item], length);
+      const spring = pushSpring([spot[0] - x, spot[1] - y, spot[2] - z], give, Infinity);
       for (let axis: number = 0; axis < 3; ++axis) force[axis] = spring.force[axis];
       for (let k: number = 0; k < 9; ++k) stiffness[k] = spring.stiffness[k];
       depth = Math.sqrt((spot[0] - x) ** 2 + (spot[1] - y) ** 2 + (spot[2] - z) ** 2);
