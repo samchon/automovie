@@ -1,6 +1,6 @@
 # Skin appearance
 
-Control pigment absorption, blood, surface roughness and microstructure independently, and keep artistic tint apart from physiology. Locate marks and masks relative to named landmarks, so that they follow a shape edit.
+Control pigment absorption, blood, surface roughness and microstructure independently, and keep artistic tint apart from physiology. Locate marks and masks relative to named landmarks, so that they follow a shape edit. Check colour and detail across UV seams.
 
 ## Hair roots
 

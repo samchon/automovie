@@ -14,7 +14,7 @@ Before meshing, test whether all observations can hold within their uncertaintie
 
 ## Fit a section
 
-A taut tape follows the convex hull, so girth cannot show the valleys it bridges. Recover them from surface profiles or landmark depths, and check the skin profile and the tape separately. Measure front, back and lateral reaches independently, because a reflected outline has the same widths and girth.
+A taut tape follows the convex hull, so girth cannot show the valleys it bridges. Recover them from surface profiles or landmark depths, and check the skin profile and the tape separately. Measure front, back and lateral reaches independently, because a reflected outline has the same widths and girth. Between stations, check reach, slope and curvature for overshoot.
 
 Vary muscle and fat by site and direction, independently of bone length. A uniform scale moves the bony landmarks with the tissue. Keep bony prominences, muscle insertions and creases in place through smoothing.
 

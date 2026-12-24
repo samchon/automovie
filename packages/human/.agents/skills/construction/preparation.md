@@ -12,6 +12,6 @@ A decoded skin must match the cold one bit for bit and encode to the same bytes.
 
 ## Store and restore
 
-Hold a prepared skin as a [store](../../../../../.agents/skills/optimization/reuse.md#decide). A colour edit leaves geometry and binding intact. A skeleton edit invalidates every binding that reads the changed frames.
+Hold a prepared skin as a [store](../../../../../.agents/skills/optimization/reuse.md#decide). A colour edit leaves geometry and binding intact. A skeleton edit invalidates every binding that reads the changed frames. Add each table that construction or preparation reads to `prepareHumanSkinTableDigests`, or an edit of that table keeps serving the old skin.
 
 Check the byte budget, digest, format version, identity, tensor types and bounds before exposing restored data. Bound a compressed tensor's declared size by its stored bytes before allocating. Test truncated, altered and stale archives.
