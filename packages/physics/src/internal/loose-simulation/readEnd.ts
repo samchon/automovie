@@ -7,6 +7,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseEndReading } from "./ILooseEndReading";
 import { placeEndSite } from "./placeEndSite";
+import { readMade } from "./readMade";
 import { readSeat } from "./readSeat";
 
 /**
@@ -24,7 +25,8 @@ export function readEnd(
   states: Float64Array,
   second: number,
 ): ILooseEndReading {
-  const { points, weights, mover, rigid, site } = end;
+  const { points, weights, mover, rigid, own: at, site, made } = end;
+  if (made) return readMade(one, { made, own: at }, places, states, second).reading;
   if (mover >= 0 || rigid >= 0) {
     const frame: Float64Array = readSeat(one, end, states, second);
     return { place: [frame[0], frame[1], frame[2]], frame, line: null, reach: Infinity };

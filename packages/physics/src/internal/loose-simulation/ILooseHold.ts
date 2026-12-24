@@ -17,6 +17,13 @@ export interface ILooseHold {
   /** The other end, in whose axes the directions and the rows are stated. */
   readonly b: ILooseEnd;
 
+  /**
+   * Places through which a way leads from the first end to the second one. With this list, also with an empty
+   * one, the hold keeps that way from becoming longer than a length. Its only row then bounds the length of the
+   * way and no place, and it holds nothing else.
+   */
+  readonly over?: readonly ILooseEnd[];
+
   /** Held directions, three numbers each. */
   readonly directions: Float64Array;
 

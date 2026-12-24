@@ -6,6 +6,7 @@ import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseMeet } from "./ILooseMeet";
 import type { ILooseRule } from "./ILooseRule";
 import { collectLaps } from "./collectLaps";
+import { leavesOf } from "./leavesOf";
 import { readEnd } from "./readEnd";
 
 /** A push of one second, summed over the points of a pair of parts. */
@@ -52,7 +53,9 @@ export function collectEvents(
   const assumed: AutoMoviePhysicsLooseSimulation.IAssumed[] = [];
   const met: Set<string> = new Set();
   const taken: Set<string> = new Set();
-  function side({ owners }: ILooseCase, { mover, rigid, shift, points }: ILooseEnd): AutoMoviePhysicsLooseSimulation.IPart {
+  /** The part at an end. Of an end that several parts make the first one stands for all. */
+  function side({ owners }: ILooseCase, end: ILooseEnd): AutoMoviePhysicsLooseSimulation.IPart {
+    const [{ mover, rigid, shift, points }]: readonly ILooseEnd[] = leavesOf(end);
     if (points.length > 0) return matters[owners[points[0]]].part;
     return rigid >= 0 ? { body: rigids[rigid].body, link: shift >= 0 ? shifts[shift].link : rigids[rigid].link, loose: null } : { body: movers[mover].body, link: movers[mover].link, loose: null };
   }

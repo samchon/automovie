@@ -2,6 +2,7 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
+import { leavesOf } from "./leavesOf";
 
 /**
  * Find the link of its own body in whose axes the places of a part are stored.
@@ -24,7 +25,7 @@ export function findStoreMover({ movers, ties, holds }: ILooseCase, { part, firs
   const { body, link }: ILooseMover = movers[mover];
   if (body !== part.body || link < 0 || own.some((other) => other !== mover)) return -1;
   function strays(end: ILooseEnd, other: ILooseEnd): boolean {
-    return end.points.some(owns) && other.mover !== mover;
+    return leavesOf(end).some(({ points }) => points.some(owns)) && leavesOf(other).some((own) => own.mover !== mover);
   }
-  return holds.some(({ a, b }) => strays(a, b) || strays(b, a)) ? -1 : mover;
+  return holds.some(({ a, b, over }) => (over ? [a, ...over, b].some((end) => leavesOf(end).some(({ points }) => points.some(owns))) : strays(a, b) || strays(b, a))) ? -1 : mover;
 }

@@ -1,0 +1,109 @@
+import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { createFindingReport } from "../findings/createFindingReport";
+import { STATE } from "../free-flight/STATE";
+import { FRAME } from "../influence/FRAME";
+import { writeStillFrame } from "../influence/writeStillFrame";
+import type { ILooseEnd } from "./ILooseEnd";
+import type { ILooseEndReading } from "./ILooseEndReading";
+import type { ILooseRigid } from "./ILooseRigid";
+import { gripEnd } from "./gripEnd";
+import { loadEnd } from "./loadEnd";
+import { readEnd } from "./readEnd";
+import { readFrameTurn } from "./readFrameTurn";
+import { readGrips } from "./readGrips";
+
+describe("An end that is made of others", (): void => {
+  let state: number = 11;
+  const draw = (size: number = 1): number => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return size * (state / 2147483648 - 1);
+  };
+  const vector = (size: number = 1): IAutoMovieVector3 => ({ x: draw(size), y: draw(size), z: draw(size) });
+  const list = ({ x, y, z }: IAutoMovieVector3): [number, number, number] => [x, y, z];
+  const dot = (a: readonly number[], b: readonly number[]): number => a.reduce((sum, value, k) => sum + value * b[k], 0);
+  /** A turn of less than 60 degrees, so that three of them have one mean. */
+  const turn = (): IAutoMovieQuaternion => Q.normalize({ x: draw(0.25), y: draw(0.25), z: draw(0.25), w: 1 });
+  const NONE: Omit<ILooseEnd, "own"> = { points: [], weights: [], mover: -1, rigid: -1, shift: -1, index: -1 };
+  const COUNT: number = 3;
+  const rigids: readonly ILooseRigid[] = Array.from({ length: COUNT }, (_, body) => ({
+    index: body, body, link: 0, mass: 1, outside: null, reach: 1,
+    shape: { firm: true, stands: (): boolean => true, read: (_second: number, out: Float64Array): void => { out.fill(0); } },
+  }));
+  const empty: Float64Array = new Float64Array(0);
+
+  function still(position: IAutoMovieVector3, rotation: IAutoMovieQuaternion): Float64Array {
+    const frame: Float64Array = new Float64Array(FRAME);
+    writeStillFrame({ position, rotation }, frame, 0);
+    return frame;
+  }
+  function make(members: readonly { readonly end: ILooseEnd; readonly weight: number }[]): ILooseEnd {
+    return { ...NONE, own: still(vector(), turn()), made: { statement: 1, members } };
+  }
+  /** Places of all bodies, and how each goes on. */
+  interface IDraft {
+    readonly places: readonly IAutoMovieVector3[];
+    readonly turns: readonly IAutoMovieQuaternion[];
+    readonly speeds: readonly IAutoMovieVector3[];
+    readonly spins: readonly IAutoMovieVector3[];
+  }
+  function statesAt({ places, turns, speeds, spins }: IDraft, second: number): Float64Array {
+    const states: Float64Array = new Float64Array(STATE * COUNT);
+    for (let body: number = 0; body < COUNT; ++body) {
+      const { x, y, z } = V.scale(spins[body], second / 2);
+      const { x: a, y: b, z: c, w } = Q.normalize(Q.multiply(Q.normalize({ x, y, z, w: 1 }), turns[body]));
+      states.set([...list(V.add(places[body], V.scale(speeds[body], second))), a, b, c, w, ...list(speeds[body]), ...list(spins[body])], STATE * body);
+    }
+    return states;
+  }
+
+  test("moves with its grips, and its loads do the work of the push on it", (): void => {
+    for (let number: number = 0; number < 100; ++number) {
+      const one = { movers: [], shifts: [], rigids, distance: 0.001, report: createFindingReport("loadEnd") };
+      const [first, second, third]: readonly ILooseEnd[] = [0, 1, 2].map((rigid) => ({ ...NONE, rigid, own: still(vector(), turn()) }));
+      const end: ILooseEnd = make([{ end: first, weight: 0.3 }, { end: make([{ end: second, weight: 0.8 }, { end: third, weight: 0.2 }]), weight: 0.7 }]);
+      const draft: IDraft = {
+        places: rigids.map(() => vector()), turns: rigids.map(() => turn()), speeds: rigids.map(() => vector()), spins: rigids.map(() => vector()),
+      };
+      const [step, now]: [number, Float64Array] = [1e-4, statesAt(draft, 0)];
+      const [before, after]: readonly ILooseEndReading[] = [-step, step].map((at) => readEnd(one, end, empty, statesAt(draft, at), 0));
+      const { place } = readEnd(one, end, empty, now, 0);
+      const goes: number[] = place.map((_, axis) => (after.place[axis] - before.place[axis]) / (2 * step));
+      const [[a, b, c, d], [x, y, z, w]] = [readFrameTurn(before.frame!), readFrameTurn(after.frame!)];
+      const change: IAutoMovieQuaternion = Q.multiply({ x, y, z, w }, { x: -a, y: -b, z: -c, w: d });
+      const spin: IAutoMovieVector3 = V.scale({ x: change.x, y: change.y, z: change.z }, 1 / (change.w * step));
+
+      // A place beside the end goes with it.
+      const spot: [number, number, number] = [place[0] + draw(), place[1] + draw(), place[2] + draw()];
+      const [force, moment]: readonly IAutoMovieVector3[] = [vector(), vector()];
+      const lever: IAutoMovieVector3 = { x: spot[0] - place[0], y: spot[1] - place[1], z: spot[2] - place[2] };
+      const wanted: number = dot(list(force), list(V.add({ x: goes[0], y: goes[1], z: goes[2] }, V.cross(spin, lever)))) + dot(list(moment), list(spin));
+
+      const system = { points: [], rigids: [0, 1, 2] };
+      const grips: number = readGrips(gripEnd(one, system, end, 1, spot, empty, now, 0).grips, [...list(force), ...list(moment)])
+        .reduce((sum, { node, numbers }) => sum + dot(numbers, [...list(draft.speeds[node]), ...list(draft.spins[node])]), 0);
+      assert.ok(Math.abs(grips - wanted) < 1e-6, `grips ${number}: ${grips} instead of ${wanted}`);
+
+      const loads = loadEnd(one, end, { statement: 1, force: list(force), moment: list(moment), point: spot }, empty, now, 0);
+      const work: number = loads.reduce((sum, { rigid, force: push, moment: turns = [0, 0, 0], point }) => {
+        const arm: IAutoMovieVector3 = V.subtract({ x: point[0], y: point[1], z: point[2] }, draft.places[rigid]);
+        return sum + dot(push, list(V.add(draft.speeds[rigid], V.cross(draft.spins[rigid], arm)))) + dot(turns, list(draft.spins[rigid]));
+      }, 0);
+      assert.ok(Math.abs(work - wanted) < 1e-6, `loads ${number}: ${work} instead of ${wanted}`);
+
+      // The shares add up to the push, and their moments about the origin of the world to its own.
+      const about = (point: readonly number[], push: readonly number[], turns: readonly number[]): number[] =>
+        list(V.add({ x: turns[0], y: turns[1], z: turns[2] }, V.cross({ x: point[0], y: point[1], z: point[2] }, { x: push[0], y: push[1], z: push[2] })));
+      for (const axis of [0, 1, 2]) {
+        const [push, whole]: [number, number] = [
+          loads.reduce((sum, load) => sum + load.force[axis], 0), loads.reduce((sum, load) => sum + about(load.point, load.force, load.moment ?? [0, 0, 0])[axis], 0),
+        ];
+        assert.ok(Math.abs(push - list(force)[axis]) < 1e-12 && Math.abs(whole - about(spot, list(force), list(moment))[axis]) < 1e-9, `sum ${number}/${axis}`);
+      }
+      assert.deepEqual(one.report.findings, []);
+    }
+  });
+});

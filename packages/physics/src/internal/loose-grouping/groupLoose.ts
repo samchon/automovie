@@ -10,7 +10,7 @@ import { canMeet } from "./canMeet";
 import { listRooms } from "./listRooms";
 
 /** Divide the members by what each of them can meet or is held by. */
-export function groupLoose({ members, leaders, joins, contacts }: AutoMoviePhysicsLooseGrouping.IProps): IAutoMovieStagingResult<readonly AutoMoviePhysicsLooseGrouping.IGroup[], readonly AutoMoviePhysicsLooseGrouping.IGroup[]> {
+export function groupLoose({ members, leaders, joins, together = [], contacts }: AutoMoviePhysicsLooseGrouping.IProps): IAutoMovieStagingResult<readonly AutoMoviePhysicsLooseGrouping.IGroup[], readonly AutoMoviePhysicsLooseGrouping.IGroup[]> {
   const report: IFindingReport = createFindingReport("AutoMoviePhysicsLooseGrouping.group");
   const held: readonly AutoMoviePhysicsLooseGrouping.IJoin[] = joins.filter(({ member, to }, join) => {
     const other: number = to.type === "member" ? to.member : to.leader;
@@ -20,6 +20,12 @@ export function groupLoose({ members, leaders, joins, contacts }: AutoMoviePhysi
   });
   const rooms: readonly IRoom[] = listRooms(members, held);
   const links: [number, number][] = held.flatMap(({ member, to }): [number, number][] => (to.type === "member" ? [[member, to.member]] : []));
+  for (const [set, own] of together.entries()) {
+    const listed: readonly number[] = own.filter((member) => members[member]);
+    if (listed.length < own.length)
+      report.tell("reference", [set, ...own], "members that are listed", `Set ${set} of members that move each other names one that is not listed. It is left out of it.`, "Name numbers of the list.");
+    for (const member of listed.slice(1)) links.push([listed[0], member]);
+  }
   for (let one: number = 0; one < members.length; ++one)
     for (let other: number = one + 1; other < members.length; ++other)
       if (canMeet(rooms[one], rooms[other], contacts)) links.push([one, other]);

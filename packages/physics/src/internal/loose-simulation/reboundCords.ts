@@ -16,8 +16,10 @@ import { addRow } from "./addRow";
 import { eliminateBlocks } from "./eliminateBlocks";
 import { gripEnd } from "./gripEnd";
 import { isSoft } from "./isSoft";
+import { leavesOf } from "./leavesOf";
 import { listAnswering } from "./listAnswering";
 import { listCouplings } from "./listCouplings";
+import { loadEnd } from "./loadEnd";
 import { readFoot } from "./readFoot";
 import { readGrips } from "./readGrips";
 import { readHold } from "./readHold";
@@ -27,7 +29,6 @@ import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readRows } from "./readRows";
 import { readSpeed } from "./readSpeed";
-import { turnSwing } from "./turnSwing";
 import { yieldOfRigid } from "./yieldOfRigid";
 
 /** How many times as heavy as what it stops a touch counts here. So much of a speed is left over at it. */
@@ -146,8 +147,9 @@ export function reboundCords(
     addBlock(system, node, node, Array.from({ length: sizes[node] ** 2 }, (_, k) => (k === (sizes[node] + 1) * row ? 1 : 0)), 1);
   }
   /** Rows of the holds with an end on a point, as the directions that they hold. Behind the three numbers of a way stand those of a turn. */
-  const held = holds.flatMap(({ statement, a, b, directions, turns, rows }, hold) => {
-    if (system.holds[hold] < 0 || (a.points.length === 0 && b.points.length === 0)) return [];
+  const held = holds.flatMap(({ statement, a, b, over, directions, turns, rows }, hold) => {
+    // The length of a way is a bound, and stops nothing at once either.
+    if (system.holds[hold] < 0 || over || [a, b].flatMap(leavesOf).every(({ points }) => points.length === 0)) return [];
     const { near, far, lever, across } = readHold(one, holds[hold], places, states, second);
     const ways: (readonly number[] | null)[] = Array.from({ length: directions.length / 3 }, (_, row) => {
       const own = { x: directions[3 * row], y: directions[3 * row + 1], z: directions[3 * row + 2] };
@@ -155,10 +157,8 @@ export function reboundCords(
     });
     if (turns) ways.push(...[[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((axis) => [0, 0, 0, ...across(axis)]));
     ways.push(...readRows(rows, near, far, second).map(({ way, state: acts }) => (acts === "held" ? [...way.slice(0, 3), ...across(way.slice(3))] : null)));
-    const [first, other] = [gripEnd(one, system, a, 1, near.place, places, states, second), gripEnd(one, system, b, -1, near.place, places, states, second)];
-    /** What the root of a body with points at an end takes part in. */
-    const roots = [{ site: a.site, root: first.root }, { site: b.site, root: other.root }];
-    return [{ statement, a, b, node: system.holds[hold], place: near.place, ways, lever, roots, grips: [...first.grips, ...other.grips] }];
+    const grips: readonly ILooseGrip[] = [...gripEnd(one, system, a, 1, near.place, places, states, second).grips, ...gripEnd(one, system, b, -1, near.place, places, states, second).grips];
+    return [{ statement, a, b, node: system.holds[hold], place: near.place, ways, lever, grips }];
   });
   const give: number = 1 / (STIFF * masses.reduce((sum, mass) => sum + mass, 0));
 
@@ -222,19 +222,12 @@ export function reboundCords(
   const pushes: ILooseLoad[] = [];
   for (const [index, { pair: { solid, rule: { statement, still } }, normal: [x, y, z], load: { point } }] of touches.entries())
     if (impulses[index] > 0 && still !== 1) pushes.push({ statement, mover: carriers[solid], rigid: solids[solid].rigid, force: [impulses[index] * x, impulses[index] * y, impulses[index] * z], point });
-  for (const { statement, a, b, node, place, ways, roots } of held) {
+  for (const { statement, a, b, node, place, ways } of held) {
     const force: readonly number[] = [0, 1, 2, 3, 4, 5].map((axis) => ways.reduce((sum, way, row) => sum + (way ? system.right[starts[node] + row] * way[axis] : 0), 0));
     for (const [end, sign] of [[a, -1], [b, 1]] as const)
-      if (end.points.length === 0)
-        pushes.push({
-          statement, mover: end.rigid >= 0 ? -1 : end.mover, rigid: end.rigid, point: place,
-          force: [sign * force[0], sign * force[1], sign * force[2]], moment: [sign * force[3], sign * force[4], sign * force[5]],
-        });
-    for (const { site, root } of roots) {
-      if (!site || !root) continue;
-      const [x, y, z]: readonly [number, number, number] = turnSwing(root, force);
-      pushes.push({ statement, mover: site.root.rigid >= 0 ? -1 : site.root.mover, rigid: site.root.rigid, point: place, force: [0, 0, 0], moment: [-x, -y, -z] });
-    }
+      pushes.push(...loadEnd(one, end, {
+        statement, point: place, force: [sign * force[0], sign * force[1], sign * force[2]], moment: [sign * force[3], sign * force[4], sign * force[5]],
+      }, places, states, second));
   }
   const tied: ReadonlyMap<number, number> = new Map(ties.map(({ point, mover }) => [point, mover]));
   for (const [piece, node] of system.pulls.entries()) {

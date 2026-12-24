@@ -3,6 +3,7 @@ import type { IAutoMovieRigidTransform, IAutoMovieRigLooseCord, IAutoMovieVector
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createFindingReport } from "../findings/createFindingReport";
 import { FRAME } from "../influence/FRAME";
 import { writeStillFrame } from "../influence/writeStillFrame";
 import type { ILooseEnd } from "./ILooseEnd";
@@ -41,7 +42,7 @@ describe("The grips of a place that goes with points", (): void => {
     const places: Float64Array = Float64Array.from(rest.flatMap((one) => list(V.add(at.position, V.add(Q.rotateVector(at.rotation, one), vector(0.1))))));
     const own: ILooseEndSite = { statement: 1, site, points: [...site.points], offset: null, root: { ...NONE, mover: 0 } };
     const end: ILooseEnd = { ...NONE, mover: -1, index: 0, points: [1, 2], weights: [0.4, 0.6], site: own };
-    return { places, own, end, one: { movers, rigids: [], shifts: [] }, count: rest.length };
+    return { places, own, end, one: { movers, rigids: [], shifts: [], report: createFindingReport("gripEnd"), distance: 0.001 }, count: rest.length };
   }
   /** How a point goes when everything turns about the origin of the world and moves on. */
   const goes = (speed: IAutoMovieVector3, spin: IAutoMovieVector3, place: ArrayLike<number>): number[] => list(V.add(speed, V.cross(spin, { x: place[0], y: place[1], z: place[2] })));

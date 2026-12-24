@@ -1,7 +1,9 @@
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { SETTLED } from "./SETTLED";
+import { leavesOf } from "./leavesOf";
 import { readEnd } from "./readEnd";
 import { readTies } from "./readTies";
 
@@ -26,6 +28,9 @@ export function fitReach(
 ): Float64Array {
   const { cords, pieces, ties, holds, distance, report } = one;
   let out: Float64Array = lengths;
+  function isLed(end: ILooseEnd): boolean {
+    return leavesOf(end).every(({ mover }) => mover >= 0);
+  }
   for (const second of seconds) {
     const tied: Float64Array = places.slice();
     readTies(one, second, "left", tied, null);
@@ -33,8 +38,8 @@ export function fitReach(
     for (const { point } of ties) spots.set(point, { place: [...tied.subarray(3 * point, 3 * point + 3)], statement: -1 });
     for (const [hold, { statement, a, b, directions }] of holds.entries()) {
       if (system.holds[hold] < 0 || directions.length !== 9) continue;
-      const [loose, firm] = a.mover < 0 ? [a, b] : [b, a];
-      if (firm.mover < 0 || loose.points.length !== 1 || loose.site?.offset) continue;
+      const [loose, firm] = isLed(a) ? [b, a] : [a, b];
+      if (!isLed(firm) || loose.points.length !== 1 || loose.site?.offset) continue;
       spots.set(loose.points[0], { place: readEnd(one, firm, tied, states, second).place, statement });
     }
     for (const { cord, first, start, pieces: count } of cords) {

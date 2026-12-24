@@ -16,6 +16,12 @@ export namespace AutoMoviePhysicsLooseGrouping {
     /** What is held to what, by the rig or for a time. */
     readonly joins: readonly IJoin[];
 
+    /**
+     * Numbers in `members` of those that move each other without one of them staying within its reach of
+     * another, such as the ends of a tie. Absent, none.
+     */
+    readonly together?: readonly (readonly number[])[];
+
     /** What pairs do where they meet, in the order in which the simulation gets them. */
     readonly contacts: readonly AutoMoviePhysicsLooseSimulation.IContact[];
   }

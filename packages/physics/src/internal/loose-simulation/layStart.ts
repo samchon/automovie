@@ -65,8 +65,8 @@ export function layStart(one: ILooseCase, second: number): Pick<ILooseState, "pl
   const spots: Map<number, readonly number[]> = new Map(ties.map(({ point }) => [point, [...laid.subarray(3 * point, 3 * point + 3)]]));
   /** What holds sheets and volumes. The points that a link carries come last, because nothing else moves them. */
   const seats: ISeat[] = [];
-  for (const { during, a, b } of holds) {
-    if (second < during.start || second >= during.end) continue;
+  for (const { during, a, b, over } of holds) {
+    if (over || second < during.start || second >= during.end) continue;
     const [loose, firm] = a.points.length > 0 ? [a, b] : [b, a];
     if (firm.points.length > 0 || loose.points.length === 0) continue;
     const wide: boolean = matters[owners[loose.points[0]]].declared.type !== "cord";

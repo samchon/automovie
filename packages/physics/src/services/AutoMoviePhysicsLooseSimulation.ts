@@ -31,6 +31,9 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** What is held to what for a time. */
     readonly holds: readonly IHold[];
 
+    /** What keeps two places from going farther apart than a length allows. Absent, nothing. */
+    readonly strands?: readonly IStrand[];
+
     /** What pairs do. A pair in no entry follows its materials. */
     readonly contacts: readonly IContact[];
 
@@ -158,8 +161,52 @@ export namespace AutoMoviePhysicsLooseSimulation {
     readonly most: IAutoMovieStagedCurve | null;
   }
 
+  /**
+   * A way through some places that is never longer than a length, such as a rope that does not stretch.
+   *
+   * It has no mass and meets nothing. While it is slack it does nothing. Taut it pulls with one force along all
+   * of the way, and slides without friction through the places between its ends.
+   */
+  export interface IStrand {
+    /** Number of the statement. */
+    readonly statement: number;
+
+    /** Seconds. */
+    readonly during: IAutoMovieMotionInterval;
+
+    /** The place at which it begins. */
+    readonly a: IEnd;
+
+    /** The place at which it ends. */
+    readonly b: IEnd;
+
+    /** The places between both, in order. */
+    readonly over: readonly IEnd[];
+
+    /** Greatest length of the way over time, metres. */
+    readonly length: IAutoMovieStagedCurve;
+
+    /** Pull at which it parts, newtons, or `null`. */
+    readonly breaks: number | null;
+  }
+
   /** An end of a hold. */
-  export type IEnd = IEndPoints | AutoMoviePhysicsInfluencePreparing.IFrameOnLink;
+  export type IEnd = IEndPoints | IEndMade | AutoMoviePhysicsInfluencePreparing.IFrameOnLink;
+
+  /**
+   * An end that is the weighted mean of others. Its place is their mean and its attitude the one nearest to
+   * theirs. What pulls it is shared by them so that it does the same work on all of them as on the end.
+   */
+  export interface IEndMade {
+    /** The variant. */
+    readonly type: "made";
+
+    /** What it is made of. Only the ratios of the weights count, and at least one is positive. */
+    readonly members: readonly { readonly end: IEnd; readonly weight: number }[];
+
+    /** The end in that mean. */
+    readonly at: IAutoMovieRigidTransform;
+  }
 
   /** A weighted place on some points of a loose part. */
   export interface IEndPoints {

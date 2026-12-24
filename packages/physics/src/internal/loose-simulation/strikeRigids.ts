@@ -109,8 +109,10 @@ export function strikeRigids(
     tie(-1, [joint.parent, joint.mover, joint.shift], sideOf(joint.child, -1, -1), link, closed.map((row) =>
       [...turnVector(base, { x: row[3], y: row[4], z: row[5] }, 1), ...turnVector(base, { x: row[0], y: row[1], z: row[2] }, 1)]));
   }
-  for (const [hold, { statement, a, b, directions, turns, rows }] of holds.entries()) {
-    if (system.holds[hold] < 0 || a.points.length > 0 || b.points.length > 0) continue;
+  for (const [hold, { statement, a, b, over, directions, turns, rows }] of holds.entries()) {
+    // The length of a way is a bound. An end that is made of others joins more than two bodies, so like an end on
+    // points it passes the blow on in the next step.
+    if (system.holds[hold] < 0 || over || a.made || b.made || a.points.length > 0 || b.points.length > 0) continue;
     const [first, firm]: readonly ILooseEnd[] = a.rigid >= 0 ? [a, b] : [b, a];
     const [near, far] = [readEnd(one, a, state.places, state.rigids, second), readEnd(one, b, state.places, state.rigids, second)];
     const { frame } = far;

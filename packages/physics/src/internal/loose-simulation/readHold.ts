@@ -1,6 +1,8 @@
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseEndReading } from "./ILooseEndReading";
 import type { ILooseHold } from "./ILooseHold";
+import { leavesOf } from "./leavesOf";
 import { readEnd } from "./readEnd";
 
 /** Both ends of a hold at a second. */
@@ -32,11 +34,12 @@ export function readHold(
   second: number,
 ): IHoldReading {
   const [near, far]: readonly ILooseEndReading[] = [a, b].map((end) => readEnd(one, end, places, states, second));
-  const bare: boolean = a.rigid < 0 && b.rigid < 0;
+  const leaves: readonly ILooseEnd[] = [a, b].flatMap(leavesOf);
+  const bare: boolean = leaves.every(({ rigid }) => rigid < 0);
   const line: ILooseEndReading["line"] = bare ? near.line ?? far.line : null;
   return {
     near, far, bare,
-    lever: Math.min(near.reach, far.reach, ...[a, b].flatMap(({ rigid }) => (rigid < 0 ? [] : [one.rigids[rigid].reach]))),
+    lever: Math.min(near.reach, far.reach, ...leaves.flatMap(({ rigid }) => (rigid < 0 ? [] : [one.rigids[rigid].reach]))),
     across: (turn) => {
       if (!line) return turn;
       const along: number = turn[0] * line[0] + turn[1] * line[1] + turn[2] * line[2];

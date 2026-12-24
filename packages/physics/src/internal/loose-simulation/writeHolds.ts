@@ -8,13 +8,14 @@ import type { ILooseSystem } from "./ILooseSystem";
 import { addBlock } from "./addBlock";
 import { addRow } from "./addRow";
 import { gripEnd } from "./gripEnd";
+import { loadEnd } from "./loadEnd";
 import { multiplyTurns } from "./multiplyTurns";
 import { readFrameTurn } from "./readFrameTurn";
 import { readHold } from "./readHold";
 import { readRows } from "./readRows";
 import { readTurn } from "./readTurn";
 import { stiffenArm } from "./stiffenArm";
-import { turnSwing } from "./turnSwing";
+import { writeStrand } from "./writeStrand";
 
 /**
  * Write the forces of the holds, and that both ends stay together in the held directions.
@@ -47,13 +48,18 @@ export function writeHolds(
   const { holds, lengths } = one;
   const loads: ILooseLoad[] = [];
   let depth: number = 0;
-  for (const [hold, { statement, a, b, directions, turns, rows: more }] of holds.entries()) {
+  for (const [hold, { statement, a, b, over, directions, turns, rows: more }] of holds.entries()) {
     const node: number = system.holds[hold];
     if (node < 0) continue;
+    if (over) {
+      const strand = writeStrand(one, system, { ...holds[hold], over }, places, states, from, pulls, hold, second);
+      loads.push(...strand.loads);
+      depth = Math.max(depth, strand.depth);
+      continue;
+    }
     /** A turn gives way as a touch does at the end of the smaller body. */
     const { near, far, lever, bare, across } = readHold(one, holds[hold], places, states, second);
-    const [first, other] = [gripEnd(one, system, a, 1, near.place, places, states, second), gripEnd(one, system, b, -1, near.place, places, states, second)];
-    const grips: readonly ILooseGrip[] = [...first.grips, ...other.grips];
+    const grips: readonly ILooseGrip[] = [...gripEnd(one, system, a, 1, near.place, places, states, second).grips, ...gripEnd(one, system, b, -1, near.place, places, states, second).grips];
     const gap: readonly number[] = near.place.map((value, axis) => value - far.place[axis]);
     const give: number = bare ? 0 : from.give;
     const force: [number, number, number] = [0, 0, 0];
@@ -101,17 +107,10 @@ export function writeHolds(
     // Of a turn that points answer only what they can follow gives way.
     if (bare && lever < Infinity) depth = Math.max(depth, (from.give / lever) * Math.sqrt(moment[0] ** 2 + moment[1] ** 2 + moment[2] ** 2));
     for (const { node: own, share, arm } of grips) if (arm) stiffenArm(system, own, arm, force.map((value) => -share * value));
-    for (const [end, sign] of [[a, 1], [b, -1]] as const)
-      if (end.mover >= 0 || end.rigid >= 0)
-        loads.push({
-          statement, mover: end.rigid >= 0 ? -1 : end.mover, rigid: end.rigid, point: near.place,
-          force: [-sign * force[0], -sign * force[1], -sign * force[2]], moment: [-sign * moment[0], -sign * moment[1], -sign * moment[2]],
-        });
-    for (const [{ site }, { root }] of [[a, first], [b, other]] as const) {
-      if (!site || !root) continue;
-      const [x, y, z]: readonly [number, number, number] = turnSwing(root, [...force, ...moment]);
-      loads.push({ statement, mover: site.root.rigid >= 0 ? -1 : site.root.mover, rigid: site.root.rigid, point: near.place, force: [0, 0, 0], moment: [-x, -y, -z] });
-    }
+    for (const [end, sign] of [[a, -1], [b, 1]] as const)
+      loads.push(...loadEnd(one, end, {
+        statement, point: near.place, force: [sign * force[0], sign * force[1], sign * force[2]], moment: [sign * moment[0], sign * moment[1], sign * moment[2]],
+      }, places, states, second));
   }
   return { loads, depth };
 }

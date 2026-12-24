@@ -15,6 +15,7 @@ import type { ILooseRow } from "./ILooseRow";
 import type { ILooseSeat } from "./ILooseSeat";
 import { HELD } from "./HELD";
 import { findCarrier } from "./findCarrier";
+import { leavesOf } from "./leavesOf";
 
 /** The place of the points itself, in the axes of the part. */
 const HERE: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
@@ -28,6 +29,8 @@ const NONE: ILooseEnd = { points: [], weights: [], mover: -1, rigid: -1, shift: 
  * An end on a part that is only carried is a place on the root of its body. An end on points has the axes that
  * the matter around them tells, and those are read only where a hold asks for them. The points of a cord do
  * not tell how it is twisted. So where no rigid body is held to it, its turn about its own line stays free.
+ *
+ * A way that is never longer than a length is a hold with one bound, on that length.
  *
  * @param movers What leads so far. The led ends are added.
  */
@@ -51,6 +54,21 @@ export function prepareHolds(
       writeStillFrame(end.at, at, 0);
       const { end: own, known } = place(end.body, end.link, at);
       return known ? own : null;
+    }
+    if (end.type === "made") {
+      const counted = end.members.filter(({ weight }) => weight > 0);
+      const whole: number = counted.reduce((sum, { weight }) => sum + weight, 0);
+      const { x, y, z } = end.at.position;
+      const members: { readonly end: ILooseEnd; readonly weight: number }[] = [];
+      for (const { end: inner, weight } of counted) {
+        // A place beside the mean goes with its attitude, and that needs those of all.
+        const own: ILooseEnd | null = readEnd(statement, inner, framed || x !== 0 || y !== 0 || z !== 0);
+        if (!own) return null;
+        members.push({ end: own, weight: weight / whole });
+      }
+      if (members.length === 0) return null;
+      writeStillFrame(end.at, at, 0);
+      return { ...NONE, own: at, made: { statement, members } };
     }
     const matter: ILooseMatter | undefined = [...matters, ...carried].find(({ part }) => part.body === end.body && part.loose === end.part);
     if (!matter || end.points.some((point) => point >= matter.declared.rest.length / 3)) return null;
@@ -77,6 +95,27 @@ export function prepareHolds(
     return { ...bare, site: { statement, site, points: read, offset: beside ? Quaternion.rotateVector(Quaternion.inverse(rotation), position) : null, root: place(end.body, 0, at).end } };
   }
 
+  /** Whether nothing between some ends can change: all are led, or one rigid body carries them. */
+  function isFirm(ends: readonly ILooseEnd[]): boolean {
+    const leaves: readonly ILooseEnd[] = ends.flatMap(leavesOf);
+    return leaves.every(({ points, rigid }) => points.length === 0 && rigid === leaves[0].rigid);
+  }
+  function lack(statement: number): void {
+    report.tell("reference", statement, "two ends that are moved here or whose movement is given", `An end of relation ${statement} is neither on a part of this request nor on a link with a known movement. Nothing is held.`, "Name the link among the led ones, or the part among the loose ones.", [statement]);
+  }
+  /**
+   * Whether an end lies on a sheet or a volume, which only holds between two plain ends move so far.
+   *
+   * @todo It waits for `holdMeshes`, which keeps the holds of sheets and volumes: it has to read a way as
+   *   `writeStrand` does, and to hand the loads of an end that is made of others on by `loadEnd`. Then this
+   *   finding goes, and such holds are handed on like all others.
+   */
+  function isOnMesh(statement: number, ends: readonly ILooseEnd[]): boolean {
+    const found: boolean = ends.flatMap(leavesOf).some(({ points: [point] }) => point !== undefined && matters.some(({ declared, first, count }) => declared.type !== "cord" && point >= first && point < first + count));
+    if (found) report.tell("uncalculated", statement, "places on links and on cords", `Relation ${statement} leads a way over a sheet or a volume, or holds a frame that is made of places on one. The engine does not calculate that yet, and holds nothing there.`, "Hold a single place on it to a link.", [statement]);
+    return found;
+  }
+
   const holds: ILooseHold[] = [];
   for (const { statement, during, a, b, directions, turns, rows = [], breaks } of props.holds) {
     // A hold between two led links, or inside of one body, is no matter of what is loose.
@@ -88,11 +127,12 @@ export function prepareHolds(
     const placed: boolean = (directions.length > 0 && directions.length < 9) || asked.some(({ axis }) => axis < 3);
     const [one, other]: readonly (ILooseEnd | null)[] = [readEnd(statement, a, turned), readEnd(statement, b, turned || placed)];
     if (!one || !other) {
-      report.tell("reference", statement, "two ends that are moved here or whose movement is given", `An end of relation ${statement} is neither on a part of this request nor on a link with a known movement. Nothing is held.`, "Name the link among the led ones, or the part among the loose ones.", [statement]);
+      lack(statement);
       continue;
     }
-    if (one.points.length === 0 && other.points.length === 0 && one.rigid === other.rigid) continue;
-    if (turned && one.rigid < 0 && other.rigid < 0 && [one, other].some(({ site }) => site?.site.tangent))
+    const leaves: readonly ILooseEnd[] = [one, other].flatMap(leavesOf);
+    if (isFirm(leaves) || ((one.made || other.made) && isOnMesh(statement, leaves))) continue;
+    if (turned && leaves.every(({ rigid }) => rigid < 0) && [one, other].some(({ site }) => site?.site.tangent))
       report.tell("missing", [statement, 3], "a cord whose points tell its twist", `Relation ${statement} holds the attitude of a place on a cord. The points of a cord tell its direction and not its twist, so it is taken as free to turn about its own line there.`, "Hold the place and the direction of the cord alone.", [statement]);
     // Two conditions on one number have no single answer, and three directions leave no fourth.
     const ways: number = directions.length / 3;
@@ -102,6 +142,18 @@ export function prepareHolds(
       report.tell("conflict", statement, "one condition for each number between both ends", `Relation ${statement} states ${asked.length - kept.length} conditions more than there are free numbers between its ends. The first ones count.`, "State each direction once.", [statement]);
     const hold: ILooseHold = { statement, a: one, b: other, directions, turns, rows: kept, breaks, during };
     if (hold.directions.length > 0 || hold.turns || kept.length > 0) holds.push(hold);
+  }
+  for (const { statement, during, a, b, over, length, breaks } of props.strands ?? []) {
+    const [one, other]: readonly (ILooseEnd | null)[] = [readEnd(statement, a, false), readEnd(statement, b, false)];
+    const between: readonly (ILooseEnd | null)[] = over.map((end) => readEnd(statement, end, false));
+    const known: readonly ILooseEnd[] = between.flatMap((end) => (end ? [end] : []));
+    if (!one || !other || known.length < between.length) {
+      lack(statement);
+      continue;
+    }
+    const ends: readonly ILooseEnd[] = [one, ...known, other];
+    if (isFirm(ends) || isOnMesh(statement, ends)) continue;
+    holds.push({ statement, a: one, b: other, over: known, directions: new Float64Array(0), turns: false, rows: [{ axis: 0, least: null, most: length }], breaks, during });
   }
   return holds;
 }

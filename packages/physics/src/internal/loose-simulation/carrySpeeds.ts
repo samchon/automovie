@@ -6,6 +6,7 @@ import type { ILooseCord } from "./ILooseCord";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseState } from "./ILooseState";
+import { leavesOf } from "./leavesOf";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readSpeed } from "./readSpeed";
@@ -56,6 +57,17 @@ export function carrySpeeds(moving: ILooseCase, state: ILooseState, second: numb
   }
   /** What carries an end, or `null` for a loose part of which nothing is known yet. */
   function frameOf(end: ILooseEnd): Float64Array | null {
+    if (end.made) {
+      // The weighted mean of what carries each of the others, told at the origin of the world.
+      const mean: Float64Array = new Float64Array(FRAME);
+      for (const { end: own, weight } of end.made.members) {
+        const frame: Float64Array | null = frameOf(own);
+        if (!frame) return null;
+        for (const [axis, speed] of readSpeed(frame, [0, 0, 0]).entries()) mean[12 + axis] += weight * speed;
+        for (let at: number = 15; at < 18; ++at) mean[at] += weight * frame[at];
+      }
+      return mean;
+    }
     if (end.mover >= 0) return frameOfMover(end.mover);
     if (end.rigid >= 0) return readRigidFrame(moving, rigids, end.rigid, second, end.shift);
     const point: number = pointOf(end);
@@ -70,11 +82,11 @@ export function carrySpeeds(moving: ILooseCase, state: ILooseState, second: numb
       ...ties.flatMap(({ point, mover }): IHolder[] => (owners[point] === number ? [{ points: [point], weights: [1], frame: frameOfMover(mover) }] : [])),
       ...holds.flatMap(({ during, a, b }, hold): IHolder[] => {
         if (state.parted[hold] > 0 || second < during.start || second >= during.end) return [];
-        return [[a, b], [b, a]].flatMap(([own, other]): IHolder[] => {
-          if (own.points.length === 0 || owners[own.points[0]] !== number || (other.points.length > 0 && owners[other.points[0]] === number)) return [];
+        return [[a, b], [b, a]].flatMap(([end, other]): IHolder[] => leavesOf(end).flatMap((own): IHolder[] => {
+          if (own.points.length === 0 || owners[own.points[0]] !== number || leavesOf(other).some(({ points }) => points.length > 0 && owners[points[0]] === number)) return [];
           const frame: Float64Array | null = frameOf(other);
           return frame ? [{ points: own.points, weights: own.weights, frame }] : [];
-        });
+        }));
       }),
     ];
   }

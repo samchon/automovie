@@ -5,6 +5,7 @@ import type { ILooseLapPair } from "./ILooseLapPair";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
 import { findCross } from "./findCross";
+import { leavesOf } from "./leavesOf";
 import { listNearLaps } from "./listNearLaps";
 import { namePart } from "./namePart";
 import { readFoot } from "./readFoot";
@@ -40,9 +41,10 @@ export function turnLaps(
   function loose(a: number, b: number): void {
     if (findCross(one, weave, a, b)) loosed.add(keyOf(a, b));
   }
-  for (const [hold, { a, b }] of holds.entries()) {
-    if (system.holds[hold] < 0) continue;
-    for (const first of a.points) for (const other of b.points) for (const own of around[first]) for (const piece of around[other]) loose(own, piece);
+  for (const [hold, { a, b, over }] of holds.entries()) {
+    if (system.holds[hold] < 0 || over) continue;
+    const [firsts, others]: readonly (readonly number[])[] = [a, b].map((end) => leavesOf(end).flatMap(({ points }) => points));
+    for (const first of firsts) for (const other of others) for (const own of around[first]) for (const piece of around[other]) loose(own, piece);
   }
   for (const { a, b, mark } of state.laps) {
     const own: number = a < masses.length ? around[a][0] : a - masses.length;
