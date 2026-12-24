@@ -251,18 +251,16 @@ test("a lid shorter than its lash-free ends is refused by row", (): void => {
   });
 });
 
-test("faults are located per side, in order, and invalid lengths read nothing", (): void => {
+test("faults are located per side, in order, and a length outside grows as the nearest inside", (): void => {
   const profile: IHumanLashProfile = { margins: 0, rows: 0, sets: 0 };
-  const reason: string = "the longest lash must be a length from 0 to 15 mm";
-  assert.deepEqual(prepareHumanEyelashes(eyes().skin, profile)(pair(-1, 15.5)), {
-    success: false,
-    value: [],
-    diagnostics: [
-      { side: "left", row: null, path: "$input.lashPair.left.length", vertex: null, reason },
-      { side: "right", row: null, path: "$input.lashPair.right.length", vertex: null, reason },
-    ],
-  });
-  assert.deepEqual({ ...profile }, { margins: 0, rows: 0, sets: 0 });
+  const outside: IHumanLashOutcome = prepareHumanEyelashes(eyes().skin, profile)(pair(-1, 15.5));
+  assert.ok(!outside.success);
+  assert.deepEqual(outside.value.map(({ side, length }: IHumanLashSet): [Side, number] => [side, length]), [["right", 15]]);
+  assert.deepEqual(outside.diagnostics, (["left", "right"] as const).map((side: Side, i: number): IHumanLashDiagnostic => ({
+    side, row: null, path: `$input.lashPair.${side}.length`, vertex: null,
+    reason: `the longest lash is a length from 0 to 15 mm, and ${15 * i} mm is drawn`,
+  })));
+  assert.deepEqual({ ...profile }, { margins: 1, rows: 2, sets: 1 });
 
   const oneEyed: IHumanLashOutcome = prepareHumanEyelashes(eyes("right").skin)(pair(10, 10));
   assert.ok(!oneEyed.success);

@@ -12,4 +12,10 @@ export interface IHumanAttachmentPart {
    * @minimum 0
    */
   readonly dropped: number;
+
+  /**
+   * Key poses of the skin that the hair does not meet, because they were refused
+   * or flatten the skin under it. It rides the skin's other shapes there.
+   */
+  readonly lost: readonly string[];
 }

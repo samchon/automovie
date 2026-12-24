@@ -5,4 +5,7 @@ export interface IHumanBrowLine {
 
   /** Depth of the eye's rotation centre, metres. */
   readonly front: number;
+
+  /** Whether the line misses the place over the eye that a brow can have. */
+  readonly strays: boolean;
 }

@@ -21,8 +21,8 @@ import { prepareHumanAppearanceModel } from "./prepareHumanAppearanceModel";
  * @param prepared Immutable prepared skin, before or after its archive.
  * @param author Authored pigmentation and appearance, and the head whose eyeballs were measured.
  * @param size Edge of the skin images in pixels.
- * @throws {RangeError} For a value outside the contracts, hair or lashes that
- *   cannot be made, or an image too small for the face.
+ * @returns The person as near to the authored one as can be drawn, and a finding
+ *   for every departure.
  */
 export function dressHumanSkin(
   prepared: IAutoMovieHumanPreparedSkin,
@@ -31,8 +31,9 @@ export function dressHumanSkin(
 ): IHumanAppearanceModel {
   const bare: boolean =
     author.pigmentation === undefined && author.appearance?.skin === undefined;
-  const body: Pick<IHumanTexturedSkin, "model"> = bare
+  const body: Pick<IHumanTexturedSkin, "model"> & Partial<Pick<IHumanTexturedSkin, "findings">> = bare
     ? prepared
     : prepareHumanTexturedSkin(prepared, author, size);
-  return prepareHumanAppearanceModel(prepared, body)(author.appearance ?? {});
+  const worn: IHumanAppearanceModel = prepareHumanAppearanceModel(prepared, body)(author.appearance ?? {});
+  return { ...worn, findings: [...(body.findings ?? []), ...worn.findings] };
 }

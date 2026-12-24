@@ -1,3 +1,4 @@
+import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
 import type { IHumanHairCover } from "./IHumanHairCover";
 import type { IHumanHairShade } from "./IHumanHairShade";
@@ -18,6 +19,9 @@ export interface IHumanScalpHair {
 
   /** Hairs of the cut. */
   readonly strands: IHumanHairStrands;
+
+  /** Where the cut does not fit the head it grows on. */
+  readonly findings: readonly IHumanAppearanceFinding[];
 
   /** Light that the cut leaves for itself and for the skin under it. */
   readonly shade: IHumanHairShade;

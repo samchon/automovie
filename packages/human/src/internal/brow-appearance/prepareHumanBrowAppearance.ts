@@ -4,6 +4,8 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
+import { settleHumanValue } from "../appearance-model/settleHumanValue";
 import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
 import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
@@ -27,14 +29,15 @@ import { prepareHumanBrowHairs } from "./prepareHumanBrowHairs";
  * @param skin Immutable prepared skin.
  * @param profile Counters to raise as work is done.
  * @returns A reader of authored pairs, left first. Zero density leaves a side
- *   out. It throws a RangeError outside the authored ranges, and an Error on a
- *   head whose eye corners or forehead cannot carry one.
+ *   out, and so does a head without the corners of that eye or a forehead over
+ *   it. The reader adds what it changed or could not draw to its second argument.
  */
 export function prepareHumanBrowAppearance(
   skin: IHumanBrowSkin,
   profile?: IHumanBrowProfile,
 ): (
   pair?: IAutoMovieHumanAppearance["browPair"],
+  findings?: IHumanAppearanceFinding[],
 ) => readonly IHumanBrowSet[] {
   const revision: string = skin.revision;
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
@@ -44,11 +47,12 @@ export function prepareHumanBrowAppearance(
   const right: ReturnType<typeof prepare> = prepare("right");
   return (
     pair?: IAutoMovieHumanAppearance["browPair"],
+    findings: IHumanAppearanceFinding[] = [],
   ): readonly IHumanBrowSet[] => {
     if (pair === undefined) return [];
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale brow skin generation");
-    return [left(pair.left), right(pair.right)].filter(
+    return [left(pair.left, findings), right(pair.right, findings)].filter(
       (set: IHumanBrowSet | undefined): set is IHumanBrowSet => set !== undefined,
     );
   };
@@ -69,20 +73,18 @@ export function prepareHumanBrowAppearance(
     side: "left" | "right",
   ): (
     appearance: IAutoMovieHumanBrowAppearance,
+    findings: IHumanAppearanceFinding[],
   ) => IHumanBrowSet | undefined {
-    let line: IHumanBrowLine | undefined;
-    let hairs: { readonly thickness: number; readonly density: number; readonly value: IHumanBrowHairs } | undefined;
+    const path: string = `browPair.${side}`;
+    let line: IHumanBrowLine | null | undefined;
+    let hairs: { readonly thickness: number; readonly density: number; readonly value: IHumanBrowHairs | null } | undefined;
     let last: IHumanBrowSet | undefined;
     return (
       appearance: IAutoMovieHumanBrowAppearance,
+      findings: IHumanAppearanceFinding[],
     ): IHumanBrowSet | undefined => {
-      const thickness: number = appearance.thickness ?? 1;
-      const density: number = appearance.density ?? 0.85;
-      if (thickness < 0.3 || thickness > 2)
-        throw new RangeError(side + " brow thickness outside the appearance contract");
-      const validDensity: boolean = density >= 0 && density <= 1;
-      if (!validDensity)
-        throw new RangeError(side + " brow density outside the appearance contract");
+      const thickness: number = settleHumanValue(`${path}.thickness`, appearance.thickness ?? 1, 0.3, 2, findings);
+      const density: number = settleHumanValue(`${path}.density`, appearance.density ?? 0.85, 0, 1, findings);
       if (density === 0) return undefined;
       surface ??= read();
       if (boundaries === undefined) {
@@ -93,6 +95,11 @@ export function prepareHumanBrowAppearance(
         line = fitHumanBrowLine(skin, surface, boundaries, side);
         if (profile) ++profile.lines;
       }
+      if (line === null) {
+        findings.push({ path, reason: "The head has no corners of this eye to place a brow by. None is drawn." });
+        return undefined;
+      }
+      if (line.strays) findings.push({ path, reason: "The brow does not stand over its eye. It is drawn where it falls." });
       if (hairs?.thickness !== thickness || hairs.density !== density) {
         hairs = {
           thickness,
@@ -104,6 +111,13 @@ export function prepareHumanBrowAppearance(
         last = undefined;
         if (profile) ++profile.hairs;
       }
+      if (hairs.value === null) {
+        findings.push({ path, reason: "No skin lies behind the brow. None is drawn." });
+        return undefined;
+      }
+      const { missing, count }: IHumanBrowHairs = hairs.value;
+      if (missing > 0)
+        findings.push({ path, reason: `${missing} of ${count} points have no skin behind them and are drawn on the nearest.` });
       if (last === undefined || last.color !== appearance.color)
         last = { ...hairs.value, side, color: appearance.color };
       return last;

@@ -5,6 +5,7 @@ import type {
   IAutoMovieHumanScalpHair,
 } from "@automovie/interface";
 
+import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import type { IHumanHairBlend } from "../hair-material/IHumanHairBlend";
 import { dressHumanHair } from "../hair-style/dressHumanHair";
 import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
@@ -28,10 +29,10 @@ import { hangHumanHair } from "./hangHumanHair";
 import { isHumanHairParted } from "./isHumanHairParted";
 import { isHumanHairlineShaped } from "./isHumanHairlineShaped";
 import { listHumanHairEars } from "./listHumanHairEars";
-import { listHumanScalpHairRefusals } from "./listHumanScalpHairRefusals";
 import { plantHumanHairRoots } from "./plantHumanHairRoots";
 import { prepareHumanHairShell } from "./prepareHumanHairShell";
 import { prepareHumanHairline } from "./prepareHumanHairline";
+import { settleHumanScalpHair } from "./settleHumanScalpHair";
 import { shadeHumanHair } from "./shadeHumanHair";
 import { showHumanScalp } from "./showHumanScalp";
 import { spreadHumanHairUndercoat } from "./spreadHumanHairUndercoat";
@@ -51,22 +52,24 @@ import { trimHumanHair } from "./trimHumanHair";
  * stands rises in that repository's tufts. A style given as data goes to
  * `dressHumanHair` with the same follicles and budget.
  *
+ * A cut that does not fit the head is grown all the same and named: one that
+ * reaches the shoulders passes through them, and hair rooted under the level of a
+ * bob keeps a short fall.
+ *
  * @param skin Immutable prepared rest body in figure metres.
- * @param hair Authored hair.
+ * @param authored Authored hair. What `settleHumanScalpHair` changes in it is
+ *   grown, and its caller names that.
  * @returns The cut, or null for a shaved scalp.
- * @throws {RangeError} For every unsupported field together, before any surface
- *   query, or for a cut that does not fit the head.
  */
 export function prepareHumanHeadHair(
   skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "restBones">,
-  hair: IAutoMovieHumanScalpHair,
+  authored: IAutoMovieHumanScalpHair,
 ): IHumanScalpHair | null {
-  // Refuse before the cranial index, the costly step of a new cut.
-  const refusals: string[] = listHumanScalpHairRefusals(hair);
-  if (refusals.length !== 0) throw new RangeError(refusals.join(" "));
+  const { hair }: ReturnType<typeof settleHumanScalpHair> = settleHumanScalpHair(authored);
   if (hair.length === 0) return null;
+  const findings: IHumanAppearanceFinding[] = [];
   if (!isHumanHairlineShaped(hair.hairline))
-    throw new Error("Expected an admitted hairline.");
+    throw new Error("Expected a hairline with a boundary.");
   const helix: IHumanHairHelix | null = HUMAN_HAIR_HELICES[hair.curl]!;
   const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
   const centre: AutoMovieVector3Tuple = cranium.centre;
@@ -75,9 +78,6 @@ export function prepareHumanHeadHair(
   const hem: number | null = hair.style === "bob"
     ? centre[1] + cranium.height - length
     : null;
-  const shoulders: string = `hair.length ${hair.length} mm reaches the shoulders.`;
-  if (hem !== null && hem < cranium.neck) throw new RangeError(shoulders);
-
   const parted: { readonly hem: number } | { readonly length: number } | null = hem !== null
     ? { hem }
     : isHumanHairParted(hair) ? { length } : null;
@@ -90,10 +90,11 @@ export function prepareHumanHeadHair(
     (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre),
     share * (parted === null && design === null ? DENSITY : PARTED_DENSITY),
   );
-  if (hem !== null)
-    for (let i: number = 1; i < roots.positions.length; i += 3)
-      if (roots.positions[i]! <= hem)
-        throw new RangeError(`hair.length ${hair.length} mm cuts the bob above part of its hairline.`);
+  if (hem !== null && roots.positions.some((value: number, i: number): boolean => i % 3 === 1 && value <= hem))
+    findings.push({
+      path: "hair.length",
+      reason: `${hair.length} mm cuts the bob above part of its hairline. The hair rooted under the cut keeps a short fall.`,
+    });
 
   const shell: IHumanHairShell = prepareHumanHairShell(cranium);
   const points: number = countPoints(length, helix, hem !== null);
@@ -128,13 +129,14 @@ export function prepareHumanHeadHair(
   if (design === null && hem === null)
     for (let at: number = 0; at < positions.length; at += 3 * strands.points)
       trimHumanHair(positions.subarray(at, at + 3 * strands.points), length);
-  // A longer cut would lie on shoulders that move apart from the head.
-  for (let i: number = 1; design === null && i < positions.length; i += 3)
-    if (positions[i]! < cranium.neck) throw new RangeError(shoulders);
+  // Only a style given as data knows the body under the head.
+  if (design === null && positions.some((value: number, i: number): boolean => i % 3 === 1 && value < cranium.neck))
+    findings.push({ path: "hair.length", reason: `${hair.length} mm reaches the shoulders, and the hair passes through them.` });
   const shade: IHumanHairShade = shadeHumanHair(strands, centre);
   return {
     generation: skin.bodyMesh,
     guides: strands.count,
+    findings,
     strands,
     shade,
     create: (blend: IHumanHairBlend | null = null): IHumanHairCover =>

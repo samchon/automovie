@@ -1,3 +1,4 @@
+import type { IHumanAppearanceFinding } from "../../../internal/appearance-model/IHumanAppearanceFinding";
 import type { IHumanAppearanceChoice } from "./IHumanAppearanceChoice";
 import type { IHumanAppearanceProfile } from "./IHumanAppearanceProfile";
 
@@ -6,21 +7,14 @@ export interface IHumanAppearanceMount {
   /**
    * Draw a complete choice, replacing the previous one atomically.
    *
-   * Every unsupported or out-of-range field is refused together before any
-   * work, in the order hair style, length, curl and hairline, then left and
-   * right brow thickness and density. A failure while preparing the cut or
-   * growing the brows leaves the drawn hair unchanged. New brows stay
-   * hidden until the next `update`.
-   *
-   * Curl classes V to VIII and the rectangular and triangular hairlines have no
-   * sourced shape and are refused. So is a cut that does not fit this head, such
-   * as one that reaches the shoulders.
+   * A field that cannot be drawn as it is asked is drawn as near to it as can be
+   * and named in `findings`. A failure while preparing the cut or growing the
+   * brows leaves the drawn hair unchanged. New brows stay hidden until the next
+   * `update`.
    *
    * @param distance Camera distance in metres that thins and widens the hair, or
    *   null to draw all of it, the default.
-   * @throws {AggregateError} Of one RangeError per refused field.
-   * @throws {RangeError} For a cut that does not fit the head or an invalid
-   *   distance.
+   * @throws {RangeError} For an invalid distance.
    * @throws {Error} After disposal, or when the instance, revision or rest
    *   shape no longer matches the mounted skin.
    */
@@ -39,6 +33,9 @@ export interface IHumanAppearanceMount {
   update(): void;
 
   readonly profile: IHumanAppearanceProfile;
+
+  /** Where the drawn hair and brows depart from the last choice, or cannot be right. */
+  readonly findings: readonly IHumanAppearanceFinding[];
 
   /**
    * Remove the hair and brows and release every resource. The instance can then

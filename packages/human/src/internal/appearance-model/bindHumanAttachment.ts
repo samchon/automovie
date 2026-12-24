@@ -41,7 +41,7 @@ import { poseHumanAttachment } from "./poseHumanAttachment";
  * @param body Prepared skinned body the geometry is bound to.
  * @param attachment Geometry of one side. Its buffers are overwritten.
  * @param keys Key poses of the body's driven shapes. None by default.
- * @throws {Error} If the body has no skin, or a key pose flattens the skin.
+ * @throws {Error} If the body has no skin.
  */
 export function bindHumanAttachment(
   body: IAutoMovieMesh,
@@ -100,9 +100,10 @@ export function bindHumanAttachment(
     weights,
     ...(skin.method === undefined ? {} : { method: skin.method }),
   };
+  const lost: string[] = [];
   const poses: ReturnType<typeof poseHumanAttachment> = keys === undefined
     ? new Map()
-    : poseHumanAttachment(keys, probeOf(attachment.roots, positions, bound, stride));
+    : poseHumanAttachment(keys, probeOf(attachment.roots, positions, bound, stride), lost);
   const shapes: Map<string, IShape> = new Map();
   const owned: Set<number> = new Set(Array.from(attachment.vertices));
   const sources: readonly IAutoMovieMeshMorphTarget[] = body.targets ?? [];
@@ -191,6 +192,7 @@ export function bindHumanAttachment(
       ...(targets.length === 0 ? {} : { targets }),
     },
     dropped,
+    lost,
   };
 
   /** What a keyed shape must add at its own pose, before the joints move it. */
@@ -235,8 +237,11 @@ export function bindHumanAttachment(
         const normal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
           x, y, z, [drawnNormals[v3]!, drawnNormals[v3 + 1]!, drawnNormals[v3 + 2]!],
         );
-        if (place === null || normal === null)
-          throw new Error(`The key pose of ${name} flattens the skin under a hair.`);
+        // Skin without a thickness has no way back to rest, so the hair adds nothing there.
+        if (place === null || normal === null) {
+          if (!lost.includes(name)) lost.push(name);
+          continue;
+        }
         const invSize: number = 1 / Math.hypot(normal[0], normal[1], normal[2]);
         let h0: number = ax + place[0] - positions[v3]!;
         let h1: number = ay + place[1] - positions[v3 + 1]!;

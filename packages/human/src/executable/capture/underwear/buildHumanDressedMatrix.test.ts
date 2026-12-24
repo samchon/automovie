@@ -227,6 +227,7 @@ function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
           record.updates.push(["appearance", !root.visible]);
         },
         profile: PROFILE,
+        findings: [],
         dispose(): void {
           record.disposed.push("appearance");
           hair.removeFromParent();
@@ -443,6 +444,7 @@ function failing(stage: "garment" | "appearance" | "lashes", record: IRecord, ro
         apply(): void { throw new RangeError("refused look"); },
         update(): void {},
         profile: PROFILE,
+        findings: [],
         dispose(): void { record.disposed.push("appearance"); },
       }),
     };

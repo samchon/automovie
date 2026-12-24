@@ -8,4 +8,7 @@ export interface IHumanBrowSupport {
 
   /** Displacement from the supported skin point at rest, metres. */
   readonly offsets: Float64Array;
+
+  /** Vertices without skin behind them, which stand on the skin of the nearest one with it. */
+  readonly missing: number;
 }

@@ -14,7 +14,7 @@ import type { IHumanBrowSurface } from "./IHumanBrowSurface";
  * @param places Distance from the midline, height and stand of each vertex.
  * @param sign Side of the midline, 1 for the wearer's right.
  * @param front Depth of the eye's centre, metres.
- * @throws {Error} If the skin does not back every vertex.
+ * @returns The support. A vertex that no skin backs takes that of the nearest one.
  */
 export function bindHumanBrowHairs(
   surface: Pick<IHumanBrowSurface, "indices" | "positions">,
@@ -61,6 +61,7 @@ export function bindHumanBrowHairs(
   const corners: Uint32Array = new Uint32Array(3 * count);
   const weights: Float64Array = new Float64Array(3 * count);
   const offsets: Float64Array = new Float64Array(3 * count);
+  const bare: number[] = [];
   for (let point: number = 0; point < count; ++point) {
     const z: number = sign * places[3 * point]!;
     const y: number = places[3 * point + 1]!;
@@ -89,11 +90,27 @@ export function bindHumanBrowHairs(
       corners.set([a / 3, b / 3, c / 3], 3 * point);
       weights.set([first / total, Math.max(0, r) / total, Math.max(0, s) / total], 3 * point);
     }
-    if (foremost === -Infinity)
-      throw new Error("A brow has no skin behind part of its width.");
+    if (foremost === -Infinity) bare.push(point);
     offsets[3 * point] = places[3 * point + 2]!;
   }
-  return { corners, weights, offsets };
+  if (bare.length > 0 && bare.length < count) {
+    const lost: Set<number> = new Set(bare);
+    for (const point of bare) {
+      let nearest: number = 0;
+      let least: number = Infinity;
+      for (let other: number = 0; other < count; ++other) {
+        if (lost.has(other)) continue;
+        const apart: number = (places[3 * other]! - places[3 * point]!) ** 2 +
+          (places[3 * other + 1]! - places[3 * point + 1]!) ** 2;
+        if (apart >= least) continue;
+        least = apart;
+        nearest = other;
+      }
+      corners.copyWithin(3 * point, 3 * nearest, 3 * nearest + 3);
+      weights.copyWithin(3 * point, 3 * nearest, 3 * nearest + 3);
+    }
+  }
+  return { corners, weights, offsets, missing: bare.length };
 }
 
 /** Cells along the brow. */

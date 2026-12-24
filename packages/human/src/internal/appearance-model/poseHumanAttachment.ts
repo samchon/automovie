@@ -16,12 +16,13 @@ import type { IHumanAttachmentPose } from "./IHumanAttachmentPose";
  *
  * @param keys Skin and its key poses.
  * @param probe Points skinned like the attachment, without shapes.
+ * @param lost Takes every key pose that is refused or samples no shape of its own.
  * @returns One reader per body shape a key samples, by shape name.
- * @throws {Error} If a pose is refused, or samples no shape of its own.
  */
 export function poseHumanAttachment(
   keys: IHumanAttachmentKeys,
   probe: IAutoMovieMesh,
+  lost: string[],
 ): ReadonlyMap<string, () => IHumanAttachmentPose> {
   const { skin, poses }: IHumanAttachmentKeys = keys;
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
@@ -32,7 +33,10 @@ export function poseHumanAttachment(
   const targets: readonly IAutoMovieMeshMorphTarget[] = skin.bodyMesh.targets ?? [];
   const sampled: Map<string, () => IHumanAttachmentPose> = new Map();
   for (const pose of poses) {
-    take(pose);
+    if (!take(pose)) {
+      lost.push(JSON.stringify(pose));
+      continue;
+    }
     const weights: readonly (number | undefined)[] = instance.morphWeights();
     const last: number = targets.reduce(
       (found: number, target: IAutoMovieMeshMorphTarget, index: number): number =>
@@ -41,10 +45,10 @@ export function poseHumanAttachment(
     );
     const name: string | undefined = targets[last]?.name;
     // Angles summed in degrees can miss a curve's knot by rounding.
-    if (name === undefined || sampled.has(name) || Math.abs(weights[last]! - 1) > 1e-9)
-      throw new Error(
-        `A key pose samples no body shape of its own: ${JSON.stringify(pose)} ends at ${name} with weight ${weights[last]}.`,
-      );
+    if (name === undefined || sampled.has(name) || Math.abs(weights[last]! - 1) > 1e-9) {
+      lost.push(JSON.stringify(pose));
+      continue;
+    }
     sampled.set(name, (): IHumanAttachmentPose => {
       take(pose);
       const active: readonly (number | undefined)[] = instance.morphWeights();
@@ -59,11 +63,11 @@ export function poseHumanAttachment(
   }
   return sampled;
 
-  function take(pose: IAutoMovieHumanSkinInstancePatch): void {
+  /** Whether the body can take a pose, which it then has. */
+  function take(pose: IAutoMovieHumanSkinInstancePatch): boolean {
     instance.restore(rest);
     const result: IAutoMovieHumanSkinInstanceUpdateResult = instance.patch(pose);
-    if (!result.success)
-      throw new Error(`A key pose was refused: ${JSON.stringify(result)}`);
+    return result.success;
   }
 }
 

@@ -18,6 +18,7 @@ import type {
   IAutoMovieTextureReference,
 } from "@automovie/interface";
 
+import type { IHumanAppearanceFinding } from "../appearance-model/IHumanAppearanceFinding";
 import type { IHumanEyeGlobeSource } from "../head/eye-globe/IHumanEyeGlobeSource";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
@@ -71,6 +72,7 @@ import { unwrapHumanGlobe } from "./unwrapHumanGlobe";
 import { weighHumanFaceOil } from "./weighHumanFaceOil";
 import { weighHumanSkinPlaces } from "./weighHumanSkinPlaces";
 import { weighHumanSkinSites } from "./weighHumanSkinSites";
+import { settleHumanSkinFinish } from "./settleHumanSkinFinish";
 
 /**
  * Compose one wearer's authored skin and irises into a model that carries its
@@ -94,9 +96,8 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  * @param prepared The immutable prepared skin.
  * @param author Authored pigmentation and finish, and the head whose eyeballs were measured.
  * @param size Image edge in pixels. The texel on the face is 0.16 mm at 4096
- *   pixels and grows as the edge shrinks.
- * @throws {RangeError} For a value outside the contracts, or an image too small
- *   for the face.
+ *   pixels and grows as the edge shrinks. An image too small for the face is
+ *   drawn at twice the edge or more, and named.
  */
 export function prepareHumanTexturedSkin(
   prepared: Pick<
@@ -110,14 +111,17 @@ export function prepareHumanTexturedSkin(
   },
   size: number = 4096,
 ): IHumanTexturedSkin {
-  const finish: IAutoMovieHumanSkinAppearance | undefined = author.appearance?.skin;
+  const settled: ReturnType<typeof settleHumanSkinFinish> =
+    settleHumanSkinFinish(author.pigmentation, author.appearance?.skin);
+  const { finish, pigmentation }: typeof settled = settled;
+  const findings: IHumanAppearanceFinding[] = [...settled.findings];
   const globe: IAutoMovieHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(author.head?.face?.eyeGlobe);
   const read: ReturnType<typeof prepareHumanSkinAppearance> =
     prepareHumanSkinAppearance(prepared, undefined, finish !== undefined, globe);
-  const paint: IHumanSkinPaint | undefined = read(author.pigmentation, finish);
+  const paint: IHumanSkinPaint | undefined = read(pigmentation, finish);
   const { bodyMesh, model }: typeof prepared = prepared;
   // The conjunctiva goes on from the eyeball and takes the colour of its corners.
-  const conjunctiva: number[] | null = finish === undefined || author.pigmentation === undefined
+  const conjunctiva: number[] | null = finish === undefined || pigmentation === undefined
     ? null
     : rgb(material(model, "human.eye")).map((eye: number, c: number): number =>
         eye * HUMAN_SCLERA_WHITE[c]! * HUMAN_CONJUNCTIVA_RATIO[c]!);
@@ -168,19 +172,25 @@ export function prepareHumanTexturedSkin(
         ),
         base: tone.base,
         skin: {},
+        edge: size,
       }
     : drawSkin(
-        prepared, finish, author.pigmentation, conjunctiva, tone, paint,
-        (change: IHumanSkinPigmentChange): IHumanSkinPaint => read(author.pigmentation, finish, change)!,
+        prepared, finish, pigmentation, conjunctiva, tone, paint,
+        (change: IHumanSkinPigmentChange): IHumanSkinPaint => read(pigmentation, finish, change)!,
         paint?.roughness ?? material(model, "human.skin").roughness, size, carry,
       );
+  if (drawn.edge !== size)
+    findings.push({
+      path: "size",
+      reason: `An image of ${size} pixels does not hold the skin, and one of ${drawn.edge} is drawn.`,
+    });
   let iris: IAutoMovieTextureReference | null = null;
   let film: IAutoMovieTextureReference | null = null;
-  if (author.pigmentation !== undefined && prepared.eyeMeshes.length > 0) {
+  if (pigmentation !== undefined && prepared.eyeMeshes.length > 0) {
     const sclera: [number, number, number] = rgb(material(model, "human.eye"));
     iris = carry(
-      "iris", bakeHumanIris(author.pigmentation.iris, sclera, IRIS_SIZE, globe), IRIS_SIZE, "srgb",
-      [author.pigmentation.iris, ...[...sclera, globe.radial, globe.limbusRadius, globe.pupilRadius].map(String)],
+      "iris", bakeHumanIris(pigmentation.iris, sclera, IRIS_SIZE, globe), IRIS_SIZE, "srgb",
+      [pigmentation.iris, ...[...sclera, globe.radial, globe.limbusRadius, globe.pupilRadius].map(String)],
     );
     film = carry("film", bakeHumanEyeGloss(IRIS_SIZE, globe), IRIS_SIZE, "linear", [globe.radial, globe.limbusRadius].map(String));
   }
@@ -228,6 +238,7 @@ export function prepareHumanTexturedSkin(
     },
     sources: drawn.sources,
     clipped: paint?.clipped ?? 0,
+    findings,
   };
 }
 
@@ -237,6 +248,8 @@ interface IDrawn {
   readonly sources: Int32Array;
   /** Material base under the vertex colours and the image. */
   readonly base: readonly [number, number, number];
+  /** Edge of the skin's images, pixels. */
+  readonly edge: number;
   readonly skin: Partial<Pick<
     IAutoMovieMaterial,
     | "baseColorTexture"
@@ -272,10 +285,14 @@ const REFERENCE_SIZE: number = 4096;
 const MICRO_SCALE: number = 0.688;
 
 /**
- * Strength of the grain off the face over that of the cheek: the 0.71 that the
- * same source gives a neck and an arm over its 0.79.
+ * ESTIMATE: height of the grain off the face over the source's. The furrows of its
+ * tile are some 8 micrometres deep and those of a forearm 30 to 60. The tile is
+ * filtered as it shrinks, so it takes a part of the difference.
  */
-const BODY_GRAIN: number = 0.9;
+const BODY_GRAIN: number = 2.2;
+
+/** ESTIMATE: height of the grain of the face over the source's, whose furrows are finer there. */
+const FACE_GRAIN: number = 1.8;
 
 /** Index of refraction of the tear film and the aqueous humour (Atchison and Smith 2000, "Optics of the Human Eye"). */
 const AQUEOUS: number = 1.336;
@@ -434,8 +451,6 @@ function drawSkin(
 
   // The usual pores stand at half of the authored share.
   const grown: number = (finish.pores ?? 0.5) / 0.5;
-  const validPores: boolean = grown >= 0 && grown <= 2;
-  if (!validPores) throw new RangeError("Skin pores outside the appearance contract");
   let places: ReturnType<typeof weighHumanSkinPlaces> | undefined;
   const layers: readonly IHumanSkinMarkLayer[] = listHumanSkinMarkLayers(
     finish, sites,
@@ -476,14 +491,14 @@ function drawSkin(
     // The charts of the body share one density. The finer ones of the face hold
     // the grain themselves, and the tile shrinks below what is seen there.
     const coarse: number = unwrap.density.reduce((least: number, value: number): number => Math.min(least, value), Infinity);
-    const turns: number = size / (coarse * micro.tile.edge);
+    const turns: number = unwrap.size / (coarse * micro.tile.edge);
     skin.detailNormalTexture = {
       ...carry("grain", micro.tile.draw(), micro.tile.size, "linear", []),
       transform: { offset: { x: 0, y: 0 }, scale: { x: turns, y: turns }, rotationDeg: 0 },
       sampler: { wrapS: "repeat", wrapT: "repeat", minFilter: "linearMipmapLinear", magFilter: "linear" },
     };
     skin.detailNormalScale = grown * MICRO_SCALE * BODY_GRAIN;
-    const grain: number = (grown * MICRO_SCALE) / scale;
+    const grain: number = (grown * MICRO_SCALE * FACE_GRAIN) / scale;
     pores = {
       triangles: active,
       depth(triangle, weights, vermilion): number {
@@ -531,7 +546,7 @@ function drawSkin(
         }
         return height;
       },
-    ), size, "linear", [
+    ), unwrap.size, "linear", [
       String(seed), String(finish.wrinkles),
       ...(grown === 1 ? [] : [`p:${grown}`]),
       ...(raised === null ? [] : [JSON.stringify(finish.marks)]),
@@ -561,15 +576,16 @@ function drawSkin(
             ? 0
             : pores.depth(triangle, weights, lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0),
       nails?.weigh ?? null,
-      lips && ((triangle, weights): number => lips.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0));
+      // The conjunctiva is wet, and a dry one would end the eyeball with an edge.
+      (triangle, weights): number => wall[triangle] === 1 ? 1 : lips?.triangles[triangle] === 1 ? lips.weigh(triangle, weights) : 0);
     // An image can only lower a value, so it holds the whole one over a material of one.
     skin.roughness = 1;
-    skin.metallicRoughnessTexture = carry("nail", gloss.roughness, size, "linear", [
+    skin.metallicRoughnessTexture = carry("nail", gloss.roughness, unwrap.size, "linear", [
       String(roughness), ...(nails === null ? [] : ["nails"]), ...(grown === 1 ? [] : [`p:${grown}`]),
     ]);
     skin.specularIntensity = 1;
     skin.specularIntensityTexture = carry(
-      "oil", gloss.strength, size, "linear", [
+      "oil", gloss.strength, unwrap.size, "linear", [
         String(finish.oiliness), ...(nails === null ? [] : ["nails"]), ...(grown === 1 ? [] : [`p:${grown}`]),
       ],
     );
@@ -592,7 +608,7 @@ function drawSkin(
       );
   if (marks.tables.some((table: IHumanSkinMarkTable): boolean => table.count > 0) || red !== null || nails !== null || pores !== null)
     skin.baseColorTexture = carry(
-      "marks", bakeHumanSkinMarks(unwrap, owners, marks, tints, red, pores, lifted?.headroom ?? null, nails), size, "srgb",
+      "marks", bakeHumanSkinMarks(unwrap, owners, marks, tints, red, pores, lifted?.headroom ?? null, nails), unwrap.size, "srgb",
       [
         String(seed),
         red === null ? "none" : "lip",
@@ -630,6 +646,7 @@ function drawSkin(
     sources: unwrap.sources,
     base,
     skin,
+    edge: unwrap.size,
   };
 }
 

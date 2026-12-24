@@ -27,8 +27,8 @@ import { HUMAN_SKIN_HOLLOW_GLOSS } from "./HUMAN_SKIN_HOLLOW_GLOSS";
  *   the skin's mean height, or null for smooth skin.
  * @param ends Share of nail at a place on a triangle that touches one, 0 to 1, or
  *   null to take it from the vertices.
- * @param lip Share of vermilion at a place on a triangle, 0 to 1, or null for none.
- *   It is moist, so it reflects by `LIP` of a nail's strength at least.
+ * @param lip Share of vermilion or conjunctiva at a place on a triangle, 0 to 1, or
+ *   null for none. It is moist, so it reflects by `LIP` of a nail's strength at least.
  * @returns RGB bytes of the roughness and grey-alpha bytes of the strength, in
  *   row order.
  */

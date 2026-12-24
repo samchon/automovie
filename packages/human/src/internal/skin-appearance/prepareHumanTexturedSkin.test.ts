@@ -279,9 +279,10 @@ test("nails shine more than the skin, whatever the skin around them", (): void =
     // The bed of a nail is darker than its edge too, and as smooth as the edge.
     if (shade[3 * i + 2]! === 255 || Math.abs(rough[3 * i + 1]! - 255 * 0.32) < 1) continue;
     ++deep;
-    // The shade of blue light gives the depth that the gloss must follow, within its rounding.
-    const depth: number = -2.4 * Math.log((shade[3 * i + 2]! / 255 + 0.055) / 1.055) / (0.56 * 0.45);
-    assert.ok(Math.abs(rough[3 * i + 1]! - bare - 255 * 0.119 * depth) < 1.6);
+    // The shade of blue light gives the depth that the gloss must follow, within its
+    // rounding: half a byte of the shade is 1.06 of the gloss, whose two are rounded too.
+    const depth: number = -2.4 * Math.log((shade[3 * i + 2]! / 255 + 0.055) / 1.055) / (0.3 * 0.45);
+    assert.ok(Math.abs(rough[3 * i + 1]! - bare - 255 * 0.119 * depth) < 2.1);
   }
   assert.ok(deep > 20, `${deep} hollows`);
   // Skin without nails draws no such image.
@@ -365,9 +366,9 @@ test("the lips take texels as fine as the face around them", (): void => {
 test("each finish control changes only its own output", (): void => {
   const skin: ISkin = fixture(true);
   const plain: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish(), SIZE);
-  // Without marks the image holds the pores alone, and a full hollow leaves 0.86 of the blue light, 237 of 255.
+  // Without marks the image holds the pores alone, and a full hollow leaves 0.92 of the blue light, 245 of 255.
   const pores: Uint8Array = read(plain, material(plain).baseColorTexture);
-  assert.ok(pores.some((value: number): boolean => value < 255) && pores.every((value: number): boolean => value >= 237));
+  assert.ok(pores.some((value: number): boolean => value < 255) && pores.every((value: number): boolean => value >= 245));
   for (let i: number = 0; i < pores.length; i += 3) assert.ok(pores[i]! >= pores[i + 1]! && pores[i + 1]! >= pores[i + 2]!);
   assert.ok(nclose(material(plain).roughness ** 2, 0.35, 1e-12));
   assert.equal(material(plain).ior, 1.4);
@@ -430,14 +431,19 @@ test("each finish control changes only its own output", (): void => {
     assert.match(image.id, /^human\.(film|grain|iris|relief|marks)\.[0-9a-f]{16}$/u);
 });
 
-test("omitted groups keep the prepared look and impossible layouts are refused", (): void => {
+test("omitted groups keep the prepared look, and what cannot be drawn as asked is named", (): void => {
   const skin: ISkin = fixture(false);
   const bare: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, {}, SIZE);
   assert.deepEqual(material(bare), skin.model.materials[0]);
   assert.equal(mesh(bare, "eye.globe"), skin.eyeMeshes[0]!.mesh);
   assert.deepEqual(bare.model.images, []);
-  assert.throws((): unknown => prepareHumanTexturedSkin(skin, finish(), 16), RangeError);
-  assert.throws((): unknown => prepareHumanTexturedSkin(skin, finish({ wrinkles: -1 }), SIZE), RangeError);
+  assert.deepEqual(bare.findings, []);
+  // A number outside its range draws the nearest inside, and is named.
+  const under: IHumanTexturedSkin = prepareHumanTexturedSkin(skin, finish({ wrinkles: -1 }), SIZE);
+  assert.deepEqual(under.model, prepareHumanTexturedSkin(skin, finish({ wrinkles: 0 }), SIZE).model);
+  assert.deepEqual(under.findings, [{ path: "skin.wrinkles", reason: "-1 is outside 0 to 1, and 0 is drawn." }]);
+  // An image that does not hold the skin is drawn larger.
+  assert.deepEqual(prepareHumanTexturedSkin(skin, finish(), 16).findings.map(({ path }): string => path), ["size"]);
 });
 
 test("the wall behind the lids continues the eyeball up to the edge of the margin", (): void => {

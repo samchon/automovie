@@ -35,14 +35,15 @@ import type { IHumanHairAtlas } from "../scalp-hair/IHumanHairAtlas";
 import type { IHumanHairCover } from "../scalp-hair/IHumanHairCover";
 import type { IHumanHairPicture } from "../scalp-hair/IHumanHairPicture";
 import type { IHumanScalpHair } from "../scalp-hair/IHumanScalpHair";
-import { listHumanScalpHairRefusals } from "../scalp-hair/listHumanScalpHairRefusals";
 import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
+import { settleHumanScalpHair } from "../scalp-hair/settleHumanScalpHair";
 import { shadeHumanScalp } from "../scalp-hair/shadeHumanScalp";
 import { thickenHumanHairRibbons } from "../scalp-hair/thickenHumanHairRibbons";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
 import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
+import type { IHumanAppearanceFinding } from "./IHumanAppearanceFinding";
 import type { IHumanAppearanceLoss } from "./IHumanAppearanceLoss";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
 import type { IHumanAppearanceSource } from "./IHumanAppearanceSource";
@@ -69,9 +70,9 @@ import { carryHumanHairPicture } from "./carryHumanHairPicture";
  * @param skin Immutable prepared skin, before or after its archive.
  * @param dressed Model of that skin to add to, such as one with its tone and
  *   marks. The prepared model by default.
- * @returns A reader of authored appearances. It throws a RangeError naming
- *   every hair and lash field that cannot be made, and an Error once the skin
- *   behind it has been replaced.
+ * @returns A reader of authored appearances. A field that cannot be made as it is
+ *   asked is made as near to it as can be, and named. The reader throws an Error
+ *   once the skin behind it has been replaced.
  */
 export function prepareHumanAppearanceModel(
   skin: IAutoMovieHumanPreparedSkin,
@@ -88,6 +89,7 @@ export function prepareHumanAppearanceModel(
   let scalp: {
     readonly key: string;
     readonly worn: IWornHair | null;
+    readonly findings: readonly IHumanAppearanceFinding[];
 
     /** The dressed body in the light that the cut leaves it. */
     readonly body: IAutoMovieModelPart | null;
@@ -97,20 +99,19 @@ export function prepareHumanAppearanceModel(
   return (appearance: IHumanAppearanceSource): IHumanAppearanceModel => {
     if (skin.revision !== revision || skin.bodyMesh !== bodyMesh)
       throw new Error("Stale appearance skin generation");
-    const refusals: string[] = appearance.hair === undefined
-      ? []
-      : listHumanScalpHairRefusals(appearance.hair);
-    const outcome: IHumanLashOutcome = lashes(appearance.lashPair);
-    if (!outcome.success) refusals.push(...outcome.diagnostics.map(refuseLash));
-    if (refusals.length !== 0) throw new RangeError(refusals.join(" "));
-
-    const sets: readonly IHumanBrowSet[] = brows(appearance.browPair);
+    const findings: IHumanAppearanceFinding[] = [];
     const seed: number = appearance.skin?.seed ?? 0;
-    const hair: IWornHair | null = appearance.hair === undefined
-      ? null
-      : cut(appearance.hair, seed);
+    let hair: IWornHair | null = null;
+    if (appearance.hair !== undefined) {
+      const settled: ReturnType<typeof settleHumanScalpHair> = settleHumanScalpHair(appearance.hair);
+      hair = cut(settled.hair, seed);
+      findings.push(...settled.findings, ...scalp!.findings);
+    }
+    const sets: readonly IHumanBrowSet[] = brows(appearance.browPair, findings);
+    const outcome: IHumanLashOutcome = lashes(appearance.lashPair);
+    if (!outcome.success) findings.push(...outcome.diagnostics.map(nameLash));
     if (hair === null && sets.length === 0 && outcome.value.length === 0)
-      return { model: dressed.model, losses: [] };
+      return { model: dressed.model, losses: [], findings };
 
     const losses: IHumanAppearanceLoss[] = [];
     const parts: IAutoMovieModelPart[] = [...dressed.model.parts];
@@ -172,6 +173,7 @@ export function prepareHumanAppearanceModel(
         images,
       },
       losses,
+      findings,
     };
 
     /**
@@ -220,6 +222,11 @@ export function prepareHumanAppearanceModel(
         losses.push({
           part: id, feature: "morph", loss: "approximated", profile: "motion",
           reason: "The lashes meet the lid at its key poses and move in straight lines between them, so a lash shortens slightly on the way.",
+        });
+      if (bound.lost.length > 0)
+        findings.push({
+          path: id,
+          reason: `The hair does not meet the skin at ${bound.lost.length} of its key poses: ${bound.lost.join(", ")}.`,
         });
       if (bound.dropped > 0)
         losses.push({
@@ -284,6 +291,7 @@ export function prepareHumanAppearanceModel(
     scalp = {
       key,
       worn,
+      findings: prepared?.findings ?? [],
       body,
     };
     return worn;
@@ -342,8 +350,8 @@ function fibre(part: string): IHumanAppearanceLoss {
   };
 }
 
-function refuseLash(fault: IHumanLashDiagnostic): string {
-  return `${fault.path.replace("$input.", "")}${fault.row === null ? "" : ` (${fault.row})`}: ${fault.reason}.`;
+function nameLash({ path, row, reason }: IHumanLashDiagnostic): IHumanAppearanceFinding {
+  return { path: path.replace(/^\$(?:input|skin)\./u, ""), reason: `${row === null ? "" : `On the ${row} lid `}${reason}.` };
 }
 
 /** Identify authored hair, whatever order its fields were written in. */

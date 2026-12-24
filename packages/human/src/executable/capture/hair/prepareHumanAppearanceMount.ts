@@ -7,9 +7,10 @@ import type {
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
+import type { IHumanAppearanceFinding } from "../../../internal/appearance-model/IHumanAppearanceFinding";
 import type { IHumanBrowProfile } from "../../../internal/brow-appearance/IHumanBrowProfile";
 import { prepareHumanBrowAppearance } from "../../../internal/brow-appearance/prepareHumanBrowAppearance";
-import { listHumanScalpHairRefusals, type IHumanHairlineSkin } from "../../../internal/scalp-hair";
+import { settleHumanScalpHair, type IHumanHairlineSkin } from "../../../internal/scalp-hair";
 import type { IHumanDrawnSkin } from "../IHumanDrawnSkin";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { prepareHumanDrawnSkin } from "../prepareHumanDrawnSkin";
@@ -96,6 +97,8 @@ export function prepareHumanAppearanceMount(
   let shownHair: IAutoMovieHumanScalpHair | undefined;
   let shownSeed: number = 0;
   let shownBrows: IHumanAppearanceChoice["browPair"];
+  let hairFindings: readonly IHumanAppearanceFinding[] = [];
+  let browFindings: readonly IHumanAppearanceFinding[] = [];
   let disposed: boolean = false;
   data[MOUNTED] = true;
 
@@ -114,14 +117,9 @@ export function prepareHumanAppearanceMount(
   function snapshotBrow(
     side: "left" | "right",
     input: IAutoMovieHumanBrowAppearance,
-    findings: string[],
   ): IAutoMovieHumanBrowAppearance {
     const thickness: number = input.thickness ?? 1;
     const density: number = input.density ?? 0.85;
-    if (!(thickness >= 0.3 && thickness <= 2))
-      findings.push(`browPair.${side}.thickness ${thickness} is outside 0.3 to 2.`);
-    if (!(density >= 0 && density <= 1))
-      findings.push(`browPair.${side}.density ${density} is outside 0 to 1.`);
     const color: IAutoMovieHumanBrowAppearance["color"] = input.color;
     const prior: IAutoMovieHumanBrowAppearance | undefined = shownBrows?.[side];
     return prior !== undefined && prior.thickness === thickness && prior.density === density && prior.color === color
@@ -138,28 +136,28 @@ export function prepareHumanAppearanceMount(
       const input: IAutoMovieHumanScalpHair | undefined = choice?.hair;
       // A copy, so that a later edit of the caller's record counts as a change.
       const scalp: IAutoMovieHumanScalpHair | undefined = input === undefined ? undefined : structuredClone(input);
-      const findings: string[] = scalp === undefined ? [] : listHumanScalpHairRefusals(scalp);
+      const settled: ReturnType<typeof settleHumanScalpHair> | undefined =
+        scalp === undefined ? undefined : settleHumanScalpHair(scalp);
       if (distance !== null && !(distance >= 0))
         throw new RangeError(`Expected a camera distance, got ${distance}.`);
       const pair: IHumanAppearanceChoice["browPair"] = choice?.browPair;
       const next: IHumanAppearanceChoice["browPair"] = pair === undefined ? undefined : {
-        left: snapshotBrow("left", pair.left, findings),
-        right: snapshotBrow("right", pair.right, findings),
+        left: snapshotBrow("left", pair.left),
+        right: snapshotBrow("right", pair.right),
       };
-      if (findings.length !== 0)
-        throw new AggregateError(
-          findings.map((finding: string): RangeError => new RangeError(finding)),
-          "Unsupported appearance: " + findings.join(" "),
-        );
       // Stage everything that can fail before the first visible change.
       const seed: number = choice?.skin?.seed ?? 0;
       const changed: boolean = scalp === undefined ? shownHair !== undefined :
         shownHair === undefined || seed !== shownSeed || JSON.stringify(scalp) !== JSON.stringify(shownHair);
-      const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(scalp, seed) : undefined;
+      const draw: IHumanHairDraw | null | undefined = changed ? hair.stage(settled?.hair, seed) : undefined;
       if (next?.left !== shownBrows?.left || next?.right !== shownBrows?.right ||
-          (next !== undefined && seed !== shownSeed))
-        brows.apply(readBrows(next), seed);
+          (next !== undefined && seed !== shownSeed)) {
+        const findings: IHumanAppearanceFinding[] = [];
+        brows.apply(readBrows(next, findings), seed);
+        browFindings = findings;
+      }
       if (draw !== undefined) {
+        hairFindings = [...(settled?.findings ?? []), ...(draw?.crop.findings ?? [])];
         hair.show(draw);
         shade.show(draw?.crop ?? null);
       }
@@ -173,6 +171,9 @@ export function prepareHumanAppearanceMount(
       brows.update();
     },
     profile: { hair: hair.profile, brow },
+    get findings(): readonly IHumanAppearanceFinding[] {
+      return [...hairFindings, ...browFindings];
+    },
     dispose(): void {
       if (disposed) return;
       disposed = true;
