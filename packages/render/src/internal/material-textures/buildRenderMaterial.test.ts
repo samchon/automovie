@@ -202,7 +202,7 @@ describe("detail normal maps", (): void => {
         both.userData.detailNormal.texture.name === "fine" &&
         nclose(both.userData.detailNormal.scale, 0.5, 0) &&
         nclose(both.userData.detailNormal.texture.repeat.x, 180, 0) &&
-        both.customProgramCacheKey() === "automovie-detail-normal",
+        both.customProgramCacheKey() === "automovie-detail-normal+automovie-slope-variance",
     );
     const translucent: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(
       {
@@ -214,7 +214,7 @@ describe("detail normal maps", (): void => {
       resolve,
     );
     assert.deepEqual(translucent.customProgramCacheKey(),
-      "automovie-subsurface+automovie-detail-normal",
+      "automovie-subsurface+automovie-detail-normal+automovie-slope-variance",
     );
 
     const alone: THREE.MeshPhysicalMaterial = AutoMovieRenderMaterial.build(

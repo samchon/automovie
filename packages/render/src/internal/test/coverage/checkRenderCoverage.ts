@@ -19,6 +19,7 @@ import type { IPrimaryFailure } from "../../render-modes/IPrimaryFailure";
 import { exactPaletteMaterial } from "../../formation-instancing/exactPaletteMaterial";
 import type { PosedSkinnedMesh } from "../../skeletal-pose/PosedSkinnedMesh";
 import { checkFilmRestoration } from "./checkFilmRestoration";
+import { checkSlopeVariance } from "./checkSlopeVariance";
 import { finishRenderCoverage } from "./finishRenderCoverage";
 import type { IContextResourceTracker } from "./IContextResourceTracker";
 import { trackContextResources } from "./trackContextResources";
@@ -630,6 +631,7 @@ export function checkRenderCoverage(report?: (line: string) => void): string[] {
       white.dispose();
       green.dispose();
     }
+    checkSlopeVariance(renderer, errors, report);
     const gl = renderer.getContext();
     if (gl.getError() !== gl.NO_ERROR) errors.push("WebGL error");
   } catch (error) {

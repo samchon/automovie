@@ -4,6 +4,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { applySlopeVarianceShading } from "../surface-shaders/applySlopeVarianceShading";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import type { IMaterialInput } from "./IMaterialInput";
 import type { IMaterialInputContext } from "./IMaterialInputContext";
@@ -42,6 +43,8 @@ export function buildRenderMaterial(
       }
       for (const key of Object.keys(MATERIAL_INPUTS))
         write(key as keyof IAutoMovieMaterial);
+      // The rows above put every normal in, whose lost slopes it counts.
+      if (target.normalMap !== null) applySlopeVarianceShading(target);
       return target;
     },
   );

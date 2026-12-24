@@ -8,6 +8,10 @@ export function materialOverlayFragment(
   fragmentShader: string,
   shapes: readonly IAutoMovieRenderMaterialOverlayShape[],
 ): string {
+  /** Where an overlay's normal map is read, counted in its texels. */
+  function texel(i: number): string {
+    return `vOverlayNormalUv${i} * vec2( textureSize( overlayNormalMap${i}, 0 ) )`;
+  }
   const declarations: string[] = [];
   const colours: string[] = [];
   const roughnesses: string[] = [];
@@ -42,6 +46,11 @@ export function materialOverlayFragment(
         );
         normals.push(
           `vec3 overlayN${i} = texture2D( overlayNormalMap${i}, vOverlayNormalUv${i} ).xyz * 2.0 - 1.0;`,
+          "#ifdef USE_SLOPE_VARIANCE",
+          shape.blend === "multiply"
+            ? `slopeVariance += slopeVarianceOf( overlayN${i}, ${texel(i)} ) * pow2( overlayNormalScale${i} * overlayStrength${i} );`
+            : `slopeVariance = mix( slopeVariance, slopeVarianceOf( overlayN${i}, ${texel(i)} ) * pow2( overlayNormalScale${i} ), overlayCover${i} );`,
+          "#endif",
           ...(shape.blend === "multiply"
             ? [
                 `overlayN${i}.xy *= overlayNormalScale${i} * overlayStrength${i};`,

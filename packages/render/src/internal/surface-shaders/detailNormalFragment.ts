@@ -15,6 +15,9 @@ varying vec2 vDetailNormalUv;`,
     {
       place: "tangentNormal",
       before: `vec3 detailN = texture2D( detailNormalMap, vDetailNormalUv ).xyz * 2.0 - 1.0;
+#ifdef USE_SLOPE_VARIANCE
+	slopeVariance += slopeVarianceOf( detailN, vDetailNormalUv * vec2( textureSize( detailNormalMap, 0 ) ) ) * detailNormalScale * detailNormalScale;
+#endif
 detailN.xy *= detailNormalScale;
 mapN = normalize( vec3( mapN.xy + detailN.xy, mapN.z * detailN.z ) );`,
     },
