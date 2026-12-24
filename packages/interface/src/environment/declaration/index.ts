@@ -83,3 +83,4 @@ export type * from "./IAutoMovieEnvironmentTerrain";
 export type * from "./IAutoMovieEnvironmentWall";
 export type * from "./IAutoMovieEnvironmentWallReference";
 export type * from "./IAutoMovieEnvironmentWater";
+export type * from "./IAutoMovieEnvironmentWay";

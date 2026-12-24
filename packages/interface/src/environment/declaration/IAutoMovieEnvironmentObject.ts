@@ -2,6 +2,7 @@ import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMov
 import type { IAutoMoviePropSpec } from "../../harness/IAutoMoviePropSpec";
 import type { IAutoMovieSpace } from "../../scene/IAutoMovieSpace";
 import type { IAutoMovieEnvironmentModelSource } from "./IAutoMovieEnvironmentModelSource";
+import type { IAutoMovieEnvironmentWay } from "./IAutoMovieEnvironmentWay";
 
 /**
  * One model, standing as it is.
@@ -24,6 +25,9 @@ export interface IAutoMovieEnvironmentObject {
 
   /** Patches in the model's space that carry others; none when absent. */
   space?: IAutoMovieSpace;
+
+  /** Ways over or through the model between other places; none when absent. */
+  ways?: readonly IAutoMovieEnvironmentWay[];
 
   /**
    * Registers the model as a prop that motions and checks can name. Absent, it is

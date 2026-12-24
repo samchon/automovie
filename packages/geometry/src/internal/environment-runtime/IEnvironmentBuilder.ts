@@ -1,5 +1,6 @@
 import type {
   AutoMovieModelMaterial,
+  IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
@@ -15,6 +16,12 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 
 export interface IEnvironmentBuilder {
   readonly state: IEnvironmentState;
+  /** What the draws of the environment start from. */
+  readonly seed: number | undefined;
+  digest(value: unknown): string;
+  /** The same turn of unit length, told where it is another. */
+  unit(frame: IAutoMovieRigidTransform, segments: readonly (string | number)[]): IAutoMovieRigidTransform;
+  record(placement: IAutoMovieEnvironment.IPlacement): void;
   readonly rooms: Map<string, IAutoMovieVector3[][]>;
   readonly landings: Map<string, string>;
   readonly footprints: Map<string, IAutoMovieVector3[][]>;

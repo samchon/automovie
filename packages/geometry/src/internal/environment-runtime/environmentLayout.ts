@@ -28,24 +28,15 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
-import { buildingLayer } from "./buildingLayer";
-import { environmentBuilding } from "./environmentBuilding";
-import { environmentCarrier } from "./environmentCarrier";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
-import { environmentFurnishing } from "./environmentFurnishing";
+import { environmentKind } from "./environmentKind";
 import { environmentLights } from "./environmentLights";
-import { environmentMass } from "./environmentMass";
-import { environmentOutline } from "./environmentOutline";
 import { environmentPassage } from "./environmentPassage";
-import { environmentPatch } from "./environmentPatch";
 import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
 import { placedModelPath } from "./placedModelPath";
-import { readCarrier } from "./readCarrier";
-import { terrainPatches } from "./terrainPatches";
-import { terrainPlantings } from "./terrainPlantings";
 
 // SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
 // Resolve dependencies first, then
@@ -72,7 +63,6 @@ export function environmentLayout(
   const emitters = new Map<string, () => void>();
   const frames: IPathTree<string, Frame> = { next: new Map() };
   const names: Map<string, IAutoMovieEnvironmentAnchor[]> = new Map();
-  const prepared: Map<string, ReturnType<typeof terrainPatches>> = new Map();
   const placements: IAutoMovieEnvironment.IPlacement[] = [];
   const spaces: IAutoMovieEnvironment.ISpace[] = [];
   const state: IEnvironmentState = {
@@ -102,6 +92,10 @@ export function environmentLayout(
   const siteFrames = new Map<IEnvironmentInput.IModel, Map<string, Frame>>();
   const builder: IEnvironmentBuilder = {
     state,
+    seed: source.seed,
+    digest,
+    unit,
+    record: (placement) => { placements.push(placement); },
     qualify,
     anchor,
     publish,
@@ -147,9 +141,9 @@ export function environmentLayout(
     entries.set(data.id, detachModelData<IAutoMovieEnvironmentEntry>(data));
   }
   for (const id of entries.keys()) resolve(id);
-  for (const [id, entry] of entries) {
+  for (const id of entries.keys()) {
     if (failures.has(id)) continue;
-    attempt(["entries", id, "content"], () => emit(id, entry));
+    attempt(["entries", id, "content"], () => emitters.get(id)?.());
     state.anchors.push(...names.get(id)!);
   }
   if (state.props.length)
@@ -205,17 +199,6 @@ export function environmentLayout(
     }
   }
 
-  function quietly<Value>(
-    _: readonly (string | number)[],
-    operation: () => Value,
-  ): Value | undefined {
-    try {
-      return operation();
-    } catch {
-      return undefined;
-    }
-  }
-
   /** Name the place at which a reading ends that its entry cannot stand without. */
   function required<Value>(
     segments: readonly (string | number)[],
@@ -225,75 +208,6 @@ export function environmentLayout(
       return operation();
     } catch (error) {
       throw new AggregateError(environmentFaults(error, segments));
-    }
-  }
-
-  function emit(id: string, entry: IAutoMovieEnvironmentEntry): void {
-    const path: Path = [id];
-    const frame: Frame = anchor(path);
-    const owner: string = qualify(path);
-    const body = entry.content;
-    switch (body.type) {
-      case "object": {
-        const model = lookup(id, body.model);
-        place(path, frame, model, body.prop);
-        if (body.space) {
-          const { surfaces, walkable } = body.space;
-          const spaceId: string = qualify([id, body.space.id]);
-          const at = ["entries", id, "content", "space"];
-          if (walkable.some((key) => !surfaces.some((s) => s.id === key)))
-            report(new EnvironmentFault([...at, "walkable"], "Unresolved walkable surface"));
-          const patches = surfaces.flatMap((surface) => attempt([...at, "surfaces", surface.id], () =>
-            // The parts of the object are its body below the face.
-            [{ ...environmentPatch(owner, spaceId, surface, frame, walkable.includes(surface.id)),
-              ...(model.scene.parts.length ? { depth: 0 } : {}) }]) ?? []);
-          space(spaceId, [id, body.space.id], patches);
-        }
-        break;
-      }
-      case "terrain": {
-        const terrain = prepared.get(id)!;
-        terrain.emit();
-        if (body.plantings?.length) terrainPlantings(builder, id, terrain.frame, terrain.parcel, body.plantings,
-          terrain.drawing, terrain.exclusions, terrain.ground);
-        space(owner, path, terrain.patches);
-        const box = state.collisions.find((s) => s.entryId === owner && s.partId === null)?.bounds ??
-          null;
-        placements.push({
-          id: owner,
-          entryId: id,
-          frame: terrain.frame,
-          path,
-          iterations: [],
-          model: null,
-          formKey: digest(terrain.drawing),
-          bounds: box,
-          anchored: true,
-          anchoredParts: [],
-        });
-        break;
-      }
-      case "mass": {
-        if (body.height <= 0)
-          throw new EnvironmentFault(["entries", id, "content", "height"], "Expected positive height");
-        const { scene, shapes } = environmentMass(
-          qualify([id, "facade"]),
-          body,
-        );
-        built([id, "facade"], frame, scene, shapes, body.finish.material);
-        const layer = buildingLayer(owner);
-        layer.elements.push({ id: "facade", kind: "facade", space: owner });
-        state.layers.push(layer);
-        break;
-      }
-      case "passage":
-      case "carrier":
-      case "furnishing":
-      case "building":
-        emitters.get(id)!();
-        break;
-      case "light":
-        break;
     }
   }
 
@@ -375,10 +289,9 @@ export function environmentLayout(
   }
 
   function draft(id: string, entry: IAutoMovieEnvironmentEntry): void {
-    const body = entry.content;
-    const local: Map<string, Frame> = new Map();
     const at = ["entries", id];
-    if (body.type === "passage") {
+    if (entry.type === "connect") {
+      const body = entry.content;
       const start = required([...at, "content", "from"], () =>
         anchor(body.from),
       );
@@ -399,40 +312,24 @@ export function environmentLayout(
       emitters.set(id, () => environmentPassage(builder, id, body, stops));
       return;
     }
-    if (body.type === "object") {
-      const model = lookup(id, body.model);
-      for (const [key, value] of modelSites(model)) local.set(key, value);
-      for (const [key, value] of Object.entries(body.anchors ?? {}))
-        local.set(key, unit(value, [...at, "content", "anchors", key]));
-    }
+    const body = entry.content;
+    const kind = environmentKind(body.type);
     let request = entry.place;
-    if (body.type === "carrier" && request?.by) {
-      // The same reading tells its faults once the frame is known.
-      const { course, stops } = readCarrier({ ...builder, report: () => undefined, attempt: quietly }, id, body);
-      for (const { stop, carried } of stops) if (typeof stop.at === "number")
-        local.set("stops/" + stop.id, prepareCompose(course.car(stop.at))(carried));
-    }
+    const local: ReadonlyMap<string, Frame> = kind.anchors?.(builder, id, body, request?.by !== undefined) ??
+      new Map();
     let room: Path | undefined;
-    if (body.type === "furnishing" && body.room.type === "room") {
+    const rooms = kind.rooms?.(body, entries.values());
+    if (rooms) {
       if (request)
         report(new EnvironmentFault([...at, "place"], "A furnished building room already fixes the frame"));
       request = undefined;
-      const matches: Path[] = [];
-      for (const item of entries.values()) if (item.content.type === "building")
-        for (const level of item.content.levels) for (
-          const target of
-          level.rooms
-        ) {
-          const key: Path = [item.id, level.id, target.id];
-          if (key.join("/") === body.room.room) matches.push(key);
-        }
-      room = matches[0];
+      room = rooms[0];
       const named = new EnvironmentFault(
         [...at, "content", "room"],
         "Name one building room",
       );
       if (!room) throw named;
-      if (matches.length > 1) report(named);
+      if (rooms.length > 1) report(named);
     }
     const inside = room;
     const on = request?.on;
@@ -455,34 +352,8 @@ export function environmentLayout(
       if (own) frame = prepareCompose(frame)(inverse(own));
     }
     publish([id], frame);
-    const world = prepareCompose(frame);
-    if (body.type === "object")
-      for (const [name, value] of local) publish([id, name], world(value));
-    if (body.type === "carrier")
-      emitters.set(id, environmentCarrier(builder, id, body, frame));
-    if (body.type === "building")
-      emitters.set(id, environmentBuilding(builder, id, body, frame));
-    if (body.type === "furnishing") emitters.set(id, environmentFurnishing(builder, id, body, frame,
-      inside ? builder.rooms.get(qualify(inside)) : undefined));
-    if (body.type === "mass")
-      builder.footprints.set(id, [environmentOutline(body.outline, frame).boundary]);
-    if (body.type === "terrain") {
-      const owner = qualify([id]);
-      const terrain = terrainPatches(
-        owner,
-        id,
-        body,
-        frame,
-        source.seed,
-        builder,
-      );
-      prepared.set(id, terrain);
-      builder.landings.set(owner, owner);
-      for (const item of terrain.anchors) {
-        builder.landings.set(qualify(item.path), owner);
-        publish(item.path, item.frame);
-      }
-    }
+    const lay = kind.lay?.(builder, id, body, { frame, anchors: local, room });
+    if (lay) emitters.set(id, lay);
   }
 
   function modelSites(model: IEnvironmentInput.IModel): Map<string, Frame> {
@@ -548,8 +419,7 @@ export function environmentLayout(
     const bounds: IAutoMovieWorldBounds | null = extent
       ? placedExtent(extent, transform)
       : null;
-    const type = entries.get(path[0])!.content.type;
-    if (extent && bounds && (type === "object" || type === "furnishing")) {
+    if (extent && bounds && environmentKind(entries.get(path[0])!.content.type).obstacle) {
       const { min, max } = extent;
       const center = {
         x: min.x / 2 + max.x / 2,
