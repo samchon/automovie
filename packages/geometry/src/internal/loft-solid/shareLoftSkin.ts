@@ -1,3 +1,4 @@
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
@@ -164,7 +165,11 @@ function linkVertices({ positions, triangles }: ILoftSolid): { same: Int32Array;
   const links: Map<number, number>[] = Array.from(same, () => new Map());
   for (let i = 0; i < triangles.length; ++i) {
     const [a, b] = [same[triangles[i]!]!, same[triangles[i % 3 === 2 ? i - 2 : i + 1]!]!];
-    const way: number = Math.hypot(...[0, 1, 2].map((k) => positions[3 * a + k]! - positions[3 * b + k]!));
+    const way: number = hypotBinary64(
+      positions[3 * a]! - positions[3 * b]!,
+      positions[3 * a + 1]! - positions[3 * b + 1]!,
+      positions[3 * a + 2]! - positions[3 * b + 2]!,
+    );
     links[a]!.set(b, way);
     links[b]!.set(a, way);
   }

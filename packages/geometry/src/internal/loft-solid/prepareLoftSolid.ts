@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometryPchip64 } from "../../geometry/curve/AutoMovieGeometryPchip64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ICubicKnotWeights } from "./ICubicKnotWeights";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidSketch } from "./ILoftSolidSketch";
@@ -36,7 +37,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
     return rows[row]![(j + (turned ? m / 2 : 0)) % m]!;
   };
   const gap = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number =>
-    Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    hypotBinary64(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
   // Knots through the sketches follow the mean chords. Around, every sketch
   // keeps the knots of its own chords, so wide steps in one sketch do not bend
@@ -188,7 +189,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       const nx: number = pv[o + 1]! * pu[o + 2]! - pv[o + 2]! * pu[o + 1]!;
       const ny: number = pv[o + 2]! * pu[o]! - pv[o]! * pu[o + 2]!;
       const nz: number = pv[o]! * pu[o + 1]! - pv[o + 1]! * pu[o]!;
-      const size: number = Math.hypot(nx, ny, nz) || 1;
+      const size: number = hypotBinary64(nx, ny, nz) || 1;
       normals[3 * id] = nx / size;
       normals[3 * id + 1] = ny / size;
       normals[3 * id + 2] = nz / size;
@@ -216,7 +217,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
           for (let a = 0; a < 3; ++a)
             sum[a]! += normals[3 * (r * wide + beside) + a]!;
       }
-      const size: number = Math.hypot(...sum) || 1;
+      const size: number = hypotBinary64(sum[0]!, sum[1]!, sum[2]!) || 1;
       for (let r = 0; r < us.length; ++r) {
         normals.set(sum.map((x) => x / size), 3 * (r * wide + c));
         positions.copyWithin(3 * (r * wide + c), 3 * c, 3 * c + 3);
@@ -249,7 +250,7 @@ export function prepareLoftSolid(sketch: ILoftSolidSketch): ILoftSolid {
       for (let a = 0; a < 3; ++a)
       sum[a]! += normals[3 * at(ring, c) +
       a]!;
-    const size: number = Math.hypot(...sum) || 1;
+    const size: number = hypotBinary64(sum[0]!, sum[1]!, sum[2]!) || 1;
     normals.set(
       sum.map((x) => x / size),
       3 * tip,

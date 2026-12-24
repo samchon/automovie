@@ -1,3 +1,5 @@
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import { readLoftSolid } from "./readLoftSolid";
@@ -7,7 +9,7 @@ import { readLoftSolid } from "./readLoftSolid";
  * of the skin count as one. The first holds for the first step alone, where a
  * skin that is only a little hollow counts as flat: 32 and 20 degrees.
  */
-const APART = { flat: Math.cos(32 * Math.PI / 180), same: Math.cos(20 * Math.PI / 180) } as const;
+const APART = { flat: cosBinary64(32 * DEG2RAD), same: cosBinary64(20 * DEG2RAD) } as const;
 const STEPS: number = 30;
 
 /**
