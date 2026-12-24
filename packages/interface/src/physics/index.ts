@@ -3,8 +3,6 @@ export type * from "./IAutoMovieContactReceipt";
 export type * from "./IAutoMoviePhysicalHullFaces";
 export type * from "./IAutoMoviePhysicalHullMass";
 export type * from "./IAutoMoviePhysicalHullNearest";
-export type * from "./IAutoMoviePhysicalProfile";
-export type * from "./IAutoMoviePhysicalSegment";
 export type * from "./IAutoMoviePhysicalShape";
 export type * from "./IAutoMoviePhysicalShapeBox";
 export type * from "./IAutoMoviePhysicalShapeCapsule";

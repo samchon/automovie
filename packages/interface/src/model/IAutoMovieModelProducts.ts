@@ -20,10 +20,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSharedSkeleton,
 } from "../human";
-import type {
-  IAutoMovieCombinePhysicalMassProperties,
-  IAutoMoviePhysicalProfile,
-} from "../physics";
+import type { IAutoMovieCombinePhysicalMassProperties } from "../physics";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
 import type { IAutoMovieRigPose } from "../rig/IAutoMovieRigPose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
@@ -160,8 +157,6 @@ export interface IAutoMovieModelProducts {
   readonly humanoid: IAutoMovieModelProducts.IHumanoid;
   /** Resolve one measured material frame without a drive profile. */
   readonly site: IAutoMovieModelProducts.ISite;
-  /** Complete neutral mass and collision geometry for motion audits. */
-  readonly humanSegments: IAutoMovieModelProducts.IHumanSegments;
   readonly polygon: IAutoMovieModel;
   /** Measured bind geometry in the frame of the skeleton, independent of clinical ranges. */
   readonly polygonBind: readonly IAutoMovieFigureBone[];
@@ -310,16 +305,6 @@ export namespace IAutoMovieModelProducts {
     readonly kneeHeight: number;
     readonly heel: number;
   }
-
-  /**
-   * Each physical carrier has measured geometry and an observed mass, or the
-   * mass that a prior gives it. Warnings name parts that were not weighed,
-   * duplicate or unknown carriers and conflicting totals. Without any weight
-   * the product has no value, and the finding names the missing weight.
-   * Record measurement sources and the uniform density assumption
-   * used for each carrier's local centre and inertia in provenance.
-   */
-  export interface IHumanSegments extends IAutoMoviePhysicalProfile {}
 
   /**
    * A rigid surface of the body and the link that carries it. The frames of the links lie along the
