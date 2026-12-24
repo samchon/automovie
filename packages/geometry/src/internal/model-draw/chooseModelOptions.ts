@@ -11,14 +11,16 @@ import type {
 import { familyFinding } from "../family/familyFinding";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { modelBand } from "./modelBand";
+import { wrongSide } from "./wrongSide";
 
 // Prove eligibility using only declared intervals, owners and authored values.
 // A future axis may replace a band. Stop at the first compatible completion
 // of a candidate, without drawing a dimension or weighting it by child count.
 /**
  * Choose an option of each axis. An axis without a usable choice takes its first option
- * that fits the others, and its first option of all where none fits. The sizes of the
- * latter go to `unavailable`, since the finding of the axis already explains them.
+ * that fits the others, and its first option of all where none fits. An option whose bands
+ * or figures a stated size leaves comes into question only where no other one fits. The
+ * sizes of an axis where none fits go to `unavailable`, since the finding of the axis already explains them.
  */
 export function chooseModelOptions(
   draw: Draw, random: (kind: string, name: string) => number,
@@ -33,6 +35,8 @@ export function chooseModelOptions(
   const local: Set<string> = new Set();
   const variable: Set<string> = new Set();
   const conflicts: Set<string | undefined> = new Set();
+  /** Whether a stated size may leave the bands and figures of the options under trial. */
+  let loose: boolean = false;
   collect(pending);
   // Only dimensions a pending choice can change affect eligibility.
   // Validate invariant measurements once at their source in drawModel.
@@ -78,7 +82,6 @@ export function chooseModelOptions(
         draw.seed !== undefined;
       const reasons: string[] = [];
       const eligible: string[] = [];
-      conflicts.clear();
       // An invalid sibling has its own finding. It cannot disqualify every
       // option of this axis merely because it follows in sorted order.
       const rest = pending.filter(([, sibling]) =>
@@ -86,12 +89,17 @@ export function chooseModelOptions(
           ? Object.keys(sibling.options).length > 0
           : Object.hasOwn(sibling.options, sibling.value),
       );
-      for (const candidate of names) {
-        const reason = check(axis, candidate, choice.options[candidate]!, rest);
-        if (reason) reasons.push(`${candidate}: ${reason}`);
-        else {
-          eligible.push(candidate);
-          if (!seeded) break;
+      for (loose of [false, true]) {
+        if (eligible.length) break;
+        reasons.length = 0;
+        conflicts.clear();
+        for (const candidate of names) {
+          const reason = check(axis, candidate, choice.options[candidate]!, rest);
+          if (reason) reasons.push(`${candidate}: ${reason}`);
+          else {
+            eligible.push(candidate);
+            if (!seeded) break;
+          }
         }
       }
       fits = eligible.length > 0;
@@ -247,18 +255,13 @@ export function chooseModelOptions(
           return reject(`conflicting wearer source for ${key}`);
         supplied = true;
       }
-      if (limit && (spec ||
-        law ||
-        figure !== undefined))
-        return reject(`conflicting sources for ${key}`);
-      if (fixed !== undefined && (figure !== undefined ||
-        (law &&
-        !spec)))
-        return reject(`derived ${key}`, key);
+      if (!loose && fixed !== undefined && figure !== undefined && fixed !== figure)
+        return reject(`${key} differs from the published figure`, key);
       if (limit) {
-        if (fixed === undefined && limit.required)
+        if (fixed === undefined && limit.required && !spec && !law && figure === undefined)
           return reject(`missing ${key} from ${limit.source}`);
-        if (fixed === undefined) continue;
+      }
+      if (limit && fixed !== undefined) {
         const { minimum, maximum, open, whole } = limit;
         if ((whole &&
           !Number.isSafeInteger(fixed)) || (typeof minimum === "number" && (fixed < minimum ||
@@ -266,7 +269,8 @@ export function chooseModelOptions(
           (typeof maximum === "number" && (fixed > maximum ||
             (fixed === maximum && (open === "maximum" || open === "both")))))
           return reject(`${key} outside ${limit.source}`, key);
-      } else if (spec && figure === undefined) {
+      }
+      if (spec && figure === undefined) {
         const band = modelBand(spec);
         let low: number = band.minimum;
         let high: number = band.maximum;
@@ -277,11 +281,11 @@ export function chooseModelOptions(
           high = Math.min(high, narrow.maximum);
           whole ||= !!narrow.whole;
         }
-        if (low > high || (fixed !== undefined && (fixed < low || fixed > high ||
-          (whole && !Number.isSafeInteger(fixed))))) {
+        if (low > high || (fixed !== undefined && ((whole && !Number.isSafeInteger(fixed)) ||
+          ((fixed < low || fixed > high) && (!loose || wrongSide(fixed, low)))))) {
           return reject(`${key} outside ${band.source}`, key);
         }
-      } else if (fixed !== undefined && !supplied && local.has(key))
+      } else if (fixed !== undefined && !supplied && !law && !limit && figure === undefined && local.has(key))
         return reject(`inactive ${key}`);
     }
     return null;

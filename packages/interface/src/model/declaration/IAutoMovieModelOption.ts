@@ -24,7 +24,7 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
 
   /**
    * Dimensions this catalogue entry fixes, in their declared units. They win
-   * over every band, and over an author value for one of them, which a finding names.
+   * over every band. An author value wins over them, and a warning names one that differs.
    */
   figures?: Readonly<Partial<Record<Dimension, number>>>;
 

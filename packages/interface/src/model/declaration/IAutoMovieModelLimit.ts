@@ -11,7 +11,7 @@ import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
  */
 export interface IAutoMovieModelLimit<Dimension extends string = string> {
   /**
-   * Require an authored value when no measured substitute exists.
+   * Require an authored value where no band, figure or law supplies the dimension.
    *
    * Report its absence at the fixed field independently of errors in other
    * choices or unresolved bounds. Omit for an optional measurement.

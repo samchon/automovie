@@ -31,11 +31,16 @@ import { modelLaw } from "./modelLaw";
 import { modelMeasure } from "./modelMeasure";
 import { roundedLaw } from "./roundedLaw";
 import { roundedSum } from "./roundedSum";
+import { wrongSide } from "./wrongSide";
 
 /**
  * Resolve the sizes of a model, with the options of each axis chosen before any size that
- * depends on them. What the author states is drawn as stated, and a finding names each
- * band, limit or row that it breaks. A size that nothing supplies is left out.
+ * depends on them. A size that nothing supplies is left out.
+ *
+ * What the author states is the size. A law and a figure hold where nothing is stated, and
+ * a band says what a seed draws from, so a warning names a band or figure that a stated
+ * size leaves. An error names a size that the object cannot have: past its limit, broken
+ * where a count is due, on the wrong side of zero for its band, or against a row.
  *
  * @reference GarmentCode d44962997902 pygarment/garmentcode/params.py:11-54.
  */
@@ -46,6 +51,7 @@ export function drawModel(
 > {
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] =
     finiteInputs("model.draw", draw);
+  const warnings: typeof errors = [];
   if (errors.length) return { success: false, value: null, errors };
   const options: Map<string, string> = new Map();
   const values: Map<string, number> = new Map();
@@ -161,61 +167,51 @@ export function drawModel(
         continue;
       }
     }
-    if (limit && (spec || laws.has(name) || values.has(name)))
-      tell(["limits", name], "A limit conflicts with another source for this measurement.");
-    else if (limit) {
-      if (fixed !== undefined) {
-        const broken: boolean = !!limit.whole && !Number.isSafeInteger(fixed);
-        if (broken)
-          tell(["fixed", name], `Not a whole number, which ${limit.source} asks for`, undefined, fixed);
-        // The laws read the value that is drawn.
-        values.set(name, broken ? Math.round(fixed) : fixed);
-        limits.set(name, limit);
-      } else if (limit.required) {
+    const figure: number | undefined = values.get(name);
+    const band: IAutoMovieModelBand | undefined = spec && figure === undefined
+      ? narrowed(name, unit, spec)
+      : undefined;
+    if (band) bands.set(name, band);
+    if (fixed === undefined) {
+      if (figure !== undefined || band) continue;
+      if (spec) blocked.add(name);
+      else if (laws.has(name)) continue;
+      else if (limit?.required) {
         tell(
           ["fixed", name],
           `Supply the required measurement from ${limit.source}`,
         );
         blocked.add(name);
-      }
+      } else if (unavailable.has(name)) blocked.add(name);
       continue;
     }
-    if (values.has(name)) {
-      if (fixed !== undefined)
-        tell(["fixed", name], "A selected option fixes this measurement.");
+    if (
+      figure === undefined && !spec && !limit && !laws.has(name) &&
+      !activeInputs.has(name) && inactive(draw.choices ?? {}, name)
+    ) {
+      tell(["fixed", name], "Only an option that is not chosen has this measurement.");
+      blocked.add(name);
       continue;
     }
-    if (!spec) {
-      if (
-        fixed !== undefined &&
-        (laws.has(name) ||
-        (!activeInputs.has(name) &&
-        inactive(draw.choices ?? {}, name)))
-      )
-        tell(["fixed", name], "A law owns the quantity or its option is inactive.");
-      else if (fixed !== undefined) values.set(name, fixed);
-      if (
-        !values.has(name) &&
-        !laws.has(name) &&
-        (fixed !== undefined ||
-        unavailable.has(name))
-      )
-        blocked.add(name);
-      continue;
+    const counted: string | undefined = limit?.whole ? limit.source : band?.whole ? band.source : undefined;
+    const broken: boolean = counted !== undefined && !Number.isSafeInteger(fixed);
+    if (broken)
+      tell(["fixed", name], `Not a whole number, which ${counted} asks for`, undefined, fixed);
+    // The laws read the value that is drawn.
+    values.set(name, broken ? Math.round(fixed) : fixed);
+    if (limit) limits.set(name, limit);
+    if (figure !== undefined && figure !== fixed) {
+      const model: string = figures.get(name)!;
+      figures.delete(name);
+      warn(name, fixed, `Value differs from the one of ${model}`, figure, figure, unit);
     }
-    const band: IAutoMovieModelBand | undefined = narrowed(name, unit, spec);
-    if (!band) {
-      if (fixed !== undefined) values.set(name, fixed);
-      else blocked.add(name);
-      continue;
+    if (band && (fixed < band.minimum || fixed > band.maximum)) {
+      const reason: string = `Value outside ${band.source}`;
+      if (wrongSide(fixed, band.minimum))
+        tell(["fixed", name], reason, undefined, fixed,
+          { kind: "range", minimum: band.minimum, maximum: band.maximum, unit });
+      else warn(name, fixed, reason, band.minimum, band.maximum, unit);
     }
-    bands.set(name, band);
-    if (fixed === undefined) continue;
-    const whole: boolean = !!band.whole && !Number.isSafeInteger(fixed);
-    if (fixed < band.minimum || fixed > band.maximum || whole)
-      tell(["fixed", name], `Value outside ${band.source}`, undefined, fixed, band.minimum <= band.maximum
-        ? { kind: "range", minimum: band.minimum, maximum: band.maximum, unit } : undefined);
-    values.set(name, whole ? Math.round(fixed) : fixed);
   }
   const rows: IAutoMovieModelConstraint[] = (draw.constraints ?? []).filter(
     (row: IAutoMovieModelConstraint): boolean =>
@@ -342,9 +338,10 @@ export function drawModel(
       units: draw.units,
     },
   };
+  const beside = warnings.length ? { warnings } : {};
   return errors.length
-    ? { success: false, value, errors }
-    : { success: true, value };
+    ? { success: false, value, errors, ...beside }
+    : { success: true, value, ...beside };
 
   /** The band of a size with each narrowing that can be read, or none without a usable range. */
   function narrowed(
@@ -487,6 +484,19 @@ export function drawModel(
     errors.push({
       ...familyFinding("model.draw", "range", path, value, reason, fix),
       ...(feasible && { feasible }),
+    });
+  }
+
+  /** Tell that a stated size leaves what was published, which is taken as stated. */
+  function warn(
+    name: string, value: number, reason: string, minimum: number, maximum: number, unit: AutoMovieModelUnit,
+  ): void {
+    if (unavailable.has(name)) return;
+    warnings.push({
+      ...familyFinding("model.draw", "range", ["fixed", name], value, reason,
+        "State a published size, unless the object differs from it on purpose."),
+      severity: "warning",
+      feasible: { kind: "range", minimum, maximum, unit },
     });
   }
 

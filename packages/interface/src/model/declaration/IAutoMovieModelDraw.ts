@@ -51,8 +51,8 @@ export interface IAutoMovieModelDraw<
   unseeded?: "midpoint";
 
   /**
-   * The author's values. A family's whole parameter record fits here; only the
-   * declared dimensions are read.
+   * The author's values, each of which is the size. A family's whole parameter record
+   * fits here; only the declared dimensions are read.
    */
   fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
 
@@ -66,12 +66,17 @@ export interface IAutoMovieModelDraw<
    */
   wearer?: Readonly<Partial<Record<Dimension, keyof IAutoMovieBodyMeasure>>>;
 
-  /** Ranges every variant shares. */
+  /**
+   * Published ranges every variant shares, from which a seed draws.
+   *
+   * An author value outside one is taken with a warning. It is an error only on the
+   * wrong side of zero for the range, or where a count is no whole number.
+   */
   bands?: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelFigures<Dimension>>>>;
 
   /**
-   * Ranges of author values that are never drawn. A dimension has a limit or a
-   * band, figure or law, never both.
+   * What an author value has to meet. A limit is never drawn from, and beside a band,
+   * figure or law of the same dimension it binds only what the author states.
    */
   limits?: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
 
@@ -85,8 +90,7 @@ export interface IAutoMovieModelDraw<
 
   /**
    * Dimensions that follow from the others once those are decided. A band or a
-   * figure of the same dimension wins over its law. An author value for a dimension
-   * that its law decides is passed over with a finding.
+   * figure of the same dimension wins over its law, and an author value over them all.
    */
   laws?: Readonly<Partial<Record<
     Dimension,
