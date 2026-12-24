@@ -3,25 +3,35 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
 import { MEDAL_BANDS } from "../../../internal/wearable-geometry/MEDAL_BANDS";
+import { MEDAL_REFERENCE } from "../../../internal/wearable-geometry/MEDAL_REFERENCE";
 import { MEDAL_UNITS } from "../../../internal/wearable-geometry/MEDAL_UNITS";
 import { createMedalArchetype } from "../../../internal/wearable-geometry/createMedalArchetype";
 
-/** Constructs a hanging ribbon medal with a ribbon pinch and rear disc socket. */
+/** Constructs a medal hanging on a closed loop of ribbon. */
 export namespace AutoMovieArchetypeMedal {
   /**
    * Build a medal hanging along `-Y` from the ribbon top at the origin.
    *
-   * The disc faces `+Z`. The `hold` pinches the ribbon 0.02 metres above the
-   * disc. The `wear` socket faces `-Z` from the disc back.
+   * The ribbon is one closed loop that hangs flat, its two strands `slack`
+   * apart, and the disc below it faces `+Z`. The `hold` pinches both strands
+   * `holdHeight` above the disc. The `wear` socket faces `-Z` from the disc back
+   * and rests on the chest; `nape` is the loop's inside at its top, which rests
+   * on the back of the neck.
    *
-   * @param params Optional scene ID and finite ribbon length, disc diameter or
-   *   mass in their bands. The ID defaults to `medal`.
-   * @param seed Numeric seed for omitted values. Without it an omitted value is
-   *   refused.
-   * @returns The admitted model or independent authored input findings.
+   * With `sheet`, the measured bending of its cloth, the ribbon is limp and fast
+   * only at the `seam` on the disc's rim, so the loop opens over a head. Without
+   * it the ribbon keeps the hanging form.
+   *
+   * @param params Any size of the ribbon and the disc and the whole mass, each
+   *   positive. A diameter, ribbon length or mass left out is drawn from its
+   *   band, and every other size from the reference.
+   * @param seed Numeric seed for omitted values. Without it an omitted banded
+   *   value is refused.
+   * @returns The model declaration.
    */
   export function create(
     params: AutoMovieArchetypeMedal.IParams,
@@ -33,33 +43,63 @@ export namespace AutoMovieArchetypeMedal {
     return createMedalArchetype(params, seed);
   }
 
-  /** Pinch `hold` on the ribbon above the disc and rear disc `wear` socket. */
-  export type Affordance = "hold" | "wear";
+  /**
+   * Pinch `hold` on the ribbon above the disc, rear disc `wear` socket, `nape`
+   * inside the loop's top and `seam` where the ribbon is fast to the disc.
+   */
+  export type Affordance = "hold" | "wear" | "nape" | "seam";
 
-  /** Ribbon length and disc diameter in metres, and assembled mass in kilograms. */
-  export type Dimension = "diameter" | "ribbon" | "mass";
+  /**
+   * The disc's diameter and the ribbon's hanging length from its top to the disc
+   * in metres, and the assembled mass in kilograms.
+   */
+  export type MainDimension = "diameter" | "ribbon" | "mass";
 
-  /** Units of the two metric dimensions and the whole medal's mass. */
+  /**
+   * The other sizes, metres:
+   *
+   * - `ribbonWidth`, `ribbonThickness`: the ribbon's own.
+   * - `slack`: the widest opening between the two hanging strands.
+   * - `thickness`: the disc's.
+   * - `holdHeight`: from the disc's rim up to the pinch.
+   */
+  export type ShapeDimension =
+    | "ribbonWidth"
+    | "ribbonThickness"
+    | "slack"
+    | "thickness"
+    | "holdHeight";
+
+  /** Every dimension of a medal. */
+  export type Dimension = MainDimension | ShapeDimension;
+
+  /** The sizes in metres that an authored reference fills where none is stated. */
+  export type IReference = Readonly<Record<ShapeDimension, number>>;
+
+  /** Units of the metric dimensions and the whole medal's mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = MEDAL_UNITS;
 
-  /**
-   * Source location, optional scene ID and finite diameter, ribbon length or
-   * mass in their bands.
-   */
+  /** Source location, optional scene ID and any positive size or mass. */
   export interface IParams extends Partial<Record<Dimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;
 
     /** Scene object ID, defaulting to `medal`. */
     id?: string;
+
+    /** What was measured of the ribbon's cloth; absent, the ribbon is stiff. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
   }
 
   /**
-   * Admitted ribbon lengths and disc sizes in metres and whole masses in
-   * kilograms.
+   * Ribbon lengths and disc sizes in metres and whole masses in kilograms that a
+   * seed draws from where the author states none.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Record<MainDimension, IAutoMovieModelBand>> =
     MEDAL_BANDS;
+
+  /** The authored ribbon, disc thickness and pinch of a medal that states none. */
+  export const REFERENCE: IReference = MEDAL_REFERENCE;
 }

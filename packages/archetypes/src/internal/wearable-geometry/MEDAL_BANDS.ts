@@ -5,9 +5,9 @@ import type { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoM
 import { MEDAL_MEDAL_SOURCE } from "./MEDAL_MEDAL_SOURCE";
 import { MEDAL_RIBBON_SOURCE } from "./MEDAL_RIBBON_SOURCE";
 
-/** The band of each free dimension. */
+/** The band of each main size, drawn where the author states none. */
 export const MEDAL_BANDS: Readonly<
-  Record<AutoMovieArchetypeMedal.Dimension, IAutoMovieModelBand>
+  Record<AutoMovieArchetypeMedal.MainDimension, IAutoMovieModelBand>
 > = {
   diameter: AutoMovieArchetypeBand.metres(0.07, 0.085, MEDAL_MEDAL_SOURCE),
   ribbon: AutoMovieArchetypeBand.metres(0.4, 0.5, MEDAL_RIBBON_SOURCE),
