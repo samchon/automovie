@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 
 import { describe, test } from "vitest";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   AutoMovieQuaternionTuple,
   IAutoMovieDrivenCurvePoint,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
 
-import { blendHumanSkinMotions } from "../eye-rig/blendHumanSkinMotions";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
@@ -440,10 +440,15 @@ describe("prepareHumanJawTargets", (): void => {
     // Half of the turn about the jaw's line is the turn by half its angle.
     const skinned: number[] = about(turn([0.6, 0.8, 0], 3), [0, 0, 0],
       [0, 1, 2].map((a: number): number => rest[a]! + d[a]!));
-    const wanted: number[] = [0, 0, 0];
     const [x, y, z]: readonly number[] = about(SIDE, JAW.channels[1]!.residual, [0, 0, 0]);
-    blendHumanSkinMotions([{ rotation: SIDE, translation: [x!, y!, z!] }], [0.5]).apply(rest, wanted);
-    near(skinned, wanted, 1e-12);
+    const wanted = AutoMovieGeometryRigidTransform.preparePoint(AutoMovieGeometryRigidTransform.blend(
+      [
+        { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        { position: { x: x!, y: y!, z: z! }, rotation: { x: SIDE[0], y: SIDE[1], z: SIDE[2], w: SIDE[3] } },
+      ],
+      [0.5, 0.5],
+    ))({ x: rest[0]!, y: rest[1]!, z: rest[2]! });
+    near(skinned, [wanted.x, wanted.y, wanted.z], 1e-12);
   });
 
   test("the opening's target is a corrective driven by the jaw's flexion through the flexion limit", (): void => {

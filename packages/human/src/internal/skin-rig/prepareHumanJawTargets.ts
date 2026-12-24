@@ -1,10 +1,11 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
-  AutoMovieQuaternionTuple,
-  AutoMovieVector3Tuple,
   IAutoMovieMeshMorphTarget,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanRigidMotion } from "../face-motion/IHumanRigidMotion";
 import { HUMAN_LEAST_SHIFT } from "./HUMAN_LEAST_SHIFT";
 import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
@@ -82,232 +83,46 @@ export function prepareHumanJawTargets(
     out[2] = positions[3 * v + 2]!;
   }
 
-  /** The motion turning by `q` about `pivot`. */
-  function about(
-    q: AutoMovieQuaternionTuple,
-    pivot: readonly number[],
-  ): IHumanRigidMotion {
-    const turned: number[] = rotate(q, pivot);
-    return {
-      rotation: q,
-      translation: [
-        pivot[0]! - turned[0]!,
-        pivot[1]! - turned[1]!,
-        pivot[2]! - turned[2]!,
-      ],
-    };
-  }
-
+  /** What a vertex of one weight does while the jaw makes one motion. */
   interface IBlend {
+    /** Where the skin takes a point. */
     apply: (point: readonly number[], out: number[]) => void;
+
+    /** Undo the turn of the skin on a direction. */
     solve: (vector: readonly number[], out: number[]) => void;
   }
 
-  interface IBlendTable {
-    atWeight: (weight: number) => IBlend;
-    atSlot: (slot: number, weight: number) => IBlend;
-    applySlot: (
-      slot: number,
-      weight: number,
-      px: number,
-      py: number,
-      pz: number,
-      out: number[],
-    ) => void;
-    solveSlot: (
-      slot: number,
-      weight: number,
-      vx: number,
-      vy: number,
-      vz: number,
-      out: number[],
-    ) => void;
-  }
-
-  const IDENTITY_BLEND: IBlend = {
-    apply: (point: readonly number[], out: number[]): void => {
-      out[0] = point[0]!;
-      out[1] = point[1]!;
-      out[2] = point[2]!;
-    },
-    solve: (vector: readonly number[], out: number[]): void => {
-      out[0] = vector[0]!;
-      out[1] = vector[1]!;
-      out[2] = vector[2]!;
-    },
-  };
-
-  function buildWeightSlots(weights: Float64Array): {
-    slotOf: Int32Array;
-    count: number;
-  } {
-    const slotOf: Int32Array = new Int32Array(weights.length);
-    const ids: Map<number, number> = new Map([[0, 0]]);
-    for (let v: number = 0; v < weights.length; ++v) {
-      const w: number = weights[v]!;
-      if (w === 0) continue;
-      let id: number | undefined = ids.get(w);
-      if (id === undefined) {
-        id = ids.size;
-        ids.set(w, id);
-      }
-      slotOf[v] = id;
-    }
-    return { slotOf, count: ids.size };
-  }
-
   /**
-   * A motion blended with the identity at weight `w`, as the engine skins a
-   * vertex whose other joints stay still: the dual quaternion linear blend
-   * normalized by its real part. `solve` applies the inverse of the blend's rotation.
+   * A motion as the engine skins a vertex by its jaw weight, while the other joints of the vertex
+   * stay still. Vertices of one weight share one blend.
    */
-  function prepareBlend(
-    motion: IHumanRigidMotion,
-    slotCount: number,
-  ): IBlendTable {
-    const cache: Map<number, IBlend> = new Map([[0, IDENTITY_BLEND]]);
-    const slotCache: (IBlend | undefined)[] = new Array<IBlend | undefined>(
-      slotCount,
-    );
-    slotCache[0] = IDENTITY_BLEND;
-    // The engine gives the jaw the side of the head it hangs on, here the identity's.
-    const sign: number = motion.rotation[3] < 0 ? -1 : 1;
-    const qx: number = sign * motion.rotation[0];
-    const qy: number = sign * motion.rotation[1];
-    const qz: number = sign * motion.rotation[2];
-    const qw: number = sign * motion.rotation[3];
-    const tx: number = motion.translation[0];
-    const ty: number = motion.translation[1];
-    const tz: number = motion.translation[2];
-    // The dual part of x -> R x + t is (t, 0) q / 2.
-    const dx: number = 0.5 * (tx * qw + ty * qz - tz * qy);
-    const dy: number = 0.5 * (-tx * qz + ty * qw + tz * qx);
-    const dz: number = 0.5 * (tx * qy - ty * qx + tz * qw);
-    const dw: number = 0.5 * (-tx * qx - ty * qy - tz * qz);
-    const build = (w: number): IBlend => {
-      const rx0: number = w * qx;
-      const ry0: number = w * qy;
-      const rz0: number = w * qz;
-      const rw0: number = 1 - w + w * qw;
-      const length: number = Math.hypot(rx0, ry0, rz0, rw0);
-      const rx: number = rx0 / length;
-      const ry: number = ry0 / length;
-      const rz: number = rz0 / length;
-      const rw: number = rw0 / length;
-      const ex: number = (w * dx) / length;
-      const ey: number = (w * dy) / length;
-      const ez: number = (w * dz) / length;
-      const ew: number = (w * dw) / length;
-      // translation = 2 (rw d - dw r + r x d), as the engine's blend reads it.
-      const s0: number = 2 * (rw * ex - ew * rx + (ry * ez - rz * ey));
-      const s1: number = 2 * (rw * ey - ew * ry + (rz * ex - rx * ez));
-      const s2: number = 2 * (rw * ez - ew * rz + (rx * ey - ry * ex));
-      const irx: number = -rx;
-      const iry: number = -ry;
-      const irz: number = -rz;
-      return {
-        apply: (point: readonly number[], out: number[]): void => {
-          const px: number = point[0]!;
-          const py: number = point[1]!;
-          const pz: number = point[2]!;
-          const t0: number = 2 * (ry * pz - rz * py);
-          const t1: number = 2 * (rz * px - rx * pz);
-          const t2: number = 2 * (rx * py - ry * px);
-          out[0] = px + rw * t0 + (ry * t2 - rz * t1) + s0;
-          out[1] = py + rw * t1 + (rz * t0 - rx * t2) + s1;
-          out[2] = pz + rw * t2 + (rx * t1 - ry * t0) + s2;
-        },
-        solve: (vector: readonly number[], out: number[]): void => {
-          const vx: number = vector[0]!;
-          const vy: number = vector[1]!;
-          const vz: number = vector[2]!;
-          const t0: number = 2 * (iry * vz - irz * vy);
-          const t1: number = 2 * (irz * vx - irx * vz);
-          const t2: number = 2 * (irx * vy - iry * vx);
-          out[0] = vx + rw * t0 + (iry * t2 - irz * t1);
-          out[1] = vy + rw * t1 + (irz * t0 - irx * t2);
-          out[2] = vz + rw * t2 + (irx * t1 - iry * t0);
-        },
-      };
+  function prepareBlend(motion: IAutoMovieRigidTransform): (weight: number) => IBlend {
+    const still: IAutoMovieRigidTransform = {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
     };
-    function atWeight(weight: number): IBlend {
-      let value: IBlend | undefined = cache.get(weight);
-      if (value === undefined) {
-        value = build(weight);
-        cache.set(weight, value);
+    const made: Map<number, IBlend> = new Map();
+    return (weight: number): IBlend => {
+      let blend: IBlend | undefined = made.get(weight);
+      if (blend === undefined) {
+        const frame: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.blend(
+          [still, motion],
+          [1 - weight, weight],
+        );
+        blend = {
+          apply: onNumbers(AutoMovieGeometryRigidTransform.preparePoint(frame)),
+          solve: onNumbers(AutoMovieGeometryRigidTransform.prepareLocalDirection(frame)),
+        };
+        made.set(weight, blend);
       }
-      return value;
-    }
-    function atSlot(slot: number, weight: number): IBlend {
-      if (slot < slotCache.length) {
-        let value: IBlend | undefined = slotCache[slot];
-        if (value === undefined) {
-          value = atWeight(weight);
-          slotCache[slot] = value;
-        }
-        return value;
-      }
-      return atWeight(weight);
-    }
-    const scratchPt: number[] = [0, 0, 0];
-    function applySlot(
-      slot: number,
-      weight: number,
-      px: number,
-      py: number,
-      pz: number,
-      out: number[],
-    ): void {
-      scratchPt[0] = px;
-      scratchPt[1] = py;
-      scratchPt[2] = pz;
-      atSlot(slot, weight).apply(scratchPt, out);
-    }
-    function solveSlot(
-      slot: number,
-      weight: number,
-      vx: number,
-      vy: number,
-      vz: number,
-      out: number[],
-    ): void {
-      scratchPt[0] = vx;
-      scratchPt[1] = vy;
-      scratchPt[2] = vz;
-      atSlot(slot, weight).solve(scratchPt, out);
-    }
-    return { atWeight, atSlot, applySlot, solveSlot };
+      return blend;
+    };
   }
 
-  /** Turn a vector by a unit quaternion `[x, y, z, w]` into `out` without allocating. */
-  function rotateInto(
-    q: AutoMovieQuaternionTuple,
-    p: readonly number[],
-    out: number[],
-  ): void {
-    const x: number = q[0];
-    const y: number = q[1];
-    const z: number = q[2];
-    const w: number = q[3];
-    const px: number = p[0]!;
-    const py: number = p[1]!;
-    const pz: number = p[2]!;
-    const tx: number = 2 * (y * pz - z * py);
-    const ty: number = 2 * (z * px - x * pz);
-    const tz: number = 2 * (x * py - y * px);
-    out[0] = px + w * tx + (y * tz - z * ty);
-    out[1] = py + w * ty + (z * tx - x * tz);
-    out[2] = pz + w * tz + (x * ty - y * tx);
-  }
-
-  /** Turn a vector by a unit quaternion `[x, y, z, w]`. */
-  function rotate(
-    q: AutoMovieQuaternionTuple,
-    p: readonly number[],
-  ): number[] {
-    const out: number[] = [0, 0, 0];
-    rotateInto(q, p, out);
-    return out;
+  function onNumbers(map: (from: IAutoMovieVector3) => IAutoMovieVector3): IBlend["apply"] {
+    return ([x, y, z]: readonly number[], out: number[]): void => {
+      ({ x: out[0], y: out[1], z: out[2] } = map({ x: x!, y: y!, z: z! }));
+    };
   }
 
   const { jaw, positions, jawWeights, onSubStage }: typeof input = input;
@@ -319,12 +134,6 @@ export function prepareHumanJawTargets(
   const { liningField, rimSides, lipSides, mouth, lipContact }: typeof input = input;
   const { redistributeJaw }: typeof input = input;
   let bound: Float64Array = jawWeights;
-  const jawWeightSlots: { slotOf: Int32Array; count: number } =
-    buildWeightSlots(jawWeights);
-  const jawSlotOf: Int32Array = jawWeightSlots.slotOf;
-  const jawSlotCount: number = jawWeightSlots.count;
-  let boundSlotOf: Int32Array = jawSlotOf;
-  let boundSlotCount: number = jawSlotCount;
   const vertexCount: number = positions.length / 3;
   const shift: Float64Array = new Float64Array(3 * vertexCount);
   const posed: Float64Array = new Float64Array(3 * vertexCount);
@@ -430,24 +239,19 @@ export function prepareHumanJawTargets(
           ...jaw.channels.filter((c: IHumanJawRig.IMotion): boolean => c !== open),
         ];
   function articulate(channel: IHumanJawRig.IMotion): void {
-    const turn: IHumanRigidMotion = about(channel.rotation, pivot);
-    const placeTurn: IBlendTable = prepareBlend(
-      turn,
-      boundSlotCount,
+    const [qx, qy, qz, qw]: typeof channel.rotation = channel.rotation;
+    const rotation: IAutoMovieQuaternion = { x: qx, y: qy, z: qz, w: qw };
+    const [x, y, z]: readonly number[] = pivot;
+    const turned: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      rotation, { x: x!, y: y!, z: z! },
     );
-    const [x, y, z]: AutoMovieVector3Tuple = turn.translation;
-    const [dx, dy, dz]: AutoMovieVector3Tuple = channel.residual;
-    const sameTurnJaw: boolean = dx === 0 && dy === 0 && dz === 0;
-    const placeJaw: IBlendTable =
-      sameTurnJaw && bound === jawWeights
-        ? placeTurn
-        : prepareBlend(
-            {
-              rotation: channel.rotation,
-              translation: [x + dx, y + dy, z + dz],
-            },
-            jawSlotCount,
-          );
+    /** The turn about the joint with a slide after it. */
+    const slid = ([dx, dy, dz]: typeof channel.residual): IAutoMovieRigidTransform => ({
+      position: { x: x! - turned.x + dx, y: y! - turned.y + dy, z: z! - turned.z + dz },
+      rotation,
+    });
+    const placeTurn: (weight: number) => IBlend = prepareBlend(slid([0, 0, 0]));
+    const placeJaw: (weight: number) => IBlend = prepareBlend(slid(channel.residual));
     // The lip path adds its vertices to the common ones, so it comes before the list of them.
     const lip: ReturnType<ReturnType<typeof prepareHumanLipOpening>> | undefined =
       channel === open && mouth && lipContact && rimSides?.some((side: number): boolean => side !== 0)
@@ -461,50 +265,18 @@ export function prepareHumanJawTargets(
       coupled ? compression : undefined;
     const rigid: IBlend["apply"] | undefined =
       channel !== open && relief && clearance
-        ? placeJaw.atWeight(1).apply
+        ? placeJaw(1).apply
         : undefined;
     // Read the soft component on the skin. The lining follows it afterwards.
     for (let k: number = 0; k < vertices.length; ++k) {
       const v: number = vertices[k]!;
       const vOff: number = 3 * v;
-      const px: number = positions[vOff]!;
-      const py: number = positions[vOff + 1]!;
-      const pz: number = positions[vOff + 2]!;
-      const jw: number = jawWeights[v]!;
-      if (jw === 0) {
-        mh[0] = px;
-        mh[1] = py;
-        mh[2] = pz;
-        if (lining[v] !== 1) {
-          if (
-            lip !== undefined ||
-            (rigid !== undefined &&
-            clearance !== undefined)
-          ) {
-            point[0] = px;
-            point[1] = py;
-            point[2] = pz;
-            lip?.(v, point, mh, soft);
-            if (rigid && clearance) clearance(v, point, mh, soft, rigid);
-          }
-        }
-      } else {
-        const jSlot: number = jawSlotOf[v]!;
-        placeJaw.applySlot(jSlot, jw, px, py, pz, mh);
-        if (lining[v] !== 1) {
-          if (
-            lip !== undefined ||
-            (rigid !== undefined &&
-            clearance !== undefined)
-          ) {
-            point[0] = px;
-            point[1] = py;
-            point[2] = pz;
-            lip?.(v, point, mh, soft);
-            // The free lining must inherit any change to its rim's motion.
-            if (rigid && clearance) clearance(v, point, mh, soft, rigid);
-          }
-        }
+      read(positions, v, point);
+      placeJaw(jawWeights[v]!).apply(point, mh);
+      if (lining[v] !== 1) {
+        lip?.(v, point, mh, soft);
+        // The free lining must inherit any change to its rim's motion.
+        if (rigid && clearance) clearance(v, point, mh, soft, rigid);
       }
       posed[vOff] = mh[0]!;
       posed[vOff + 1] = mh[1]!;
@@ -537,10 +309,6 @@ export function prepareHumanJawTargets(
             transfer.bind((v: number, share: number): void => {
               bound[v] = redistributeJaw(v, share);
             });
-            const rebuilt: { slotOf: Int32Array; count: number } =
-              buildWeightSlots(bound);
-            boundSlotOf = rebuilt.slotOf;
-            boundSlotCount = rebuilt.count;
           }
           // The opening determines the common support, and a stationary head
           // vertex may acquire jaw weight by it.
@@ -555,62 +323,25 @@ export function prepareHumanJawTargets(
           }
         }
         if (onSubStage !== undefined) ++oralTransferApplies;
-        transfer.apply(soft, placeTurn.atWeight(1).apply);
+        transfer.apply(soft, placeTurn(1).apply);
       }
     }
-    // If `jawOpen` rebuilt `bound` via `redistributeJaw`, bind a fresh turn
-    // slot table aligned to `boundSlotOf` so slots match `bound[v]`.
-    const turnBound: IBlendTable =
-      bound !== jawWeights && channel === open
-        ? prepareBlend(turn, boundSlotCount)
-        : placeTurn;
     const base: ArrayLike<number> = coupled ? positions : posed;
     let movedCount: number = 0;
-    const sameRest: boolean = rest === positions;
     for (let k: number = 0; k < vertices.length; ++k) {
       const v: number = vertices[k]!;
       const vOff: number = 3 * v;
-      const w: number = bound[v]!;
-      let jx: number;
-      let jy: number;
-      let jz: number;
-      if (w === 0) {
-        jx = base[vOff]! + soft[vOff]! - rest[vOff]!;
-        jy = base[vOff + 1]! + soft[vOff + 1]! - rest[vOff + 1]!;
-        jz = base[vOff + 2]! + soft[vOff + 2]! - rest[vOff + 2]!;
-      } else {
-        const bSlot: number = boundSlotOf[v]!;
-        if (sameRest && sameTurnJaw && w === jawWeights[v]) {
-          joint[0] = posed[vOff]!;
-          joint[1] = posed[vOff + 1]!;
-          joint[2] = posed[vOff + 2]!;
-        } else {
-          turnBound.applySlot(
-            bSlot,
-            w,
-            rest[vOff]!,
-            rest[vOff + 1]!,
-            rest[vOff + 2]!,
-            joint,
-          );
-        }
-        turnBound.solveSlot(
-          bSlot,
-          w,
-          base[vOff]! + soft[vOff]! - joint[0]!,
-          base[vOff + 1]! + soft[vOff + 1]! - joint[1]!,
-          base[vOff + 2]! + soft[vOff + 2]! - joint[2]!,
-          joint,
-        );
-        jx = joint[0]!;
-        jy = joint[1]!;
-        jz = joint[2]!;
-      }
-      if (jx === 0 && jy === 0 && jz === 0) continue;
-      if (Math.hypot(jx, jy, jz) <= HUMAN_LEAST_SHIFT) continue;
-      shift[vOff] = jx;
-      shift[vOff + 1] = jy;
-      shift[vOff + 2] = jz;
+      const { apply, solve }: IBlend = placeTurn(bound[v]!);
+      read(rest, v, point);
+      apply(point, joint);
+      for (let axis: number = 0; axis < 3; ++axis)
+        point[axis] = base[vOff + axis]! + soft[vOff + axis]! - joint[axis]!;
+      solve(point, joint);
+      const [jx, jy, jz]: number[] = joint;
+      if (Math.hypot(jx!, jy!, jz!) <= HUMAN_LEAST_SHIFT) continue;
+      shift[vOff] = jx!;
+      shift[vOff + 1] = jy!;
+      shift[vOff + 2] = jz!;
       movedBuf[movedCount++] = v;
     }
     for (let k: number = 0; k < vertices.length; ++k) {
@@ -636,36 +367,12 @@ export function prepareHumanJawTargets(
     if (onSubStage !== undefined) ++shapeCalls;
     const stored: IHumanJawTargetShape = input.shape(shift, moved, {
       at: (v: number, out: number[]): void => {
-        const vOff: number = 3 * v;
-        const w: number = bound[v]!;
-        const rx: number = rest[vOff]! + shift[vOff]!;
-        const ry: number = rest[vOff + 1]! + shift[vOff + 1]!;
-        const rz: number = rest[vOff + 2]! + shift[vOff + 2]!;
-        if (w === 0) {
-          out[0] = rx;
-          out[1] = ry;
-          out[2] = rz;
-          return;
-        }
-        turnBound.applySlot(boundSlotOf[v]!, w, rx, ry, rz, out);
+        for (let axis: number = 0; axis < 3; ++axis)
+          point[axis] = rest[3 * v + axis]! + shift[3 * v + axis]!;
+        placeTurn(bound[v]!).apply(point, out);
       },
-      back: (v: number, normal: readonly number[], out: number[]): void => {
-        const w: number = bound[v]!;
-        if (w === 0) {
-          out[0] = normal[0]!;
-          out[1] = normal[1]!;
-          out[2] = normal[2]!;
-          return;
-        }
-        turnBound.solveSlot(
-          boundSlotOf[v]!,
-          w,
-          normal[0]!,
-          normal[1]!,
-          normal[2]!,
-          out,
-        );
-      },
+      back: (v: number, normal: readonly number[], out: number[]): void =>
+        placeTurn(bound[v]!).solve(normal, out),
     });
     for (let k: number = 0; k < movedCount; ++k) {
       const vOff: number = 3 * moved[k]!;
