@@ -100,7 +100,8 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
     ...limps(),
     ...([["both", ["left", "right"]], ["left", ["left"]], ["none", []]] as const).map(([label, support]) =>
       styled(`lumbar-${label}`, Gait.lumbarSupportWalk({ ...Gait.LUMBAR, to: NEAR, support }), NEAR, [
-        ...walks("slow"), bows("spine", -5), ...support.map((side) => actingMeets(sided("palm", side), sided("kidney", side), CARRY)),
+        ...walks("slow"), bows("spine", -5), ...waddles(),
+        ...support.map((side) => actingMeets(sided("palm", side), sided("kidney", side), CARRY)),
       ])),
     styled("elderly", Gait.elderlyWalk({ ...Gait.ELDERLY.walk, to: NEAR }), NEAR, [
       ...walks("slow"), bows("chest", 9), ...looks(AHEAD, CARRY),
@@ -146,6 +147,28 @@ export function walkingStyleFeatures(): readonly IMotionFeatureCase[] {
     ]),
     nervousPacing(),
     thoughtfulPacing(),
+  ];
+}
+
+/**
+ * The toes stand 14 degrees out, and the trunk leans 4 degrees over one leg and then over the other.
+ *
+ * The ball of the foot is 18 cm ahead of the heel, so it lies 4 cm out from it, and 2 cm in the
+ * 7 degrees of a common stance. The neck is half a metre over the hips and goes 3.5 cm to each side.
+ */
+function waddles(): readonly IMotionFeaturePromise[] {
+  const middle = (from: string, to: string): IMotionFeatureCase.IShare =>
+    ({ type: "share", from: actingEvent(from), to: actingEvent(to), share: 0.5 });
+  const lean = { point: { type: "joint", bone: "neck" }, on: { type: "joint", bone: "hips" } } as const;
+  return [
+    ...SIDES.map((side): IMotionFeaturePromise => ({
+      type: "past", point: { type: "socket", socket: sided("ball", side) }, of: { type: "socket", socket: sided("heel", side) },
+      along: { x: side === "left" ? 1 : -1, y: 0, z: 0 }, minimum: 0.027, during: actingAt("footfall3", "footfall4"),
+    })),
+    {
+      type: "scatter", what: "the trunk leans over one leg and then over the other", minimum: 0.02,
+      of: { type: "places", places: [middle("footfall2", "footfall3"), middle("footfall3", "footfall4")].map((at) => ({ ...lean, at })) },
+    },
   ];
 }
 

@@ -294,7 +294,7 @@ The listed sides become hands by name alone, beside those of the author's carria
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-Three `walking-style-lumbar-*` cases play both hands, the left one and none. Each asks for the speed of `Pace.SLOW`, a spine bent back and every listed palm on its kidney from `carried` to `carriedEnd`. Broken: the compiler refuses `gait.toeOut` and `gait.list`, so neither the turned-out toes nor the waddle play, and no case asks for them. Repair: play both in the compiler's gait, add a promise for each and run the cases.
+Three `walking-style-lumbar-*` cases play both hands, the left one and none. Each asks for the speed of `Pace.SLOW`, a spine bent back and every listed palm on its kidney from `carried` to `carriedEnd`, for the ball of each foot outward of its heel at two landings, and for a trunk that leans over one leg and then over the other. Broken: the compiler refuses `gait.toeOut` and `gait.list`, so neither the turned-out toes nor the waddle play and all three cases fail. Repair: play both in the compiler's gait and run the cases.
 
 - satisfied: false
 
