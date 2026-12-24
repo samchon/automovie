@@ -11,6 +11,7 @@ import type {
 
 import type { IAutoMovieRenderBodyMotion } from "../../scene/mesh/IAutoMovieRenderBodyMotion";
 import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
+import { DRAWN_SIZE_SHARE } from "./DRAWN_SIZE_SHARE";
 import type { IContactPoser } from "./IContactPoser";
 import type { ISkinKeyChoice } from "./ISkinKeyChoice";
 import type { ISkinKeyLanes } from "./ISkinKeyLanes";
@@ -63,11 +64,6 @@ interface IPart {
  */
 const LONGEST_STEP: number = 1 / 24;
 
-/**
- * How far the drawn skin may lie from the solved one between keys, as a share of the
- * greatest side of the skin: three rows of a picture of 1080 that the body fills.
- */
-const SIZE_SHARE: number = 1 / 350;
 
 /** The share of its lever that a small fold may miss at most, so that a lid is as exact as a hip. */
 const LEVER_SHARE: number = 1 / 50;
@@ -125,7 +121,7 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
       source,
       outputs,
     );
-    const most: number = sizeOf(source.mesh.positions) * SIZE_SHARE;
+    const most: number = sizeOf(source.mesh.positions) * DRAWN_SIZE_SHARE;
     const tolerance = (lever: number): number => Math.min(
       most,
       lever * LEVER_SHARE,

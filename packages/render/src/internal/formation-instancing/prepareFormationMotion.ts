@@ -4,6 +4,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFormationMotion } from "../../scene/formation/IAutoMovieRenderFormationMotion";
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { DRAWN_SIZE_SHARE } from "../skeletal-pose/DRAWN_SIZE_SHARE";
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import type { IFormationCycleSource } from "./IFormationCycleSource";
 
@@ -43,9 +44,11 @@ export function prepareFormationMotion(
       Math.max(most, corner.sub(way).distanceTo(before[i]!)),
     0,
   );
-  if (apart > CLOSING) tell({
+  const size: THREE.Vector3 = new THREE.Box3().setFromPoints([...before]).getSize(new THREE.Vector3());
+  const closing: number = Math.max(size.x, size.y, size.z) * DRAWN_SIZE_SHARE;
+  if (apart > closing) tell({
     domain: "constraint", kind: "range", severity: "error", path, value: apart,
-    expected: `A period whose end meets its begin within ${CLOSING} m`,
+    expected: `A period whose end meets its begin within ${closing.toPrecision(2)} m`,
     reason: `The motion "${name}" of a crowd ends ${apart.toFixed(3)} m from where it begins, so its members jump at each repetition.`,
     fix: "Give the interval of one whole repetition.",
   });
@@ -67,8 +70,6 @@ export function prepareFormationMotion(
   };
 }
 
-/** How far a part may be from its place at the begin when the period ends, metres. */
-const CLOSING: number = 0.005;
 
 /** The corners of the box of a part, where they stand now. */
 function corners(part: THREE.Mesh): readonly THREE.Vector3[] {
