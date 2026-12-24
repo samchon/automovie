@@ -30,11 +30,10 @@ export function listStagedGroups(
     }
   return Array.from(found.values()).flatMap(
     (statement): readonly IAutoMovieStagedGroup[] => {
-      const interval: IAutoMovieMotionInterval | null = readGroupTiming({
+      const interval: IAutoMovieMotionInterval | null = readGroupTiming(
         motion,
-        group: statement,
-        open: [],
-      });
+        statement,
+      );
       return interval === null ? [] : [{ statement, interval }];
     },
   );
