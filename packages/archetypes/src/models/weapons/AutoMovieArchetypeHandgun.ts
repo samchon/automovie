@@ -94,6 +94,12 @@ export namespace AutoMovieArchetypeHandgun {
     /** The trigger's size, and its middle below the grip's top. */
     trigger: { width: number; height: number; depth: number; drop: number };
 
+    /**
+     * The share of the trigger's travel after which the sear lets a revolver's
+     * hammer or a flintlock's cock go.
+     */
+    release: number;
+
     /** A pistol's bore. */
     calibre: number;
 
@@ -204,10 +210,11 @@ export namespace AutoMovieArchetypeHandgun {
    * - `ejection`: the port in the slide's right wall over the breech, a socket
    *   facing `-X`, where a spent case leaves once the slide is back.
    * - `hammer`: a revolver's hammer, a hinge at the bore's height whose travel
-   *   cocks it back to full cock.
-   * - `cylinder`: a revolver's cylinder, a knob turning about its axis that
-   *   follows the hammer, one chamber's sixth of a turn as the hammer reaches
-   *   full cock.
+   *   cocks it back to full cock. It is caught at half and at full cock until
+   *   the trigger lets it go.
+   * - `cylinder`: a revolver's cylinder, a knob turning about its axis. The
+   *   hammer turns it on by one chamber's sixth of a turn as it reaches full
+   *   cock, and there it is caught when the hammer falls.
    * - `gate`: a revolver's loading gate on the frame's `-X` side, the shooter's
    *   right, behind the cylinder, a hinge swung open to load.
    * - `chamber1` to `chamber6`: the chambers' mouths on the cylinder's rear face,

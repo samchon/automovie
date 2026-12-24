@@ -1,14 +1,18 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import { caughtUntil } from "../rig-ties/caughtUntil";
+import { pushedBy } from "../rig-ties/pushedBy";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
+import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareBreechBlock } from "./declareBreechBlock";
 
 /**
  * A lever action's lever under the grip, which swings down and forward, and the
- * hammer at the breech, which follows it back to full cock as the breech block
- * does to open the port.
+ * hammer at the breech, which it lays back to full cock as the breech block
+ * opens the port. The sear catches the hammer there until the gun's joint
+ * `trigger` lets it go.
  */
 export function declareLeverAction(
   { lever, breech: block }: ILongGunLockSizes,
@@ -72,8 +76,6 @@ export function declareLeverAction(
         rides: null,
       },
       {
-        // The hammer falls again with the closing lever. A staging that fires
-        // holds it back until then.
         id: "hammer",
         kind: "hinge",
         at: {
@@ -85,11 +87,21 @@ export function declareLeverAction(
         travel: lever.hammer,
         carries: ["hammer"],
         rides: null,
-        follows: { type: "stroke", id: "lever" },
       },
       ...drawn.joints,
     ],
     sites: [],
+    rig: {
+      couplings: [
+        pushedBy<Dimension>("hammer", "lever", lever.hammer, lever.swing),
+        caughtUntil<Dimension>(
+          "hammer",
+          "trigger",
+          build.release * LONG_GUN_TRIGGER,
+          [lever.hammer],
+        ),
+      ],
+    },
   };
 }
 type Dimension = AutoMovieArchetypeLongGun.Dimension;

@@ -8,7 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import { caughtUntil } from "../rig-ties/caughtUntil";
+import { pushedBy } from "../rig-ties/pushedBy";
 import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
 
 /**
@@ -16,9 +19,9 @@ import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
  * `+Z`, with a trigger below, a stirrup ahead and a cranequin behind the nut.
  *
  * The bow lies across the fore-stock with its rigid middle in the stock. Each
- * half is a straight bar from the stock's side to its tip. The string follows
- * the crank, and each half turns so that its half of the string keeps its
- * length.
+ * half is a straight bar from the stock's side to its tip. The crank draws the
+ * string to the nut, which holds it until the trigger lets it go, and each half
+ * turns so that its half of the string keeps its length.
  *
  * The cranequin lies on the stock with its axle upright, so its arm and grip
  * turn above the string and the bolt.
@@ -263,9 +266,6 @@ export function declareCrossbow(
         travel: build.travel,
         carries: ["nockingPoint"],
         rides: null,
-        ...(cranked
-          ? { follows: { type: "stroke" as const, id: "crank" as const } }
-          : {}),
       },
       ...limbs.map(
         (
@@ -287,8 +287,6 @@ export function declareCrossbow(
         }),
       ),
       {
-        // The trigger moves alone. A staging lets the string go at the same
-        // instant.
         id: "trigger",
         kind: "trigger",
         at: {
@@ -378,6 +376,26 @@ export function declareCrossbow(
         width: build.stirrupWidth,
       },
     ]),
+    rig: {
+      couplings: [
+        caughtUntil<AutoMovieArchetypeBow.Dimension>(
+          "string",
+          "trigger",
+          scaled(build.release, triggerTravel),
+          [build.travel],
+        ),
+        ...(cranked
+          ? [
+              pushedBy<AutoMovieArchetypeBow.Dimension>(
+                "string",
+                "crank",
+                build.travel,
+                turn,
+              ),
+            ]
+          : []),
+      ],
+    },
     physics: {
       mass,
       material: "composite",

@@ -132,6 +132,12 @@ export namespace AutoMovieArchetypeLongGun {
     /** The grip's length. */
     gripLength: number;
 
+    /**
+     * The share of the trigger's travel after which the sear lets the cock or
+     * the hammer go.
+     */
+    release: number;
+
     /** The trigger's middle below the barrel's line. */
     triggerDrop: number;
 

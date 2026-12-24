@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
+import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry/StagePeriodGunConstructionDimension";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import type { IMatchlockSizes } from "./IMatchlockSizes";
@@ -6,13 +7,17 @@ import type { IMatchlockSizes } from "./IMatchlockSizes";
 /**
  * A matchlock's lock on the right of the breech, toward `-X`: the pan, the
  * serpentine that turns behind it and the match in the serpentine's upper jaw,
- * which rests lowered to the pan and trails its cord behind.
+ * which rests lowered to the pan and trails its cord behind. The sear catches
+ * the raised serpentine until the gun's joint `trigger` lets it go.
  *
  * @param breech The breech's place along the gun.
+ * @param sizes Its sizes.
+ * @param freed The last travel of `trigger` at which the sear holds, metres.
  */
 export function declareMatchlock(
   breech: number,
   sizes: Readonly<IMatchlockSizes>,
+  freed: number,
 ): IFirearmMechanism<
   AutoMovieArchetypeStageMatchlock.Lock,
   StagePeriodGunConstructionDimension
@@ -75,8 +80,6 @@ export function declareMatchlock(
     ],
     joints: [
       {
-        // The trigger moves alone. A staging lets the serpentine down at the
-        // same instant.
         id: "cock",
         kind: "hinge",
         at: {
@@ -113,5 +116,8 @@ export function declareMatchlock(
         },
       },
     ],
+    rig: {
+      couplings: [caughtUntil("cock", "trigger", freed, [sizes.cock])],
+    },
   };
 }

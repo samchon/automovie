@@ -49,7 +49,11 @@ export function declareFlintlockPistol(
     wood,
     e,
   );
-  const lock = declareFlintlock<Dimension>(e.lock, e.steelColor);
+  const lock = declareFlintlock<Dimension>(
+    e.lock,
+    e.steelColor,
+    scaled(e.release, { dimension: "triggerTravel" }),
+  );
   // Where the bore has its full width.
   const bottom: Quantity = sum(breech, sum(e.plug, scaled(0.25, calibre)));
   return {
@@ -128,6 +132,7 @@ export function declareFlintlockPistol(
       ...lock.sites,
       ...declareHandgunSights({ dimension: "sightRadius" }, 0, outer, difference(barrel, e.plug)),
     ]),
+    rig: lock.rig,
     physics: {
       mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",

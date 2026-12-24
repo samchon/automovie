@@ -9,6 +9,7 @@ export const HANDGUN_ACTIONS_SIZES: Readonly<AutoMovieArchetypeHandgun.IBuild> =
   grip: 0.03,
   density: 0.5,
   trigger: { width: 0.008, height: 0.02, depth: 0.006, drop: 0.02 },
+  release: 0.5,
   calibre: 0.009,
   well: 0.004,
   sheet: 0.001,

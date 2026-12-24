@@ -278,6 +278,7 @@ export function declareLongGun(
       ...port,
       ...action.sites,
     ]),
+    rig: action.rig,
     physics: {
       mass: { dimension: "mass" },
       material: "composite",

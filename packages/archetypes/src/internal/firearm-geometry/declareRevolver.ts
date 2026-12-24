@@ -11,6 +11,8 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
+import { caughtUntil } from "../rig-ties/caughtUntil";
+import { neverBack } from "../rig-ties/neverBack";
 import { HANDGUN_ACTIONS_CHAMBERS } from "../stage-mechanisms/HANDGUN_ACTIONS_CHAMBERS";
 import { HANDGUN_ACTIONS_HAMMER } from "../stage-mechanisms/HANDGUN_ACTIONS_HAMMER";
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
@@ -23,7 +25,8 @@ import { placeAlongGun } from "./placeAlongGun";
  * A revolver: the frame over the grip, as wide as the cylinder it holds, the
  * hammer at its rear and the barrel ahead of the cylinder.
  *
- * The cylinder turns one chamber as the hammer reaches full cock. Each chamber
+ * The hammer turns the cylinder on by one chamber as it reaches full cock, and
+ * the bolt keeps it there when the trigger lets the hammer fall. Each chamber
  * is bored through and its mouth a socket on the cylinder's rear face, loaded
  * through the gate, which swings out on the right from the trough behind the
  * second chamber. The top strap ties the barrel to the frame. Five rounds load
@@ -53,6 +56,9 @@ export function declareRevolver(
     const angle: number = (turned(k) * Math.PI) / 180;
     return { x: -e.chamber * Math.sin(angle), y: e.chamber * Math.cos(angle) };
   };
+  /** The hammer's angle in degrees from its spur's travel along the arc. */
+  const cocked = (travel: number): number =>
+    (travel / e.spur) * (180 / Math.PI);
   const half = scaled<Dimension>(0.5, width);
   const loading = chamberAt(1);
   const trough: number = 0.5 * e.door.height;
@@ -220,8 +226,6 @@ export function declareRevolver(
     joints: [
       ...hold.joints,
       {
-        // The trigger moves alone. A staging lets the hammer fall at the same
-        // instant and keeps the cylinder where the hammer turned it.
         id: "hammer",
         kind: "hinge",
         at: {
@@ -244,7 +248,6 @@ export function declareRevolver(
         travel: 360,
         carries: ["cylinder", ...loaded.map(({ id: part }) => part)],
         rides: null,
-        follows: { type: "stroke", id: "hammer", travel: turned(1) },
       },
       {
         id: "gate",
@@ -291,6 +294,30 @@ export function declareRevolver(
         }),
       ),
     ]),
+    rig: {
+      couplings: [
+        caughtUntil<Dimension>(
+          "hammer",
+          "trigger",
+          scaled(e.release, { dimension: "triggerTravel" }),
+          [cocked(HANDGUN_ACTIONS_HAMMER.half), cocked(HANDGUN_ACTIONS_HAMMER.full)],
+        ),
+        {
+          // The hand on the hammer pushes the next tooth of the ratchet, and
+          // slides back over it when the hammer falls.
+          type: "table",
+          id: "cylinderHand",
+          leader: { of: "hammer" },
+          follower: { of: "cylinder" },
+          rows: [
+            { leader: 0, follower: 0 },
+            { leader: cocked(HANDGUN_ACTIONS_HAMMER.full), follower: turned(1) },
+          ],
+          oneWay: { toward: "greater", pitch: turned(1) },
+        },
+        neverBack<Dimension>("cylinder", 360, turned(1)),
+      ],
+    },
     physics: {
       mass: { operator: "+", left: { dimension: "mass" }, right: rounds },
       material: "composite",

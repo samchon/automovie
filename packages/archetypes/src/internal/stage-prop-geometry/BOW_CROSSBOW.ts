@@ -37,6 +37,7 @@ export const BOW_CROSSBOW: Readonly<AutoMovieArchetypeBow.ICrossbow> = {
   axle: 7 * AutoMovieArchetypeUnits.INCH,
   trigger: 8.25 * AutoMovieArchetypeUnits.INCH,
   triggerDiameter: 0.375 * AutoMovieArchetypeUnits.INCH,
+  release: 0.5,
   stirrup: (13 / 8) * AutoMovieArchetypeUnits.INCH,
   stirrupWidth: 0.12,
   stirrupReach: 0.1,

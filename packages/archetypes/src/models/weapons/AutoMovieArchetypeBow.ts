@@ -176,7 +176,7 @@ export namespace AutoMovieArchetypeBow {
    * - `butt`, `trigger`, `stirrup`, `crank`: a crossbow's stock end, its
    *   trigger under the stock, the tread of the stirrup ahead of its fore-end,
    *   which faces back along `-Z` against the foot through the ring, and the
-   *   cranequin's crank the string follows, turning about an upright axle.
+   *   cranequin's crank, which draws the string and turns about an upright axle.
    */
   export type Affordance =
     | "grip"
@@ -406,6 +406,9 @@ export namespace AutoMovieArchetypeBow {
 
     /** The trigger handle's diameter, metres. */
     triggerDiameter: number;
+
+    /** The share of the trigger's travel after which the nut lets the string go. */
+    release: number;
 
     /** The stirrup tread's width along the foot, metres. */
     stirrup: number;

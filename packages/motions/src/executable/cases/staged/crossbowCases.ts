@@ -109,7 +109,7 @@ function spannedByHand(name: string, both: boolean): IStagedCase {
 function cranked(): IStagedCase {
   const string = { type: "coordinate", coordinate: { body: "crossbow", of: "string" } } as const;
   return companyCase("crossbow-span-cranequin", {
-    seconds: 3.2, things: () => [crossbow("cranequin", [{ of: "crank", value: TURNS - 360 }])], boxes: trestle(),
+    seconds: 3.2, things: () => [crossbow("cranequin", [{ of: "crank", value: TURNS - 360 }, { of: "string", value: (DRAWN * (TURNS - 360)) / TURNS }])], boxes: trestle(),
     does: () => [
       liesReady(), jointKept("crossbow", "trigger", 0), jointKept("crossbow", "crank", TURNS - 360, { until: at("winds/contact") }), jointKept("crossbow", "crank", TURNS, { from: at("winds/value0") }),
       ...propAct.steadies("left steadies", "left", BEGIN, barGrip.join("left", { on: GRIP, radius: 0.019, turn: 180 }), 0.5, "winds/end"),

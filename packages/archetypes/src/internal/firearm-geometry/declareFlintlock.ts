@@ -1,3 +1,6 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { IFirearmFlintlock } from "../stage-mechanisms/IFirearmFlintlock";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
@@ -8,14 +11,17 @@ const SPUR = { y: 0.008, z: -0.016 } as const;
  * A flintlock on the right of a gun's breech, the rear end of its part
  * `barrel`: the pan holding the priming by the touch hole, the frizzen standing
  * over it, and the cock, which rests forward with its jaw on the frizzen and is
- * drawn back by the thumb on the spur behind the jaw.
+ * drawn back by the thumb on the spur behind the jaw. The sear catches it at
+ * full cock until the gun's joint `trigger` lets it go.
  *
  * @param flintlock Its sizes.
  * @param color The color of its steel.
+ * @param freed The last travel of `trigger` at which the sear holds.
  */
 export function declareFlintlock<Dimension extends string = string>(
   flintlock: Readonly<IFirearmFlintlock>,
   color: string,
+  freed: IAutoMovieModelDeclaration.IBind<number, Dimension>,
 ): IFirearmMechanism<"cock" | "spur" | "frizzen" | "pan", Dimension> {
   const { side, pan, frizzen, cock, rise, height } = flintlock;
   const { plate, depth, steel, jaw, full, open } = flintlock;
@@ -102,8 +108,6 @@ export function declareFlintlock<Dimension extends string = string>(
         rides: null,
       },
       {
-        // The trigger moves alone. A staging lets the cock fall at the same
-        // instant.
         id: "cock",
         kind: "hinge",
         at: {
@@ -139,5 +143,8 @@ export function declareFlintlock<Dimension extends string = string>(
         length: 2 * jaw,
       },
     ],
+    rig: {
+      couplings: [caughtUntil<Dimension>("cock", "trigger", freed, [full])],
+    },
   };
 }

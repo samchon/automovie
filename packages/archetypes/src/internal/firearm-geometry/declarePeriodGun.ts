@@ -242,6 +242,7 @@ export function declarePeriodGun<Id extends string>(
       },
       ...lock.sites,
     ]),
+    rig: lock.rig,
     physics: { mass, material: "wood" },
   };
 }

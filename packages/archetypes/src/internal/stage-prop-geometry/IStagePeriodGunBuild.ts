@@ -44,6 +44,9 @@ export interface IStagePeriodGunBuild {
   triggerDrop: number;
   trigger: { width: number; height: number; depth: number };
 
+  /** The share of the trigger's travel after which the sear lets the lock go. */
+  release: number;
+
   /** Color of the stock, the wrist and the fore-stock, as `#rrggbb`. */
   woodColor: string;
 

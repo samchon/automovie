@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
+import { caughtUntil } from "../rig-ties/caughtUntil";
 import type { StagePeriodGunConstructionDimension } from "../stage-prop-geometry/StagePeriodGunConstructionDimension";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import type { IPercussionLockSizes } from "./IPercussionLockSizes";
@@ -12,19 +13,23 @@ import { declareOpenBarrel } from "./declareOpenBarrel";
 /**
  * A percussion lock on the right of the breech, toward `-X`, and the ramrod
  * under the barrel: the nipple a cap sits on and the side hammer, which rests
- * with its nose on it and is drawn back by the thumb on its spur. The rod draws
- * forward until its tail leaves the pipe.
+ * with its nose on it and is drawn back by the thumb on its spur. The sear
+ * catches the cocked hammer until the gun's joint `trigger` lets it go. The rod
+ * draws forward until its tail leaves the pipe.
  *
  * @param breech The breech's place along the gun.
+ * @param sizes Its sizes.
  * @param rod The ramrod's length, from the muzzle back, and its line below the
  *   barrel's.
  * @param cap Whether a cap sits on the nipple.
+ * @param freed The last travel of `trigger` at which the sear holds, metres.
  */
 export function declarePercussionLock(
   breech: number,
   sizes: Readonly<IPercussionLockSizes>,
   rod: Readonly<{ length: number; below: number }>,
   cap: boolean,
+  freed: number,
 ): IFirearmMechanism<AutoMovieArchetypeStagePercussionRifle.Lock, Dimension> {
   const steel: string = sizes.steelColor;
   const pivot = {
@@ -158,8 +163,6 @@ export function declarePercussionLock(
     ],
     joints: [
       {
-        // The trigger moves alone. A staging lets the hammer fall at the same
-        // instant.
         id: "cock",
         kind: "hinge",
         at: {
@@ -199,6 +202,9 @@ export function declarePercussionLock(
         },
       },
     ],
+    rig: {
+      couplings: [caughtUntil("cock", "trigger", freed, [sizes.cock])],
+    },
   };
 }
 
