@@ -335,7 +335,7 @@ test("wearer dimensions remain measured through laws, options and unit checks", 
     wearer: { radius: "forearmRadius", mass: "mass" },
     laws: { diameter: { operator: "*", left: 2, right: { dimension: "radius" } } },
   };
-  const measurements = { forearmRadius: 0.04, mass: 73 };
+  const measurements = { forearmRadius: { value: 0.04, unit: "m" }, mass: { value: 73, unit: "kg" } } as const;
   const result = drawModel(draw, measurements);
   assert.ok(result.success);
   assert.deepEqual(result.value.dimensions, { radius: 0.04, diameter: 0.08, mass: 73 });
@@ -346,4 +346,8 @@ test("wearer dimensions remain measured through laws, options and unit checks", 
     measured: {}, other: { fixed: { radius: 0.04 } },
   } } } }, measurements);
   assert.ok(result2.success && result2.value.provenance.models.size === "measured");
+  const unknown = drawModel({ ...draw, wearer: { radius: "girth", mass: "mass" } }, measurements);
+  assert.ok(!unknown.success);
+  assert.match(unknown.errors[0]!.reason, /no measure girth/);
+  assert.equal(unknown.value?.dimensions.mass, 73);
 });

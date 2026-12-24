@@ -1,4 +1,3 @@
-import type { IAutoMovieBodyMeasure } from "../../skeleton/IAutoMovieBodyMeasure";
 import type { AutoMovieModelUnit } from "./AutoMovieModelUnit";
 import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
@@ -57,14 +56,16 @@ export interface IAutoMovieModelDraw<
   fixed?: Readonly<Partial<Record<Dimension, number | undefined>>>;
 
   /**
-   * Bind dimensions to measured values of the attachment's wearer.
+   * Bind dimensions to measures of what carries the model by its `attachment`, by
+   * the names that the carrier gives them. A model has its own dimensions and its
+   * `mass`, and a person the fields of `IAutoMovieBodyMeasure`.
    *
-   * Resolve only the named measurements, in metres except for mass in kg.
-   * A missing wearer, missing evidence or a mismatched unit leaves the dimension
-   * without this value, and of two providers the author's counts, each with a
-   * finding. Derived dimensions can read these inputs by name.
+   * Only the named measures are read, in the carrier's units. A missing carrier, a
+   * name that it does not have or another unit leaves the dimension without this
+   * value, and of two providers the author's counts, each with a finding. Derived
+   * dimensions can read these inputs by name.
    */
-  wearer?: Readonly<Partial<Record<Dimension, keyof IAutoMovieBodyMeasure>>>;
+  wearer?: Readonly<Partial<Record<Dimension, string>>>;
 
   /**
    * Published ranges every variant shares, from which a seed draws.

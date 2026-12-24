@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieBodyMeasure,
+  IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerSelection,
   IAutoMovieModelDeclaration,
   IAutoMovieTransform,
@@ -8,7 +8,7 @@ import type {
 export interface IModelMount {
   /** Where the wearer carries the model. Absent where that could not be read, which has its own finding. */
   readonly frame?: IAutoMovieTransform;
-  readonly measured: Readonly<Partial<IAutoMovieBodyMeasure>>;
+  readonly measured: IAutoMovieCompilerModelProvider.ICarrier["measured"];
 }
 
 export namespace IModelMount {
@@ -17,6 +17,6 @@ export namespace IModelMount {
     "wearer"
   > {
     readonly wearer: IAutoMovieCompilerSelection<IAutoMovieModelDeclaration.IAttachment["wearer"]["target"]>;
-    readonly names: readonly (keyof IAutoMovieBodyMeasure)[];
+    readonly names: readonly string[];
   }
 }

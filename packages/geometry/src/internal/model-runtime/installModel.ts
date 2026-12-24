@@ -32,6 +32,7 @@ import type { IPathTree } from "../path-tree/IPathTree";
 import { ownerPath } from "../path-tree/ownerPath";
 import { pathNode } from "../path-tree/pathNode";
 import type { ContentDemand } from "./ContentDemand";
+import { DRAWN_PRODUCTS } from "./DRAWN_PRODUCTS";
 import { ENVIRONMENT_MODEL } from "./ENVIRONMENT_MODEL";
 import { GARMENT_PROVIDER } from "./GARMENT_PROVIDER";
 import type { IContentAsk } from "./IContentAsk";
@@ -427,7 +428,12 @@ export function installModel(
         : undefined;
       if (slot?.products.includes(demand.type))
         return slot.view(request).product(...args);
+      const offers: readonly string[] = [...(slot?.products ?? []), ...DRAWN_PRODUCTS];
       return read(source, (context, target) => {
+        if (!offers.includes(demand.type)) return { success: false, value: null, errors: [
+          familyFinding("model.product", "unsupported", [], demand.type, `This model has no product ${demand.type}.`,
+            `Ask it for ${offers.join(", ")}.`),
+        ] };
         // Project a live selector before crossing the database's copy boundary.
         // A publication already names its record, so copy its plain tables directly and
         // keep only what is computed.
@@ -575,12 +581,14 @@ export function installModel(
           joints;
         return beside<IModelMount, Told>(carrier, request.run<IModelMount, Finding, IModelMount>(site, () => {
           const placed = modelAttempt("model.attachment", () => mountFrame(plan, bones, model.affordances));
-          const errors = [...(placed.success ? [] : placed.errors), ...names.map((
-            name,
-          ) => familyFinding<Finding>("model.attachment", "reference",
-            ["draw", "wearer"], name, `The ${wearer.target} ${wearer.id} has no measure of this name.`, "Mount it on a wearer that has it, or state the dimension."))];
-          const value: IModelMount = { measured: {}, ...(placed.success && { frame: placed.value }) };
-          return errors.length > 0 ? { success: false, value, errors } : { success: true, value };
+          const { dimensions, provenance: { units } } = model;
+          const measured: Record<string, IAutoMovieCompilerModelProvider.IMeasure> = {};
+          for (const name of names) {
+            if (!Object.hasOwn(dimensions, name) || !Object.hasOwn(units, name)) continue;
+            const [value, unit] = [dimensions[name], units[name]];
+            if (value !== undefined && unit !== undefined) measured[name] = { value, unit };
+          }
+          return placed.success ? { ...placed, value: { measured, frame: placed.value } } : { ...placed, value: { measured } };
         }));
       }
     }

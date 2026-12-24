@@ -603,7 +603,9 @@ export function assembleModel(
     dimensions: properties && input.dimensions.mass === undefined
       ? { ...input.dimensions, mass: properties.mass }
       : input.dimensions,
-    provenance: input.provenance,
+    provenance: properties
+      ? { ...input.provenance, units: { mass: "kg", ...input.provenance.units } }
+      : input.provenance,
   };
   const body: IAutoMovieBody | null = !properties
     ? null

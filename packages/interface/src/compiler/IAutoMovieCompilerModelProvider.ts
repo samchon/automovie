@@ -4,8 +4,8 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
 import type { IAutoMovieModelArchives } from "../model/IAutoMovieModelArchives";
 import type { IAutoMovieModelProducts } from "../model/IAutoMovieModelProducts";
 import type { IAutoMovieModelReader } from "../model/IAutoMovieModelReader";
+import type { AutoMovieModelUnit } from "../model/declaration/AutoMovieModelUnit";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
-import type { IAutoMovieBodyMeasure } from "../skeleton/IAutoMovieBodyMeasure";
 import type { IAutoMovieCompilerModel } from "./IAutoMovieCompilerModel";
 import type { IAutoMovieCompilerRegistry } from "./IAutoMovieCompilerRegistry";
 import type { IAutoMovieCompilerRequest } from "./IAutoMovieCompilerRequest";
@@ -59,7 +59,7 @@ export namespace IAutoMovieCompilerModelProvider {
   /** What a mounted model asks of its carrier. */
   export interface ICarrying {
     /** The measures by which its dimensions follow the carrier. */
-    readonly names: readonly (keyof IAutoMovieBodyMeasure)[];
+    readonly names: readonly string[];
 
     /** The site on which it is mounted, or `null` for a joint. */
     readonly site: string | null;
@@ -67,8 +67,11 @@ export namespace IAutoMovieCompilerModelProvider {
 
   /** What was read of a carrier. What is missing has its finding beside this value. */
   export interface ICarrier {
-    /** The asked measures that it has. */
-    readonly measured: Readonly<Partial<IAutoMovieBodyMeasure>>;
+    /**
+     * The asked measures that it has, by name. A name that it does not know is left
+     * out, and nothing else tells it.
+     */
+    readonly measured: Readonly<Record<string, IAutoMovieCompilerModelProvider.IMeasure>>;
 
     /** Its joints at rest, each in its parent, or `null` where they could not be read. */
     readonly bones: readonly IAutoMovieCompilerModelProvider.IBone[] | null;
@@ -78,6 +81,15 @@ export namespace IAutoMovieCompilerModelProvider {
 
     /** Whether it has no site of the asked name. Then nothing else tells it. */
     readonly unknown: boolean;
+  }
+
+  /** One measure with its unit. */
+  export interface IMeasure {
+    /** How much it is, in the unit. */
+    readonly value: number;
+
+    /** The unit. */
+    readonly unit: AutoMovieModelUnit;
   }
 
   /** One joint at rest. */

@@ -100,6 +100,49 @@ test("a model whose carrier nobody declared stands in its own frame", (): void =
   }
 });
 
+test("a model takes its sizes from the named dimensions of the model that carries it", (): void => {
+  const compiler = new AutoMovieCompiler();
+  const stand: IAutoMovieModelDeclaration = {
+    ...box(), id: "stand", draw: { family: "stand", units: { girth: "m", lean: "degrees" }, fixed: { girth: 0.9, lean: 5 } },
+    parts: [{ id: "trunk", shape: { type: "box", width: { dimension: "girth" }, height: 2, depth: 3 } }],
+    sites: [{ id: "waist", at: { part: "trunk" }, surface: { type: "point" } }],
+  };
+  const cover = (measure: string): IAutoMovieModelDeclaration => ({
+    ...box(), id: "cover", draw: { family: "cover", units: { width: "m" }, wearer: { width: measure } },
+    parts: [{ id: "shape", shape: { type: "box", width: { dimension: "width" }, height: 2, depth: 3 } }],
+    attachment: { wearer: { type: "reference", target: "model", id: "stand", location }, target: "site", id: "waist",
+      frame: { translation: { x: 0, y: 0, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } } },
+  });
+  try {
+    assert.ok(compiler.add(stand).success);
+    const worn = compiler.model.compile(cover("girth"));
+    assert.ok(worn.success, JSON.stringify(worn));
+    assert.equal(worn.value.model.dimensions.width, 0.9);
+    // A measure that the carrier lacks, or has in another unit, is told once.
+    for (const [measure, reason] of [["chest", /no measure chest/], ["lean", /in degrees, not in m/]] as const) {
+      const bare = compiler.model.compile(cover(measure));
+      assert.ok(!bare.success);
+      assert.equal(bare.errors.filter((error) => reason.test(error.reason)).length, 1);
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a product that a model does not have names the ones on offer", (): void => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    assert.ok(compiler.add(box()).success);
+    const asked = compiler.model.product("box" as never, { type: "rig" });
+    assert.ok(!asked.success);
+    assert.equal(asked.value, null);
+    assert.match(asked.errors[0]!.reason, /no product rig/);
+    assert.match(asked.errors[0]!.fix, /restExtent/);
+  } finally {
+    compiler.close();
+  }
+});
+
 test("a declaration without a drawing says what can be asked of it, whatever is asked", (): void => {
   const compiler = new AutoMovieCompiler();
   try {

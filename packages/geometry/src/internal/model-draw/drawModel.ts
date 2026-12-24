@@ -1,6 +1,6 @@
 import type {
   AutoMovieModelUnit,
-  IAutoMovieBodyMeasure,
+  IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieErrorFeasible,
@@ -45,7 +45,7 @@ import { wrongSide } from "./wrongSide";
  * @reference GarmentCode d44962997902 pygarment/garmentcode/params.py:11-54.
  */
 export function drawModel(
-  draw: Draw, measured?: Readonly<Partial<IAutoMovieBodyMeasure>>,
+  draw: Draw, measured?: IAutoMovieCompilerModelProvider.ICarrier["measured"],
 ): IAutoMovieResult<
   IModelDraw, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, IModelDraw | null
 > {
@@ -76,15 +76,17 @@ export function drawModel(
   /** Sizes of an axis without a fitting option, which its own finding explains. */
   const unavailable: Set<string> = new Set();
   for (const [key, source] of Object.entries(draw.wearer ?? {}).sort(compare)) {
-    const value = source && measured?.[source];
-    if (!source || !value || value <= 0)
-      tell(["wearer", key], "Missing positive wearer measurement.");
-    else if (draw.units[key] !== (source === "mass" ? "kg" : "m"))
-      tell(["wearer", key], "Wrong unit for wearer measurement.");
+    const measure = source !== undefined && measured && Object.hasOwn(measured, source)
+      ? measured[source] : undefined;
+    if (!measure)
+      tell(["wearer", key], `What carries the model has no measure ${source}.`,
+        "Mount it on what has this measure, or state the dimension.");
+    else if (draw.units[key] !== measure.unit)
+      tell(["wearer", key], `The carrier gives ${source} in ${measure.unit || "no unit"}, not in ${draw.units[key] || "no unit"}.`);
     else if (authored.get(key) !== undefined)
       tell(["wearer", key], "Wearer and fixed dimensions cannot share a provider.");
     else {
-      authored.set(key, value);
+      authored.set(key, measure.value);
       activeInputs.add(key);
       continue;
     }

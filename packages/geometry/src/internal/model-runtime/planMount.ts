@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieBodyMeasure,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieModelDeclaration,
@@ -15,7 +14,7 @@ export function planMount(
   attachment: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IAttachment>,
 ): IModelMount.IPlan {
   const { wearer, ...mount } = attachment;
-  const names = new Set<keyof IAutoMovieBodyMeasure>();
+  const names = new Set<string>();
   for (
     const name of
     Object.values(owner.child("draw")?.child("wearer")?.value ?? {})
