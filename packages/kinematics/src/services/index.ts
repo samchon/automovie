@@ -47,6 +47,7 @@ export * from "./AutoMovieKinematicsStatementMeasuring";
 export * from "./AutoMovieKinematicsStatementReads";
 export * from "./AutoMovieKinematicsStatementResolving";
 export * from "./AutoMovieKinematicsStretchOrder";
+export * from "./AutoMovieKinematicsSurfaceRolling";
 export * from "./AutoMovieKinematicsTreeSweep";
 export * from "./AutoMovieKinematicsValueOrder";
 export * from "./AutoMovieKinematicsWorkSharing";
