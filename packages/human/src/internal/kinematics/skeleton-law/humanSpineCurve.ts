@@ -1,6 +1,7 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSkeletonLaw } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
 import { HUMAN_LUMBAR_SHARE } from "./HUMAN_LUMBAR_SHARE";
 
 /**
@@ -19,7 +20,7 @@ import { HUMAN_LUMBAR_SHARE } from "./HUMAN_LUMBAR_SHARE";
 export function humanSpineCurve(
   pelvis: AutoMovieVector3Tuple,
   neck: AutoMovieVector3Tuple,
-  { lordotic, kyphotic }: IAutoMovieHumanSkeletonLaw.IInputs["spine"],
+  { lordotic, kyphotic }: IHumanSkeletonLaw.IInputs["spine"],
 ): (share: number) => AutoMovieVector3Tuple {
   const lower: number = -lordotic * Math.PI / 180;
   const upper: number = kyphotic * Math.PI / 180;

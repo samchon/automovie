@@ -3,13 +3,13 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanSkeletonLaw,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanBodyPlacesCervicale } from "../../body-anatomy/body-places/humanBodyPlacesCervicale";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
 import { humanHeadAnatomyResolve } from "../head-anatomy/humanHeadAnatomyResolve";
 import { humanHeadLandmarksOf } from "../head-landmarks/humanHeadLandmarksOf";
 import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
@@ -37,9 +37,9 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
   delete head.corneaBehindNasion;
   head.tragionTopOfHead = 0.56 * head.height;
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[measures.sex === "female" ? 0 : 1];
-  const place = (change: Partial<IAutoMovieHumanHeadIdentity> = {}): IAutoMovieHumanSkeletonLaw.IHead =>
+  const place = (change: Partial<IAutoMovieHumanHeadIdentity> = {}): IHumanSkeletonLaw.IHead =>
     humanHeadJointsOf(measures, { ...head, ...change });
-  const joints: IAutoMovieHumanSkeletonLaw.IHead = place();
+  const joints: IHumanSkeletonLaw.IHead = place();
   const cervicale: AutoMovieVector3Tuple = [humanBodyPlacesCervicale(measures), measures.cervicaleHeight, 0];
 
   test("reaches the neck's joint 0.55 of the way to the breastbone's notch, turned up 8 degrees", () => {
@@ -55,7 +55,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
   test("stands tragion at its own drop under the vertex, up from cervicale at the person's own angle", () => {
     near(joints.tragion[1], measures.stature - head.tragionTopOfHead!, "height");
     near(line(cervicale, joints.tragion)[1], measures.craniovertebralAngle, "rise");
-    const forward: IAutoMovieHumanSkeletonLaw.IHead =
+    const forward: IHumanSkeletonLaw.IHead =
       humanHeadJointsOf({ ...measures, craniovertebralAngle: 40 }, head);
     near(line(cervicale, forward.tragion)[1], 40, "own rise");
     near(forward.tragion[1], joints.tragion[1], "same height");
@@ -89,7 +89,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
       assert.equal(front[1], centre[1]);
       assert.equal(front[2], centre[2]);
     }
-    const apart: IAutoMovieHumanSkeletonLaw.IHead = place({ interpupillaryDistance: 62 });
+    const apart: IHumanSkeletonLaw.IHead = place({ interpupillaryDistance: 62 });
     near(apart.eyes.left.centre[2], 31, "left by the pupils");
     near(apart.eyes.right.centre[2], -31, "right by the pupils");
   });
@@ -97,7 +97,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
   test("hangs the eyes under the person's own nasion", () => {
     const { n } = humanHeadMidlineOf(measures, head);
     near(n - joints.eyes.left.centre[1], (mean.ectocanthus[1] - mean.sellion[1]) / mean.menton[1] * head.height, "the survey's share of the head");
-    const own: IAutoMovieHumanSkeletonLaw.IHead = place({ exocanthionBelowNasion: 3 });
+    const own: IHumanSkeletonLaw.IHead = place({ exocanthionBelowNasion: 3 });
     near(n - own.eyes.left.centre[1], 3, "own drop");
     assert.deepEqual(own.tragion, joints.tragion);
   });
@@ -107,7 +107,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
       { corneaBehindNasion: 14 },
       { tragionNasionDepth: 0.73 * head.length, bitragionBreadth: 0.757 * head.length, corneaBehindNasion: 8.5 },
     ]) {
-      const own: IAutoMovieHumanSkeletonLaw.IHead = place(change);
+      const own: IHumanSkeletonLaw.IHead = place(change);
       const [nasion] = humanHeadLandmarksOf(measures, { ...head, ...change }, own).nasion;
       for (const { front } of [own.eyes.left, own.eyes.right])
         near(nasion - front[0], change.corneaBehindNasion, "cornea");
@@ -119,11 +119,11 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanHeadJointsOf %s", (_name,
 
   test("moves only the joints that read a changed measure", () => {
     const more: number = 0.02 * head.length;
-    const longer: IAutoMovieHumanSkeletonLaw.IHead = place({ length: head.length + more });
+    const longer: IHumanSkeletonLaw.IHead = place({ length: head.length + more });
     assert.deepEqual(longer.neck, joints.neck);
     assert.deepEqual(longer.tragion, joints.tragion);
     near(longer.chin[0] - joints.chin[0], more * (mean.menton[0] - mean.tragion[0]) / mean.headLength, "chin");
-    const wider: IAutoMovieHumanSkeletonLaw.IHead =
+    const wider: IHumanSkeletonLaw.IHead =
       place({ face: { ...head.face, intercanthalWidth: head.face.intercanthalWidth + 4 } });
     near(wider.eyes.left.centre[2] - joints.eyes.left.centre[2], 2, "eye");
     assert.deepEqual(wider.skull, joints.skull);

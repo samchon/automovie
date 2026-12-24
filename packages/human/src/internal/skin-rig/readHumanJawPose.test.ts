@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  IAutoMovieHumanJawArticulation,
-  IAutoMovieHumanPreparedSkinJaw,
-} from "@automovie/interface";
+import type { IAutoMovieHumanPreparedSkinJaw } from "@automovie/interface";
 
 import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose";
+import type { IAutoMovieHumanJawArticulation } from "../../typings/IAutoMovieHumanJawArticulation";
 
 describe("AutoMovieHumanJawPose", (): void => {
   const jaw: IAutoMovieHumanPreparedSkinJaw = {

@@ -1,8 +1,7 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { IAutoMovieHumanSegmentFrame } from "../../../typings/IAutoMovieHumanSegmentFrame";
 
 /**
  * The twin's frame: the reflection `S = diag(1, 1, -1)` in z = 0 of the origin, X and Y, with Z = X' x Y' = -S Z so the twin stays

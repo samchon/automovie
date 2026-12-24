@@ -2,7 +2,6 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHumanParameters,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
 import type { IHumanAppearanceModel } from "../../internal/appearance-model/IHumanAppearanceModel";
@@ -18,6 +17,7 @@ import { digestHumanSkin } from "../../internal/skin-rig/archive/digestHumanSkin
 import { digestHumanSkinSpec } from "../../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../../internal/skin-rig/archive/encodeHumanSkin";
 import { prepareHumanSkin } from "../../internal/skin-rig/prepareHumanSkin";
+import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 
 /**
  * Prepare an immutable skinned realistic Human shape for zero-regeneration

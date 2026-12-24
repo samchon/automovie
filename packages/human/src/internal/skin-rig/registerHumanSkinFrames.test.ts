@@ -1,12 +1,9 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanSegmentFrame,
-  IAutoMovieModelProducts,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieModelProducts } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { createRegisteredHumanSurvey } from "../test/people/createRegisteredHumanSurvey";
 import { humanMalleolarLine } from "./humanMalleolarLine";
 import { registerHumanSkinFrames } from "./registerHumanSkinFrames";

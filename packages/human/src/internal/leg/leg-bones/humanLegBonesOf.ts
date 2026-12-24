@@ -1,8 +1,6 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanLegBones,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanLegBones } from "../IHumanLegBones";
 import { HUMAN_LEG_BONES_ABDUCTION } from "./HUMAN_LEG_BONES_ABDUCTION";
 import { HUMAN_LEG_BONES_FORWARD } from "./HUMAN_LEG_BONES_FORWARD";
 import { HUMAN_LEG_BONES_HARA_DROP } from "./HUMAN_LEG_BONES_HARA_DROP";
@@ -20,8 +18,8 @@ import { HUMAN_LEG_BONES_KNEE } from "./HUMAN_LEG_BONES_KNEE";
  * @throws {Error} When an input is not positive or the joints are not stacked.
  */
 export function humanLegBonesOf(
-  input: IAutoMovieHumanLegBones.IInput,
-): IAutoMovieHumanLegBones.IBones {
+  input: IHumanLegBones.IInput,
+): IHumanLegBones.IBones {
   if (input.stature <= 0 || input.ankleHeight <= 0)
     throw new Error("A leg needs a positive stature and ankle height");
 

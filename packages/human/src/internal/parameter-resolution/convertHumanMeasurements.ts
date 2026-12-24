@@ -1,12 +1,12 @@
 import type {
   IAutoMovieHumanError,
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanMeasurements,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanMeasurements } from "../../generation/anatomy/AutoMovieHumanMeasurements";
+import type { IAutoMovieHumanMeasurements } from "../../typings/IAutoMovieHumanMeasurements";
 import { resolveHumanParameters } from "./resolveHumanParameters";
 
 /**

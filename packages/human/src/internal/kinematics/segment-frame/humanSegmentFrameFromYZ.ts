@@ -1,9 +1,7 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieHumanSegmentFrame } from "../../../typings/IAutoMovieHumanSegmentFrame";
 import { humanSegmentFramePerpendicular } from "./humanSegmentFramePerpendicular";
 import { humanSegmentFrameUnit } from "./humanSegmentFrameUnit";
 

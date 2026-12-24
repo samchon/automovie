@@ -1,13 +1,13 @@
 import type {
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieHumanMouthArch,
-  IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanOralCavitySection,
   IAutoMovieHumanTongueRest,
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import type { IHumanMouthArch } from "../IHumanMouthArch";
+import type { IHumanMouthConstruction } from "../IHumanMouthConstruction";
 import { humanMouthArch } from "../mouth-arch/humanMouthArch";
 import { humanMouthArchPlace } from "../mouth-arch/humanMouthArchPlace";
 import type { IHumanTongueSupportQuery } from "../mouth-construction/IHumanTongueSupportQuery";
@@ -36,9 +36,9 @@ const SHOWN: number = 0.005;
  *   the same.
  */
 export function humanMouthCreate(
-  inputs: IAutoMovieHumanMouthConstruction.IInputs,
+  inputs: IHumanMouthConstruction.IInputs,
   notes: IAutoMovieConstructionDiagnostic[] = [],
-): IAutoMovieHumanMouthConstruction.IOutput {
+): IHumanMouthConstruction.IOutput {
   const contact: number[] = Array.from(
     { length: HUMAN_MOUTH_SAMPLES + 1 },
     (_: unknown, i: number): number => inputs.contact(i / HUMAN_MOUTH_SAMPLES),
@@ -62,7 +62,7 @@ export function humanMouthCreate(
   // the upper central incisors' edges. Placed with the arch's front at zero and
   // the plane through their own edge, they give their edge's and face's places
   // on it; the face at the labrale's height fixes the arch's front.
-  const upperArch: IAutoMovieHumanMouthArch.IArch =
+  const upperArch: IHumanMouthArch.IArch =
     humanMouthArch(dentition.upper, dentition.intermolarWidth);
   function central(at: number): IAutoMovieHumanToothPlacement {
     return humanMouthArchPlace(

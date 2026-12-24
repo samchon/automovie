@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanHandFrame } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanHandFrame } from "../IHumanHandFrame";
 import { humanHandJointsProximal } from "./humanHandJointsProximal";
 
 const TOLERANCE: number = 1e-12;
 
 describe("humanHandJointsProximal", () => {
-  const identity: IAutoMovieHumanHandFrame = { along: [1, 0, 0], across: [0, 1, 0], palmar: [0, 0, 1] };
+  const identity: IHumanHandFrame = { along: [1, 0, 0], across: [0, 1, 0], palmar: [0, 0, 1] };
   // The same frame turned a quarter about +x: y to z, z to -y.
-  const turned: IAutoMovieHumanHandFrame = { along: [1, 0, 0], across: [0, 0, 1], palmar: [0, -1, 0] };
+  const turned: IHumanHandFrame = { along: [1, 0, 0], across: [0, 0, 1], palmar: [0, -1, 0] };
 
   test("returns a unit direction for every finger", () => {
     for (let index: number = 1; index <= 4; index++) {

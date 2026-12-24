@@ -10,7 +10,6 @@ import type {
   IAutoMovieConstructionRealization,
   IAutoMovieHelperPose,
   IAutoMovieHumanPreparedSkin,
-  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceSnapshot,
   IAutoMovieHumanSkinPoint,
@@ -23,6 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanPreparedSkin } from "../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";

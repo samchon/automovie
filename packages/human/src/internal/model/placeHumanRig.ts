@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieHumanBodySources,
-  IAutoMovieHumanParameters,
-  IAutoMovieResult,
-} from "@automovie/interface";
+import type { IAutoMovieHumanParameters, IAutoMovieResult } from "@automovie/interface";
 
+import type { IHumanBodySources } from "../body-anatomy/IHumanBodySources";
 import { humanBodyAnatomyPrepare } from "../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import type { IHumanBodyDefinition } from "../body-anatomy/body-anatomy/IHumanBodyDefinition";
 import { humanBodySourcesCreate } from "../body-anatomy/body-sources/humanBodySourcesCreate";
@@ -53,7 +50,7 @@ export function placeHumanRig(
       },
       ...(extremities === undefined ? {} : { extremities }),
     });
-    const sources: IAutoMovieHumanBodySources.IOriginal = humanBodySourcesCreate(definition);
+    const sources: IHumanBodySources.IOriginal = humanBodySourcesCreate(definition);
     const { length, cephalicIndex, circumference }: IHumanRigPlacement["head"] = sources.head;
     return {
       success: true,

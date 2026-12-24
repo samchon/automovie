@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieHumanSegmentFrame } from "../../../typings/IAutoMovieHumanSegmentFrame";
 import { humanSegmentFrameMirror } from "./humanSegmentFrameMirror";
 
 // Signed zeros from the reflection compare equal here.

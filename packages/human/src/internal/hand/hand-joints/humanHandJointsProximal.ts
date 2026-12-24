@@ -1,10 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanHandFingerPosture,
-  IAutoMovieHumanHandFrame,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import type { IHumanHandFingerPosture } from "../IHumanHandFingerPosture";
+import type { IHumanHandFrame } from "../IHumanHandFrame";
 import { humanHandJointsToward } from "./humanHandJointsToward";
 
 /**
@@ -13,9 +11,9 @@ import { humanHandJointsToward } from "./humanHandJointsToward";
  */
 export function humanHandJointsProximal(
   index: number,
-  frame: IAutoMovieHumanHandFrame,
+  frame: IHumanHandFrame,
 ): AutoMovieVector3Tuple {
-  const posture: IAutoMovieHumanHandFingerPosture =
+  const posture: IHumanHandFingerPosture =
     HUMAN_ARM_PRIOR_PRIOR.hand.posture;
   return humanHandJointsToward(
     frame,

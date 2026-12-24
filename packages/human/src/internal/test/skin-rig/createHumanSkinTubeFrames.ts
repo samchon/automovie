@@ -1,8 +1,6 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieHumanSegmentFrame } from "../../../typings/IAutoMovieHumanSegmentFrame";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
 
 /**

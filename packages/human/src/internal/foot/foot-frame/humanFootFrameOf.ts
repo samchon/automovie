@@ -1,8 +1,6 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanFootFrame,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /**
@@ -11,9 +9,9 @@ import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
  * @param d Dimensions in calibration millimetres, all positive.
  */
 export function humanFootFrameOf(
-  d: IAutoMovieHumanFootFrame.IDimensions,
-): IAutoMovieHumanFootFrame.IFrame {
-  const { length, breadth, ankle }: IAutoMovieHumanFootFrame.IDimensions = d;
+  d: IHumanFootFrame.IDimensions,
+): IHumanFootFrame.IFrame {
+  const { length, breadth, ankle }: IHumanFootFrame.IDimensions = d;
   if (length <= 0 || breadth <= 0 || ankle <= 0)
     throw new Error("A foot needs positive dimensions");
   // The feet stand parallel in the Neutral-0 position (DGUV Form F 4030).

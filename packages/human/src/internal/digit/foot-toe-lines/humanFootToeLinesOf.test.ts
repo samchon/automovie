@@ -1,26 +1,28 @@
 import { nclose } from "@automovie/config";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame, IAutoMovieHumanFootToeLines } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { humanFootFrameOf } from "../../foot/foot-frame/humanFootFrameOf";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { humanFootHeadsOf } from "../../head/foot-heads/humanFootHeadsOf";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import type { IHumanFootToeLines } from "../IHumanFootToeLines";
 import { humanFootToeLinesOf } from "./humanFootToeLinesOf";
 
 test.each(Object.entries(HUMAN_TEST_PEOPLE))("each toe of the %s runs from its head through its pad's middle to its apex", (_name, { params }): void => {
   const { limbs: { feet } } = humanBodyLawPrepareSources(params);
   for (const side of ["left", "right"] as const) {
-    const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf(feet[side]);
+    const frame: IHumanFootFrame.IFrame = humanFootFrameOf(feet[side]);
     const { heads } = humanFootHeadsOf(frame);
     // Raising a head turns the line about the pad's middle, which keeps its height.
     const raised: AutoMovieVector3Tuple[] = heads.map(([x, y, z]): AutoMovieVector3Tuple => [x, 1.5 * y, z]);
     for (const lifted of [heads, raised]) {
-      const lines: IAutoMovieHumanFootToeLines.ILine[] = humanFootToeLinesOf(frame, lifted);
+      const lines: IHumanFootToeLines.ILine[] = humanFootToeLinesOf(frame, lifted);
       assert.equal(lines.length, HUMAN_FOOT_PRIOR_PRIOR.toes.length);
-      lines.forEach(({ head, tip }: IAutoMovieHumanFootToeLines.ILine, k: number): void => {
+      lines.forEach(({ head, tip }: IHumanFootToeLines.ILine, k: number): void => {
         assert.deepEqual(head, lifted[k]);
         const toe = HUMAN_FOOT_PRIOR_PRIOR.toes[k]!;
         const apex: AutoMovieVector3Tuple = frame.at(toe.tip[0], toe.tip[1], 0);

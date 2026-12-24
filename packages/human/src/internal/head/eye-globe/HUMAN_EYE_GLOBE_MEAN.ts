@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
+import type { IHumanEyeGlobe } from "../../skin-appearance/IHumanEyeGlobe";
 
 /**
  * Mean eyeball of adults, in millimetres.
@@ -15,7 +15,7 @@ import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
  * - `pupilRadius`: a 4 mm pupil, usual in indoor light between the photopic
  *   3 mm and the dark-adapted 7 mm (Watson and Yellott 2012, J Vis 12(10):12).
  */
-export const HUMAN_EYE_GLOBE_MEAN: IAutoMovieHumanEyeGlobe.IDimensions = {
+export const HUMAN_EYE_GLOBE_MEAN: IHumanEyeGlobe.IDimensions = {
   radial: 12.0,
   axialLength: 23.48,
   cornealRadius: 7.64,

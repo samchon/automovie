@@ -1,6 +1,5 @@
-import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
-
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
+import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
 import type { IHumanEyeLook } from "./IHumanEyeLook";
 import { encodeHumanSrgb } from "./encodeHumanSrgb";
 import { sampleHumanIris } from "./sampleHumanIris";
@@ -24,7 +23,7 @@ export function bakeHumanIris(
   { palette, pattern, seed }: IHumanEyeLook,
   sclera: readonly [number, number, number],
   size: number,
-  { limbusRadius, pupilRadius, radial }: Pick<IAutoMovieHumanEyeGlobe.IDimensions, "limbusRadius" | "pupilRadius" | "radial">,
+  { limbusRadius, pupilRadius, radial }: Pick<IHumanEyeGlobe.IDimensions, "limbusRadius" | "pupilRadius" | "radial">,
   tint: Float32Array,
 ): Uint8Array {
   // The front hemisphere's radius `rho` lies `HUMAN_GLOBE_FRONT rho / radial` from the centre.

@@ -1,36 +1,33 @@
-import type {
-  AutoMovieHumanSide,
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanArmBones,
-  IAutoMovieHumanArmPrior,
-  IAutoMovieHumanFootBones,
-  IAutoMovieHumanHandBones,
-  IAutoMovieHumanLegBones,
-  IAutoMovieHumanLimbRest,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanArmBones } from "../../arm/IHumanArmBones";
+import type { IHumanArmPrior } from "../../arm/IHumanArmPrior";
 import { humanArmBonesPlace } from "../../arm/arm-bones/humanArmBonesPlace";
 import { humanArmLawDirection } from "../../arm/arm-law/humanArmLawDirection";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import type { IHumanFootBones } from "../../foot/IHumanFootBones";
 import { humanFootBonesOf } from "../../foot/foot-bones/humanFootBonesOf";
+import type { IHumanHandBones } from "../../hand/IHumanHandBones";
 import { humanHandBonesOf } from "../../hand/hand-bones/humanHandBonesOf";
 import { humanHandBonesSided } from "../../hand/hand-bones/humanHandBonesSided";
+import type { IHumanLegBones } from "../../leg/IHumanLegBones";
 import { humanLegBonesOf } from "../../leg/leg-bones/humanLegBonesOf";
+import type { IHumanLimbRest } from "../IHumanLimbRest";
 
 /**
  * Own one invocation's actual sided numerical rest records, without a whole
  * skeleton.
  */
 export function humanLimbRestCreate(
-  input: IAutoMovieHumanLimbRest.IInput,
-): IAutoMovieHumanLimbRest.IOutput {
-  const arms: Map<AutoMovieHumanSide, IAutoMovieHumanLimbRest.IArm> =
+  input: IHumanLimbRest.IInput,
+): IHumanLimbRest.IOutput {
+  const arms: Map<AutoMovieHumanSide, IHumanLimbRest.IArm> =
     new Map();
-  const legs: Map<AutoMovieHumanSide, IAutoMovieHumanLimbRest.ILeg> =
+  const legs: Map<AutoMovieHumanSide, IHumanLimbRest.ILeg> =
     new Map();
   return {
-    arm(side: AutoMovieHumanSide): IAutoMovieHumanLimbRest.IArm {
-      const previous: IAutoMovieHumanLimbRest.IArm | undefined =
+    arm(side: AutoMovieHumanSide): IHumanLimbRest.IArm {
+      const previous: IHumanLimbRest.IArm | undefined =
         arms.get(side);
       if (previous !== undefined) return previous;
 
@@ -39,9 +36,9 @@ export function humanLimbRestCreate(
       const { shoulder, glenohumeral } = input.shoulder;
       const projection: number = shoulder[1] - glenohumeral[1];
       const sign: 1 | -1 = side === "left" ? 1 : -1;
-      const prior: IAutoMovieHumanArmPrior.IArm =
+      const prior: IHumanArmPrior.IArm =
         HUMAN_ARM_PRIOR_PRIOR.arm;
-      const original: IAutoMovieHumanArmBones.IBones =
+      const original: IHumanArmBones.IBones =
         humanArmBonesPlace(
           glenohumeral,
           humanArmLawDirection(prior.upper),
@@ -50,7 +47,7 @@ export function humanLimbRestCreate(
           input.arms.lower,
           projection,
         );
-      const hand: IAutoMovieHumanHandBones.IOutput =
+      const hand: IHumanHandBones.IOutput =
         humanHandBonesSided(
           humanHandBonesOf(
             original.wrist,
@@ -62,7 +59,7 @@ export function humanLimbRestCreate(
       function reflect(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
         return [p[0], p[1], sign * p[2]];
       }
-      const actual: IAutoMovieHumanLimbRest.IArm = {
+      const actual: IHumanLimbRest.IArm = {
         bones: {
           shoulder: reflect(original.shoulder),
           elbow: reflect(original.elbow),
@@ -74,20 +71,20 @@ export function humanLimbRestCreate(
       arms.set(side, actual);
       return actual;
     },
-    leg(side: AutoMovieHumanSide): IAutoMovieHumanLimbRest.ILeg {
-      const previous: IAutoMovieHumanLimbRest.ILeg | undefined =
+    leg(side: AutoMovieHumanSide): IHumanLimbRest.ILeg {
+      const previous: IHumanLimbRest.ILeg | undefined =
         legs.get(side);
       if (previous !== undefined) return previous;
 
       // FootBones owns an ankle at local XZ zero. The leg's explicit
       // nominal ankle placement supplies the sole world translation.
-      const foot: IAutoMovieHumanFootBones.IBones =
+      const foot: IHumanFootBones.IBones =
         humanFootBonesOf(
           input.feet[side],
           side === "left" ? 1 : -1,
           input.sex,
         ).bones;
-      const actual: IAutoMovieHumanLimbRest.ILeg = {
+      const actual: IHumanLimbRest.ILeg = {
         ...leg(
           input.stature,
           side,
@@ -110,9 +107,9 @@ function leg(
   side: "left" | "right",
   ankleHeight: number,
   hipForward: number | undefined,
-): IAutoMovieHumanLimbRest.ILegPlacement {
+): IHumanLimbRest.ILegPlacement {
   const sign: number = side === "left" ? 1 : -1;
-  const joints: IAutoMovieHumanLegBones.IBones = humanLegBonesOf({
+  const joints: IHumanLegBones.IBones = humanLegBonesOf({
     stature,
     ankleHeight,
     ...(hipForward === undefined ? {} : { hipForward }),

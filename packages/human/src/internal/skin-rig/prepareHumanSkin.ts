@@ -12,9 +12,7 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanPreparedSkinMouthPart,
-  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinPreparationStage,
-  IAutoMovieHumanSkinWeightBinding,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
   IAutoMovieModel,
@@ -22,6 +20,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { deriveHumanBodyRig } from "../body-rig/deriveHumanBodyRig";
 import type { IHumanBodySkin } from "../body-weights/IHumanBodySkin";
 import type { IHumanBodySkinInput } from "../body-weights/IHumanBodySkinInput";
@@ -35,6 +34,7 @@ import { HUMAN_MOUTH_MATERIALS } from "../skin-appearance/HUMAN_MOUTH_MATERIALS"
 import { HUMAN_USUAL_PIGMENTS } from "../skin-appearance/HUMAN_USUAL_PIGMENTS";
 import { humanSkinReflectance } from "../skin-appearance/humanSkinReflectance";
 import { paintHumanIris } from "../skin-appearance/paintHumanIris";
+import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
 import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
@@ -746,7 +746,7 @@ function skinnedMesh(
     point[0] = positions[3 * v]!;
     point[1] = positions[3 * v + 1]!;
     point[2] = positions[3 * v + 2]!;
-    const binding: IAutoMovieHumanSkinWeightBinding =
+    const binding: IHumanSkinWeightBinding =
       truncateAndNormalizeWeights(tongue.weigh(point), seat);
     for (let k: number = 0; k < 4; ++k) {
       const joint: AutoMovieSkinJoint = binding.joints[k];

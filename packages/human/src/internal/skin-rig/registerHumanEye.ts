@@ -2,13 +2,13 @@ import { AutoMovieGeometryMeshBuildingOperations as Mesh } from "@automovie/geom
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieHumanEyeGlobe,
   IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { prepareHumanGlobeRadius } from "../eye-rig/prepareHumanGlobeRadius";
 import { humanEyeGlobeDerive } from "../head/eye-globe/humanEyeGlobeDerive";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
+import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
 
 /**
  * Seat a globe at the eye joint and look forward.
@@ -23,7 +23,7 @@ import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
  */
 export function registerHumanEye(
   centre: AutoMovieVector3Tuple, pocket: readonly AutoMovieVector3Tuple[],
-  globe: IAutoMovieHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
+  globe: IHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): { positions: number[]; indices: number[] } {
   const { radial, limbusRadius, cornealRadius } = globe;

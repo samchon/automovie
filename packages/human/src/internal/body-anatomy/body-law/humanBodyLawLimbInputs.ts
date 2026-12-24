@@ -1,15 +1,15 @@
-import type { IAutoMovieHumanBodyLaw, IAutoMovieHumanFootFrame } from "@automovie/interface";
-
 import { humanLegCrotchHeightOf } from "../../leg/leg-crotch-height/humanLegCrotchHeightOf";
+import type { IHumanBodyLaw } from "../IHumanBodyLaw";
+import type { IHumanFootFrame } from "../IHumanFootFrame";
 import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
 
 /** Resolve limb dimensions from the same observations as the standing body. */
 export function humanBodyLawLimbInputs(
   definition: IHumanBodyDefinition,
-): IAutoMovieHumanBodyLaw.ILimbInputs {
+): IHumanBodyLaw.ILimbInputs {
   const { measures } = definition;
-  const left: IAutoMovieHumanFootFrame.IDimensions = definition.foot("left");
-  const right: IAutoMovieHumanFootFrame.IDimensions = definition.foot("right");
+  const left: IHumanFootFrame.IDimensions = definition.foot("left");
+  const right: IHumanFootFrame.IDimensions = definition.foot("right");
   return {
     stature: measures.stature,
     arms: {

@@ -1,5 +1,4 @@
-import type { IAutoMovieHumanBodyBox } from "@automovie/interface";
-
+import type { IHumanBodyBox } from "../IHumanBodyBox";
 import { humanBodyBoxRange } from "./humanBodyBoxRange";
 
 /**
@@ -27,9 +26,9 @@ import { humanBodyBoxRange } from "./humanBodyBoxRange";
  * @returns The level's breadth, depth and girth, mm.
  */
 export function humanBodyBoxPlace(
-  supplied: IAutoMovieHumanBodyBox.IPlaceSupplied,
-  likely: Readonly<IAutoMovieHumanBodyBox.IPlaceResult>,
-): IAutoMovieHumanBodyBox.IPlaceResult {
+  supplied: IHumanBodyBox.IPlaceSupplied,
+  likely: Readonly<IHumanBodyBox.IPlaceResult>,
+): IHumanBodyBox.IPlaceResult {
   const g: number = supplied.girth ?? likely.girth;
   const w: number = supplied.breadth ?? likely.breadth;
   const d: number = supplied.depth ?? likely.depth;

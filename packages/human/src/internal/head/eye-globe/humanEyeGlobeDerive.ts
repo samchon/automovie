@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
+import type { IHumanEyeGlobe } from "../../skin-appearance/IHumanEyeGlobe";
 
 /**
  * Places of an eyeball's surfaces along the gaze.
@@ -6,8 +6,8 @@ import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
  * @returns Derived axial positions in millimetres
  */
 export function humanEyeGlobeDerive(
-  globe: IAutoMovieHumanEyeGlobe.IDimensions,
-): IAutoMovieHumanEyeGlobe.IDerived {
+  globe: IHumanEyeGlobe.IDimensions,
+): IHumanEyeGlobe.IDerived {
   const k: number = Math.sqrt(1 - (globe.limbusRadius / globe.radial) ** 2);
   const capOffset: number = Math.sqrt(
     globe.cornealRadius ** 2 - globe.limbusRadius ** 2,

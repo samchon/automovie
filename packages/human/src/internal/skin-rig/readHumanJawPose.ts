@@ -1,10 +1,10 @@
 import type {
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieHumanJawArticulation,
-  IAutoMovieHumanJawPose,
   IAutoMovieHumanPreparedSkinJaw,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanJawArticulation } from "../../typings/IAutoMovieHumanJawArticulation";
+import type { IAutoMovieHumanJawPose } from "../../typings/IAutoMovieHumanJawPose";
 import { admitsHumanJawMix } from "./admitsHumanJawMix";
 import { reachHumanJaw } from "./reachHumanJaw";
 

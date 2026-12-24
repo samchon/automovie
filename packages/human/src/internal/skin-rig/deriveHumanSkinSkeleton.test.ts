@@ -1,13 +1,13 @@
 import { AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
 import type {
   IAutoMovieBone,
-  IAutoMovieHumanSegmentFrame,
   IAutoMovieJointConstraint,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";

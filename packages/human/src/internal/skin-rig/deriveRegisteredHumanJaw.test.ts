@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieHumanJawArticulation,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinJaw,
   IAutoMovieHumanSkinInstance,
@@ -19,6 +18,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose";
+import type { IAutoMovieHumanJawArticulation } from "../../typings/IAutoMovieHumanJawArticulation";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "../test/skin-rig/createHumanSkinTubeMesh";

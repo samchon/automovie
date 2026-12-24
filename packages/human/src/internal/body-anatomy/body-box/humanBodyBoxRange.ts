@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanBodyBox } from "@automovie/interface";
+import type { IHumanBodyBox } from "../IHumanBodyBox";
 
 /**
  * The range of taut-tape perimeters of a convex section touching all four
@@ -11,6 +11,6 @@ import type { IAutoMovieHumanBodyBox } from "@automovie/interface";
 export function humanBodyBoxRange(
   breadth: number,
   depth: number,
-): IAutoMovieHumanBodyBox.RangeResult {
+): IHumanBodyBox.RangeResult {
   return [2 * Math.hypot(breadth, depth), 2 * (breadth + depth)];
 }

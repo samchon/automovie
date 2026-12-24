@@ -1,0 +1,70 @@
+import type { IHumanHandFingerPosture } from "../hand/IHumanHandFingerPosture";
+import type { IHumanHandThumbPosture } from "../hand/IHumanHandThumbPosture";
+
+/**
+ * Arm and hand priors: the bind's axes, digit proportions and the hand of a
+ * person without hand measures.
+ *
+ * The interface package owns these declarations; AutoMovieHumanArmPrior in
+ * Human supplies their runtime values.
+ */
+export namespace IHumanArmPrior {
+  /** The arm's two straight bones in the half-body frame. */
+  export interface IArm {
+    /** Unit direction of the upper arm. */
+    upper: readonly number[];
+
+    /** Unit direction of the forearm. */
+    lower: readonly number[];
+  }
+
+  /** The hand. */
+  export interface IHandPrior {
+    /**
+     * Each finger's PIP and DIP joints from its web as shares of its web-to-tip
+     * length, index to little (Buryanov and Kotiuk 2010 Table III).
+     */
+    joints: readonly (readonly number[])[];
+
+    /**
+     * Each finger's external length from its web to its tip over the middle
+     * finger's, index to little: Buryanov and Kotiuk 2010, the tip and distal
+     * phalanx of Table I over their Table III share. It shares the joint
+     * shares' web datum; Greiner 1991 starts at the palmar flexion crease.
+     */
+    external: readonly number[];
+
+    /**
+     * The thumb's proximal phalanx as a share of its MCP-to-tip length
+     * (Buryanov and Kotiuk 2010 Table I).
+     */
+    thumbProximal: number;
+
+    /** The bind's finger posture. */
+    posture: IHumanHandFingerPosture;
+
+    /** The bind's thumb posture. */
+    thumb: IHumanHandThumbPosture;
+
+    /** Unit axis along the hand, left side. */
+    along: readonly [number, number, number];
+
+    /** Unit axis across the palm. */
+    across: readonly [number, number, number];
+
+    /** Unit axis through the palm. */
+    through: readonly [number, number, number];
+  }
+
+  /** The prior. */
+  export interface IPrior {
+    /** Arm. */
+    arm: IArm;
+
+    /** Hand. */
+    hand: IHandPrior;
+
+    /** Thumb length over hand length, women then men: an unmeasured thumb follows its hand. */
+    thumb: readonly [number, number];
+  }
+}

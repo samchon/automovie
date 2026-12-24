@@ -5,7 +5,6 @@ import type {
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinJaw,
   IAutoMovieHumanPreparedSkinMouthPart,
-  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinInstance,
   IAutoMovieHumanSkinInstanceUpdateResult,
   IAutoMovieHumanSkinPoint,
@@ -19,6 +18,7 @@ import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
+import type { IAutoMovieHumanSegmentFrame } from "../../../typings/IAutoMovieHumanSegmentFrame";
 import { verifyHumanArchive } from "../../model/verifyHumanArchive";
 import { prepareHumanSelfContact } from "../../self-contact/prepareHumanSelfContact";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";

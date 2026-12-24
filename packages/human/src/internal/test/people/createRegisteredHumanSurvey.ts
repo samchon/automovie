@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 
 import type {
   AutoMovieHumanJointName,
-  IAutoMovieHumanCalibrationBone,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
 import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
+import type { IAutoMovieHumanCalibrationBone } from "../../../typings/IAutoMovieHumanCalibrationBone";
 import { humanCanonicalBindOf } from "../../canonical-body/canonical-bind/humanCanonicalBindOf";
 import { HUMAN_REFERENCE_SAMPLING } from "../../model/HUMAN_REFERENCE_SAMPLING";
 import { humanBindPaths } from "../../model/humanBindPaths";

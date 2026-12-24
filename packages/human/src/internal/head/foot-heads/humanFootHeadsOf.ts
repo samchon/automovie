@@ -1,10 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanFootFrame,
-  IAutoMovieHumanFootHeads,
-  IAutoMovieHumanFootPrior,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
+import type { IHumanFootPrior } from "../../digit/IHumanFootPrior";
+import type { IHumanFootHeads } from "../../foot/IHumanFootHeads";
 import { HUMAN_FOOT_PRIOR_CASCADE_FOOT } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_CASCADE_FOOT";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
@@ -14,8 +12,8 @@ import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_P
  * @param frame The foot's frame.
  */
 export function humanFootHeadsOf(
-  frame: IAutoMovieHumanFootFrame.IFrame,
-): IAutoMovieHumanFootHeads.IHeads {
+  frame: IHumanFootFrame.IFrame,
+): IHumanFootHeads.IHeads {
   // Maestro's cascade, in millimetres of his reference foot, scales with the
   // foot's length; the second head leads the first, the rest trail it.
   const scale: number = frame.L / HUMAN_FOOT_PRIOR_CASCADE_FOOT;
@@ -36,7 +34,7 @@ export function humanFootHeadsOf(
 
   const heads: AutoMovieVector3Tuple[] =
     HUMAN_FOOT_PRIOR_PRIOR.toes.map(
-      (t: IAutoMovieHumanFootPrior.IToe, k: number): AutoMovieVector3Tuple =>
+      (t: IHumanFootPrior.IToe, k: number): AutoMovieVector3Tuple =>
         frame.at(along[k]!, t.head, t.height * frame.L),
     );
   const ball: AutoMovieVector3Tuple = [0, 1, 2].map(

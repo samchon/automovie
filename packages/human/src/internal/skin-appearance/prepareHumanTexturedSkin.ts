@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryRandom,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanPigmentation,
   IAutoMovieHumanPlacedSkinMark,
   IAutoMovieHumanPreparedSkin,
@@ -49,6 +48,7 @@ import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
 import { HUMAN_SCLERA_WHITE } from "./HUMAN_SCLERA_WHITE";
 import { HUMAN_SKIN_DIFFUSION } from "./HUMAN_SKIN_DIFFUSION";
+import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
 import type { IHumanEyeLook } from "./IHumanEyeLook";
 import type { IHumanFaceGloss } from "./IHumanFaceGloss";
 import type { IHumanLipTexels } from "./IHumanLipTexels";
@@ -128,7 +128,7 @@ export function prepareHumanTexturedSkin(
     settleHumanSkinFinish(author.pigmentation, author.appearance?.skin);
   const { finish, pigmentation }: typeof settled = settled;
   const findings: IHumanAppearanceFinding[] = [...settled.findings];
-  const globe: IAutoMovieHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(
+  const globe: IHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(
     author.head?.face?.eyeGlobe,
   );
   const read: ReturnType<typeof prepareHumanSkinAppearance> =

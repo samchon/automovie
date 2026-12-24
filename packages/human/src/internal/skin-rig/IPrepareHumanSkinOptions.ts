@@ -1,14 +1,14 @@
 import type {
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieHumanEyeGlobe,
-  IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanPreparedSkinJaw,
-  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
+import type { IHumanFaceStations } from "../face-units/IHumanFaceStations";
 import type { IHumanWorkDivision } from "../self-contact/IHumanWorkDivision";
+import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 import type { IHumanStageKeeper } from "./IHumanStageKeeper";
 
@@ -71,7 +71,7 @@ export interface IPrepareHumanSkinOptions {
   }[];
 
   /** Measures of the globes, which place the iris and the pupil. Without them the mean of adults holds. */
-  eyeGlobe?: IAutoMovieHumanEyeGlobe.IDimensions;
+  eyeGlobe?: IHumanEyeGlobe.IDimensions;
 
   /**
    * Optional mouth pieces (metres): `mouth.teeth.upper` and `mouth.gum.upper`
@@ -99,7 +99,7 @@ export interface IPrepareHumanSkinOptions {
    * The face's landmarks (millimetres), which register MakeHuman's HM08 face
    * onto the skin: its targets and its `head` and `jaw` weights.
    */
-  faceLandmarks: IAutoMovieHumanFaceLandmarks;
+  faceLandmarks: IHumanFaceStations;
 
   /**
    * The realization's geometry diagnostics, retained on the prepared skin as

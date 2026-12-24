@@ -1,29 +1,27 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanHandBones,
-  IAutoMovieHumanHandFrame,
-  IAutoMovieHumanHandMeasures,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
+import type { IHumanHandMeasures } from "../../body-anatomy/IHumanHandMeasures";
+import type { IHumanHandBones } from "../IHumanHandBones";
+import type { IHumanHandFrame } from "../IHumanHandFrame";
 import { humanHandBonesOf } from "./humanHandBonesOf";
 
 const TOLERANCE: number = 1e-9;
-const GIVEN: IAutoMovieHumanHandMeasures = { length: 190, palm: 108, breadth: 95, thumb: 60 };
-const FINGERS: readonly IAutoMovieHumanHandBones.Finger[] = ["Index", "Middle", "Ring", "Little"];
+const GIVEN: IHumanHandMeasures = { length: 190, palm: 108, breadth: 95, thumb: 60 };
+const FINGERS: readonly IHumanHandBones.Finger[] = ["Index", "Middle", "Ring", "Little"];
 
 describe("humanHandBonesOf", () => {
   test("straightening two differently proportioned hands recovers independent palm and finger lengths", (): void => {
     const wrist: AutoMovieVector3Tuple = [4, -3, 2];
-    const measures: readonly IAutoMovieHumanHandMeasures[] = [
+    const measures: readonly IHumanHandMeasures[] = [
       { length: 164, palm: 97, breadth: 90, thumb: 55 },
       { length: 218, palm: 115, breadth: 86, thumb: 69 },
     ];
     for (const given of measures) {
-      const hand: IAutoMovieHumanHandBones.IOutput =
+      const hand: IHumanHandBones.IOutput =
         humanHandBonesOf(wrist, given, "female");
       const [knuckle, pip, dip, tip] = hand.fingers.Middle.centres;
       assert.ok(knuckle && pip && dip && tip);
@@ -36,7 +34,7 @@ describe("humanHandBonesOf", () => {
   });
 
   test("builds an orthonormal hand frame", () => {
-    const frame: IAutoMovieHumanHandFrame = humanHandBonesOf([0, 0, 0], GIVEN, "male").frame;
+    const frame: IHumanHandFrame = humanHandBonesOf([0, 0, 0], GIVEN, "male").frame;
     for (const v of [frame.along, frame.across, frame.palmar]) assert.ok(Math.abs(Math.hypot(...v) - 1) <= TOLERANCE);
     assert.ok(Math.abs(dot(frame.along, frame.across)) <= TOLERANCE);
     assert.ok(Math.abs(dot(frame.along, frame.palmar)) <= TOLERANCE);
@@ -44,8 +42,8 @@ describe("humanHandBonesOf", () => {
   });
 
   test("moves every centre with the wrist", () => {
-    const at: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([0, 0, 0], GIVEN, "female");
-    const moved: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([10, -20, 30], GIVEN, "female");
+    const at: IHumanHandBones.IOutput = humanHandBonesOf([0, 0, 0], GIVEN, "female");
+    const moved: IHumanHandBones.IOutput = humanHandBonesOf([10, -20, 30], GIVEN, "female");
     const shift: AutoMovieVector3Tuple = [10, -20, 30];
     const shifted: (centres: AutoMovieVector3Tuple[]) => number[] = (centres: AutoMovieVector3Tuple[]): number[] =>
       centres.flatMap((p: AutoMovieVector3Tuple): number[] => add(p, shift));
@@ -55,9 +53,9 @@ describe("humanHandBonesOf", () => {
   });
 
   test("a longer thumb leaves the wrist, palm frame and four other rays unchanged", (): void => {
-    const before: IAutoMovieHumanHandBones.IOutput =
+    const before: IHumanHandBones.IOutput =
       humanHandBonesOf([4, 8, 6], GIVEN, "female");
-    const after: IAutoMovieHumanHandBones.IOutput =
+    const after: IHumanHandBones.IOutput =
       humanHandBonesOf([4, 8, 6], { ...GIVEN, thumb: 64 }, "female");
     assert.deepEqual(after.frame, before.frame);
     for (const name of FINGERS)
@@ -69,12 +67,12 @@ describe("humanHandBonesOf", () => {
   });
 
   test("a measured finger keeps its own length and leaves the others at the share of the middle one", (): void => {
-    const length = (hand: IAutoMovieHumanHandBones.IOutput, name: IAutoMovieHumanHandBones.Finger): number => {
+    const length = (hand: IHumanHandBones.IOutput, name: IHumanHandBones.Finger): number => {
       const [knuckle, pip, dip, tip] = hand.fingers[name].centres;
       assert.ok(knuckle && pip && dip && tip);
       return distance(knuckle, pip) + distance(pip, dip) + distance(dip, tip);
     };
-    const at = (given: Partial<IAutoMovieHumanHandMeasures>): IAutoMovieHumanHandBones.IOutput =>
+    const at = (given: Partial<IHumanHandMeasures>): IHumanHandBones.IOutput =>
       humanHandBonesOf([4, 8, 6], { ...GIVEN, ...given }, "female");
     const [usual, short, long] = [at({}), at({ ring: 60 }), at({ ring: 90 })];
     assert.ok(Math.abs(length(long, "Ring") / length(short, "Ring") - 1.5) <= TOLERANCE);
@@ -83,16 +81,16 @@ describe("humanHandBonesOf", () => {
   });
 
   test("splits the thumb's length between its proximal and distal phalanges", () => {
-    const hand: IAutoMovieHumanHandBones.IOutput = humanHandBonesOf([0, 0, 0], GIVEN, "male");
+    const hand: IHumanHandBones.IOutput = humanHandBonesOf([0, 0, 0], GIVEN, "male");
     const [, mcp, ip, tip]: AutoMovieVector3Tuple[] = hand.thumb.centres;
     assert.ok(mcp !== undefined && ip !== undefined && tip !== undefined);
     assert.ok(Math.abs(distance(mcp, ip) + distance(ip, tip) - GIVEN.thumb) <= TOLERANCE);
   });
 
   test("spreads the knuckles with the breadth of the hand and not with its length", () => {
-    const spread = (given: Partial<IAutoMovieHumanHandMeasures>): number => {
+    const spread = (given: Partial<IHumanHandMeasures>): number => {
       const { fingers } = humanHandBonesOf([0, 0, 0], { ...GIVEN, ...given }, "male");
-      const across = (name: IAutoMovieHumanHandBones.Finger): number => fingers[name].centres[0]![2];
+      const across = (name: IHumanHandBones.Finger): number => fingers[name].centres[0]![2];
       return Math.abs(across("Index") - across("Little"));
     };
     assert.ok(Math.abs(spread({ breadth: 95 }) / spread({ breadth: 75 }) - 95 / 75) <= 1e-9);

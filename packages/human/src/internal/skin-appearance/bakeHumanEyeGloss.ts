@@ -1,8 +1,7 @@
-import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
-
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
+import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
 
 /**
  * Bake the gloss of an eye into the image `unwrapHumanGlobe` lays a globe on.
@@ -18,7 +17,7 @@ import { HUMAN_GLOSS_ROUGHNESS } from "./HUMAN_GLOSS_ROUGHNESS";
  */
 export function bakeHumanEyeGloss(
   size: number,
-  { limbusRadius, radial }: Pick<IAutoMovieHumanEyeGlobe.IDimensions, "limbusRadius" | "radial">,
+  { limbusRadius, radial }: Pick<IHumanEyeGlobe.IDimensions, "limbusRadius" | "radial">,
 ): Uint8Array {
   const scale: number = (radial / limbusRadius) / (HUMAN_GLOBE_FRONT * size);
   const film: number = HUMAN_GLOSS_ROUGHNESS.cornea /

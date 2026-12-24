@@ -1,10 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanArmPrior,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_HAND_POSTURE_FINGERS } from "../../hand/hand-posture/HUMAN_HAND_POSTURE_FINGERS";
 import { HUMAN_HAND_POSTURE_THUMB } from "../../hand/hand-posture/HUMAN_HAND_POSTURE_THUMB";
+import type { IHumanArmPrior } from "../IHumanArmPrior";
 
 // Rig convention in the half-body frame (+X forward, +Y up, +Z outward).
 // Bisect plumb and lateral to maximize the smaller of the downward and
@@ -16,7 +14,7 @@ const UPPER: AutoMovieVector3Tuple = [0, -Math.SQRT1_2, Math.SQRT1_2];
 const LOWER: AutoMovieVector3Tuple = [Math.SQRT1_2, -0.5, 0.5];
 
 /** The law's constants. */
-export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
+export const HUMAN_ARM_PRIOR_PRIOR: IHumanArmPrior.IPrior = {
   arm: {
     upper: UPPER,
     lower: LOWER,

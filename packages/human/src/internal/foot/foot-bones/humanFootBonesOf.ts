@@ -1,16 +1,13 @@
 import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
-import type {
-  AutoMovieHumanSex,
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanFootBones,
-  IAutoMovieHumanFootFrame,
-  IAutoMovieHumanFootHeads,
-  IAutoMovieHumanFootToeLines,
-} from "@automovie/interface";
+import type { AutoMovieHumanSex, AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
+import type { IHumanFootToeLines } from "../../digit/IHumanFootToeLines";
 import { humanFootToeJointsOf } from "../../digit/foot-toe-joints/humanFootToeJointsOf";
 import { humanFootToeLinesOf } from "../../digit/foot-toe-lines/humanFootToeLinesOf";
 import { humanFootHeadsOf } from "../../head/foot-heads/humanFootHeadsOf";
+import type { IHumanFootBones } from "../IHumanFootBones";
+import type { IHumanFootHeads } from "../IHumanFootHeads";
 import { humanFootFrameOf } from "../foot-frame/humanFootFrameOf";
 import { humanFootGeometrySided } from "../foot-geometry/humanFootGeometrySided";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
@@ -34,15 +31,15 @@ const CALCANEUS: Record<AutoMovieHumanSex, number> = {
  * @param sex The resolved anatomical sex.
  */
 export function humanFootBonesOf(
-  d: IAutoMovieHumanFootFrame.IDimensions,
+  d: IHumanFootFrame.IDimensions,
   sign: 1 | -1,
   sex: AutoMovieHumanSex,
-): IAutoMovieHumanFootBones.ICentres {
-  const frame: IAutoMovieHumanFootFrame.IFrame =
+): IHumanFootBones.ICentres {
+  const frame: IHumanFootFrame.IFrame =
     humanFootFrameOf(d);
-  const heads: IAutoMovieHumanFootHeads.IHeads =
+  const heads: IHumanFootHeads.IHeads =
     humanFootHeadsOf(frame);
-  const lines: IAutoMovieHumanFootToeLines.ILine[] =
+  const lines: IHumanFootToeLines.ILine[] =
     humanFootToeLinesOf(frame, heads.heads);
   const ankle: AutoMovieVector3Tuple = [0, frame.H, 0];
   function sided(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {

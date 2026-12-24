@@ -1,12 +1,12 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanExtremityDimensions,
-  IAutoMovieHumanFootFrame,
-  IAutoMovieHumanHandMeasures,
   IAutoMovieHumanInput,
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
+import type { IHumanFootFrame } from "../body-anatomy/IHumanFootFrame";
+import type { IHumanHandMeasures } from "../body-anatomy/IHumanHandMeasures";
 import type { IHumanBodyDefinition } from "../body-anatomy/body-anatomy/IHumanBodyDefinition";
 import { humanBodyAnatomyPrepare } from "../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
@@ -23,11 +23,11 @@ export function completeHumanMeasures(
   const stated: IAutoMovieHumanParameters = { body, head: head ?? {}, extremities: extremities ?? {} } as IAutoMovieHumanParameters;
   const definition: IHumanBodyDefinition = humanBodyAnatomyPrepare(stated);
   const hand = (side: AutoMovieHumanSide): NonNullable<IAutoMovieHumanExtremityDimensions["hands"]>["left"] => {
-    const { length, palm, thumb, breadth }: IAutoMovieHumanHandMeasures = definition.hand(side);
+    const { length, palm, thumb, breadth }: IHumanHandMeasures = definition.hand(side);
     return { handLength: length, palmLength: palm, thumbLength: thumb, handBreadth: breadth };
   };
   const foot = (side: AutoMovieHumanSide): NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] => {
-    const { length, breadth, ankle }: IAutoMovieHumanFootFrame.IDimensions = definition.foot(side);
+    const { length, breadth, ankle }: IHumanFootFrame.IDimensions = definition.foot(side);
     return { footLength: length, footBreadth: breadth, ankleHeight: ankle };
   };
   return {

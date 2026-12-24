@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanPigmentation,
   IAutoMovieHumanPreparedSkinEye,
   IAutoMovieHumanSkinAppearance,
@@ -11,6 +10,7 @@ import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentCha
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_SKIN_REGIONS } from "./HUMAN_SKIN_REGIONS";
 import type { HumanSkinPigments } from "./HumanSkinPigments";
+import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
 import type { IHumanIrisPaint } from "./IHumanIrisPaint";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import type { IHumanSkinAppearanceProfile } from "./IHumanSkinAppearanceProfile";
@@ -68,7 +68,7 @@ export function prepareHumanSkinAppearance(
   skin: IHumanSkinAppearanceSkin,
   profile?: IHumanSkinAppearanceProfile,
   imaged: boolean = false,
-  globe?: IAutoMovieHumanEyeGlobe.IDimensions,
+  globe?: IHumanEyeGlobe.IDimensions,
   table: readonly IHumanSkinRegion[] = HUMAN_SKIN_REGIONS,
 ): (
   pigmentation?: IAutoMovieHumanPigmentation,

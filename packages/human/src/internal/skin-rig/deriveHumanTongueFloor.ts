@@ -3,7 +3,6 @@ import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
   IAutoMovieHelperFloor,
-  IAutoMovieHumanSkinWeightBinding,
   IAutoMovieHumanTongueRest,
   IAutoMovieHumanToothPlacement,
   IAutoMovieVector3,
@@ -12,6 +11,7 @@ import type {
 import { HUMAN_TONGUE_ROUND } from "../head/mouth-construction/HUMAN_TONGUE_ROUND";
 import type { IHumanTongueSection } from "../head/mouth-construction/IHumanTongueSection";
 import { readHumanTongueSection } from "../head/mouth-construction/readHumanTongueSection";
+import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { deriveHumanMouthRelief } from "./deriveHumanMouthRelief";
 import { truncateAndNormalizeWeights } from "./truncateAndNormalizeWeights";
@@ -74,7 +74,7 @@ export function deriveHumanTongueFloor(input: {
         (across * half) / 1000,
       ];
       resting.push(point);
-      const { joints, weights }: IAutoMovieHumanSkinWeightBinding =
+      const { joints, weights }: IHumanSkinWeightBinding =
         truncateAndNormalizeWeights(weigh(point), "tongueBase");
       const held: number[] = weights.flatMap((weight, k) => (weight === 0
         ? []

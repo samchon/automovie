@@ -1,19 +1,17 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanBodySources,
-  IAutoMovieHumanFootFrame,
-  IAutoMovieHumanFootPrior,
-  IAutoMovieHumanLimbRest,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/rig/AutoMovieHumanCanonicalBind";
+import type { IHumanBodySources } from "../../body-anatomy/IHumanBodySources";
+import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
+import type { IHumanFootPrior } from "../../digit/IHumanFootPrior";
 import { humanFootFrameOf } from "../../foot/foot-frame/humanFootFrameOf";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
+import type { IHumanLimbRest } from "../../kinematics/IHumanLimbRest";
 
 /** Rear planes, metatarsal heads and toe pads in the calibrated stance. */
 export function humanCanonicalFeet(
-  original: IAutoMovieHumanBodySources.IOriginal,
-  limbs: IAutoMovieHumanLimbRest.IOutput,
+  original: IHumanBodySources.IOriginal,
+  limbs: IHumanLimbRest.IOutput,
 ): Omit<AutoMovieHumanCanonicalBind.IOutput, "bones" | "stature"> {
   /** A point on the floor at `[a, u]` of the foot. */
   function floorAt(
@@ -21,8 +19,8 @@ export function humanCanonicalFeet(
     a: number,
     u: number,
   ): AutoMovieVector3Tuple {
-    const leg: IAutoMovieHumanLimbRest.ILeg = limbs.leg(side);
-    const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf(
+    const leg: IHumanLimbRest.ILeg = limbs.leg(side);
+    const frame: IHumanFootFrame.IFrame = humanFootFrameOf(
       original.limbs.feet[side],
     );
     const [x, , z]: AutoMovieVector3Tuple = frame.at(a, u, 0);
@@ -37,11 +35,11 @@ export function humanCanonicalFeet(
    * breadth over the toe's shaft, and its depth over breadth there.
    */
   function toeRadii(side: "left" | "right"): number[] {
-    const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf(
+    const frame: IHumanFootFrame.IFrame = humanFootFrameOf(
       original.limbs.feet[side],
     );
     return HUMAN_FOOT_PRIOR_PRIOR.toes.map(
-      (t: IAutoMovieHumanFootPrior.IToe): number =>
+      (t: IHumanFootPrior.IToe): number =>
         0.5 * t.breadth * frame.B * t.pulp * t.depth,
     );
   }

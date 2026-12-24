@@ -38,7 +38,7 @@ export interface IHumanFaceUnitsSource {
 
   /** The landmarks of the thin-plate spline, located on HM08 by definition. */
   landmarks: {
-    /** Landmark name, as `IAutoMovieHumanFaceLandmarks` names it. */
+    /** Landmark name, as `IHumanFaceStations` names it. */
     name: string;
     /** The definition the vertices were chosen by. */
     definition: string;

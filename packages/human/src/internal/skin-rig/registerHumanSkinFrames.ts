@@ -2,10 +2,10 @@ import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   AutoMovieVector3Tuple,
-  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSharedSkeleton,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import { humanSegmentFrameFromYZ } from "../kinematics/segment-frame/humanSegmentFrameFromYZ";
 import { humanSegmentFramePerpendicular } from "../kinematics/segment-frame/humanSegmentFramePerpendicular";
 import { humanSegmentFrameUnit } from "../kinematics/segment-frame/humanSegmentFrameUnit";

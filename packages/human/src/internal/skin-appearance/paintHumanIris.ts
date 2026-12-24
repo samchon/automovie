@@ -1,7 +1,6 @@
-import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
-
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { HUMAN_EYE_PATTERN } from "./HUMAN_EYE_PATTERN";
+import type { IHumanEyeGlobe } from "./IHumanEyeGlobe";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import { sampleHumanIris } from "./sampleHumanIris";
 
@@ -25,7 +24,7 @@ import { sampleHumanIris } from "./sampleHumanIris";
 export function paintHumanIris(
   positions: ArrayLike<number>,
   palette: IHumanIrisPalette,
-  globe: IAutoMovieHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
+  globe: IHumanEyeGlobe.IDimensions = resolveHumanEyeGlobe(),
 ): Float32Array {
   let equator: number = 0;
   for (let v: number = 0; v < positions.length; v += 3)

@@ -1,12 +1,12 @@
 import type {
   IAutoMovieBlendshapeChannel,
-  IAutoMovieHumanJawArticulation,
-  IAutoMovieHumanJawPose,
   IAutoMovieHumanPreparedSkin,
   IAutoMoviePose,
 } from "@automovie/interface";
 
 import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose";
+import type { IAutoMovieHumanJawArticulation } from "../../typings/IAutoMovieHumanJawArticulation";
+import type { IAutoMovieHumanJawPose } from "../../typings/IAutoMovieHumanJawPose";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import { listHumanCaptureTongueActions } from "./listHumanCaptureTongueActions";
 

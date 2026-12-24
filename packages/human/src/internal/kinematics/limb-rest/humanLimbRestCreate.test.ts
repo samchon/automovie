@@ -1,25 +1,27 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodySources, IAutoMovieHumanLimbRest } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanBodySources } from "../../body-anatomy/IHumanBodySources";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { HUMAN_LEG_BONES_FORWARD } from "../../leg/leg-bones/HUMAN_LEG_BONES_FORWARD";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import type { IHumanLimbRest } from "../IHumanLimbRest";
 import { humanLimbRestCreate } from "./humanLimbRestCreate";
 
 const mirrored = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): boolean =>
   a[0] === b[0] && a[1] === b[1] && a[2] === -b[2];
 
 describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s", (_name, { params }) => {
-  const ORIGINAL: IAutoMovieHumanBodySources.IOriginal = humanBodyLawPrepareSources(params);
-  const INPUT: IAutoMovieHumanLimbRest.IInput = {
+  const ORIGINAL: IHumanBodySources.IOriginal = humanBodyLawPrepareSources(params);
+  const INPUT: IHumanLimbRest.IInput = {
     stature: ORIGINAL.stature,
     arms: ORIGINAL.limbs.arms,
     feet: ORIGINAL.limbs.feet,
     sex: ORIGINAL.measures.sex,
     shoulder: ORIGINAL.shoulder,
   };
-  const rest: IAutoMovieHumanLimbRest.IOutput = humanLimbRestCreate(INPUT);
+  const rest: IHumanLimbRest.IOutput = humanLimbRestCreate(INPUT);
 
   test("returns the same record for a side again", () => {
     assert.strictEqual(rest.arm("left"), rest.arm("left"));
@@ -37,7 +39,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanLimbRestCreate of the %s"
     assert.ok(mirrored(left.bones.elbow, right.bones.elbow));
     assert.ok(mirrored(left.bones.wrist, right.bones.wrist));
     // The legs of a person with unequal ankles stand apart unequally.
-    const even: IAutoMovieHumanLimbRest.IOutput =
+    const even: IHumanLimbRest.IOutput =
       humanLimbRestCreate({ ...INPUT, feet: { ...INPUT.feet, right: INPUT.feet.left } });
     const [hip, other] = [even.leg("left"), even.leg("right")];
     assert.ok(mirrored(hip.hip, other.hip));

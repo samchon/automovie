@@ -1,12 +1,10 @@
 import { AutoMovieGeometryCurveMath64 } from "@automovie/geometry";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanCalibrationBone,
-  IAutoMovieHumanHandBones,
-  IAutoMovieHumanLimbRest,
-  IAutoMovieHumanSkeletonLaw,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieHumanCalibrationBone } from "../../../typings/IAutoMovieHumanCalibrationBone";
+import type { IHumanHandBones } from "../../hand/IHumanHandBones";
+import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
+import type { IHumanLimbRest } from "../IHumanLimbRest";
 import { humanSpineCurve } from "./humanSpineCurve";
 
 /**
@@ -17,7 +15,7 @@ import { humanSpineCurve } from "./humanSpineCurve";
  * to the neck's joint, at de Leva's boundaries.
  */
 export function humanSkeletonLawOf(
-  inputs: IAutoMovieHumanSkeletonLaw.IInputs,
+  inputs: IHumanSkeletonLaw.IInputs,
 ): IAutoMovieHumanCalibrationBone[] {
   const { limbs, head } = inputs;
   const bones: IAutoMovieHumanCalibrationBone[] = [];
@@ -52,7 +50,7 @@ export function humanSkeletonLawOf(
   }
 
   for (const side of ["left", "right"] as const) {
-    const { bones: arm, hand }: IAutoMovieHumanLimbRest.IArm = limbs.arm(side);
+    const { bones: arm, hand }: IHumanLimbRest.IArm = limbs.arm(side);
     const [forward, height, lateral] = inputs.sternoclavicular;
     add(
       `${side}Shoulder`,
@@ -84,7 +82,7 @@ export function humanSkeletonLawOf(
       );
 
     // Leg, foot and the five toes, the foot moved under the stance.
-    const { hip, knee, ankle, foot, shift }: IAutoMovieHumanLimbRest.ILeg = limbs.leg(
+    const { hip, knee, ankle, foot, shift }: IHumanLimbRest.ILeg = limbs.leg(
       side,
     );
     function moved(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
@@ -117,7 +115,7 @@ export function humanSkeletonLawOf(
   function chain(
     names: readonly string[],
     root: string,
-    { centres }: Pick<IAutoMovieHumanHandBones.IDigit, "centres">,
+    { centres }: Pick<IHumanHandBones.IDigit, "centres">,
   ): void {
     names.forEach((name: string, i: number): void => {
       const end: AutoMovieVector3Tuple = centres[i + 1]!;

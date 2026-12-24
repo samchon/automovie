@@ -1,10 +1,11 @@
 import { nclose } from "@automovie/config";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmBones } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import type { IHumanArmBones } from "../IHumanArmBones";
 import { humanArmBonesPlace } from "./humanArmBonesPlace";
 
 const UPPER: AutoMovieVector3Tuple = [0, -0.8, 0.6];
@@ -13,7 +14,7 @@ const LOWER: AutoMovieVector3Tuple = [1, 0, 0];
 describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanArmBonesPlace of the %s", (_name, { params }) => {
   const { limbs: { arms }, shoulder: { shoulder, glenohumeral } } = humanBodyLawPrepareSources(params);
   const projection: number = shoulder[1] - glenohumeral[1];
-  const bones: IAutoMovieHumanArmBones.IBones =
+  const bones: IHumanArmBones.IBones =
     humanArmBonesPlace(glenohumeral, UPPER, LOWER, arms.upper, arms.lower, projection);
 
   test("a straightened arm has the lengths that were taken on it", (): void => {

@@ -85,7 +85,7 @@ function constantsOf(
       folder: "foot/foot-prior",
       name: "HUMAN_FOOT_PRIOR_PRIOR",
       doc: "The foot's places and toes in normalized foot coordinates. `first` is ANSUR II's and `cascade` Maestro's.",
-      type: "IAutoMovieHumanFootPrior.IPrior",
+      type: "IHumanFootPrior.IPrior",
       value: {
         ankle: [mean("foot", "ankle", "along"), mean("foot", "ankle", "site")],
         heel: mean("foot", "heel"),

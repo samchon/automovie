@@ -1,11 +1,11 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieHumanMouthArch,
   IAutoMovieHumanMouthPrior,
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import type { IHumanMouthArch } from "../IHumanMouthArch";
 import { HUMAN_MOUTH_PRIOR_CROWN } from "../mouth-prior/HUMAN_MOUTH_PRIOR_CROWN";
 import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
 import { humanMouthArchBeta } from "./humanMouthArchBeta";
@@ -47,10 +47,10 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
  */
 export function humanMouthArchPlace(
   crowns: readonly IAutoMovieHumanMouthPrior.ITooth[],
-  upper: IAutoMovieHumanMouthArch.IArch,
+  upper: IHumanMouthArch.IArch,
   inset: number,
   start: number,
-  edge: IAutoMovieHumanMouthArch.PlaceEdge,
+  edge: IHumanMouthArch.PlaceEdge,
   cant: number,
   overbite: number,
   jaw: "upper" | "lower",

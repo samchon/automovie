@@ -1,11 +1,11 @@
 import type {
   AutoMovieViseme,
-  IAutoMovieHumanJawArticulation,
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePose,
 } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 
+import type { IAutoMovieHumanJawArticulation } from "../../typings/IAutoMovieHumanJawArticulation";
 import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureFigure } from "./IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "./IHumanCaptureShot";

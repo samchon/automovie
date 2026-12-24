@@ -6,13 +6,13 @@ import {
 import type {
   AutoMovieHumanJointName,
   AutoMovieVector3Tuple,
-  IAutoMovieHumanCalibrationBone,
   IAutoMovieHumanInput,
   IAutoMovieHumanSharedSkeleton,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanCalibrationBone } from "../../typings/IAutoMovieHumanCalibrationBone";
 import { humanCanonicalBodyStations } from "../canonical-body/canonical-body/humanCanonicalBodyStations";
 import { HUMAN_BOUND_MEASURES } from "./HUMAN_BOUND_MEASURES";
 import { humanBindPaths } from "./humanBindPaths";

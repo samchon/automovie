@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieHumanBodyBox,
-  IAutoMovieHumanBodyMeasures,
-  IAutoMovieLoftContract,
-} from "@automovie/interface";
+import type { IAutoMovieHumanBodyMeasures, IAutoMovieLoftContract } from "@automovie/interface";
 
+import type { IHumanBodyBox } from "../IHumanBodyBox";
 import { HUMAN_BODY_BOX_ROUNDING } from "./HUMAN_BODY_BOX_ROUNDING";
 import { humanBodyBoxOf } from "./humanBodyBoxOf";
 
@@ -23,12 +20,12 @@ export function humanBodyBoxDiagnose(
 ): IAutoMovieLoftContract.IDiagnostic[] {
   return humanBodyBoxOf(measures)
     .filter(
-      (b: IAutoMovieHumanBodyBox.IBox): boolean =>
+      (b: IHumanBodyBox.IBox): boolean =>
         b.girth < b.rhombus - HUMAN_BODY_BOX_ROUNDING || b.girth > b.box + HUMAN_BODY_BOX_ROUNDING,
     )
     .map(
       (
-        b: IAutoMovieHumanBodyBox.IBox,
+        b: IHumanBodyBox.IBox,
       ): IAutoMovieLoftContract.IDiagnostic => ({
         producer: "human.inputs",
         level: 1,

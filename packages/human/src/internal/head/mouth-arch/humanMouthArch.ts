@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanMouthArch,
-  IAutoMovieHumanMouthPrior,
-} from "@automovie/interface";
+import type { IAutoMovieHumanMouthPrior } from "@automovie/interface";
 
+import type { IHumanMouthArch } from "../IHumanMouthArch";
 import { HUMAN_MOUTH_ARCH_BETA } from "./HUMAN_MOUTH_ARCH_BETA";
 import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
 import { humanMouthArchShape } from "./humanMouthArchShape";
@@ -25,7 +23,7 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
 export function humanMouthArch(
   teeth: readonly IAutoMovieHumanMouthPrior.ITooth[],
   intermolar: number,
-): IAutoMovieHumanMouthArch.IArch {
+): IHumanMouthArch.IArch {
   const total: number = teeth.reduce(
     (s: number, t: IAutoMovieHumanMouthPrior.ITooth): number => s + t.width,
     0,
@@ -47,7 +45,7 @@ export function humanMouthArch(
   for (let i: number = 0; i <= steps; i++)
     shape[i] = humanMouthArchShape(0.5 * (i / steps));
 
-  function sized(ratio: number): IAutoMovieHumanMouthArch.IArch {
+  function sized(ratio: number): IHumanMouthArch.IArch {
     // Chord lengths are positively homogeneous in width. Keep the former
     // solve's bounds, including saturation, without remeasuring 60 scales.
     const w: number = Math.min(

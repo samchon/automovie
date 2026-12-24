@@ -6,7 +6,6 @@ export type * from "./anthropometry";
 export type * from "./body";
 export type * from "./construction";
 export type * from "./face";
-export type * from "./hand";
 export type * from "./head";
 export type * from "./limb";
 export type * from "./lofting";

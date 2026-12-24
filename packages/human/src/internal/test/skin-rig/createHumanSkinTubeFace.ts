@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanFaceLandmarks,
-  IAutoMovieHumanOralAnatomy,
-} from "@automovie/interface";
+import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
+import type { IHumanFaceStations } from "../../face-units/IHumanFaceStations";
 import { humanMouthCreate } from "../../head/mouth/humanMouthCreate";
 
 /**
@@ -16,7 +14,7 @@ import { humanMouthCreate } from "../../head/mouth/humanMouthCreate";
  */
 export function createHumanSkinTubeFace(scale: number = 1, sex: number = 0): {
   mouth: IAutoMovieHumanOralAnatomy;
-  faceLandmarks: IAutoMovieHumanFaceLandmarks;
+  faceLandmarks: IHumanFaceStations;
 } {
   const stomion: number = 1508;
   const point = (

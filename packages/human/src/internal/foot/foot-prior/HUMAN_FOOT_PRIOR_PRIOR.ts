@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanFootPrior } from "@automovie/interface";
+import type { IHumanFootPrior } from "../../digit/IHumanFootPrior";
 
 /**
  * The foot's places and toes in normalized foot coordinates. `first` is
@@ -6,7 +6,7 @@ import type { IAutoMovieHumanFootPrior } from "@automovie/interface";
  * `convertHumanBodyShape` from MakeHuman's average young woman and man (MPFB2
  * d9648f3257, CC0).
  */
-export const HUMAN_FOOT_PRIOR_PRIOR: IAutoMovieHumanFootPrior.IPrior = {
+export const HUMAN_FOOT_PRIOR_PRIOR: IHumanFootPrior.IPrior = {
   ankle: [0.2198, 0.264],
   heel: 0.3476,
   first: 0.74,

@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanEyeGlobe,
-  IAutoMovieHumanEyeGlobeMeasures,
-} from "@automovie/interface";
+import type { IAutoMovieHumanEyeGlobeMeasures } from "@automovie/interface";
 
+import type { IHumanEyeGlobe } from "../../skin-appearance/IHumanEyeGlobe";
 import { HUMAN_EYE_GLOBE_MEAN } from "./HUMAN_EYE_GLOBE_MEAN";
 
 /**
@@ -13,11 +11,11 @@ import { HUMAN_EYE_GLOBE_MEAN } from "./HUMAN_EYE_GLOBE_MEAN";
  */
 export function resolveHumanEyeGlobe(
   { diameter, irisDiameter, pupilDiameter, axialLength, cornealRadius }: IAutoMovieHumanEyeGlobeMeasures = {},
-): IAutoMovieHumanEyeGlobe.IDimensions {
+): IHumanEyeGlobe.IDimensions {
   const half = (whole: number | undefined, mean: number): number => (whole === undefined
     ? mean
     : whole / 2);
-  const globe: IAutoMovieHumanEyeGlobe.IDimensions = {
+  const globe: IHumanEyeGlobe.IDimensions = {
     radial: half(diameter, HUMAN_EYE_GLOBE_MEAN.radial),
     axialLength: axialLength ?? HUMAN_EYE_GLOBE_MEAN.axialLength,
     cornealRadius: cornealRadius ?? HUMAN_EYE_GLOBE_MEAN.cornealRadius,

@@ -1,8 +1,8 @@
-import type { IAutoMovieHumanBodyBox } from "@automovie/interface";
+import type { IHumanBodyBox } from "../IHumanBodyBox";
 
 /** Each level's measures, by their `IAutoMovieHumanBodyAnatomy` names. */
 export const HUMAN_BODY_BOX_FIELDS: Readonly<
-  Record<IAutoMovieHumanBodyBox.Level, IAutoMovieHumanBodyBox.IFields>
+  Record<IHumanBodyBox.Level, IHumanBodyBox.IFields>
 > = {
   chest: {
     breadth: "chestBreadth",

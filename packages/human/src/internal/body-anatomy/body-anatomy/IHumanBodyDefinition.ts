@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanFootFrame,
-  IAutoMovieHumanHandMeasures,
-  IAutoMovieHumanParameters,
-} from "@automovie/interface";
+import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@automovie/interface";
+
+import type { IHumanFootFrame } from "../IHumanFootFrame";
+import type { IHumanHandMeasures } from "../IHumanHandMeasures";
 
 /** One synchronous preparation from borrowed, immutable author inputs. */
 export interface IHumanBodyDefinition {
@@ -12,7 +10,7 @@ export interface IHumanBodyDefinition {
   /** Copy one foot in world millimetres: that side's own measures, else the likely ones. */
   readonly foot: (
     side: "left" | "right",
-  ) => IAutoMovieHumanFootFrame.IDimensions;
+  ) => IHumanFootFrame.IDimensions;
   /** Copy one hand in world millimetres: that side's own measures, else the likely ones. */
-  readonly hand: (side: "left" | "right") => IAutoMovieHumanHandMeasures;
+  readonly hand: (side: "left" | "right") => IHumanHandMeasures;
 }

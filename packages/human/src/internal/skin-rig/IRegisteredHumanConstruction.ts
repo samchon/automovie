@@ -1,9 +1,9 @@
 import type {
   IAutoMovieConstructionRealization,
-  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSharedSkeleton,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 
 export interface IRegisteredHumanConstruction {

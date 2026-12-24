@@ -1,8 +1,7 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import type {
-  AutoMovieSkinJoint,
-  IAutoMovieHumanSkinWeightBinding,
-} from "@automovie/interface";
+import type { AutoMovieSkinJoint } from "@automovie/interface";
+
+import type { IHumanSkinWeightBinding } from "./IHumanSkinWeightBinding";
 
 /**
  * Truncate nonnegative joint weights to glTF's four-influence limit, record the
@@ -19,7 +18,7 @@ import type {
 export function truncateAndNormalizeWeights(
   accumulated: Iterable<readonly [AutoMovieSkinJoint, number]>,
   fallback: AutoMovieSkinJoint,
-): IAutoMovieHumanSkinWeightBinding {
+): IHumanSkinWeightBinding {
   const entries: [AutoMovieSkinJoint, number][] = [];
   let totalAll: number = 0;
   for (const [joint, w] of accumulated) {

@@ -1,7 +1,4 @@
-import type {
-  AutoMovieSkinJoint,
-  IAutoMovieHumanFaceLandmarks,
-} from "@automovie/interface";
+import type { AutoMovieSkinJoint } from "@automovie/interface";
 
 import type { IHumanBodyTemplateFit } from "../body-weights/IHumanBodyTemplateFit";
 import { fitHumanBodyTemplate } from "../body-weights/fitHumanBodyTemplate";
@@ -11,6 +8,7 @@ import type { IHumanSkinSubStageProfile } from "../skin-rig/IHumanSkinSubStagePr
 import type { IHumanThinPlateSpline } from "../thin-plate-spline/IHumanThinPlateSpline";
 import { prepareHumanThinPlateSpline } from "../thin-plate-spline/prepareHumanThinPlateSpline";
 import { HUMAN_FACE_UNITS_HM08 } from "./HUMAN_FACE_UNITS_HM08";
+import type { IHumanFaceStations } from "./IHumanFaceStations";
 import type { IHumanFaceUnits } from "./IHumanFaceUnits";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
 import type { IHumanFaceUnitsRegion } from "./IHumanFaceUnitsRegion";
@@ -64,7 +62,7 @@ export function prepareHumanFaceUnitRegion(input: {
   rimSides: Int8Array;
   coincident: ArrayLike<number>;
   lipContact: (z: number) => number;
-  landmarks: IAutoMovieHumanFaceLandmarks;
+  landmarks: IHumanFaceStations;
   onSubStage?: (entry: IHumanSkinSubStageProfile) => void;
 }): IHumanFaceUnitsRegion {
   const onSubStage: ((entry: IHumanSkinSubStageProfile) => void) | undefined =
@@ -76,9 +74,9 @@ export function prepareHumanFaceUnitRegion(input: {
     p[1]! / 1000,
     (side * p[2]!) / 1000,
   ];
-  const l: IAutoMovieHumanFaceLandmarks = input.landmarks;
+  const l: IHumanFaceStations = input.landmarks;
   function registerEye(
-    eye: NonNullable<IAutoMovieHumanFaceLandmarks["leftEye"]>,
+    eye: NonNullable<IHumanFaceStations["leftEye"]>,
     side: 1 | -1,
   ) {
     const { globe, endocanthion, exocanthion } = eye;

@@ -1,19 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanCalibrationBone,
-  IAutoMovieHumanHandBones,
-  IAutoMovieHumanLimbRest,
-  IAutoMovieHumanSkeletonLaw,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieHumanCalibrationBone } from "../../../typings/IAutoMovieHumanCalibrationBone";
+import type { IHumanHandBones } from "../../hand/IHumanHandBones";
+import type { IHumanSkeletonLaw } from "../../head/IHumanSkeletonLaw";
+import type { IHumanLimbRest } from "../IHumanLimbRest";
 import { humanSkeletonLawOf } from "./humanSkeletonLawOf";
 
 const TOLERANCE: number = 1e-9;
 
-const HEAD: IAutoMovieHumanSkeletonLaw.IHead = {
+const HEAD: IHumanSkeletonLaw.IHead = {
   neck: [24, 1450, 0],
   atlas: [30, 1540, 0],
   skull: [32, 1555, 0],
@@ -100,7 +97,7 @@ describe("humanSkeletonLawOf", () => {
 
   test("stands each leg on its hip, knee and ankle and moves the foot under the stance", () => {
     for (const [side, s] of SIDES) {
-      const l: IAutoMovieHumanLimbRest.ILeg = leg(side);
+      const l: IHumanLimbRest.ILeg = leg(side);
       // The foot's centres move by the stance shift (5, 7 s) in x and z.
       const moved = (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [p[0] + 5, p[1], p[2] + 7 * s];
       const ball: AutoMovieVector3Tuple = moved(l.foot.ball);
@@ -142,7 +139,7 @@ const SIDES: readonly (readonly [AutoMovieHumanSide, number])[] = [
 ];
 
 /** Hip at 880 mm, 90 mm to each side, the knee and ankle below it. */
-function leg(side: AutoMovieHumanSide): IAutoMovieHumanLimbRest.ILeg {
+function leg(side: AutoMovieHumanSide): IHumanLimbRest.ILeg {
   const s: number = side === "left" ? 1 : -1;
   const toe = (i: number, joints: number): AutoMovieVector3Tuple[] =>
     Array.from({ length: joints }, (_: unknown, j: number): AutoMovieVector3Tuple => [150 + 15 * j, 20, s * (100 + 10 * i)]);
@@ -163,9 +160,9 @@ function leg(side: AutoMovieHumanSide): IAutoMovieHumanLimbRest.ILeg {
 }
 
 /** Shoulder, elbow and wrist down the side, a hand whose digits are distinct straight rows. */
-function arm(side: AutoMovieHumanSide): IAutoMovieHumanLimbRest.IArm {
+function arm(side: AutoMovieHumanSide): IHumanLimbRest.IArm {
   const s: number = side === "left" ? 1 : -1;
-  const row = (x: number, z: number): IAutoMovieHumanHandBones.IDigit => ({ centres: digit(x, z).map(sided(s)), dorsal: [0, 0, s] });
+  const row = (x: number, z: number): IHumanHandBones.IDigit => ({ centres: digit(x, z).map(sided(s)), dorsal: [0, 0, s] });
   return {
     bones: { shoulder: [0, 1380, s * 170], elbow: [0, 1100, s * 200], wrist: [0, 860, s * 250] },
     hand: {

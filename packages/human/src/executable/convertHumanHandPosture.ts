@@ -93,9 +93,9 @@ async function main(): Promise<void> {
   };
   console.log(JSON.stringify(posture));
   if (!process.argv.includes("--write")) return;
-  write("HUMAN_HAND_POSTURE_FINGERS", "IAutoMovieHumanHandFingerPosture",
+  write("HUMAN_HAND_POSTURE_FINGERS", "IHumanHandFingerPosture",
     "The fingers, index to little: the knuckles' arch per the wrist-to-knuckle-III reach, and the bones in degrees.", posture.fingers);
-  write("HUMAN_HAND_POSTURE_THUMB", "IAutoMovieHumanHandThumbPosture",
+  write("HUMAN_HAND_POSTURE_THUMB", "IHumanHandThumbPosture",
     "The thumb's CMC from the index finger's knuckle, per distance from the wrist to the third knuckle, and its bones in degrees.",
     posture.thumb);
 }

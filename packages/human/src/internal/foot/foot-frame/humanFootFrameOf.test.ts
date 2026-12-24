@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanFootFrame } from "../../body-anatomy/IHumanFootFrame";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { humanFootFrameOf } from "./humanFootFrameOf";
 
 const TOLERANCE: number = 1e-9;
 
 describe("humanFootFrameOf", () => {
-  const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf({ length: 260, breadth: 100, ankle: 70 });
+  const frame: IHumanFootFrame.IFrame = humanFootFrameOf({ length: 260, breadth: 100, ankle: 70 });
   const [a, u]: readonly [number, number] = HUMAN_FOOT_PRIOR_PRIOR.ankle;
 
   test("puts the ankle's plan point on the vertical axis at any height", () => {
@@ -31,12 +32,12 @@ describe("humanFootFrameOf", () => {
   });
 
   test("rotates the foot around the chosen ankle at fixed lever length", (): void => {
-    const dimensions: IAutoMovieHumanFootFrame.IDimensions = {
+    const dimensions: IHumanFootFrame.IDimensions = {
       length: 240, breadth: 80, ankle: 65, ankleSite: [0.25, 0.375],
     };
-    const straight: IAutoMovieHumanFootFrame.IFrame =
+    const straight: IHumanFootFrame.IFrame =
       humanFootFrameOf({ ...dimensions, yaw: 0 });
-    const turned: IAutoMovieHumanFootFrame.IFrame =
+    const turned: IHumanFootFrame.IFrame =
       humanFootFrameOf({ ...dimensions, yaw: Math.PI / 2 });
     near(turned.at(0.25, 0.375, 65), [0, 65, 0]);
     near(turned.at(0.75, 0.875, 0), [-40, 0, 120]);

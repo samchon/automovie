@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanLegCrotchHeight } from "@automovie/interface";
+import type { IHumanLegCrotchHeight } from "../IHumanLegCrotchHeight";
 
 /**
  * The crotch height.
@@ -8,7 +8,7 @@ import type { IAutoMovieHumanLegCrotchHeight } from "@automovie/interface";
  * @throws {Error} When either input is not positive.
  */
 export function humanLegCrotchHeightOf(
-  input: IAutoMovieHumanLegCrotchHeight.IInput,
+  input: IHumanLegCrotchHeight.IInput,
 ): number {
   if (input.inseam <= 0 || input.ankleHeight <= 0)
     throw new Error(

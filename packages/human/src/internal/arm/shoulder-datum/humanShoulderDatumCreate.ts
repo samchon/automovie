@@ -1,9 +1,6 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanLimbRest,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
+import type { IHumanLimbRest } from "../../kinematics/IHumanLimbRest";
 import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import { humanShoulderJointOf } from "../shoulder-joint/humanShoulderJointOf";
 import { HUMAN_SHOULDER_DATUM_FORWARD } from "./HUMAN_SHOULDER_DATUM_FORWARD";
@@ -21,7 +18,7 @@ import { HUMAN_SHOULDER_DATUM_FORWARD } from "./HUMAN_SHOULDER_DATUM_FORWARD";
 export function humanShoulderDatumCreate(
   measures: IAutoMovieHumanBodyMeasures,
   neck: AutoMovieVector3Tuple,
-): IAutoMovieHumanLimbRest.IShoulder {
+): IHumanLimbRest.IShoulder {
   const shoulder: AutoMovieVector3Tuple = [
     HUMAN_SHOULDER_DATUM_FORWARD * measures.stature,
     measures.acromialHeight,

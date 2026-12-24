@@ -1,13 +1,11 @@
-import type {
-  IAutoMovieHumanJawArticulation,
-  IAutoMovieHumanJawPose,
-  IAutoMovieHumanPreparedSkinJaw,
-} from "@automovie/interface";
+import type { IAutoMovieHumanPreparedSkinJaw } from "@automovie/interface";
 
 import { humanJawOpening } from "../../internal/skin-rig/humanJawOpening";
 import { humanJawSeparation } from "../../internal/skin-rig/humanJawSeparation";
 import { readHumanJawPose } from "../../internal/skin-rig/readHumanJawPose";
 import { readHumanJawSeparation } from "../../internal/skin-rig/readHumanJawSeparation";
+import type { IAutoMovieHumanJawArticulation } from "../../typings/IAutoMovieHumanJawArticulation";
+import type { IAutoMovieHumanJawPose } from "../../typings/IAutoMovieHumanJawPose";
 
 /**
  * The jaw's articulation on a prepared skin, from the opening, protrusion and

@@ -1,11 +1,8 @@
-import type {
-  AutoMovieHumanSexPair,
-  IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanHeadLandmarks,
-  IAutoMovieHumanSkeletonLaw,
-} from "@automovie/interface";
+import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
 
+import type { HumanSexPair } from "../../body-anatomy/HumanSexPair";
+import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
+import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { HUMAN_HEAD_PROPORTIONS } from "../head-prior/HUMAN_HEAD_PROPORTIONS";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
@@ -32,11 +29,11 @@ const SAGITTA: number = 1 - Math.SQRT1_2;
 export function humanHeadLandmarksOf(
   measures: Pick<IAutoMovieHumanBodyMeasures, "sex" | "stature">,
   head: IAutoMovieHumanHeadIdentity,
-  joints: Pick<IAutoMovieHumanSkeletonLaw.IHead, "tragion">,
-): IAutoMovieHumanHeadLandmarks {
+  joints: Pick<IHumanSkeletonLaw.IHead, "tragion">,
+): IHumanHeadLandmarks {
   const own: 0 | 1 = measures.sex === "female" ? 0 : 1;
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
-  function proportion(pair: AutoMovieHumanSexPair<number>): number {
+  function proportion(pair: HumanSexPair<number>): number {
     return pair[own];
   }
   /** Mean distance of `a` ahead of `b`, at this head's length. */

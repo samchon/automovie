@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanSex,
   AutoMovieVector3Tuple,
-  IAutoMovieHumanFootFrame,
   IAutoMovieHumanLegIdentity,
 } from "@automovie/interface";
 
+import type { IHumanFootFrame } from "../body-anatomy/IHumanFootFrame";
 import { humanFootFrameOf } from "../foot/foot-frame/humanFootFrameOf";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { humanFootHeadsOf } from "../head/foot-heads/humanFootHeadsOf";
@@ -31,7 +31,7 @@ export function humanMalleolarLine(
   const breadth: number = foot
     ? foot.footBreadth / foot.footLength
     : footBreadth[0]! / footLength[0]!;
-  const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf({
+  const frame: IHumanFootFrame.IFrame = humanFootFrameOf({
     length: 1,
     breadth,
     ankle: 1,

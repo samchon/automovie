@@ -1,31 +1,30 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanHandBones,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { IHumanHandBones } from "../IHumanHandBones";
 
 /**
  * Reflect the generating points and directions together, retaining the
  * digit's material dorsal rather than reconstructing it from bent bones.
  */
 export function humanHandBonesSided(
-  hand: IAutoMovieHumanHandBones.IOutput,
+  hand: IHumanHandBones.IOutput,
   sign: 1 | -1,
-): IAutoMovieHumanHandBones.IOutput {
+): IHumanHandBones.IOutput {
   if (sign === 1) return hand;
   function point(value: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     return [value[0], value[1], -value[2]];
   }
   function digit(
-    value: IAutoMovieHumanHandBones.IDigit,
-  ): IAutoMovieHumanHandBones.IDigit {
+    value: IHumanHandBones.IDigit,
+  ): IHumanHandBones.IDigit {
     return {
       centres: value.centres.map(point),
       dorsal: point(value.dorsal),
     };
   }
   const fingers: Record<
-    IAutoMovieHumanHandBones.Finger,
-    IAutoMovieHumanHandBones.IDigit
+    IHumanHandBones.Finger,
+    IHumanHandBones.IDigit
   > = {
     Index: digit(hand.fingers.Index),
     Middle: digit(hand.fingers.Middle),

@@ -1,15 +1,16 @@
 import { nclose } from "@automovie/config";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanFootBones } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import type { IHumanFootBones } from "../IHumanFootBones";
 import { humanFootBonesOf } from "./humanFootBonesOf";
 
 describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanFootBonesOf of the %s", (_name, { params }) => {
   const { limbs: { feet }, measures: { sex } } = humanBodyLawPrepareSources(params);
-  const left: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(feet.left, 1, sex);
+  const left: IHumanFootBones.ICentres = humanFootBonesOf(feet.left, 1, sex);
 
   test("puts the transverse tarsal joint on the line from the ankle to the ball, at one share of every foot", () => {
     const { ankle, ball, transverse } = left.bones;
@@ -19,8 +20,8 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanFootBonesOf of the %s", (
       assert.ok(nclose(transverse[axis], ankle[axis] + t * (ball[axis] - ankle[axis]), 1e-9), `${transverse}`);
 
     // The unturned foot lies along +X with its ankle ahead of the heel by a share of the length.
-    const share = ({ bones, frame }: IAutoMovieHumanFootBones.ICentres): number => bones.transverse[0] / frame.L + frame.ankleSite[0];
-    const longer: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf({ ...feet.left, length: 1.2 * feet.left.length }, 1, sex);
+    const share = ({ bones, frame }: IHumanFootBones.ICentres): number => bones.transverse[0] / frame.L + frame.ankleSite[0];
+    const longer: IHumanFootBones.ICentres = humanFootBonesOf({ ...feet.left, length: 1.2 * feet.left.length }, 1, sex);
     assert.ok(nclose(share(longer), share(left), 1e-12));
   });
 
@@ -33,7 +34,7 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanFootBonesOf of the %s", (
   });
 
   test("reflects every centre of an equal right foot across the median plane and keeps its frame and lines", () => {
-    const right: IAutoMovieHumanFootBones.ICentres = humanFootBonesOf(feet.left, -1, sex);
+    const right: IHumanFootBones.ICentres = humanFootBonesOf(feet.left, -1, sex);
     assert.deepEqual(right.bones.malleoli.lateral, mirror(left.bones.malleoli.lateral));
     assert.deepEqual(right.bones.malleoli.medial, mirror(left.bones.malleoli.medial));
     assert.deepEqual(right.bones.heads, left.bones.heads.map(mirror));

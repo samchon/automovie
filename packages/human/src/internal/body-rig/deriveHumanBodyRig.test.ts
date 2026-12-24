@@ -2,7 +2,6 @@ import { AutoMovieGeometryKinematicsOperations, AutoMovieGeometrySkinning } from
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHelperBone,
-  IAutoMovieHumanSegmentFrame,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieTransform,
@@ -12,6 +11,7 @@ import assert from "node:assert/strict";
 import { Quaternion, Vector3 } from "three";
 import { test } from "vitest";
 
+import type { IAutoMovieHumanSegmentFrame } from "../../typings/IAutoMovieHumanSegmentFrame";
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";

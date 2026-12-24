@@ -2,13 +2,13 @@ import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanMeasurements,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSurveyPrior,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { convertHumanMeasurements } from "../../internal/parameter-resolution/convertHumanMeasurements";
+import type { IAutoMovieHumanMeasurements } from "../../typings/IAutoMovieHumanMeasurements";
 import type { AutoMovieHumanParameters } from "./AutoMovieHumanParameters";
 
 /** Compact body measurements turned into Human parameters. */

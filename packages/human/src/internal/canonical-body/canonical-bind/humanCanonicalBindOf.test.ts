@@ -2,16 +2,16 @@ import { nclose } from "@automovie/config";
 import type {
   AutoMovieHumanSide,
   AutoMovieVector3Tuple,
-  IAutoMovieHumanBodySources,
-  IAutoMovieHumanCalibrationBone,
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/rig/AutoMovieHumanCanonicalBind";
+import type { IAutoMovieHumanCalibrationBone } from "../../../typings/IAutoMovieHumanCalibrationBone";
 import { HUMAN_ARM_BONES_RADIALE } from "../../arm/arm-bones/HUMAN_ARM_BONES_RADIALE";
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
+import type { IHumanBodySources } from "../../body-anatomy/IHumanBodySources";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { humanCanonicalBindOf } from "./humanCanonicalBindOf";
@@ -26,7 +26,7 @@ const TOLERANCE: number = 1e-6;
 describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanCanonicalBindOf of the %s", (_name, { params }) => {
   const { bones: list, heels }: AutoMovieHumanCanonicalBind.IOutput = humanCanonicalBindOf(params);
   const bones: Bones = named(list);
-  const { measures, limbs, shoulder, stature }: IAutoMovieHumanBodySources.IOriginal = humanBodyLawPrepareSources(params);
+  const { measures, limbs, shoulder, stature }: IHumanBodySources.IOriginal = humanBodyLawPrepareSources(params);
   const even: boolean = JSON.stringify(limbs.feet.left) === JSON.stringify(limbs.feet.right);
 
   test("lists the bones parent first under one root", () => {

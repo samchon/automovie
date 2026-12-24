@@ -1,12 +1,12 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanBodySources,
   IAutoMovieHumanError,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
+import type { IHumanBodySources } from "../body-anatomy/IHumanBodySources";
 import { humanBodyAnatomyPrepare } from "../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodySourcesCreate } from "../body-anatomy/body-sources/humanBodySourcesCreate";
 import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
@@ -86,7 +86,7 @@ export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
 ];
 
 /** The placements that the limbs share. */
-function sources(person: IParameters): IAutoMovieHumanBodySources.IOriginal {
+function sources(person: IParameters): IHumanBodySources.IOriginal {
   return humanBodySourcesCreate(humanBodyAnatomyPrepare(person));
 }
 

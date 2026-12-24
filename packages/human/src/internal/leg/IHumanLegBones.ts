@@ -1,0 +1,63 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+/**
+ * Canonical-left leg joint centres, segment lengths and stature/ankle placement
+ * inputs. Runtime construction and admission remain with AutoMovieHumanLegBones
+ * in Human.
+ */
+export namespace IHumanLegBones {
+  /** The three joint centres of the left leg and the bones' lengths. */
+  export interface IBones {
+    /** Hip joint centre. */
+    hip: AutoMovieVector3Tuple;
+
+    /** Knee joint centre. */
+    knee: AutoMovieVector3Tuple;
+
+    /** Ankle joint centre, at the lateral malleolus. */
+    ankle: AutoMovieVector3Tuple;
+
+    /** Femur, hip to knee, mm. */
+    femur: number;
+
+    /** Tibia, knee to ankle, mm. */
+    tibia: number;
+  }
+
+  /** What the bones are placed from. */
+  export interface IInput {
+    /**
+     * Observed hip centre height in mm, above the knee.
+     *
+     * @exclusiveMinimum 0
+     */
+    hipHeight?: number;
+
+    /**
+     * Observed knee centre height in mm, above the ankle.
+     *
+     * @exclusiveMinimum 0
+     */
+    kneeHeight?: number;
+
+    /**
+     * Distance between ankle centres in mm.
+     *
+     * @exclusiveMinimum 0
+     */
+    stanceBreadth?: number;
+
+    /** Stature, mm. */
+    stature: number;
+
+    /** Lateral malleolus height, mm: the foot's `ankleHeight` input. */
+    ankleHeight: number;
+
+    /**
+     * Observed hip centre forward of the ankles' midpoint, mm.
+     * Absent, the hip stands at `AutoMovieHumanLegBones.FORWARD` of stature,
+     * where the thigh's sections were measured about.
+     */
+    hipForward?: number;
+  }
+}

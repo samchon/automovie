@@ -1,7 +1,6 @@
-import type { IAutoMovieHumanBodySources } from "@automovie/interface";
-
 import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/rig/AutoMovieHumanCanonicalBind";
 import { humanSternoclavicularOf } from "../../arm/sternoclavicular/humanSternoclavicularOf";
+import type { IHumanBodySources } from "../../body-anatomy/IHumanBodySources";
 import { humanSkeletonLawOf } from "../../kinematics/skeleton-law/humanSkeletonLawOf";
 import { humanCanonicalFeet } from "./humanCanonicalFeet";
 
@@ -15,7 +14,7 @@ import { humanCanonicalFeet } from "./humanCanonicalFeet";
  * Human calibration millimetres.
  */
 export function humanCanonicalBindFromSources(
-  sources: IAutoMovieHumanBodySources.IOriginal,
+  sources: IHumanBodySources.IOriginal,
 ): AutoMovieHumanCanonicalBind.IOutput {
   const { stature, measures, headJoints: head } = sources;
   const limbs = sources.limbRest();

@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
+import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
+import type { IAutoMovieHumanSegmentFrame } from "../../../typings/IAutoMovieHumanSegmentFrame";
 import type { IPrepareHumanSkinOptions } from "../IPrepareHumanSkinOptions";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { digestHumanSkinTables } from "./digestHumanSkinTables";

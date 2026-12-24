@@ -1,10 +1,11 @@
 import { nclose } from "@automovie/config";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanShoulderJoint } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import type { IHumanShoulderJoint } from "../IHumanShoulderJoint";
 import { humanShoulderJointOf } from "./humanShoulderJointOf";
 
 // A few binary64 operations at coordinates below 4000 calibration mm.
@@ -14,16 +15,16 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanShoulderJointOf of the %s
   const { measures, shoulder: { shoulder }, headJoints } = humanBodyLawPrepareSources(params);
   const neck: AutoMovieVector3Tuple = [...headJoints.neck];
   neck[2] = measures.neckCircumference / (2 * Math.PI);
-  const joint: IAutoMovieHumanShoulderJoint.IPlacement = humanShoulderJointOf(shoulder, neck, 1);
+  const joint: IHumanShoulderJoint.IPlacement = humanShoulderJointOf(shoulder, neck, 1);
 
   test("the two sides mirror each other", (): void => {
-    const other: IAutoMovieHumanShoulderJoint.IPlacement = humanShoulderJointOf(mirror(shoulder), mirror(neck), 1, -1);
+    const other: IHumanShoulderJoint.IPlacement = humanShoulderJointOf(mirror(shoulder), mirror(neck), 1, -1);
     point(other.centre, mirror(joint.centre));
     assert.ok(nclose(other.projection, joint.projection, ROUNDING));
   });
 
   test("a level and a sloping shoulder hold the joint equally far off", (): void => {
-    const level: IAutoMovieHumanShoulderJoint.IPlacement = humanShoulderJointOf(shoulder, [neck[0], shoulder[1], neck[2]], 1);
+    const level: IHumanShoulderJoint.IPlacement = humanShoulderJointOf(shoulder, [neck[0], shoulder[1], neck[2]], 1);
     assert.ok(nclose(distance(level.centre, shoulder), distance(joint.centre, shoulder), ROUNDING));
     // The offset turns with the line from the neck to the shoulder.
     const turned: number = angle(joint.centre, shoulder) - angle(level.centre, shoulder);
@@ -31,13 +32,13 @@ describe.each(Object.entries(HUMAN_TEST_PEOPLE))("humanShoulderJointOf of the %s
   });
 
   test("twice the frame in twice the unit gives twice the place", (): void => {
-    const large: IAutoMovieHumanShoulderJoint.IPlacement = humanShoulderJointOf(double(shoulder), double(neck), 2);
+    const large: IHumanShoulderJoint.IPlacement = humanShoulderJointOf(double(shoulder), double(neck), 2);
     point(large.centre, double(joint.centre));
     assert.ok(nclose(large.projection, 2 * joint.projection, ROUNDING));
   });
 
   test("the depth of the shoulder moves the joint along and nothing else", (): void => {
-    const ahead: IAutoMovieHumanShoulderJoint.IPlacement =
+    const ahead: IHumanShoulderJoint.IPlacement =
       humanShoulderJointOf([shoulder[0] + 30, shoulder[1], shoulder[2]], neck, 1);
     point(ahead.centre, [joint.centre[0] + 30, joint.centre[1], joint.centre[2]]);
     assert.ok(nclose(ahead.projection, joint.projection, 0));

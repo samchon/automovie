@@ -1,7 +1,6 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanShoulderJoint,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { IHumanShoulderJoint } from "../IHumanShoulderJoint";
 
 /**
  * Place the population/frame-transfer proxy once, without skin feedback.
@@ -24,7 +23,7 @@ export function humanShoulderJointOf(
   neck: readonly number[],
   scale: number,
   side: 1 | -1 = 1,
-): IAutoMovieHumanShoulderJoint.IPlacement {
+): IHumanShoulderJoint.IPlacement {
   if (
     acromion.length !== 3 ||
     neck.length !== 3 ||

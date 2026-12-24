@@ -3,11 +3,11 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanSkeletonLaw,
 } from "@automovie/interface";
 
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { humanBodyPlacesCervicale } from "../../body-anatomy/body-places/humanBodyPlacesCervicale";
+import type { IHumanSkeletonLaw } from "../IHumanSkeletonLaw";
 import { humanHeadArcsTragionDrop } from "../head-arcs/humanHeadArcsTragionDrop";
 import { humanHeadMidlineOf } from "../head-landmarks/humanHeadMidlineOf";
 import { humanHeadNasionDepth } from "../head-landmarks/humanHeadNasionDepth";
@@ -76,7 +76,7 @@ const GLOBE_PROTRUSION: readonly [number, number] = [15.4, 16.5];
 export function humanHeadJointsOf(
   measures: IAutoMovieHumanBodyMeasures,
   head: IAutoMovieHumanHeadIdentity,
-): IAutoMovieHumanSkeletonLaw.IHead {
+): IHumanSkeletonLaw.IHead {
   const own: 0 | 1 = measures.sex === AutoMovieHumanSex.Female ? 0 : 1;
   const cervicale: number = humanBodyPlacesCervicale(measures);
   const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[own];
@@ -116,7 +116,7 @@ export function humanHeadJointsOf(
   const front: number = tragion[0] + (head.corneaBehindNasion === undefined ? canthus[0] + GLOBE_PROTRUSION[own] * size
     : humanHeadNasionDepth(measures.sex, head, nasion) - head.corneaBehindNasion);
 
-  function eye(side: "left" | "right"): IAutoMovieHumanSkeletonLaw.IEye {
+  function eye(side: "left" | "right"): IHumanSkeletonLaw.IEye {
     const height: number = tragion[1] + canthus[1];
     const lateral: number = (side === "left" ? 1 : -1) * (head.interpupillaryDistance ??
       head.face.intercanthalWidth + head.face.eyePair[side].palpebralFissureLength) / 2;

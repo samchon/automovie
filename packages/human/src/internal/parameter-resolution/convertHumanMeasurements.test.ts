@@ -7,13 +7,13 @@ import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanMeasurements,
   IAutoMovieHumanSurveyPrior,
 } from "@automovie/interface";
 import { test } from "vitest";
 
 import { AutoMovieHumanMeasurements } from "../../generation/anatomy/AutoMovieHumanMeasurements";
 import type { AutoMovieHumanParameters } from "../../generation/anatomy/AutoMovieHumanParameters";
+import type { IAutoMovieHumanMeasurements } from "../../typings/IAutoMovieHumanMeasurements";
 import { createHumanParameterExample } from "../test/people/createHumanParameterExample";
 
 const PRIOR: IAutoMovieHumanSurveyPrior = { type: "mass", massKg: 78, ageYears: 30 };

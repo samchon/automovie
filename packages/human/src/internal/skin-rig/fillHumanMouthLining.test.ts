@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieHumanMouthConstruction, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
+import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 
+import type { IHumanMouthConstruction } from "../head/IHumanMouthConstruction";
 import { humanMouthCreate } from "../head/mouth/humanMouthCreate";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
 
 /** A generic adult head's mouth inputs, millimetres, the stomion at height 0 and the face's front near x = 90. */
-const INPUTS: IAutoMovieHumanMouthConstruction.IInputs = {
+const INPUTS: IHumanMouthConstruction.IInputs = {
   stomion: 0,
   width: 25,
   upper: 8,

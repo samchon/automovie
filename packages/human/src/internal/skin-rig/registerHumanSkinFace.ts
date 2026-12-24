@@ -2,10 +2,10 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanDentition,
-  IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
 } from "@automovie/interface";
 
+import type { IHumanFaceStations } from "../face-units/IHumanFaceStations";
 import { humanMouthCreate } from "../head/mouth/humanMouthCreate";
 import type { HumanFaceLandmark } from "../profile-loft/face/HumanFaceLandmark";
 import type { IHumanFace } from "../profile-loft/face/IHumanFace";
@@ -25,7 +25,7 @@ export function registerHumanSkinFace(
   sex: "female" | "male",
   dentition?: IAutoMovieHumanDentition,
   notes: IAutoMovieConstructionDiagnostic[] = [],
-): { faceLandmarks: IAutoMovieHumanFaceLandmarks; mouth: IAutoMovieHumanOralAnatomy } {
+): { faceLandmarks: IHumanFaceStations; mouth: IAutoMovieHumanOralAnatomy } {
   if (!joints.jaw) throw new RangeError("Missing joint: jaw");
   const turn = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
     z,
@@ -36,7 +36,7 @@ export function registerHumanSkinFace(
     landmarks[name],
   );
   const jaw: AutoMovieVector3Tuple = turn(joints.jaw);
-  const left: NonNullable<IAutoMovieHumanFaceLandmarks["leftEye"]> = {
+  const left: NonNullable<IHumanFaceStations["leftEye"]> = {
     globe: turn(joints.leftEye!),
     endocanthion: place("endocanthion"),
     exocanthion: place("exocanthion"),

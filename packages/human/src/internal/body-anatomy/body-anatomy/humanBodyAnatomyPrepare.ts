@@ -1,11 +1,8 @@
 import type {
   AutoMovieHumanSex,
   IAutoMovieHumanBodyAnatomy,
-  IAutoMovieHumanBodyBox,
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanExtremityDimensions,
-  IAutoMovieHumanFootFrame,
-  IAutoMovieHumanHandMeasures,
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
@@ -13,6 +10,9 @@ import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR
 import type { HumanMeasureName } from "../../measure-estimate/HumanMeasureName";
 import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
 import { readHumanMeasures } from "../../measure-estimate/readHumanMeasures";
+import type { IHumanBodyBox } from "../IHumanBodyBox";
+import type { IHumanFootFrame } from "../IHumanFootFrame";
+import type { IHumanHandMeasures } from "../IHumanHandMeasures";
 import { HUMAN_BODY_BOX_FIELDS } from "../body-box/HUMAN_BODY_BOX_FIELDS";
 import { humanBodyBoxPlace } from "../body-box/humanBodyBoxPlace";
 import { humanBodyFatNavy } from "../body-fat/humanBodyFatNavy";
@@ -51,21 +51,21 @@ export function humanBodyAnatomyPrepare(
     return estimate[name].value;
   }
 
-  function box(level: IAutoMovieHumanBodyBox.Level): IAutoMovieHumanBodyBox.IPlaceResult {
-    const fields: IAutoMovieHumanBodyBox.IFields =
+  function box(level: IHumanBodyBox.Level): IHumanBodyBox.IPlaceResult {
+    const fields: IHumanBodyBox.IFields =
       HUMAN_BODY_BOX_FIELDS[level];
     return humanBodyBoxPlace(
       { breadth: given[fields.breadth], depth: given[fields.depth], girth: given[fields.girth] },
       { breadth: likely(fields.breadth), depth: likely(fields.depth), girth: likely(fields.girth) },
     );
   }
-  const chest: IAutoMovieHumanBodyBox.IPlaceResult = box("chest");
-  const waist: IAutoMovieHumanBodyBox.IPlaceResult = box("waist");
-  const hip: IAutoMovieHumanBodyBox.IPlaceResult = box("hip");
+  const chest: IHumanBodyBox.IPlaceResult = box("chest");
+  const waist: IHumanBodyBox.IPlaceResult = box("waist");
+  const hip: IHumanBodyBox.IPlaceResult = box("hip");
   const forearm: number = likely("forearmCircumference");
   // The skin calipers of a wrist were published as shares of the forearm tape. The bony
   // bistyloid breadth is a separate observation.
-  const wrist: IAutoMovieHumanBodyBox.IPlaceResult = humanBodyBoxPlace(
+  const wrist: IHumanBodyBox.IPlaceResult = humanBodyBoxPlace(
     {
       breadth: given.wristSkinBreadth,
       depth: given.wristDepth,
@@ -162,7 +162,7 @@ export function humanBodyAnatomyPrepare(
   };
   return { params, measures, foot, hand };
 
-  function foot(side: "left" | "right"): IAutoMovieHumanFootFrame.IDimensions {
+  function foot(side: "left" | "right"): IHumanFootFrame.IDimensions {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["feet"]>["left"] | undefined =
       params.extremities?.feet?.[side];
     return {
@@ -172,7 +172,7 @@ export function humanBodyAnatomyPrepare(
     };
   }
 
-  function hand(side: "left" | "right"): IAutoMovieHumanHandMeasures {
+  function hand(side: "left" | "right"): IHumanHandMeasures {
     const own: NonNullable<IAutoMovieHumanExtremityDimensions["hands"]>["left"] | undefined =
       params.extremities?.hands?.[side];
     const length: number = own?.handLength ?? likely("handLength");

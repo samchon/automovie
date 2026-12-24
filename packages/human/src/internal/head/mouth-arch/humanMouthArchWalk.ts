@@ -1,5 +1,4 @@
-import type { IAutoMovieHumanMouthArch } from "@automovie/interface";
-
+import type { IHumanMouthArch } from "../IHumanMouthArch";
 import { HUMAN_MOUTH_ARCH_BETA } from "./HUMAN_MOUTH_ARCH_BETA";
 import type { IHumanMouthArchStep } from "./IHumanMouthArchStep";
 import { humanMouthArchShape } from "./humanMouthArchShape";
@@ -12,7 +11,7 @@ import { humanMouthArchShape } from "./humanMouthArchShape";
  * than the arch, needs for a jaw whose widths fill the arch.
  */
 export function humanMouthArchWalk(
-  a: IAutoMovieHumanMouthArch.IArch,
+  a: IHumanMouthArch.IArch,
   lengths: readonly number[],
   inset: number = 0,
   unitShape?: Float64Array,

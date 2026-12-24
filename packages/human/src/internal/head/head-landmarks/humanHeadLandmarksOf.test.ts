@@ -3,11 +3,11 @@ import type {
   AutoMovieHumanSex,
   IAutoMovieHumanEye,
   IAutoMovieHumanHeadIdentity,
-  IAutoMovieHumanHeadLandmarks,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { IHumanHeadLandmarks } from "../IHumanHeadLandmarks";
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import { humanHeadLandmarksOf } from "./humanHeadLandmarksOf";
 
@@ -32,7 +32,7 @@ interface IFixture {
   scale?: number;
 }
 
-function place(input: IFixture): IAutoMovieHumanHeadLandmarks {
+function place(input: IFixture): IHumanHeadLandmarks {
   const k: number = input.scale ?? 1;
   const ear: IAutoMovieHumanHeadIdentity["earPair"]["left"] =
     { length: 60 * k, breadth: 30 * k, protrusion: 14 * k };
@@ -77,7 +77,7 @@ describe("humanHeadLandmarksOf", () => {
   test("keeps the measured nasion to tragion distance across height changes", () => {
     for (const scale of [0.75, 1.2])
       for (const tragion of [1575, 1582]) {
-        const m: IAutoMovieHumanHeadLandmarks = place({
+        const m: IHumanHeadLandmarks = place({
           head: { bitragionBreadth: 132, tragionNasionDepth: 125 }, tragion, scale,
         });
         assert.deepEqual(m.tragion, [0, tragion * scale]);
@@ -101,7 +101,7 @@ describe("humanHeadLandmarksOf", () => {
 
   test("closes facial and nasal chords with independent measured offsets", () => {
     for (const scale of [0.75, 1.6]) {
-      const m: IAutoMovieHumanHeadLandmarks = place({
+      const m: IHumanHeadLandmarks = place({
         head: {
           glabellaAheadOfNasion: 5,
           glabellaAboveNasion: 19,
@@ -127,7 +127,7 @@ describe("humanHeadLandmarksOf", () => {
   });
 
   test("preserves signed lip distances and vermilion chords on a tilted profile", () => {
-    const m: IAutoMovieHumanHeadLandmarks = place({
+    const m: IHumanHeadLandmarks = place({
       head: { upperLipProtrusion: -2, lowerLipProtrusion: 4 }, scale: 1.3,
     });
     near(ahead(m, m.labraleSuperius), -2.6, "ls");
@@ -137,14 +137,14 @@ describe("humanHeadLandmarksOf", () => {
   });
 
   test("keeps an unmeasured lip contact on the chord through the supplied borders", () => {
-    const m: IAutoMovieHumanHeadLandmarks =
+    const m: IHumanHeadLandmarks =
       place({ head: { upperLipProtrusion: 3, lowerLipProtrusion: 4 } });
     near(chord(m.labraleSuperius, m.labraleInferius), 16, "ls-li");
   });
 
   test("locates stomion behind the line of the nose, retaining the chin chord", () => {
     // N is directly above Sn. Sto sits 5 mm behind and 20 mm below Sn.
-    const m: IAutoMovieHumanHeadLandmarks = place({
+    const m: IHumanHeadLandmarks = place({
       head: {
         glabellaAheadOfNasion: 4,
         subnasaleAheadOfGlabella: -4,
@@ -184,7 +184,7 @@ describe("humanHeadLandmarksOf", () => {
 
   test("leaves the open offsets to the survey's mean head of the person's sex", () => {
     for (const { sex, length, glabella, subnasale, pogonion, stomion, brow, zygion, gonion } of SURVEY) {
-      const m: IAutoMovieHumanHeadLandmarks = place({ sex });
+      const m: IHumanHeadLandmarks = place({ sex });
       near(m.glabella[0] - m.nasion[0], glabella * 190 / length, "g ahead of n");
       near(m.subnasale[0] - m.glabella[0], subnasale * 190 / length, "sn ahead of g");
       near(m.pogonion[0] - m.glabella[0], pogonion * 190 / length, "pg ahead of g");
@@ -199,7 +199,7 @@ describe("humanHeadLandmarksOf", () => {
   });
 
   /** Signed distance ahead of the line from pogonion to subnasale. */
-  function ahead({ pogonion: a, subnasale: b }: IAutoMovieHumanHeadLandmarks, p: Readonly<Point>): number {
+  function ahead({ pogonion: a, subnasale: b }: IHumanHeadLandmarks, p: Readonly<Point>): number {
     return ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / chord(a, b);
   }
 

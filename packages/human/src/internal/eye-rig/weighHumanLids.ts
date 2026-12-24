@@ -1,10 +1,7 @@
-import type {
-  AutoMovieSkinJoint,
-  IAutoMovieConstructionRealization,
-  IAutoMovieHumanSkinWeightBinding,
-} from "@automovie/interface";
+import type { AutoMovieSkinJoint, IAutoMovieConstructionRealization } from "@automovie/interface";
 
 import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
+import type { IHumanSkinWeightBinding } from "../skin-rig/IHumanSkinWeightBinding";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import { extendHumanLidShares } from "./extendHumanLidShares";
@@ -88,7 +85,7 @@ export function weighHumanLids(
         ([, w]) => w > 0,
       );
       if (stride === 4) {
-        const shared: IAutoMovieHumanSkinWeightBinding =
+        const shared: IHumanSkinWeightBinding =
           truncateAndNormalizeWeights(positive, "head");
         for (let s: number = 0; s < 4; ++s) {
           boneIndices[4 * v + s] = index.get(shared.joints[s]!)!;

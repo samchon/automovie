@@ -2,12 +2,12 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanExtremityDimensions,
-  IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanSharedSkeleton,
 } from "@automovie/interface";
 
 import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
+import type { IHumanEyeGlobe } from "../skin-appearance/IHumanEyeGlobe";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_SURFACE_PARTS } from "./HUMAN_SURFACE_PARTS";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
@@ -34,7 +34,7 @@ export function registerHumanSurface(input: {
   readonly bind: readonly IAutoMovieHumanSharedSkeleton.ILine[];
   readonly sex: "female" | "male";
   /** Eyeballs of the person. Without them the mean of adults holds. */
-  readonly eyeGlobe?: IAutoMovieHumanEyeGlobe.IDimensions;
+  readonly eyeGlobe?: IHumanEyeGlobe.IDimensions;
   /** Measured feet. Without them the survey's proportions for the sex hold. */
   readonly feet?: IAutoMovieHumanExtremityDimensions["feet"];
   readonly options: Pick<IPrepareHumanSkinOptions, "revision" | "contact" | "jaw">;

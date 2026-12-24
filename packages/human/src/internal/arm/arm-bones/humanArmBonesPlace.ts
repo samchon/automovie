@@ -1,9 +1,7 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanArmBones,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IHumanArmBones } from "../IHumanArmBones";
 import { HUMAN_ARM_BONES_RADIALE } from "./HUMAN_ARM_BONES_RADIALE";
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "./HUMAN_ARM_BONES_STYLION_WRIST";
 
@@ -25,7 +23,7 @@ export function humanArmBonesPlace(
   acromionRadiale: number,
   radialeStylion: number,
   acromionProjection: number,
-): IAutoMovieHumanArmBones.IBones {
+): IHumanArmBones.IBones {
   if (acromionRadiale <= 0 || radialeStylion <= 0)
     throw new Error(
       "An arm needs positive acromion-radiale and radiale-stylion lengths",
