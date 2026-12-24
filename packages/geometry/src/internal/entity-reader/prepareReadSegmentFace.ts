@@ -31,7 +31,8 @@ const TANGENT_SHARE: number = Math.sqrt(Number.EPSILON);
 
 /*
  * Prepare to read the surface beside a station of the axis in link coordinates,
- * then place its frame.
+ * then place its frame. The frame tells nothing about shapes of the link that have no
+ * surface and were left out. `without` of the prepared surface names them.
  */
 export function prepareReadSegmentFace(
   surface: AutoMovieGeometryPhysicalShapeRay.ISurface,

@@ -118,6 +118,12 @@ export interface IAutoMovieModelProducts {
    */
   readonly moments: Readonly<Record<string, IAutoMovieCombinePhysicalMassProperties.IPart>>;
 
+  /**
+   * Qualified ids of the parts that have matter but neither mass nor density. A part that
+   * is only drawn and a line are none.
+   */
+  readonly unweighed: readonly string[];
+
   /** Part-local collision hulls, indexed by qualified part id. */
   readonly convexCells: IAutoMovieCompiledModel["cells"];
 

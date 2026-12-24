@@ -867,6 +867,46 @@ test("a flag on its staff weighs its own area, and a thin rim counts as fully as
     parts: [{ ...staff, massPer: { metre: 1, along: "y" } }] }), /Conflicting mass/);
 });
 
+test("the parts with matter and without mass are named, also below another model", (): void => {
+  const sheet: IAutoMovieModelShape = { type: "sheet", outline: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }] };
+  const block: IAutoMovieModelShape = { type: "box", width: 1, depth: 1, height: 1 };
+  const bare: IModelInput = { ...panel, joints: [], sites: [], connections: [], physics: { density: 2, material: "wood" },
+    parts: [{ id: "block", shape: block }, { id: "sheet", shape: sheet }, { id: "print", drawn: true, shape: sheet }] };
+  const names = (input: IModelInput): readonly string[] => {
+    const record = compile(input);
+    const { unweighed } = record;
+    assert.deepEqual(modelProduct(record, { type: "unweighed" }), unweighed);
+    // No part stands in both tables.
+    assert.ok(unweighed.every((id) => !Object.hasOwn(record.model.masses, id)));
+    return unweighed;
+  };
+  assert.deepEqual(names(bare), ["sheet"]);
+  // Without any physics nothing is weighed, and a line is no part of this kind.
+  assert.deepEqual(names({ ...bare, physics: null, lines: [{ id: "cord", radius: 0.01,
+    from: { part: "block" }, to: { part: "block", offset: { y: 2 } } }] }), ["block", "sheet"]);
+  // A stated total holds the sheet as well, but not the 3 kg that the sheet states itself.
+  const whole: IModelInput = { ...bare, physics: { mass: 12, material: "wood" } };
+  assert.deepEqual(names(whole), []);
+  assert.deepEqual(names({ ...whole, parts: bare.parts.map((part) => part.id === "sheet" ? { ...part, mass: 3 } : part) }), ["sheet"]);
+
+  const reference = { type: "reference", target: "model", id: "child",
+    location: { file: "model.test.ts", line: 1, column: 1 } } as const;
+  const parent = (child: IModelInput, over: Partial<IModelInput>, drawn?: true): IModelInput => ({
+    ...bare, id: "parent", parts: [{ id: "held", drawn, shape: { type: "assembly", model: reference } }],
+    assemblies: { 0: compile(child) }, ...over,
+  });
+  const below = (input: IModelInput): readonly string[] => names(input).map((id) => {
+    const path: string[] = JSON.parse(id);
+    assert.equal(path[0], "held");
+    return path[1]!;
+  });
+  assert.deepEqual(below(parent(bare, {})), ["sheet"]);
+  assert.deepEqual(below(parent({ ...bare, physics: null }, {})), ["block", "sheet"]);
+  // The mass of the child does not reach a parent without physics.
+  assert.deepEqual(below(parent(bare, { physics: null })), ["block", "sheet"]);
+  assert.deepEqual(below(parent(bare, {}, true)), []);
+});
+
 test("a handle left lighter than its wood is refused by its own volume", (): void => {
   const tool = (mass: number): IModelInput => ({ ...panel, joints: [], sites: [], connections: [],
     physics: { mass, material: "steel" }, parts: [

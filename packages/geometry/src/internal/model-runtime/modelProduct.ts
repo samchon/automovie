@@ -26,6 +26,7 @@ export function modelProduct(
     case "properties": return model.properties;
     case "masses": return model.masses;
     case "moments": return record.moments;
+    case "unweighed": return record.unweighed;
     case "convexCells": return model.cells;
     case "solids": return record.solids;
     case "fixedParts": {

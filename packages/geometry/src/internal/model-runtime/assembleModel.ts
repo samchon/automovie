@@ -37,6 +37,7 @@ import { modelSite } from "./modelSite";
 import { placeAssembly } from "./placeAssembly";
 import { placeModel } from "./placeModel";
 import { siteAperture } from "./siteAperture";
+import { unweighedParts } from "./unweighedParts";
 
 export function assembleModel(
   source: IModelInput,
@@ -207,6 +208,7 @@ export function assembleModel(
     }
   }
   const { masses, properties, moments } = modelMass(input, layout, pieces);
+  const unweighed: IModelRecord["unweighed"] = unweighedParts(input, layout, pieces);
   const drag = physics?.drag;
   const acoustic = physics?.acoustic ?? made(physics?.material)?.acoustic;
   const contact = physics?.rests ? { rests: physics.rests } : {};
@@ -257,8 +259,8 @@ export function assembleModel(
     ...(assembly.drives.size && { drives: Object.fromEntries(assembly.drives) }),
     ...(statedRig && { statedRig }),
   };
-  return { key: digest({ content, rig, joints, features, solids, moments, ...mechanism, ...contact }), ...mechanism, ...contact, model, scene, sites, joints, contacts, features,
-    moments, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
+  return { key: digest({ content, rig, joints, features, solids, moments, unweighed, ...mechanism, ...contact }), ...mechanism, ...contact, model, scene, sites, joints, contacts, features,
+    moments, unweighed, solids: Object.fromEntries(solids), links: Object.fromEntries(links) };
 
   function support(reference: IAutoMovieModelLine.IEnd["part"], point: IAutoMovieVector3): IModelPiece | null {
     const name = modelPartName(reference);
