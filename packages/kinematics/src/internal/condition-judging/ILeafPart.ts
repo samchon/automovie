@@ -1,0 +1,24 @@
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
+import type { IEnclosed } from "../motion-measuring/IEnclosed";
+import type { IMeasureRange } from "../motion-measuring/IMeasureRange";
+
+/** What is known of one leaf of a predicate over one span. */
+export interface ILeafPart {
+  readonly interval: IAutoMovieMotionInterval;
+
+  /**
+   * By how much it is missed, as a share of its tolerance: 0 where nothing is missing, above
+   * 1 where it is false, and infinite for something that is only there or not.
+   */
+  readonly miss: IEnclosed;
+
+  /** Whether the miss is bounded at every instant or only where it was read. */
+  readonly by: "proof" | "samples";
+
+  /** What its measure lacks, or `null` when it was measured. */
+  readonly missing: string | null;
+
+  /** The measured values, from which the span behind it goes on. `null` without a measure. */
+  readonly value: IMeasureRange | null;
+}

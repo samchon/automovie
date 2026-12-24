@@ -1,4 +1,3 @@
-import { AutoMovieGeometryRefusalOperations } from "@automovie/geometry";
 import type {
   IAutoMovieJudgement,
   IAutoMovieMotionInterval,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import { judgeCondition } from "../internal/condition-judging/judgeCondition";
 import type { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
 
 /** Tell when a predicate is true in a motion. */
@@ -40,8 +40,6 @@ export namespace AutoMovieKinematicsConditionJudging {
    * It reads one motion and changes nothing. The cost is that of its measures.
    */
   export function judge(props: IProps): IAutoMovieStagingResult<IAutoMovieJudgement> {
-    // @todo Combine the spans of the measures by the predicate and halve the span in
-    // which the answer changes. Conditions, choices and events ask it.
-    return AutoMovieGeometryRefusalOperations.unwritten("AutoMovieKinematicsConditionJudging.judge", props);
+    return judgeCondition(props);
   }
 }
