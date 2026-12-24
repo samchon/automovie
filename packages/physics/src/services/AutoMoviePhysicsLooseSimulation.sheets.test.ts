@@ -96,6 +96,19 @@ describe("Sheets and volumes that are moved", (): void => {
     near(borne, -GRAVITY * 0.04, 0.02 * GRAVITY * 0.04, "push on the plate");
   });
 
+  test("a sheet that sticks below a plate with less than its weight lets go, and tells where", (): void => {
+    const hangs = grid(4, 4, (x, z) => [0.2 * x, -0.0019, -0.2 * z]);
+    const { events } = simulate({
+      bodies: [body(0, { type: "sheet", id: "cloth", ...hangs, thickness: 0.004, density: 1, stretch: 500, shear: 200, bend: 1e-4, material: "linen", damping: 0, fixed: [] })],
+      led: [{ body: 9, link: 0, material: linen, solid: { kind: "box", id: "plate", material: "linen", halfExtents: { x: 1, y: 0.1, z: 1 }, transform: { position: { x: 0, y: 0.1, z: 0 }, rotation: still } }, move: stands }],
+      contacts: [{ statement: 5, a: [{ body: 0, link: null, loose: 0 }], b: [{ body: 9, link: 0, loose: null }], during: always, response: "sticks", resists: null, breaks: (GRAVITY * 0.04) / 2 }],
+      start: [{ part: { body: 0, link: null, loose: 0 }, places: hangs.rest, speeds: new Float64Array(hangs.rest.length), rest: null, memory: new Float64Array(0) }],
+    });
+    const gone = events.find(({ kind, statement }) => kind === "parted" && statement === 5);
+    assert.ok(gone, "it lets go");
+    near(gone.point.y, -0.002, 0.002, "height at which it lets go");
+  });
+
   test("a sheet that passes another against half of its weight falls with half of the acceleration", (): void => {
     const falls = grid(4, 4, (x, z) => [0.2 * x - 0.1, 0, 0.1 - 0.2 * z]);
     const wall = grid(1, 1, (y, z) => [0.013, 2 * y - 1, 2 * z - 1]);

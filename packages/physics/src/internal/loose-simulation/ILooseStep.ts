@@ -57,8 +57,8 @@ export interface ILooseStep {
   /** Ties of rigid bodies whose pull exceeded their bound, once for each statement. */
   readonly snapped: readonly { readonly statement: number; readonly rigid: number }[];
 
-  /** Pairs of a cord and a solid that stuck and let go, with their statement. */
-  readonly loosened: readonly { readonly cord: number; readonly solid: number; readonly statement: number }[];
+  /** Loose parts and solids that stuck and let go, with their statement and the place where they did. */
+  readonly loosened: readonly { readonly cord: number; readonly solid: number; readonly statement: number; readonly place: readonly [number, number, number] }[];
 
   /** Cords that stuck to each other and let go, with the place where they did. */
   readonly unlapped: readonly { readonly cross: ILooseCross; readonly place: readonly [number, number, number] }[];

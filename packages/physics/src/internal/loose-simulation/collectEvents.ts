@@ -139,10 +139,8 @@ export function collectEvents(
         const [x, y, z] = state.rigids.subarray(STATE * rigid, STATE * rigid + 3);
         events.push({ second, statement, kind: "parted", a: { body, link, loose: null }, b: null, point: { x, y, z }, ...none });
       }
-      for (const { cord, solid, statement } of loosened) {
-        const [x, y, z] = touches.find(({ pair }) => pair.cord === cord && pair.solid === solid)!.load.point;
+      for (const { cord, solid, statement, place: [x, y, z] } of loosened)
         events.push({ second, statement, kind: "parted", a: matters[cord].part, b: solids[solid].part, point: { x, y, z }, ...none });
-      }
       for (const meet of freed) {
         const [x, y, z] = hits.find((hit) => hit.meet === meet)!.place;
         events.push({ second, statement: meet.rule.statement, kind: "parted", a: solids[meet.a].part, b: solids[meet.b].part, point: { x, y, z }, ...none });

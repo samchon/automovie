@@ -109,7 +109,7 @@ export function stickMeshes(run: ILooseRun, pairs: readonly ILoosePair[], readin
   // Both let go once nothing holds them any more.
   for (const [key, [{ point, solid, statement }, place]] of torn) {
     if (held.has(key)) continue;
-    if (solid >= 0) loosened.push({ cord: owners[point], solid, statement });
+    if (solid >= 0) loosened.push({ cord: owners[point], solid, statement, place });
     else unlapped.push({ key: key - matters.length * solids.length, place });
   }
 

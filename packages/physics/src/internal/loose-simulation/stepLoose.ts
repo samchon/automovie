@@ -310,8 +310,8 @@ export function stepLoose(
   for (const { pair: { cord, solid, rule, slot }, load: { force } } of touches) if (rule.kind === "sticks" && rule.breaks !== null && from.marks[slot] === 3 && from.calm >= 0) gather(cord * solids.length + solid, force);
   const loosened = [...sums.keys()].flatMap((key) => {
     const [cord, solid]: [number, number] = [Math.floor(key / solids.length), key % solids.length];
-    const { rule } = touches.find(({ pair }) => pair.cord === cord && pair.solid === solid)!.pair;
-    return sizeOf(key) > rule.breaks! ? [{ cord, solid, statement: rule.statement }] : [];
+    const { pair: { rule }, load: { point } } = touches.find(({ pair }) => pair.cord === cord && pair.solid === solid)!;
+    return sizeOf(key) > rule.breaks! ? [{ cord, solid, statement: rule.statement, place: point }] : [];
   });
   for (const { pair } of touches) if (loosened.some(({ cord, solid }) => cord === pair.cord && solid === pair.solid)) marks[pair.slot] = 2;
 

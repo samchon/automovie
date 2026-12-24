@@ -47,8 +47,8 @@ export interface ILooseRun {
   /** Touches that part again behind the step. */
   readonly bounces: ILooseRun.IBounce[];
 
-  /** Matters and solids that stuck and let go, with their statement. */
-  readonly loosened: { readonly cord: number; readonly solid: number; readonly statement: number }[];
+  /** Matters and solids that stuck and let go, with their statement and the place where they did. */
+  readonly loosened: { readonly cord: number; readonly solid: number; readonly statement: number; readonly place: readonly [number, number, number] }[];
 
   /** Keys of matters that stuck to each other and let go, with the place where they did. */
   readonly unlapped: { readonly key: number; readonly place: readonly [number, number, number] }[];
