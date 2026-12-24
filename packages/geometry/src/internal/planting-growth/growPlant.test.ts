@@ -13,7 +13,6 @@ import type {
 
 import { plantingRecipe } from "../test/render/plantingRecipe";
 import { growPlant } from "./growPlant";
-import { plantingStateDigest } from "./plantingStateDigest";
 
 type Growth = IAutoMoviePlantingDomain["growth"];
 
@@ -222,8 +221,8 @@ describe("the default fern in a form it is trimmed to", () => {
       // "a" stands at half height and survives; "b" would stand at the tip.
       assert.ok(close(named(cut, "trunk/a")!.start, { x: 0, y: 0.5, z: 0 }));
       assert.equal(named(cut, "trunk/b"), undefined);
-      assert.equal(plantingStateDigest(growPlant(fern({ within }))), plantingStateDigest(cut));
-      assert.notEqual(plantingStateDigest(cut), plantingStateDigest(free));
+      assert.deepEqual(growPlant(fern({ within })), cut);
+      assert.notDeepEqual(cut.branches, free.branches);
     }
   });
 
@@ -256,7 +255,7 @@ describe("the default fern's seeded determinism", () => {
 
   test("derives the same state from equal recipes whatever their identity, and another one from another seed", () => {
     assert.deepEqual(growPlant(structuredClone(jittered(7))), once);
-    assert.notEqual(plantingStateDigest(growPlant(jittered(8))), plantingStateDigest(once));
+    assert.notDeepEqual(growPlant(jittered(8)).branches, once.branches);
   });
 
   test("leaves a named limb and all it bears as they were when another is added, dropped or moved", () => {
@@ -285,10 +284,7 @@ describe("the default fern's seeded determinism", () => {
     const cut: IAutoMoviePlantingState = growPlant(plantingRecipe({ budget: { maxBranches: 3, maxOrgans: 512 } }));
     // The trunk and both of its limbs, none of the third round.
     assert.deepEqual(cut.branches, growPlant(plantingRecipe()).branches.slice(0, 3));
-    const { findings, ...shape }: IAutoMoviePlantingState = cut;
-    assert.deepEqual(findings?.map(({ path }) => path), ["$input.budget.maxBranches"]);
-    // The digest is that of the shape, without what is told of it.
-    assert.equal(plantingStateDigest(shape), plantingStateDigest(cut));
+    assert.deepEqual(cut.findings?.map(({ path }) => path), ["$input.budget.maxBranches"]);
 
     // Two limbs ask two leaves each and four twigs one each: 8 in all.
     const whole: IAutoMoviePlantingState = growPlant(leaves(4, 1, 8));

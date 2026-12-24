@@ -161,7 +161,12 @@ export function probeSolidMeshCorridor(
   return { success: true, value: null };
 }
 
-/** Scalar point-to-segment distance matching `probeSolidMeshDistance` bitwise. */
+/**
+ * Measure how far a point lies from a segment.
+ *
+ * Two ends that round to one place give the distance to that place. The number only proposes a probe, and a witness
+ * decides on it.
+ */
 function segmentDistance(
   px: number,
   py: number,
