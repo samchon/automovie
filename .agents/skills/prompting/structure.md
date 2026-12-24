@@ -3,7 +3,7 @@
 ## Rule ownership
 
 - Give each rule one owner, the page for the work it governs. Resolve overlap and conflicts there.
-- Repeat a rule outside its owner only in an [entry file](#entry-files) or on a page whose readers cannot open the owner.
+- Repeat a rule outside its owner only in an [entry file](#entry-files) or on a page whose readers or checks cannot open the owner.
 - When an existing rule covers a failure, fix the work that broke the rule.
 - When a rule is missing or conflicts, correct it at its owner and in its inbound links.
 - Place each lesson from finished work at the owner of the rule it adds or changes, never in a separate list.
