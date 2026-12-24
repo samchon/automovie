@@ -13,6 +13,8 @@ import type {
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeSaloonDoor } from "../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import { BUILDING_INPUTS } from "../executable/cases/internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { requireDrawnFaults } from "../executable/cases/internal/requireDrawnFaults";
 
@@ -140,7 +142,7 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
       levels: [{
         ...level,
         openings: level.openings!.map((opening): AutoMovieArchetypeEnvironment.IBuildingOpening =>
-          opening.kind === "door"
+          opening.door !== undefined
             ? { ...opening, door: { kind: "sliding", hinge: "right", width: 0.9, height: 2.1 }, open: 0.8 }
             : opening.id === "view"
               ? {
@@ -161,6 +163,34 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
       const across = hole.profile!.outline.map(({ x }) => x);
       assert.ok(nclose(Math.max(...across) - Math.min(...across), width, 1e-9), `${id} ${across}`);
     }
+  });
+
+  test("hangs any other door by its frame, the place one passes and the joints that open it", (): void => {
+    const level = HOUSE.levels[0]!;
+    const joints = ["leftLeaf", "rightLeaf"] as const;
+    const result = compose([{ id: "house", type: "place", location: { file: "src/environments/AutoMovieArchetypeEnvironment.building.test.ts", line: 170, column: 42 }, content: declare({
+      ...HOUSE,
+      levels: [{
+        ...level,
+        openings: level.openings!.map((opening): AutoMovieArchetypeEnvironment.IBuildingOpening =>
+          opening.kind === "door"
+            ? {
+                id: opening.id, kind: "door", between: opening.between, offset: 0,
+                fill: {
+                  type: "model",
+                  model: AutoMovieArchetypeSaloonDoor.create({ location: { file: "src/environments/AutoMovieArchetypeEnvironment.building.test.ts", line: 181, column: 26 }, ...BUILDING_INPUTS.saloonDoor }, 1),
+                  aperture: "passage",
+                  joints,
+                },
+              }
+            : opening),
+      }],
+    }) }]);
+    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const built = requireArchetypeFixture(environmentCompiler.environment.architecture(result.value))[0]!;
+    const { panels } = built.openings.find(({ id }) => id === "ground/door")!.operation!;
+    assert.deepEqual(panels.map(({ id }) => id).sort(), [...joints]);
+    assert.ok(panels.every(({ motion }) => motion.kind === "revolute"));
   });
 
   test("takes the author's floor and wall finish, and dull ones where none is stated", (): void => {

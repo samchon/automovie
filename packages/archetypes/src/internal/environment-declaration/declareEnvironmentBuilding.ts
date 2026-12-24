@@ -13,6 +13,7 @@ import type {
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingFootprint";
+import { BUILDING_FLOOR } from "./BUILDING_FLOOR";
 import { declareBuildingDoor } from "./declareBuildingDoor";
 import { declareBuildingWindow } from "./declareBuildingWindow";
 
@@ -46,11 +47,13 @@ export function declareEnvironmentBuilding(
   const declareFill = (
     opening: AutoMovieArchetypeEnvironment.IBuildingOpening,
   ): IAutoMovieEnvironmentOpeningFill =>
-    opening.kind === "door"
-      ? declareBuildingDoor(location, opening, seed)
-      : opening.window !== undefined
-        ? declareBuildingWindow(location, opening, props.wallThickness, seed)
-        : { type: "void", width: opening.width, height: opening.height };
+    opening.fill !== undefined
+      ? opening.fill
+      : opening.kind === "door"
+        ? declareBuildingDoor(location, opening, seed)
+        : opening.window !== undefined
+          ? declareBuildingWindow(location, opening, props.wallThickness, seed)
+          : { type: "void", width: opening.width, height: opening.height };
   const levels: IAutoMovieEnvironmentLevel[] = props.levels.map(
     ({ id, elevation, height, rooms, openings }): IAutoMovieEnvironmentLevel => ({
       id,
@@ -72,7 +75,7 @@ export function declareEnvironmentBuilding(
             ...(opening.edge === undefined ? {} : { edge: opening.edge }),
           },
           along: { align: "center", offset: opening.offset },
-          sill: opening.kind === "window" ? opening.sill : 0,
+          sill: opening.sill ?? 0,
           fill: declareFill(opening),
         }),
       ),
@@ -84,7 +87,7 @@ export function declareEnvironmentBuilding(
     wallThickness: props.wallThickness,
     slabThickness: props.slabThickness,
     finish,
-    floor: props.floor ?? FLOOR,
+    floor: props.floor ?? BUILDING_FLOOR,
     stairs: (props.stairs ?? []).map(
       ({ id, from, to, run, width, steps }): IAutoMovieEnvironmentStair => ({
         id,
@@ -117,13 +120,3 @@ function declareOutline(
           : { holes: footprint.value.holes }),
       };
 }
-
-/**
- * The floors where the author states none, authored: darker than the walls so
- * that a picture tells them apart.
- */
-const FLOOR: IAutoMovieEnvironmentFinish = {
-  color: "#918575",
-  metallic: 0,
-  roughness: 1,
-};

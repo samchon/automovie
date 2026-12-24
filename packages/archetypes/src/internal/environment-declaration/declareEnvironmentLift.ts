@@ -10,6 +10,7 @@ import { createElevatorCallPlate } from "../passenger-conveyance/createElevatorC
 import { createElevatorLandingDoors } from "../passenger-conveyance/createElevatorLandingDoors";
 import { createElevatorLiftCar } from "../passenger-conveyance/createElevatorLiftCar";
 import { drawElevator } from "../passenger-conveyance/drawElevator";
+import { LIFT_FINISHES } from "./LIFT_FINISHES";
 import { shareModels } from "./shareModels";
 
 /**
@@ -56,7 +57,7 @@ export function declareEnvironmentLift(
     casing: {
       clearance: gap,
       wall,
-      finish: build?.shaft ?? { color: "#9aa1a8", metallic: 0, roughness: 0.8 },
+      finish: build?.shaft ?? LIFT_FINISHES.shaft,
     },
     stops: Object.entries(stops).map(
       ([id, stop]): IAutoMovieEnvironmentCarrierStop => ({
@@ -71,7 +72,7 @@ export function declareEnvironmentLift(
         landing: {
           depth: landingDepth,
           thickness: build?.slab ?? params.wall,
-          finish: build?.landing ?? { color: "#5d6166", metallic: 0, roughness: 0.8 },
+          finish: build?.landing ?? LIFT_FINISHES.landing,
         },
         doors: {
           fill: { type: "model", model: share(doors), aperture: "entrance", joints: leaves },

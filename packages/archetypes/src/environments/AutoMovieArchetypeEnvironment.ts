@@ -3,11 +3,14 @@ import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentObject,
+  IAutoMovieEnvironmentOpeningFillModel,
   IAutoMovieEnvironmentPassage,
   IAutoMovieEnvironmentSpecies,
   IAutoMovieEnvironmentTerrain,
 } from "@automovie/interface";
 
+import { BUILDING_FLOOR } from "../internal/environment-declaration/BUILDING_FLOOR";
+import { LIFT_FINISHES } from "../internal/environment-declaration/LIFT_FINISHES";
 import { declareEnvironment } from "../internal/environment-declaration/declareEnvironment";
 import { declareEnvironmentBuilding } from "../internal/environment-declaration/declareEnvironmentBuilding";
 import { declareEnvironmentLift } from "../internal/environment-declaration/declareEnvironmentLift";
@@ -95,6 +98,8 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingDoorOpening extends IBuildingOpeningBase {
     /** Selects the door variant. */
     readonly kind: "door";
+    /** Not admitted: the filled opening takes any other door or window. */
+    readonly fill?: never;
     /** Not admitted: the door's leaf sets the opening's width. */
     readonly width?: never;
     /** Not admitted: the door's leaf sets the opening's height. */
@@ -145,6 +150,8 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingPassageOpening extends IBuildingOpeningBase {
     /** Selects a clear passage opening with its sill at floor level. */
     readonly kind: "passage";
+    /** Not admitted: the filled opening takes any other door or window. */
+    readonly fill?: never;
     /** Not admitted: a passage has no window. */
     readonly window?: never;
     /** Not admitted: a passage has no door. */
@@ -163,6 +170,8 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingGlazedOpening extends IBuildingOpeningBase {
     /** Selects an opening without a floor threshold. */
     readonly kind: "window";
+    /** Not admitted: the filled opening takes any other door or window. */
+    readonly fill?: never;
     /** Not admitted: a window opening has no door. */
     readonly door?: never;
     /** Not admitted: the window's frame sets the opening's width. */
@@ -190,6 +199,8 @@ export namespace AutoMovieArchetypeEnvironment {
   export interface IBuildingWindowOpening extends IBuildingOpeningBase {
     /** Selects a window opening without a floor threshold. */
     readonly kind: "window";
+    /** Not admitted: the filled opening takes any other door or window. */
+    readonly fill?: never;
     /** Not admitted: an opening that a window fills is the glazed one. */
     readonly window?: never;
     /** Not admitted: a window opening has no door. */
@@ -204,9 +215,33 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly sill: number;
   }
 
-  /** A door, a clear passage, a window or a bare hole for one. */
+  /**
+   * Any other door, gate or window in its frame, such as a pair of swing doors, a
+   * folding or a revolving door, a shop's glass front or the author's own model.
+   */
+  export interface IBuildingFilledOpening extends IBuildingOpeningBase {
+    /** Whether one walks through it or looks through it. */
+    readonly kind: "door" | "window";
+    /** Not admitted: `fill` states the door. */
+    readonly door?: never;
+    /** Not admitted: `fill` states the window. */
+    readonly window?: never;
+    /** Not admitted: the frame sets the opening's width. */
+    readonly width?: never;
+    /** Not admitted: the frame sets the opening's height. */
+    readonly height?: never;
+    /** Not admitted: `fill` states how far each joint stands open. */
+    readonly open?: never;
+    /** Height of the opening's foot above the finished floor, in metres; 0 when absent. */
+    readonly sill?: number;
+    /** The model with its frame, the place that a body passes and the joints that open it. */
+    readonly fill: IAutoMovieEnvironmentOpeningFillModel;
+  }
+
+  /** A door, a clear passage, a window, a bare hole for one or any model that fills it. */
   export type IBuildingOpening =
     | IBuildingDoorOpening
+    | IBuildingFilledOpening
     | IBuildingPassageOpening
     | IBuildingGlazedOpening
     | IBuildingWindowOpening;
@@ -297,7 +332,7 @@ export namespace AutoMovieArchetypeEnvironment {
     readonly wallThickness: number;
     /** Floor and top-slab thickness in metres. */
     readonly slabThickness: number;
-    /** The floors; an authored dull brown when absent. */
+    /** The floors; {@link FLOOR} when absent. */
     readonly floor?: IAutoMovieEnvironmentFinish;
     /** Interior stair runs; their footprints are cut into the adjoining slabs. */
     readonly stairs?: readonly IBuildingStair[];
@@ -320,6 +355,9 @@ export namespace AutoMovieArchetypeEnvironment {
     /** Exterior height in metres. */
     readonly height: number;
   }
+
+  /** The floors of a building whose author states none, authored. */
+  export const FLOOR: Readonly<IAutoMovieEnvironmentFinish> = BUILDING_FLOOR;
 
   /** Building geometry source: level plans or an exterior-only mass. */
   export type IBuildingProps = IBuildingLevelPlanProps | IBuildingExteriorProps;
@@ -397,7 +435,7 @@ export namespace AutoMovieArchetypeEnvironment {
 
   /**
    * What a lift stands in. Each length is as thick as the car's `wall` when absent,
-   * and the faces are authored greys.
+   * and the faces are those of {@link LIFT}.
    */
   export interface ILiftBuild {
     /** Thickness of the shaft's walls, metres. */
@@ -418,6 +456,10 @@ export namespace AutoMovieArchetypeEnvironment {
     /** The landings' faces. */
     landing?: IAutoMovieEnvironmentFinish;
   }
+
+  /** The faces of a lift whose author states none, authored. */
+  export const LIFT: Readonly<Required<Pick<ILiftBuild, "shaft" | "landing">>> =
+    LIFT_FINISHES;
 
   /** A generated opening anchor carrying clear section frames. */
   export interface IPassageOpeningEndpoint {
