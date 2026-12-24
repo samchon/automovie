@@ -19,7 +19,7 @@
     "bake": "ttsx --no-plugins -P scripts/tsconfig.json scripts/bake.ts",
     "models": "pnpm --filter @automovie/recovery models ../../website/public",
     "bundles": "ttsx --no-plugins -P scripts/tsconfig.json scripts/bundles.ts",
-    "check": "ttsx --no-plugins -P scripts/tsconfig.json scripts/imports.ts && ttsx --no-plugins -P scripts/tsconfig.json scripts/contrast.ts && ttsx --no-plugins -P scripts/tsconfig.json scripts/checkBake.ts",
+    "check": "ttsx --no-plugins -P scripts/tsconfig.json scripts/imports.ts && ttsx --no-plugins -P scripts/tsconfig.json scripts/checkBake.ts",
     "dev": "next dev",
     "serve": "ttsx --no-plugins -P scripts/tsconfig.json scripts/serve.ts",
     "posters": "ttsx --no-plugins -P scripts/tsconfig.json scripts/posters.ts",

@@ -6,8 +6,9 @@
 // does, such as a package source the bundler compiled wrongly. This serves
 // `out/`, opens each page below, waits for what it must show, and fails on a
 // missing element, a page error, a console error, a failed request, a page
-// that creates more WebGL contexts than it may, or an address that does not
-// arrive where it should. The cases check that the cards show the baked
+// that creates more WebGL contexts than it may, an address that does not
+// arrive where it should, or a text, an edge or a focus ring too pale for the
+// ground it is shown on in either theme. The cases check that the cards show the baked
 // stills, that a card pointed at plays its take, and that a scene's and a
 // motion's page play their baked takes. Each page's time to show what it
 // must is logged, and with `--shots` each page is saved once checked as
@@ -36,6 +37,7 @@ import type { IBakedManifest } from "../src/baked/IBakedManifest";
 import { MotionIndex } from "../src/motions/package/MotionIndex";
 import { archetypeSmokeCases } from "../src/smoke/catalogue/archetypeSmokeCases";
 import { checkPhotoWorker } from "../src/smoke/checkPhotoWorker";
+import { type IContrastFinding, type IContrastReport, measureContrast } from "../src/smoke/measureContrast";
 import {
   type BrowserBackend,
   launchBrowser,
@@ -469,6 +471,43 @@ const COUNTERS: string = `
   };
 `;
 
+/** Measure what the open page shows and add what is too pale to its problems. */
+async function checkContrast(page: Page, problems: string[]): Promise<void> {
+  const report: IContrastReport = await page.evaluate(measureContrast);
+  if (report.measured === 0) problems.push("contrast: nothing was measured");
+  for (const { element, part, state, front, back, ratio, least } of report.findings)
+    problems.push(
+      `contrast: the ${part} of ${element} (${state}) is rgb(${front.join(", ")}) on rgb(${back.join(", ")}), ${ratio.toFixed(2)}:1 below ${least}:1`,
+    );
+  console.log(
+    `  measured the contrast of ${report.measured} texts, edges and rings; ${report.overPicture} texts stand on a picture and were not measured`,
+  );
+}
+
+/** Plant a pale text and require that the measure finds it, so a broken measure cannot pass. */
+async function checkContrastMeasure(page: Page): Promise<void> {
+  const planted: string = "am-smoke-pale";
+  await page.evaluate((name: string): void => {
+    const text: HTMLParagraphElement = document.createElement("p");
+    text.className = name;
+    text.textContent = "Pale";
+    text.style.cssText = "color: #aaaaaa; background: #ffffff";
+    document.body.append(text);
+  }, planted);
+  const { findings }: IContrastReport = await page.evaluate(measureContrast);
+  await page.evaluate(
+    (name: string): void => document.querySelector(`.${name}`)?.remove(),
+    planted,
+  );
+  if (
+    !findings.some(
+      ({ element, part }: IContrastFinding): boolean =>
+        element === `p.${planted}` && part === "text",
+    )
+  )
+    throw new Error("The contrast measure missed a planted pale text");
+}
+
 async function main(): Promise<void> {
   if (ONLY === null) await import("../src/smoke/catalogue/check");
   const selected: readonly ICase[] =
@@ -481,6 +520,7 @@ async function main(): Promise<void> {
   const served: { server: http.Server; address: string } = await serveExport(0);
   const browser: Browser = await launchBrowser(BACKEND);
   const failures: string[] = [];
+  const measured: Set<string> = new Set();
   try {
     for (const each of selected) {
       const context: BrowserContext = await browser.newContext({
@@ -541,6 +581,16 @@ async function main(): Promise<void> {
           problems.push(
             `unexpected: ${selector}: ${((await page.locator(selector).first().textContent()) ?? "").slice(0, 300)}`,
           );
+      // Each page is measured once. TypeDoc styles the pages of the API.
+      const at: string = new URL(page.url()).pathname;
+      if (!measured.has(at) && !each.path.startsWith("api/"))
+        try {
+          if (measured.size === 0) await checkContrastMeasure(page);
+          measured.add(at);
+          await checkContrast(page, problems);
+        } catch (error: unknown) {
+          problems.push(error instanceof Error ? error.message : String(error));
+        }
       if (each.contexts !== undefined) {
         const made: number = await page.evaluate(
           (): number =>

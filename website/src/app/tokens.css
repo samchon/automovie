@@ -1,7 +1,6 @@
 /* Design tokens. Every colour, space, radius and type size the site's own
    pages use is named here once, for the light theme and again for the dark
-   one. `scripts/contrast.ts` reads this file and checks the pairs DESIGN.md
-   lists, so keep one `--am-*: #rrggbb;` per line for colours.
+   one. `pnpm run smoke` measures the contrast of what each page shows.
 
    Nextra puts the class `dark` on <html> for the dark theme. The faces come
    from `next/font` in the root layout as `--font-*` variables. */
